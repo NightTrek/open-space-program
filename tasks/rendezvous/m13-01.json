@@ -1,0 +1,28 @@
+{
+  "id": "M13-01",
+  "goal": "NAV-03",
+  "needs": [
+    "M12-02"
+  ],
+  "paths": [
+    "core/astrodynamics/elements.gd",
+    "core/astrodynamics/firing.gd",
+    "core/astrodynamics/hermite.gd",
+    "core/astrodynamics/phase_windows.gd",
+    "core/astrodynamics/powered_pass.gd",
+    "core/astrodynamics/relative.gd",
+    "contexts/astrodynamics.json",
+    "docs/proposals/astrodynamics.md",
+    "tests/astrodynamics/closest_pass.gd",
+    "tests/astrodynamics/orbital_geometry.gd",
+    "tests/astrodynamics/powered_pass.gd",
+    "tests/suites/astrodynamics/closest_pass.json",
+    "tests/suites/astrodynamics/orbital_geometry.json",
+    "tests/suites/astrodynamics/powered_pass.json",
+    "core/astrodynamics/trial.gd",
+    "core/astrodynamics/finite.gd",
+    "tests/astrodynamics/trial_cancel.gd",
+    "tests/suites/astrodynamics/trial_cancel.json"
+  ],
+  "accept": "Resolve near-radial escape, in-burn and multi-frame closest approaches without relying on drawing samples. Compare resonant and inclined windows against known reference passes. Cancel numerical waits without changing the solved flight."
+}

@@ -54,6 +54,7 @@
     "berthing_frames",
     "orbit_repetition",
     "descent_day",
-    "powered_pass"
+    "powered_pass",
+    "trial_cancel"
   ]
 }

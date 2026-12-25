@@ -191,6 +191,41 @@ func many_cycles() -> void:
 	check("many.planet_inside", result.get("interior"), true)
 
 
+func inclined_turns() -> void:
+	# Two circles at unequal rates meet at the common node. The
+	# minimum cannot be smaller than the difference of the radii.
+	var delay := 3562750.0
+	var span := 5e6
+	var r := R + 23000.0
+	var own := satellite("vela", [0.0, R, 0.0], [0.0, 0.0, -sqrt(MU / R)], 500.0, span, delay)
+	for i in 2:
+		var lag := 0.003
+		var tilt := 0.273 if i == 0 else PI - 0.273
+		var v := F.scale([sin(tilt), 0.0, -cos(tilt)], sqrt(MU / r))
+		var peer := satellite("vela", [0.0, r, 0.0], v, 500.0 + lag, span, delay - lag)
+		var a := Relative._motion(own.legs.front())
+		var b := Relative._motion(peer.legs.front())
+		var windows := Relative.Phase.new()
+		var reduced := windows.prepare(a, b, own.world_s, peer.world_s - own.world_s, lag, span)
+		var id := "tilted." + str(i)
+		check(id + ".reduced", reduced, true)
+		if not reduced:
+			continue
+		var region := windows.next()
+		var retained := false
+		var examined := 0
+		while region:
+			examined += 1
+			retained = retained or (region[0] <= delay and delay <= region[1])
+			region = windows.next()
+		check(id + ".retains_pass", retained, true)
+		check(id + ".two_ends_one_complete", examined, 3)
+		var closest := Relative.closest(own, peer, own.paths(1, "star", 0.0, true))
+		check(id + ".time", closest.get("time_s"), delay, 1e-6)
+		check(id + ".distance", closest.get("distance_m"), r - R, 1e-6)
+		check(id + ".inside", closest.get("interior"), true)
+
+
 func phases() -> void:
 	# Exhaust every alignment for the short controls, including backward
 	# motion, exact resonances and alignments on a wrap boundary.
@@ -226,6 +261,7 @@ func _initialize() -> void:
 	ephemeris()
 	different_primaries()
 	many_cycles()
+	inclined_turns()
 	phases()
 	print("DONE ", count)
 	quit(1 if failed else 0)

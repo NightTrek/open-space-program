@@ -28,6 +28,20 @@ Restore your checkpoint and choose **Flights → Open docking** from either part
 
 During play a held key applies an input. While paused you can also click a control to leave it set for the next step. Clear it when the pulse is finished. **Clear commands** releases all manual inputs. The nozzles still take time to spin down.
 
+## Rehearse a transfer to a moving collar
+
+The approach planner flies the chaser toward a moving point in front of the receiver. The first burn starts the transfer. The second matches the velocity of that point. Rotation of a long vehicle can move the point faster than the centre of mass.
+
+1. Open **Practice docking** with Plover and Beacon House. Set the gap to `800` m and create the two flights. Keep the clock paused. Choose **Range → Flights → End approach** so the two ships coast independently.
+2. Open **Flights → Pair flights** and select **Plan approach**. Enter `60` seconds until departure, `210` seconds between burn starts and a stop distance of `48` m. Press **Rehearse**. Change any field to try a different arrival.
+3. Switch between **Live** and **Rehearsal**. Look at fuel cost, remaining sideways drift and tilt. In this example the point is just 10.5 mm off the desired position, yet the chaser still needs to turn almost halfway around.
+4. Choose **Load both burns**, review the schedule, then **Arm → Advance to handoff**. The live flights advance together. Check the paid fuel and final distance against the prediction.
+5. Press **Take control of both** and choose **Guide in**. Advance six seconds to see the turn. Save here, then restore and select **Flights → Open docking** to follow both ships through contact.
+
+![The approach planner shows two burns costing 1.940 kg and a 48 m final gap](assets/approach_review.png)
+
+The planned arrival is a place to begin the final approach. Turning, braking and mating the collars take additional propellant. The rehearsal uses copies of both ships. Only the live flight spends fuel. For the targeting equations, cancellation behavior and repeatable variants, see [rendezvous calculations](proposals/standoff.md).
+
 ## Use two existing flights
 
 **Flights → Pair flights** shows the separation between real launches. Pick two ships with exposed collars. Switch to the opposite receiver face and check how the approach direction changes. A stowed or disconnected jet cannot supply the same force as a working one. If you have very little propellant, put a better equipped vehicle in the chaser role instead.

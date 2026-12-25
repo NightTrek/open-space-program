@@ -148,7 +148,7 @@ static func _satellite(primary: String, target: String) -> Dictionary:
 	if id == primary and System.BODIES[primary].parent != target:
 		return {}
 	var b: Dictionary = System.BODIES[id]
-	return {"radius": b.orbit_m, "mu": System.BODIES[b.parent].mu,
+	return {"primary": primary, "satellite": target, "radius": b.orbit_m, "mu": System.BODIES[b.parent].mu,
 		"normal": [-1.0, 0.0, 0.0], "rate": System.rate(id)}
 
 
@@ -175,13 +175,13 @@ static func _edge(path: Forecast, target: Variant, a: Dictionary, b: Dictionary,
 # The same bound on |g''| proves monotonicity and gives a lower bound
 # on g between two samples via the linear interpolation remainder.
 static func _search(path: Forecast, target: Variant, a: Dictionary, b: Dictionary,
-		first: float, last: float, previous: Dictionary) -> Dictionary:
+		first: float, last: float, previous: Dictionary, reduced := false) -> Dictionary:
 	var left := _edge(path, target, a, b, first)
 	var end := _edge(path, target, a, b, last)
 	var best := _closer(previous, _closer(left, end))
 	if not left or not end or last <= first:
 		return best
-	if a.rate and b.rate:
+	if a.rate and b.rate and not reduced:
 		var origin := path.at(first)
 		var other: Dictionary = System.state(target, origin.epoch_s, origin.primary) if target is String \
 			else target.at(clampf(first - (target.world_s - path.world_s), 0.0, target.end_s), origin.primary)
@@ -191,6 +191,14 @@ static func _search(path: Forecast, target: Variant, a: Dictionary, b: Dictionar
 				var nearest := read(path, target, first + t)
 				nearest.interior = true
 				best = _closer(best, nearest)
+			return best
+		var windows := Phase.new()
+		var lag: float = target.world_s - path.world_s if target is Forecast else 0.0
+		if windows.prepare(a, b, path.world_s, lag, first, last):
+			var pair := windows.next()
+			while pair:
+				best = _search(path, target, a, b, maxf(first, pair[0]), minf(last, pair[1]), best, true)
+				pair = windows.next()
 			return best
 	if a.coast.period_s == null and target is String:
 		var exit_s: float = a.start_s + a.coast.crossing_time(b.radius + best.distance_m, true)

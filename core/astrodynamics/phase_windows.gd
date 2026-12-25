@@ -1,5 +1,5 @@
 extends RefCounted
-## Enclose long relative motion by three circles in a common plane.
+## Select provably sufficient turns of long relative orbital motion.
 ## Every surviving time interval is searched on the actual trajectories.
 const System = preload("res://core/astrodynamics/system.gd")
 const F = System.F
@@ -110,6 +110,52 @@ static func _terms(a: Dictionary, b: Dictionary, epoch: float, lag: float, first
 	return result
 
 
+func _turns(fast: float, alpha: float, slow: float, beta: float, first: float, last: float) -> float:
+	var rate := absf(fast)
+	if not rate:
+		return 0.0
+	_period = TAU / rate
+	var center := fposmod(-alpha * signf(fast), TAU) / rate
+	if center < _period * 0.5:
+		center += _period
+	_center = first + center
+	var start := _center - _period * 0.5
+	var count := floorf((last - start) / _period)
+	if count < 2.0:
+		return 0.0
+	_step = slow / rate
+	_offset = (beta + center * slow) / TAU
+	var finish := start + count * _period
+	_before = [first, start] if start > first else []
+	_after = [finish, last] if finish < last else []
+	return count
+
+
+func _complete(index: float) -> bool:
+	_pending = [[index, 1.0]]
+	_tolerance = 0.5
+	_half = _period * 0.5
+	return true
+
+
+# For two inclined circles use arguments u,v from the common node and
+# mutual inclination I. Twice the dot product of their unit directions
+# equals (1-cos I) cos(u+v) + (1+cos I) cos(u-v). Both coefficients
+# are nonnegative, so the same connected-sublevel proof applies to the
+# fast phase u+v and the slow phase u-v, including retrograde motion.
+func _inclined(a: Dictionary, b: Dictionary, epoch: float, lag: float, first: float, last: float) -> bool:
+	var node := F.cross(a.normal, b.normal)
+	if F.norm(node) <= ROUND_OFF:
+		return false
+	var p: Array = a.coast.at(clampf(first - a.start_s, 0.0, a.duration_s)).position_m
+	var q: Array = b.coast.at(clampf(first - lag - b.start_s, 0.0, b.duration_s)).position_m \
+		if b.has("coast") else System.state(b.satellite, epoch + first, a.primary).position_m
+	var u := atan2(F.dot(p, F.cross(a.normal, node)), F.dot(p, node))
+	var v := atan2(F.dot(q, F.cross(b.normal, node)), F.dot(q, node))
+	var count := _turns(a.rate + b.rate, u + v, a.rate - b.rate, u - v, first, last)
+	return count > 0.0 and _complete(nearest(_step, _offset, count))
+
+
 # In the frame of the largest term, write the vector as
 # R - A exp(iα) - B exp(iβ), with R >= A+B. In one full fast turn
 # -π <= α <= π, every range sublevel is connected and symmetric. Indeed
@@ -119,6 +165,8 @@ static func _terms(a: Dictionary, b: Dictionary, epoch: float, lag: float, first
 # whose central phase is closest to zero attains the global minimum.
 # Search that turn and both unpaired end pieces, preserving the horizon.
 func prepare(a: Dictionary, b: Dictionary, epoch: float, lag: float, first: float, last: float) -> bool:
+	if a.primary == b.primary:
+		return a.get("rate", 0.0) and b.get("rate", 0.0) and _inclined(a, b, epoch, lag, first, last)
 	var terms := _terms(a, b, epoch, lag, first)
 	if terms.size() != 3:
 		return false
@@ -137,29 +185,12 @@ func prepare(a: Dictionary, b: Dictionary, epoch: float, lag: float, first: floa
 	terms.sort_custom(func(x, y): return absf(x.rate) > absf(y.rate))
 	var fast: Dictionary = terms[0]
 	var slow: Dictionary = terms[1]
-	var rate := absf(fast.rate)
-	if not rate:
+	var count := _turns(fast.rate, fast.phase, slow.rate, slow.phase, first, last)
+	if not count:
 		return false
-	_period = TAU / rate
-	var center := fposmod(-fast.phase * signf(fast.rate), TAU) / rate
-	if center < _period * 0.5:
-		center += _period
-	_center = first + center
-	var start := _center - _period * 0.5
-	var count := floorf((last - start) / _period)
-	if count < 2.0:
-		return false
-	_step = slow.rate / rate
-	_offset = (slow.phase + center * slow.rate) / TAU
 	var index := nearest(_step, _offset, count)
-	var finish := start + count * _period
-	_before = [first, start] if start > first else []
-	_after = [finish, last] if finish < last else []
 	if envelope == 0.0:
-		_pending = [[index, 1.0]]
-		_tolerance = 0.5
-		_half = _period * 0.5
-		return true
+		return _complete(index)
 	# At the selected alignment α = 0, the circle range gives an
 	# attainable upper bound plus the envelope. Add the envelope again
 	# for a conservative comparison against the other circles.
@@ -173,7 +204,7 @@ func prepare(a: Dictionary, b: Dictionary, epoch: float, lag: float, first: floa
 	_tolerance = (beta + absf(_step) * alpha) / TAU + ROUND_OFF * count
 	if _tolerance >= 0.5:
 		return false
-	_half = alpha / rate
+	_half = alpha / absf(fast.rate)
 	_pending = [[0.0, count]]
 	return true
 

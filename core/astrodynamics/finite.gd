@@ -95,12 +95,15 @@ static func capture(craft: Craft, clock_s: float, approach: Dictionary, target_m
 	var axes := G.axes(start.position_m, start.velocity_mps)
 	var exit_s := coast.crossing_time(System.sphere(destination), true)
 	var deadline: float = entry + (exit_s if is_finite(exit_s) else coast.period_s)
+	# The departure conic cannot see atmospheric entry in the new frame.
+	# Pass its flight age so worker cancellation resumes before numerical drag.
+	var atmosphere: float = entry + coast.events.ENTRY.time_s if coast.events.has("ENTRY") else INF
 	var best := {}
 	var error := INF
 	var trials := 0
 	while true:
 		var candidate := G.terms(axes, trigger, vector)
-		var trial := Trial.ignite(craft, candidate, deadline, cancel)
+		var trial := Trial.ignite(craft, candidate, deadline, cancel, atmosphere)
 		if not trial.ok:
 			return trial
 		trials += 1
