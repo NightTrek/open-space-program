@@ -1,0 +1,11 @@
+{
+  "suite": "flight",
+  "script": "flight.gd",
+  "order": 38,
+  "phases": [
+    {
+      "id": "flight",
+      "checks": 155
+    }
+  ]
+}

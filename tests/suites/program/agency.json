@@ -1,0 +1,11 @@
+{
+  "suite": "agency",
+  "script": "agency.gd",
+  "order": 29,
+  "phases": [
+    {
+      "id": "agency",
+      "checks": 60
+    }
+  ]
+}

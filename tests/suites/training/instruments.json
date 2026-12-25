@@ -1,0 +1,11 @@
+{
+  "suite": "instruments",
+  "script": "instruments.gd",
+  "order": 7,
+  "phases": [
+    {
+      "id": "instruments",
+      "checks": 36
+    }
+  ]
+}

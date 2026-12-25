@@ -5,7 +5,7 @@ extends RefCounted
 const Evidence = preload("res://core/research/evidence.gd")
 const Instruments = preload("res://core/research/instruments.gd")
 const Papers = preload("res://core/research/papers.gd")
-const Schema = preload("res://core/relay/schema.gd")
+const Values = preload("res://core/storage/values.gd")
 const SCHEMA := "cairn-lab/1"
 
 var state := _blank()
@@ -189,7 +189,7 @@ func snapshot() -> Dictionary:
 # this layer. Rebuild on a temporary book. No event is resent or paid.
 func restore(data: Variant, network, site: Dictionary, sorties: Array, ships: Array, epoch_s: float) -> bool:
 	if not data is Dictionary or not data.get("schema") is String or data.schema != SCHEMA \
-			or not data.get("journal") is Array or not Schema.nonnegative(epoch_s):
+			or not data.get("journal") is Array or not Values.nonnegative(epoch_s):
 		return false
 	if network.state.clock_s != epoch_s or sorties.size() != ships.size():
 		return false
@@ -205,7 +205,7 @@ func restore(data: Variant, network, site: Dictionary, sorties: Array, ships: Ar
 	var candidate := _blank()
 	var cursor := 0.0
 	for event in data.journal:
-		if not event is Dictionary or not Schema.number(event.get("epoch_s")) \
+		if not event is Dictionary or not Values.number(event.get("epoch_s")) \
 				or event.epoch_s < cursor or event.epoch_s > epoch_s:
 			return false
 		if not event.get("kind") is String or not event.get("id") is String or not event.get("proof") is Dictionary:
@@ -215,7 +215,7 @@ func restore(data: Variant, network, site: Dictionary, sorties: Array, ships: Ar
 		if not proof is Dictionary:
 			return false
 		var rebuilt := _append(candidate, cursor, event.kind, event.id, proof)
-		if not Schema.same(rebuilt, event):
+		if not Values.same(rebuilt, event):
 			return false
 	if acquisitions.size() != candidate.recorded.size():
 		return false
@@ -268,10 +268,10 @@ static func _rebuild(book: Dictionary, event: Dictionary, acquisitions: Dictiona
 static func _recovered(landing: Variant, craft: Dictionary) -> bool:
 	if not landing is Dictionary or landing.size() != 4 or not landing.get("phase") is String or landing.phase != "landed":
 		return false
-	if not Schema.integer(landing.get("tick")) or landing.tick < 0 or landing.tick > craft.tick:
+	if not Values.integer(landing.get("tick")) or landing.tick < 0 or landing.tick > craft.tick:
 		return false
-	if not Schema.nonnegative(landing.get("burned_kg")) or landing.burned_kg > craft.burned_kg:
+	if not Values.nonnegative(landing.get("burned_kg")) or landing.burned_kg > craft.burned_kg:
 		return false
-	if not Schema.nonnegative(landing.get("impact_mps")):
+	if not Values.nonnegative(landing.get("impact_mps")):
 		return false
 	return landing.tick < craft.tick or (landing.burned_kg == craft.burned_kg and landing.impact_mps == craft.impact_mps)

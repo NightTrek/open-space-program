@@ -1,0 +1,62 @@
+{
+  "suite": "colonies",
+  "script": "colonies.gd",
+  "order": 82,
+  "phases": [
+    {
+      "id": "survey_launch",
+      "checks": 17
+    },
+    {
+      "id": "moon",
+      "checks": 12
+    },
+    {
+      "id": "landing",
+      "checks": 11
+    },
+    {
+      "id": "trek",
+      "checks": 15
+    },
+    {
+      "id": "sample_return",
+      "checks": 10
+    },
+    {
+      "id": "second_visit",
+      "checks": 7
+    },
+    {
+      "id": "planet_launch",
+      "checks": 17
+    },
+    {
+      "id": "outer_port",
+      "checks": 10
+    },
+    {
+      "id": "home_port",
+      "checks": 6
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.brine_cut": "brine_cut.png",
+    "PROGRAM.render.brine_rover": "brine_rover.png",
+    "PROGRAM.render.deep_space": "deep_space.png",
+    "PROGRAM.render.deorbit": "deorbit.png",
+    "PROGRAM.render.expedition_log": "expedition_log.png",
+    "PROGRAM.render.fieldwork": "fieldwork.png",
+    "PROGRAM.render.lander_window": "lander_window.png",
+    "PROGRAM.render.orbital_window": "orbital_window.png",
+    "PROGRAM.render.orra_course": "orra_course.png",
+    "PROGRAM.render.orra_orbit": "orra_orbit.png",
+    "PROGRAM.render.orra_scope": "orra_scope.png",
+    "PROGRAM.render.orra_window": "orra_window.png",
+    "PROGRAM.render.revisit": "revisit.png",
+    "PROGRAM.render.skein_course": "skein_course.png",
+    "PROGRAM.render.skein_orbit": "skein_orbit.png",
+    "PROGRAM.render.skein_scope": "skein_scope.png",
+    "PROGRAM.render.vela_escape": "vela_escape.png"
+  }
+}

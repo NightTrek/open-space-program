@@ -1,0 +1,11 @@
+{
+  "suite": "observatory",
+  "script": "observatory.gd",
+  "order": 17,
+  "phases": [
+    {
+      "id": "observatory",
+      "checks": 56
+    }
+  ]
+}

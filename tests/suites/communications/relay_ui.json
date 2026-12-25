@@ -1,0 +1,19 @@
+{
+  "suite": "relay_ui",
+  "script": "relay_ui.gd",
+  "order": 36,
+  "phases": [
+    {
+      "id": "relay_ui",
+      "checks": 27
+    }
+  ],
+  "previews": {
+    "RELAY_UI.eclipse.visible": "relay-eclipse.png",
+    "RELAY_UI.empty.visible": "relay-empty.png",
+    "RELAY_UI.quarter.visible": "relay-quarter.png",
+    "RELAY_UI.queued.visible": "relay-queued.png",
+    "RELAY_UI.received.visible": "relay-received.png",
+    "RELAY_UI.sun.visible": "relay-sun.png"
+  }
+}

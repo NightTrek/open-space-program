@@ -1,0 +1,35 @@
+{
+  "suite": "service_ui",
+  "script": "service_ui.gd",
+  "order": 31,
+  "phases": [
+    {
+      "id": "service_ui",
+      "checks": 54
+    }
+  ],
+  "rendered": [
+    "SERVICE_UI.paint.delegated.0",
+    "SERVICE_UI.paint.delegated.1",
+    "SERVICE_UI.paint.delegated.2",
+    "SERVICE_UI.paint.empty.0",
+    "SERVICE_UI.paint.empty.1",
+    "SERVICE_UI.paint.empty.2",
+    "SERVICE_UI.paint.missed.0",
+    "SERVICE_UI.paint.missed.1",
+    "SERVICE_UI.paint.missed.2",
+    "SERVICE_UI.paint.reserved.0",
+    "SERVICE_UI.paint.reserved.1",
+    "SERVICE_UI.paint.reserved.2",
+    "SERVICE_UI.paint.terms.0",
+    "SERVICE_UI.paint.terms.1",
+    "SERVICE_UI.paint.terms.2"
+  ],
+  "screenshots": {
+    "SERVICE_UI.png.delegated": "service-delegated.png",
+    "SERVICE_UI.png.empty": "service-empty.png",
+    "SERVICE_UI.png.missed": "service-missed.png",
+    "SERVICE_UI.png.reserved": "service-reserved.png",
+    "SERVICE_UI.png.terms": "service-terms.png"
+  }
+}

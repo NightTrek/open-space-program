@@ -1,0 +1,43 @@
+{
+  "id": "M6-04",
+  "goal": "ARCH-01",
+  "needs": [
+    "M6-01",
+    "M6-02",
+    "M4-10"
+  ],
+  "paths": [
+    "tools/contexts.py",
+    "tools/test_contexts.py",
+    "core/storage/values.gd",
+    "core/program/telemetry.gd",
+    "core/relay/network.gd",
+    "core/relay/schema.gd",
+    "core/research/evidence.gd",
+    "core/research/research.gd",
+    "tests/lab_integration.gd",
+    "tests/research.gd",
+    "tests/values.gd",
+    "tests/suites/program/values.json",
+    "tests/suites/program/restoration.json",
+    "docs/12-domains.md",
+    "docs/proposals/domains.md",
+    "contexts/aviation.json",
+    "contexts/campaign.json",
+    "contexts/commerce.json",
+    "contexts/communications.json",
+    "contexts/construction.json",
+    "contexts/crew.json",
+    "contexts/fleet.json",
+    "contexts/flight.json",
+    "contexts/interface.json",
+    "contexts/navigation.json",
+    "contexts/records.json",
+    "contexts/research.json",
+    "contexts/service.json",
+    "contexts/surface.json",
+    "contexts/training.json",
+    "contexts/voyage.json"
+  ],
+  "accept": "Trace dependencies across all game resources and tests. Extract a shared measurement vocabulary and replay actual instrument and relay journeys. Report architecture findings as advice."
+}

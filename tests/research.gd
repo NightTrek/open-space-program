@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Values = preload("res://core/storage/values.gd")
 const Lab = preload("res://core/research/research.gd")
 const Network = preload("res://core/relay/network.gd")
 const Route = preload("res://core/routes/route.gd")
@@ -76,14 +77,14 @@ func _restore(f: Campaign, name: String) -> void:
 	f.network = n
 	var lab := Lab.new()
 	check(name + ".restore", lab.restore(disk(raw), n, f.site, f.sorties, f.ships, f.clock_s), true)
-	check(name + ".equal", Network.Schema.same(lab.snapshot(), raw), true)
+	check(name + ".equal", Values.same(lab.snapshot(), raw), true)
 	f.research = lab
 
 
 func _reject(f: Campaign, name: String, data: Variant) -> void:
 	var before := f.research.snapshot()
 	check("reject." + name, f.restore(data), false)
-	check("atomic." + name, Network.Schema.same(before, f.research.snapshot()), true)
+	check("atomic." + name, Values.same(before, f.research.snapshot()), true)
 
 
 func _forecast() -> void:
@@ -123,7 +124,7 @@ func _forecast() -> void:
 	view.projects.forecast.ids.clear()
 	view.shelf["instrument/1"].source.details.value = -1.0
 	view.journal.clear()
-	check("detached", Network.Schema.same(original, f.research.snapshot()), true)
+	check("detached", Values.same(original, f.research.snapshot()), true)
 	_restore(f, "published")
 	check("trial.no_flight", f.study("publish", ["trial"]).ok, false)
 	f.advance(view.lull.wait_s)
@@ -136,7 +137,7 @@ func _forecast() -> void:
 	check("trial.publish", f.study("publish", ["trial"]).ok, true)
 	check("trial.ids", f.research.state.publications.trial.proof.ids, ["instrument/3"])
 	check("trial.forecast", f.research.state.publications.trial.proof.result.forecast, 5)
-	check("trial.no_rewrite", Network.Schema.same(f.research.state.publications.forecast, forecast), true)
+	check("trial.no_rewrite", Values.same(f.research.state.publications.forecast, forecast), true)
 	_restore(f, "trial")
 	var raw := f.research.snapshot()
 	for pair in [["stamp", "epoch_s", -1.0], ["nan", "epoch_s", NAN], ["future", "epoch_s", f.clock_s + 0.1],

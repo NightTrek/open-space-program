@@ -1,0 +1,44 @@
+{
+  "name": "Program operations",
+  "owns": "Owns shared simulation time, vessel selection, cross-system transactions and activation of restored programs.",
+  "terms": {
+    "epoch": "The instant common to every participating subsystem.",
+    "sortie": "The association between a vessel, its travel plan, lander and surface operations."
+  },
+  "scopes": {
+    "presentation": [
+      "client/program/main.gd",
+      "client/program/main.tscn",
+      "client/program/checkride.gd",
+      "client/program/log.gd",
+      "client/program/cockpit.gd",
+      "client/program/home.gd"
+    ],
+    "application": [
+      "core/program"
+    ],
+    "adapter": [
+      "core/persistence",
+      "client/program/archive.gd"
+    ]
+  },
+  "api": {
+    "core/program/fleet.gd": "Coordinate flight, research, service, finance and personnel use cases."
+  },
+  "consumes": {
+    "records": "Use exact numeric storage before writing a file.",
+    "navigation": "Forward accepted flight plans and reconcile docking.",
+    "service": "Respect the next scheduled event across every time jump."
+  },
+  "suites": [
+    "program",
+    "fleet_state",
+    "inheritance",
+    "agency_ui",
+    "funded_flight",
+    "mission",
+    "dispatch",
+    "colonies",
+    "restoration"
+  ]
+}

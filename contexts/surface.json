@@ -1,0 +1,27 @@
+{
+  "name": "Field operations",
+  "owns": "Owns a landing site, crew movement on foot or by rover and custody of field samples.",
+  "terms": {
+    "site": "A persistent landing location and its deployed equipment.",
+    "sample": "Collected material whose location and mass travel with the carrier."
+  },
+  "scopes": {
+    "domain": [
+      "core/surface"
+    ],
+    "presentation": [
+      "client/surface"
+    ]
+  },
+  "api": {
+    "core/surface/expedition.gd": "Pilot a visit and reconcile sample custody with the lander.",
+    "core/surface/terrain.gd": "Sample the surface in its local frame."
+  },
+  "consumes": {},
+  "suites": [
+    "surface",
+    "colonies",
+    "expedition",
+    "expedition_safety"
+  ]
+}

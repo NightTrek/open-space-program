@@ -1,0 +1,25 @@
+{
+  "suite": "station",
+  "script": "station.gd",
+  "order": 45,
+  "phases": [
+    {
+      "id": "station",
+      "checks": 25
+    }
+  ],
+  "rendered": [
+    "LOOM.visible.capture",
+    "LOOM.visible.closing",
+    "LOOM.visible.inbound",
+    "LOOM.visible.locked",
+    "LOOM.visible.paired"
+  ],
+  "screenshots": {
+    "LOOM.render.capture": "loom-capture.png",
+    "LOOM.render.closing": "loom-closing.png",
+    "LOOM.render.inbound": "loom-inbound.png",
+    "LOOM.render.locked": "loom-locked.png",
+    "LOOM.render.paired": "loom-paired.png"
+  }
+}

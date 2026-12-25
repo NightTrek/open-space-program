@@ -1,14 +1,16 @@
 import concurrent.futures
 import json
 import os
+import random
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
 
-from tasks import validate
+from tasks import overlap, validate
 
 
 class TaskGraphTests(unittest.TestCase):
@@ -46,6 +48,49 @@ class TaskGraphTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid scope"):
             validate(self.items, "NAV-04")
 
+    def test_long_reverse_chain_reuses_the_same_folder(self):
+        chain = [dict(id=str(n), goal="NAV-04", accept="try", paths=["ship/flight"],
+                      needs=[str(n-1)] if n else []) for n in range(5000)]
+        prior = validate(chain[::-1], "NAV-04")
+        self.assertEqual(len(prior["4999"]), 4999)
+        self.assertEqual(prior["1"], {"0"})
+
+    def test_shared_predecessor_cannot_hide_parallel_children(self):
+        a, b, c = self.items
+        b.update(needs=["A"], paths=["core/load.gd"])
+        d = dict(c, id="D", paths=["core/"], needs=["C"])
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            validate([d, b, c, a], "NAV-04")
+        d["needs"].append("B")
+        self.assertEqual(validate([d, b, c, a], "NAV-04")["D"], {"A", "B", "C"})
+
+    def test_differential_against_pairwise_enumeration(self):
+        rng = random.Random(20261225)
+        for scenario in range(150):
+            tasks, ancestors = [], {}
+            for index in range(rng.randrange(2, 20)):
+                key = str(index)
+                needs = rng.sample(list(ancestors), rng.randrange(index + 1))
+                ancestors[key] = set(needs).union(*(ancestors[parent] for parent in needs))
+                scopes = [rng.choice(["a", "air", "b", "c"]) +
+                          rng.choice(["/", "/x", "/y", "/x/a"]) for _ in range(rng.randrange(1, 4))]
+                tasks.append(dict(id=key, goal="NAV-04", accept="try", paths=scopes, needs=needs))
+            clash = any(earlier["id"] not in ancestors[later["id"]]
+                        and overlap(earlier["paths"], later["paths"])
+                        for i, later in enumerate(tasks) for earlier in tasks[:i])
+            rng.shuffle(tasks)
+            with self.subTest(scenario=scenario):
+                if clash:
+                    with self.assertRaisesRegex(ValueError, "overlap"):
+                        validate(tasks, "NAV-04")
+                else:
+                    self.assertEqual(dict(validate(tasks, "NAV-04")), ancestors)
+
+    def test_wide_independent_frontier(self):
+        tasks = [dict(id=str(n), needs=[], goal="NAV-04", accept="try",
+                      paths=[f"ship/{n}/", f"tests/ship/{n}.gd"]) for n in range(20_000)]
+        self.assertEqual(len(validate(tasks, "NAV-04")), len(tasks))
+
 
 class CoordinationTests(unittest.TestCase):
     def setUp(self):
@@ -58,7 +103,10 @@ class CoordinationTests(unittest.TestCase):
             self.env.pop(key, None)
         for folder in ("tools", "docs", "tasks"):
             (self.root / folder).mkdir(parents=True)
+        (self.root / "tools/.gitignore").write_text("__pycache__/\n")
         shutil.copyfile(Path(__file__).with_name("tasks.py"), self.root / "tools/tasks.py")
+        shutil.copytree(Path(__file__).with_name("work"), self.root / "tools/work",
+                        ignore=shutil.ignore_patterns("__pycache__"))
         (self.root / "docs/example.md").write_text("## NAV-04 · Approach\n")
         self.tasks = [
             dict(id="M1-01", goal="NAV-04", paths=["ship/"], needs=[], accept="first",
@@ -99,6 +147,34 @@ class CoordinationTests(unittest.TestCase):
         self.assertEqual(self.tool("show", "M1-01")["evidence"]["result"], "passed")
         self.assertEqual(self.tool("status")["waiting"]["M2-02"], ["M1-02", "M2-01"])
         self.assertIn("Git", self.tool("claim", "M1-02", "--agent", "a", ok=False))
+
+    def test_task_per_file_and_subtree_filter(self):
+        path = self.root / "tasks/navigation/research/try.json"
+        path.parent.mkdir(parents=True)
+        task = dict(id="N-01", goal="NAV-04", needs=["M1-01"],
+                    paths=["ship/other.gd"], accept="fly")
+        path.write_text(json.dumps(task))
+        self.assertEqual(self.tool("ready", "--path", "ship/")["ready"], ["M2-01", "N-01"])
+        self.assertEqual(self.tool("ready", "--path", "ship/other.gd")["ready"], ["N-01"])
+        self.assertEqual(self.tool("ready", "--path", "shipping")["ready"], [])
+        self.assertEqual(self.tool("status", "--goal", "NAV-04", "--summary")["ready"], 3)
+        self.assertEqual(self.tool("show", "N-01")["accept"], "fly")
+
+    def test_ready_checks_non_recorded_ancestors_of_a_done_task(self):
+        self.tasks[0].pop("status")
+        self.tasks[2].update(status="done", evidence=self.tasks[0]["evidence"])
+        self.tasks[1].update(status="done", evidence=self.tasks[0]["evidence"])
+        self.manifests(self.root)
+        self.assertEqual(self.tool("ready")["ready"], ["M1-01"])
+        self.assertEqual(self.tool("show", "M2-02")["waiting_for"], ["M1-01"])
+
+    def test_ambiguous_checks_are_diagnosed_in_context(self):
+        path = self.root / "tasks/navigation/duplicate.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(self.tasks[0]))
+        message = self.tool("status", ok=False)
+        for item in ["M1-01", "m1.json", "duplicate.json"]:
+            self.assertIn(item, message)
 
     def test_legacy_frontier_and_diagnostics(self):
         self.assertEqual(self.tool("M1-01"), {"ready": ["M1-02"]})
@@ -176,6 +252,51 @@ class CoordinationTests(unittest.TestCase):
         self.assertEqual(len(self.tool("status")["claims"]), 2)
         self.tool("release", "M1-02", "--agent", "a", root=self.other)
         self.assertIn("M2-01", self.tool("ready", root=self.other)["ready"])
+
+    @unittest.skipUnless(shutil.which("git"), "coordination checks need Git")
+    def test_independent_clones_share_an_explicit_board_and_keep_local_state_private(self):
+        self.init_worktrees()
+        clone = self.root.parent / "clone"
+        subprocess.run(["git", "clone", "-q", str(self.root), str(clone)],
+                       env=self.env, check=True, capture_output=True)
+        board = ["--board", str(self.root.parent / "shared.db")]
+
+        def reserve(root):
+            return subprocess.run([sys.executable, root / "tools/tasks.py", "claim", "M1-02",
+                                   "--agent", root.name, *board], env=self.env,
+                                  text=True, capture_output=True)
+        with concurrent.futures.ThreadPoolExecutor(2) as pool:
+            results = list(pool.map(reserve, [self.root, clone]))
+        self.assertEqual(sum(r.returncode == 0 for r in results), 1, results)
+        claim = self.tool("show", "M1-02", *board, root=clone)["claim"]
+        self.assertIn(claim["agent"], {self.root.name, clone.name})
+        self.assertNotIn("worktree", claim)
+        for root in (self.root, clone):
+            self.assertIn("M1-02", self.tool("ready", root=root)["ready"])
+            self.assertNotIn("M1-02", self.tool("ready", *board, root=root)["ready"])
+        self.tool("release", "M1-02", *board, "--agent", claim["agent"], root=clone)
+        self.assertIn("M1-02", self.tool("ready", *board)["ready"])
+
+    @unittest.skipUnless(shutil.which("git"), "coordination checks need Git")
+    def test_old_branch_can_insert_release_and_replace_a_claim(self):
+        self.init_worktrees()
+        database = self.root / ".git/osp-claims.sqlite3"
+        def legacy_claim(paths):
+            with sqlite3.connect(database) as db:
+                db.execute("CREATE TABLE IF NOT EXISTS claims (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
+                db.execute("DELETE FROM claims WHERE id = 'old'")
+                db.execute("INSERT INTO claims VALUES ('old', ?)",
+                           (json.dumps(dict(paths=paths, agent="old")),))
+        legacy_claim(["deck/old/lamp"])
+        self.assertIn("old", self.tool("claim", "M1-02", ok=False))
+        self.tool("claim", "M2-01", "--agent", "a")
+        self.tool("release", "M2-01", "--agent", "a")
+        legacy_claim(["ship/"])
+        self.tool("claim", "M1-02", "--agent", "b")
+        self.assertIn("old", self.tool("claim", "M2-01", ok=False))
+        legacy_claim(["shipyard/"])
+        self.tool("claim", "M2-01", "--agent", "c")
+        self.assertEqual(len(self.tool("status")["claims"]), 3)
 
 
 if __name__ == "__main__":

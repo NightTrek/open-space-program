@@ -3,7 +3,7 @@ extends SceneTree
 # Requires the host with expedition, network and research integrations.
 const Fleet = preload("res://core/program/fleet.gd")
 const Route = preload("res://core/routes/route.gd")
-const Schema = preload("res://core/relay/schema.gd")
+const Values = preload("res://core/storage/values.gd")
 var count := 0
 var failed := false
 
@@ -34,7 +34,7 @@ func reload(id: String, f) -> bool:
 	check(id + ".location", candidate.port(0), f.port(0))
 	check(id + ".phase", candidate.route().state.phase, f.route().state.phase)
 	var result: bool = f.restore(disk(candidate.snapshot()))
-	check(id + ".lab", Schema.same(lab, f.research.snapshot()), true)
+	check(id + ".lab", Values.same(lab, f.research.snapshot()), true)
 	return result
 
 

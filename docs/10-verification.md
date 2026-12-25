@@ -1,5 +1,7 @@
 # 10 · Test strategy and release gates
 
+See [journey declarations](proposals/suites.md) for standalone tests, multi-session profiles, sharding, combining reports and image evidence. Use `python3 tools/check.py --list-suites` for current coverage. The historical totals below describe the named milestones. The small tool tests include independent-clone races, untrusted PR input, architecture examples, synthetic task graphs and failures in evidence handling. Run `python3 tools/bench_work.py` separately to measure planner and claim index costs. No timing threshold is enforced by that exercise.
+
 **One command from a clean checkout** runs the current gate. Use python3 tools/verify.py with the standard Godot 4.7.2 stable executable on PATH or set GODOT to its full path. The Python harness requires only the standard library. The verified environment is Linux. A zero exit is required. Inspect reports/checks.json for the Godot results. The task graph, coordination tests and runner tests run first and report separately to the console.
 
 ## M1 integration gate

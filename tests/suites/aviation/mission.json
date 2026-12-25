@@ -1,0 +1,38 @@
+{
+  "suite": "mission",
+  "script": "mission.gd",
+  "order": 74,
+  "phases": [
+    {
+      "id": "air_manifest",
+      "checks": 9
+    },
+    {
+      "id": "air_handover",
+      "checks": 21
+    },
+    {
+      "id": "air_receipt",
+      "checks": 9
+    },
+    {
+      "id": "air_loss",
+      "checks": 8
+    },
+    {
+      "id": "air_rescue",
+      "checks": 7
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.air_loss": "air_loss.png",
+    "PROGRAM.render.air_relay": "air_relay.png",
+    "PROGRAM.render.air_return": "air_return.png",
+    "PROGRAM.render.air_trade": "air_trade.png",
+    "PROGRAM.render.airfield": "airfield.png",
+    "PROGRAM.render.island_run": "island_run.png",
+    "PROGRAM.render.mixed_flight": "mixed_flight.png",
+    "PROGRAM.render.relay_receipt": "relay_receipt.png",
+    "PROGRAM.render.water_takeoff": "water_takeoff.png"
+  }
+}

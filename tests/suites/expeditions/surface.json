@@ -1,0 +1,27 @@
+{
+  "suite": "surface",
+  "script": "surface.gd",
+  "order": 50,
+  "phases": [
+    {
+      "id": "surface",
+      "checks": 141
+    }
+  ],
+  "rendered": [
+    "WORLD-02.visible.ascent",
+    "WORLD-02.visible.descent",
+    "WORLD-02.visible.eva",
+    "WORLD-02.visible.landed",
+    "WORLD-02.visible.outcrop",
+    "WORLD-02.visible.rover"
+  ],
+  "screenshots": {
+    "WORLD-02.render.ascent": "skein-ascent.png",
+    "WORLD-02.render.descent": "skein-descent.png",
+    "WORLD-02.render.eva": "skein-eva.png",
+    "WORLD-02.render.landed": "skein-landed.png",
+    "WORLD-02.render.outcrop": "skein-outcrop.png",
+    "WORLD-02.render.rover": "skein-rover.png"
+  }
+}

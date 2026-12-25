@@ -1,0 +1,67 @@
+"""Cross-clone planning with untrusted public pull request metadata."""
+import io
+import json
+import unittest
+
+from pulls import announce, read_pulls, report
+from work.graph import validate
+
+
+class PublicBoardTests(unittest.TestCase):
+    def setUp(self):
+        self.items = [
+            dict(id="NAV-1", goal="NAV", needs=[], paths=["navigation/"], accept="fly"),
+            dict(id="NAV-2", goal="NAV", needs=["NAV-1"], paths=["navigation/map.gd"], accept="orbit"),
+            dict(id="SHIP-1", goal="NAV", needs=[], paths=["ships/a"], accept="build"),
+        ]
+        self.prior = validate(self.items, "NAV")
+        self.tasks = {item["id"]: item for item in self.items}
+
+    def from_rows(self, rows, **options):
+        text = "\n".join(json.dumps(row) for row in rows)
+        return report(self.tasks, self.prior, read_pulls(io.StringIO(text)), **options)
+
+    def test_multiple_people_and_ancestor_scope(self):
+        rows = [dict(number=1, branch="work/NAV-1"), dict(number=4, body="Open-Orbit-Task NAV-2"),
+                dict(number=9, branch="work/NAV-1", draft=True)]
+        result = self.from_rows(rows)
+        self.assertEqual(result["ready_without_notice"], ["SHIP-1"])
+        self.assertEqual(result["announced"]["NAV-1"], [1, 9])
+        self.assertEqual(result["overlap"]["NAV-1"], [1, 4, 9])
+        self.assertEqual(result["overlap"]["NAV-2"], [1, 4, 9])
+
+    def test_format_compatibility_and_duplicates_across_pages(self):
+        row = dict(number=9, head=dict(ref="work/NAV-1"), body="Open-Orbit-Task NAV-1 SHIP-1")
+        result = self.from_rows([[row], [[row]]])
+        self.assertEqual(result["announced"], {"NAV-1": [9], "SHIP-1": [9]})
+        self.assertEqual(result["open_pulls"], 1)
+        self.assertEqual(result["overlap"], {})
+
+    def test_never_echo_metadata_or_execute_pr_text(self):
+        text = "Open-Orbit-Task NAV-2\nsecret-label\nOpen-Orbit-Task unknown"
+        rows = [dict(number=33, body=text, user="secret-label", paths=["ships/a"]),
+                dict(number=17, state="closed", branch="work/SHIP-1"),
+                dict(number=12, title="Open-Orbit-Task SHIP-1", body=None)]
+        result = self.from_rows(rows)
+        self.assertNotIn("secret-label", json.dumps(result))
+        self.assertEqual(result["unrecognized"], [33])
+        self.assertEqual(result["ready_without_notice"], ["SHIP-1"])
+        self.assertEqual(result["no_task"], [12])
+        self.assertEqual(self.from_rows(rows, task="NAV-1")["related"], [33])
+        self.assertEqual(self.from_rows(rows, task="SHIP-1")["related"], [])
+
+    def test_documented_marker(self):
+        self.assertEqual(announce(dict(branch="work/NAV-1", body="Other\nOpen-Orbit-Task NAV-1 SHIP-1\r\n")),
+                         {"NAV-1", "SHIP-1"})
+
+    def test_empty_and_malformed_input(self):
+        self.assertEqual(self.from_rows([[]])["ready_without_notice"], ["NAV-1", "SHIP-1"])
+        for row in [dict(number=True), dict(number=1, body={}), dict(number=1, branch=5)]:
+            with self.assertRaises(ValueError):
+                self.from_rows([row])
+        with self.assertRaisesRegex(ValueError, "line 1"):
+            list(read_pulls(io.StringIO("{")))
+
+
+if __name__ == "__main__":
+    unittest.main()

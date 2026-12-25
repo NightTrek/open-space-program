@@ -1,0 +1,17 @@
+{
+  "id": "M6-05",
+  "goal": "ARCH-04",
+  "needs": [
+    "M6-03",
+    "M6-04"
+  ],
+  "paths": [
+    "AGENTS.md",
+    "README.md",
+    "docs/09-architecture.md",
+    "docs/10-verification.md",
+    "docs/constraint-review.md",
+    ".github/pull_request_template.md"
+  ],
+  "accept": "Run the complete program from a clean combined tree, headless and rendered, including historical migrations. Publish a reproducible work, test and review path."
+}

@@ -3,5 +3,13 @@ build/
 reports/
 __pycache__/
 .env
+.env.*
+!.env.example
+.godot-export-credentials
+export_credentials.cfg
+*.sqlite3
+*.sqlite3-*
+osp-claims.db
+osp-claims.db-*
 *.tmp
 *.log

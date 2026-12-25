@@ -1,0 +1,29 @@
+{
+  "name": "Docking training",
+  "owns": "Replays an isolated approach lesson, its outcome and its own save history.",
+  "terms": {
+    "lesson": "A reproducible journey with a fixed starting scenario.",
+    "journal": "Accepted commands that can reconstruct progress in a lesson."
+  },
+  "scopes": {
+    "domain": [
+      "core/mission.gd",
+      "core/orbit.gd"
+    ],
+    "presentation": [
+      "client/main.gd",
+      "client/main.tscn",
+      "client/checkpoint.gd"
+    ]
+  },
+  "api": {
+    "core/mission.gd": "Accept and replay training actions."
+  },
+  "consumes": {
+    "navigation": "Use the same relative approach and capture primitives as operational docking."
+  },
+  "suites": [
+    "suite",
+    "bench"
+  ]
+}

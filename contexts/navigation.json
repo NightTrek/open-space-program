@@ -1,0 +1,43 @@
+{
+  "name": "Flight planning and rendezvous",
+  "owns": "Predicts trajectories, tracks a relative approach and resolves physical docking.",
+  "terms": {
+    "plan": "A future sequence of impulses tied to a specific initial state.",
+    "lock": "A physical capture between compatible vehicles, independent of cargo settlement."
+  },
+  "scopes": {
+    "domain": [
+      "core/navigation",
+      "core/proximity",
+      "core/approach.gd",
+      "core/capture.gd"
+    ],
+    "presentation": [
+      "client/approach",
+      "client/navigation",
+      "client/station",
+      "client/program/orbit_map.gd"
+    ]
+  },
+  "api": {
+    "core/navigation/planner.gd": "Forecast a burn without advancing the fleet.",
+    "core/navigation/geometry.gd": "Relative motion and frame conversions.",
+    "core/navigation/plan.gd": "Persist and execute a queue of maneuver nodes.",
+    "core/proximity/controller.gd": "Coordinate approach, lock and release.",
+    "core/approach.gd": "Integrate a relative approach.",
+    "core/capture.gd": "Accumulate eligible dwell ticks and resolve lock or abort."
+  },
+  "consumes": {
+    "flight": "Predict from a vessel state and apply accepted maneuvers."
+  },
+  "suites": [
+    "approach",
+    "capture",
+    "instruments",
+    "navigation",
+    "proximity",
+    "station",
+    "transfers",
+    "changing_target"
+  ]
+}

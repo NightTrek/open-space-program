@@ -1,0 +1,18 @@
+{
+  "name": "Shared presentation",
+  "owns": "Provides a visual vocabulary for controls, unit labels and progress indicators.",
+  "terms": {
+    "palette": "Reusable colors, controls and formatting functions with no game authority."
+  },
+  "scopes": {
+    "presentation": [
+      "client/program/palette.gd",
+      "client/program/progress.gd"
+    ]
+  },
+  "api": {},
+  "consumes": {},
+  "suites": [
+    "program"
+  ]
+}

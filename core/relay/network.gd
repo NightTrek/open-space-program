@@ -7,6 +7,7 @@ const Power = preload("res://core/relay/power.gd")
 const Links = preload("res://core/relay/links.gd")
 const Paths = preload("res://core/routes/paths.gd")
 const Schema = preload("res://core/relay/schema.gd")
+const Values = preload("res://core/storage/values.gd")
 const SCHEMA := "relay-log/1"
 const SAMPLE_BYTES := 65536
 
@@ -94,7 +95,7 @@ func submit(tag: String, kind: String, args: Array) -> Dictionary:
 	var node: Dictionary = state.nodes[tag]
 	match kind:
 		"power":
-			if args.size() != 3 or not Schema.nonnegative(args[0]) or not Schema.nonnegative(args[1]):
+			if args.size() != 3 or not Values.nonnegative(args[0]) or not Values.nonnegative(args[1]):
 				return _error("Use nonnegative solar power and capacity.")
 			if not Schema.loads(args[2]):
 				return _error("Enter nonnegative watts and whole priorities for each load.")
@@ -104,7 +105,7 @@ func submit(tag: String, kind: String, args: Array) -> Dictionary:
 		"load":
 			if args.size() != 4 or not args[0] is String or not node.loads.has(args[0]):
 				return _error("Select an installed load.")
-			if not Schema.nonnegative(args[1]) or not Schema.integer(args[2]) or not args[3] is bool:
+			if not Values.nonnegative(args[1]) or not Values.integer(args[2]) or not args[3] is bool:
 				return _error("Use nonnegative watts and a whole priority.")
 			var updated: Dictionary = node.loads.duplicate()
 			updated[args[0]] = {"watts": float(args[1]), "priority": int(args[2]), "enabled": args[3]}
@@ -112,11 +113,11 @@ func submit(tag: String, kind: String, args: Array) -> Dictionary:
 				return _error("Total demand exceeds numerical precision.")
 			node.loads = updated
 		"array":
-			if args.size() != 1 or not Schema.nonnegative(args[0]):
+			if args.size() != 1 or not Values.nonnegative(args[0]):
 				return _error("Use a nonnegative solar power rating.")
 			node.solar_w = float(args[0])
 		"battery":
-			if args.size() != 1 or not Schema.nonnegative(args[0]):
+			if args.size() != 1 or not Values.nonnegative(args[0]):
 				return _error("Use a nonnegative battery capacity.")
 			_capacity(node, float(args[0]))
 		"radio":
@@ -135,7 +136,7 @@ func submit(tag: String, kind: String, args: Array) -> Dictionary:
 			else:
 				state.light_delay = args[0]
 		"remote":
-			if args.size() != 2 or not args[0] is bool or not Schema.nonnegative(args[1]) or args[1] <= state.clock_s:
+			if args.size() != 2 or not args[0] is bool or not Values.nonnegative(args[1]) or args[1] <= state.clock_s:
 				return _error("Choose a science switch state and a future expiry.")
 			var id := "uplink/%d" % state.next_id
 			while state.commands.has(id):
@@ -148,7 +149,7 @@ func submit(tag: String, kind: String, args: Array) -> Dictionary:
 			_commands(state.clock_s)
 			return {"ok": true, "reason": "", "id": id}
 		"observe":
-			if args.size() != 2 or not args[0] is String or not Schema.positive_integer(args[1]):
+			if args.size() != 2 or not args[0] is String or not Values.positive_integer(args[1]):
 				return _error("Choose an instrument and a positive number of bytes.")
 			var id := "measurement/%d" % state.next_id
 			while state.observations.has(id):
@@ -169,14 +170,14 @@ func submit(tag: String, kind: String, args: Array) -> Dictionary:
 # Field observations carry metadata. A returned specimen remains in the
 # surface and custody ledgers, never in the communications queue.
 func observe(id: String, tag: String, kind: String, details := {}) -> Dictionary:
-	if not id or not kind or not state.nodes.has(tag) or not Schema.metadata(details):
+	if not id or not kind or not state.nodes.has(tag) or not Values.metadata(details):
 		return _error("A measurement needs an identity, source and valid field data.")
 	var bytes: Variant = details.get("size_bytes", SAMPLE_BYTES)
-	if not Schema.positive_integer(bytes):
+	if not Values.positive_integer(bytes):
 		return _error("Observation size must be a positive whole number of bytes.")
 	if state.observations.has(id):
 		var existing: Dictionary = state.observations[id]
-		if existing.tag != tag or existing.kind != kind or not Schema.same(existing.details, details):
+		if existing.tag != tag or existing.kind != kind or not Values.same(existing.details, details):
 			return _error("This observation ID already identifies different data.")
 		return {"ok": true, "reason": "", "id": id, "duplicate": true}
 	var node: Dictionary = state.nodes[tag]
@@ -293,7 +294,7 @@ func _receive(end: float) -> void:
 
 
 func advance_to(epoch_s: float) -> bool:
-	if not Schema.nonnegative(epoch_s) or epoch_s < state.clock_s:
+	if not Values.nonnegative(epoch_s) or epoch_s < state.clock_s:
 		return false
 	var cursor: float = state.clock_s
 	# Reject a non-representable energy ledger before committing the interval.

@@ -1,0 +1,27 @@
+{
+  "suite": "aviation",
+  "script": "aviation.gd",
+  "order": 65,
+  "phases": [
+    {
+      "id": "air_controls",
+      "checks": 101
+    },
+    {
+      "id": "air_delivery",
+      "checks": 37
+    },
+    {
+      "id": "air_divert",
+      "checks": 8
+    },
+    {
+      "id": "air_recovery",
+      "checks": 16
+    },
+    {
+      "id": "air_anchor",
+      "checks": 49
+    }
+  ]
+}

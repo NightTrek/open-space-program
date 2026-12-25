@@ -1,0 +1,11 @@
+{
+  "suite": "inheritance",
+  "script": "inheritance.gd",
+  "order": 34,
+  "phases": [
+    {
+      "id": "inheritance",
+      "checks": 38
+    }
+  ]
+}

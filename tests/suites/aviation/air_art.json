@@ -1,0 +1,39 @@
+{
+  "suite": "air_art",
+  "script": "air_art.gd",
+  "order": 14,
+  "phases": [
+    {
+      "id": "air_art",
+      "checks": 35
+    }
+  ],
+  "rendered": [
+    "AIR-ART.environment.arrival",
+    "AIR-ART.environment.bank",
+    "AIR-ART.environment.cockpit",
+    "AIR-ART.environment.departure",
+    "AIR-ART.environment.exterior",
+    "AIR-ART.environment.final",
+    "AIR-ART.environment.transit",
+    "AIR-ART.environment.water",
+    "AIR-ART.livery.arrival",
+    "AIR-ART.livery.bank",
+    "AIR-ART.livery.cockpit",
+    "AIR-ART.livery.departure",
+    "AIR-ART.livery.exterior",
+    "AIR-ART.livery.final",
+    "AIR-ART.livery.transit",
+    "AIR-ART.livery.water"
+  ],
+  "screenshots": {
+    "AIR-ART.png.arrival": "air-arrival.png",
+    "AIR-ART.png.bank": "air-bank.png",
+    "AIR-ART.png.cockpit": "air-cockpit.png",
+    "AIR-ART.png.departure": "air-departure.png",
+    "AIR-ART.png.exterior": "air-exterior.png",
+    "AIR-ART.png.final": "air-final.png",
+    "AIR-ART.png.transit": "air-transit.png",
+    "AIR-ART.png.water": "air-water.png"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "suite": "agency_ui",
+  "script": "agency_ui.gd",
+  "order": 60,
+  "phases": [
+    {
+      "id": "watch_board",
+      "checks": 6
+    },
+    {
+      "id": "watch_rescue",
+      "checks": 11
+    },
+    {
+      "id": "watch_release",
+      "checks": 10
+    },
+    {
+      "id": "watch_paid",
+      "checks": 12
+    },
+    {
+      "id": "watch_survey",
+      "checks": 6
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.watch_desk": "watch_desk.png",
+    "PROGRAM.render.watch_forecast": "watch_forecast.png",
+    "PROGRAM.render.watch_history": "watch_history.png",
+    "PROGRAM.render.watch_orbit": "watch_orbit.png",
+    "PROGRAM.render.watch_paid": "watch_paid.png",
+    "PROGRAM.render.watch_release": "watch_release.png",
+    "PROGRAM.render.watch_rescue": "watch_rescue.png",
+    "PROGRAM.render.watch_shore": "watch_shore.png",
+    "PROGRAM.render.watch_transfer": "watch_transfer.png",
+    "PROGRAM.render.watch_trial": "watch_trial.png"
+  }
+}

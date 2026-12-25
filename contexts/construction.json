@@ -1,0 +1,32 @@
+{
+  "name": "Shipyard",
+  "owns": "Owns a conventional launch design from hardware placement to a resolved mass distribution.",
+  "terms": {
+    "design": "A reusable proposal for a vessel, separate from a launched vehicle.",
+    "fitting": "An attached component with its own pose, mass and linkage."
+  },
+  "scopes": {
+    "domain": [
+      "core/yard",
+      "core/structures"
+    ],
+    "presentation": [
+      "client/yard",
+      "client/structures",
+      "client/bay"
+    ]
+  },
+  "api": {
+    "core/yard/yard.gd": "Validate and resolve launch designs for commissioning.",
+    "core/yard/catalogue.gd": "Retrieve physical component properties by stable identifier.",
+    "core/structures/assembly.gd": "Resolve attachment topology and component poses."
+  },
+  "consumes": {},
+  "suites": [
+    "yard",
+    "bay",
+    "bay_flight",
+    "structures",
+    "structure_ui"
+  ]
+}

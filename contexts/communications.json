@@ -1,0 +1,28 @@
+{
+  "name": "Power and radio",
+  "owns": "Owns energy storage, line of sight, packet transit and delivery confirmations.",
+  "terms": {
+    "path": "A chain of powered links visible at one epoch.",
+    "packet": "An observation handed to the network for delivery."
+  },
+  "scopes": {
+    "domain": [
+      "core/relay"
+    ],
+    "presentation": [
+      "client/relay"
+    ]
+  },
+  "api": {
+    "core/relay/network.gd": "Advance network state across contacts, eclipses and queued transmissions.",
+    "core/relay/geometry.gd": "Evaluate occlusion and illumination from body positions."
+  },
+  "consumes": {
+    "voyage": "Evaluate body positions at the observation epoch."
+  },
+  "suites": [
+    "relay",
+    "relay_ui",
+    "observatory"
+  ]
+}

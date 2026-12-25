@@ -1,0 +1,11 @@
+{
+  "suite": "routes",
+  "script": "routes.gd",
+  "order": 49,
+  "phases": [
+    {
+      "id": "routes",
+      "checks": 514
+    }
+  ]
+}

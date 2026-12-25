@@ -1,5 +1,7 @@
 # 09 · Simulation architecture, saves and modding
 
+For the implemented context boundaries, examples and outstanding work, see [chapter 12](12-domains.md). This chapter retains the initial technical design and historical fixtures. The live inventory comes from `python3 tools/contexts.py list` and `python3 tools/contexts.py audit`.
+
 **One writer owns world state.** The client, planner, AI dispatcher and tests submit commands. The simulation validates them against an epoch and revision, advances the world and publishes snapshots plus receipts. This keeps several agents from inventing different meanings for the same flight.
 
 ## ARCH-01 · Dependency rules

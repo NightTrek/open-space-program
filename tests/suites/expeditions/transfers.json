@@ -1,0 +1,19 @@
+{
+  "suite": "transfers",
+  "script": "transfers.gd",
+  "order": 94,
+  "phases": [
+    {
+      "id": "plot",
+      "checks": 11
+    },
+    {
+      "id": "rendezvous",
+      "checks": 7
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.stand-off": "stand-off.png",
+    "PROGRAM.render.transfer": "transfer.png"
+  }
+}

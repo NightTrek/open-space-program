@@ -1,0 +1,15 @@
+{
+  "id": "M6-03",
+  "goal": "SAVE-01",
+  "needs": [
+    "M5-07"
+  ],
+  "paths": [
+    "core/persistence/",
+    "core/program/fleet.gd",
+    "tests/restoration.gd",
+    "tests/fixtures/restoration/",
+    "docs/proposals/restoration.md"
+  ],
+  "accept": "Reconstruct v1 through v6 program records in isolation and adopt only after validation. Compare historical writers, rejected partial data and state after another flight."
+}

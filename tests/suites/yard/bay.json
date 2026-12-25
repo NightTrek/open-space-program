@@ -1,0 +1,47 @@
+{
+  "suite": "bay",
+  "script": "bay.gd",
+  "order": 37,
+  "phases": [
+    {
+      "id": "bay",
+      "checks": 75
+    }
+  ],
+  "rendered": [
+    "BAY.detail.balance",
+    "BAY.detail.engine",
+    "BAY.detail.loads",
+    "BAY.detail.payload",
+    "BAY.detail.petrel",
+    "BAY.detail.separate",
+    "BAY.detail.walkaround",
+    "BAY.detail.yard",
+    "BAY.shade.balance",
+    "BAY.shade.engine",
+    "BAY.shade.loads",
+    "BAY.shade.payload",
+    "BAY.shade.petrel",
+    "BAY.shade.separate",
+    "BAY.shade.walkaround",
+    "BAY.shade.yard",
+    "BAY.sun.balance",
+    "BAY.sun.engine",
+    "BAY.sun.loads",
+    "BAY.sun.payload",
+    "BAY.sun.petrel",
+    "BAY.sun.separate",
+    "BAY.sun.walkaround",
+    "BAY.sun.yard"
+  ],
+  "screenshots": {
+    "BAY.png.balance": "bay-balance.png",
+    "BAY.png.engine": "bay-engine.png",
+    "BAY.png.loads": "bay-loads.png",
+    "BAY.png.payload": "bay-payload.png",
+    "BAY.png.petrel": "bay-petrel.png",
+    "BAY.png.separate": "bay-separate.png",
+    "BAY.png.walkaround": "bay-walkaround.png",
+    "BAY.png.yard": "bay-yard.png"
+  }
+}

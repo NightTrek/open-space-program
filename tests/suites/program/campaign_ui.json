@@ -1,0 +1,20 @@
+{
+  "suite": "campaign_ui",
+  "script": "campaign_ui.gd",
+  "order": 28,
+  "phases": [
+    {
+      "id": "campaign_ui",
+      "checks": 42
+    }
+  ],
+  "previews": {
+    "CAMPAIGN_UI.building.visible": "campaign-building.png",
+    "CAMPAIGN_UI.inspection.visible": "campaign-inspection.png",
+    "CAMPAIGN_UI.missed.visible": "campaign-missed.png",
+    "CAMPAIGN_UI.no_ship.visible": "campaign-no_ship.png",
+    "CAMPAIGN_UI.open.visible": "campaign-open.png",
+    "CAMPAIGN_UI.receipt.visible": "campaign-receipt.png",
+    "CAMPAIGN_UI.service.visible": "campaign-service.png"
+  }
+}

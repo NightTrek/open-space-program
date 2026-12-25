@@ -1,0 +1,28 @@
+{
+  "name": "Exchange and custody",
+  "owns": "Owns stock, shipment custody, reservations, accepted deliveries and their receipts.",
+  "terms": {
+    "lot": "Integer grams held at a named location.",
+    "receipt": "A durable settlement effect against a specific shipment."
+  },
+  "scopes": {
+    "domain": [
+      "core/trade"
+    ],
+    "presentation": [
+      "client/trade"
+    ]
+  },
+  "api": {
+    "core/trade/exchange.gd": "Submit a transfer or sale and inspect a detached accounting record.",
+    "core/trade/market.gd": "Describe available terms and inventory prices.",
+    "core/trade/stock.gd": "Account for location-specific commodity mass."
+  },
+  "consumes": {},
+  "suites": [
+    "trade",
+    "trade_ui",
+    "dispatch",
+    "voyages"
+  ]
+}

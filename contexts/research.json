@@ -1,0 +1,30 @@
+{
+  "name": "Research",
+  "owns": "Turns observed events and returned samples into cited results and equipment access.",
+  "terms": {
+    "observation": "A record made by installed hardware at a specific place and time.",
+    "publication": "A research result linked to accepted source observations."
+  },
+  "scopes": {
+    "domain": [
+      "core/research"
+    ],
+    "presentation": [
+      "client/research"
+    ]
+  },
+  "api": {
+    "core/research/research.gd": "Submit experiments and restore a validated research history."
+  },
+  "consumes": {
+    "communications": "Accept delivered instrument packets.",
+    "surface": "Trace a returned specimen to the original visit.",
+    "aviation": "Use measured wind and flight conditions."
+  },
+  "suites": [
+    "research",
+    "research_ui",
+    "lab_integration",
+    "observatory"
+  ]
+}

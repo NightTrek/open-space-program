@@ -1,0 +1,37 @@
+{
+  "suite": "dispatch",
+  "script": "dispatch.gd",
+  "order": 96,
+  "phases": [
+    {
+      "id": "manifest",
+      "checks": 13
+    },
+    {
+      "id": "transit",
+      "checks": 5
+    },
+    {
+      "id": "berth",
+      "checks": 8
+    },
+    {
+      "id": "unload",
+      "checks": 12
+    },
+    {
+      "id": "return_trip",
+      "checks": 13
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.approach": "approach.png",
+    "PROGRAM.render.freight_log": "freight_log.png",
+    "PROGRAM.render.history": "history.png",
+    "PROGRAM.render.locked": "locked.png",
+    "PROGRAM.render.market": "market.png",
+    "PROGRAM.render.partial": "partial.png",
+    "PROGRAM.render.shipment": "shipment.png",
+    "PROGRAM.render.workshop": "workshop.png"
+  }
+}

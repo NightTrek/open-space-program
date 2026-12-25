@@ -1,0 +1,149 @@
+{
+	"clock_s": 2.125,
+	"draft": {
+		"cargo_id": "filters",
+		"name": "Kestrel",
+		"parachute_area_m2": 400,
+		"payload_kg": 900,
+		"schema": "yard/1",
+		"stages": [
+			{
+				"area_m2": 8,
+				"dry_kg": 3000,
+				"engine_id": "towline",
+				"exhaust_mps": 3200,
+				"fuel_kg": 20000,
+				"serial": 1,
+				"tank_id": "cask",
+				"thrust_n": 480000
+			},
+			{
+				"area_m2": 4,
+				"dry_kg": 800,
+				"engine_id": "kite",
+				"exhaust_mps": 3500,
+				"fuel_kg": 5700,
+				"serial": 2,
+				"tank_id": "drum",
+				"thrust_n": 105000
+			}
+		]
+	},
+	"logbook": [
+		{
+			"event": "Ready on deck",
+			"ship": 0,
+			"time": 0.0
+		},
+		{
+			"event": "Launch",
+			"ship": 0,
+			"time": 0.0
+		}
+	],
+	"plans": [
+		{
+			"cargo_id": "filters",
+			"name": "Kestrel",
+			"parachute_area_m2": 400,
+			"payload_kg": 900,
+			"schema": "yard/1",
+			"stages": [
+				{
+					"area_m2": 8,
+					"dry_kg": 3000,
+					"engine_id": "towline",
+					"exhaust_mps": 3200,
+					"fuel_kg": 20000,
+					"serial": 1,
+					"tank_id": "cask",
+					"thrust_n": 480000
+				},
+				{
+					"area_m2": 4,
+					"dry_kg": 800,
+					"engine_id": "kite",
+					"exhaust_mps": 3500,
+					"fuel_kg": 5700,
+					"serial": 2,
+					"tank_id": "drum",
+					"thrust_n": 105000
+				}
+			]
+		}
+	],
+	"schema": "vela-fleet/1",
+	"selected": 0,
+	"ships": [
+		{
+			"advisory": "Guidance · Climbing",
+			"airspeed_mps": 13.799316603027865,
+			"altitude_m": 14.603398035166228,
+			"angle_rad": 0.0,
+			"apoapsis_m": 24.759441951755434,
+			"atmospheric_density": 1.2226170989705898,
+			"bound": true,
+			"burn_remaining_s": 131.20833333333334,
+			"burned_kg": 318.75,
+			"chute_fraction": 0.0,
+			"design": {
+				"cargo_id": "filters",
+				"name": "Kestrel",
+				"parachute_area_m2": 400,
+				"payload_kg": 900,
+				"schema": "yard/1",
+				"stages": [
+					{
+						"area_m2": 8,
+						"dry_kg": 3000,
+						"engine_id": "towline",
+						"exhaust_mps": 3200,
+						"fuel_kg": 20000,
+						"serial": 1,
+						"tank_id": "cask",
+						"thrust_n": 480000
+					},
+					{
+						"area_m2": 4,
+						"dry_kg": 800,
+						"engine_id": "kite",
+						"exhaust_mps": 3500,
+						"fuel_kg": 5700,
+						"serial": 2,
+						"tank_id": "drum",
+						"thrust_n": 105000
+					}
+				]
+			},
+			"drag_n": 372.4994243088491,
+			"dropped_kg": 0.0,
+			"dynamic_pressure_pa": 116.40607009651534,
+			"elapsed_s": 2.125,
+			"fuel_kg": 25381.25,
+			"guided": true,
+			"horizontal_mps": 0.0,
+			"impact_mps": 0.0,
+			"mass_flow_kg_s": 150.0,
+			"mass_kg": 30081.25,
+			"max_altitude_m": 14.603398035166228,
+			"mode": "launch",
+			"orbital_period_s": 917.7392556575601,
+			"parachute": false,
+			"partial_tick": 0.0,
+			"peak_pressure_pa": 115.48606670628138,
+			"periapsis_m": -1600000.0,
+			"phase": "ascent",
+			"pitch_deg": 0.0,
+			"schema": "vela-flight/1",
+			"speed_mps": 13.799316603027865,
+			"stage": 0,
+			"stage_fuel_kg": 19681.25,
+			"target_altitude_m": 150000.0,
+			"throttle": 1.0,
+			"thrust_n": 480000.0,
+			"tick": 255,
+			"twr": 1.7020879990605258,
+			"vertical_mps": 13.799316603027865
+		}
+	]
+}

@@ -1,0 +1,29 @@
+{
+  "suite": "scenery",
+  "script": "scenery.gd",
+  "order": 41,
+  "phases": [
+    {
+      "id": "scenery",
+      "checks": 30
+    }
+  ],
+  "rendered": [
+    "ART-01.paint.chute",
+    "ART-01.paint.entry",
+    "ART-01.paint.launch",
+    "ART-01.paint.orbit",
+    "ART-01.paint.pad",
+    "ART-01.paint.splash",
+    "ART-01.paint.stage"
+  ],
+  "screenshots": {
+    "ART-01.render.chute": "art-chute.png",
+    "ART-01.render.entry": "art-entry.png",
+    "ART-01.render.launch": "art-launch.png",
+    "ART-01.render.orbit": "art-orbit.png",
+    "ART-01.render.pad": "art-pad.png",
+    "ART-01.render.splash": "art-splash.png",
+    "ART-01.render.stage": "art-stage.png"
+  }
+}
