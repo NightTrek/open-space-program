@@ -87,20 +87,19 @@ func begin_pilot() -> void:
 func fly(command: String) -> bool:
 	if flight.is_empty() or flight.locked or not INPUTS.has(command):
 		return false
-	if command in ["Cruise", "Entry"] and not commands.is_empty():
-		return false
 	if command == "Settle" and flight.dwell_ticks == 0:
 		return false
 	if flight.dwell_ticks > 0 and command not in ["Settle", "Tick", "Retreat"]:
-		return false
-	if commands.size() >= 256 or flight.tick + INPUTS[command][0] > 180000:
 		return false
 	commands.append(command)
 	var abort := command == "Retreat"
 	var input := {"axial_mps2": INPUTS[command][1]}
 	var was_free: bool = flight.dwell_ticks == 0
-	for i in INPUTS[command][0]:
-		flight = Approach.step(flight, input)
+	var remaining: int = INPUTS[command][0]
+	while remaining > 0:
+		var span := _free_ticks(remaining, input.axial_mps2)
+		remaining -= span
+		flight = Approach.step(flight, input, span)
 		flight = Capture.step(flight, abort)
 		if flight.locked:
 			apply("dock")
@@ -109,6 +108,23 @@ func fly(command: String) -> bool:
 			break
 	elapsed = plan.seconds + flight.tick / 120.0
 	return true
+
+
+func _free_ticks(remaining: int, acceleration: float) -> int:
+	# The old fixed-axis trainer has no transverse acceleration. Bound
+	# travel by current speed plus all acceleration in the closing direction.
+	# Near the capture envelope every tick is still evaluated individually.
+	if flight.dwell_ticks or not flight.has("axial_mps"):
+		return 1
+	var speed := sqrt(flight.axial_mps ** 2 + flight.lateral_mps[0] ** 2 + flight.lateral_mps[1] ** 2)
+	var room: float = flight.range_m - Capture.RANGE_M
+	if room <= 0.0:
+		return 1
+	var duration := remaining * Approach.DT
+	while remaining > 1 and (speed + 0.5 * absf(acceleration) * duration) * duration >= room:
+		remaining = remaining >> 1
+		duration = remaining * Approach.DT
+	return remaining
 
 
 func snapshot() -> Dictionary:
@@ -120,7 +136,7 @@ func snapshot() -> Dictionary:
 static func restore(data: Variant):
 	if data is Dictionary and data.get("scenario") == PILOT:
 		var sequence: Variant = data.get("commands")
-		if data.size() != 3 or not data.get("paid") is bool or not sequence is Array or sequence.size() > 256:
+		if data.size() != 3 or not data.get("paid") is bool or not sequence is Array:
 			return null
 		var pilot = load("res://core/mission.gd").new()
 		pilot.begin_pilot()

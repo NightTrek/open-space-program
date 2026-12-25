@@ -1,0 +1,17 @@
+# Human review of constraints
+
+The project owner requested written records and human review for every new constraint. This applies to gameplay limits, eligibility and balance rules, test gates, contributor permissions and infrastructure policies. A contributor or an agent may suggest a constraint. Only a human reviewer can approve it. A green build or an agent's review is not approval.
+
+## How to propose a change
+
+Describe the proposed rule in a file under [proposals](proposals/) or here. Give the player or contributor impact, supporting evidence, alternatives including leaving the system unrestricted, and a way to undo the decision. Include the linked change and a test or observation that would distinguish the outcomes. Mark the decision pending. Keep the proposed restriction inactive until a human records approval. Link the review, name the human reviewer and state the agreed scope and decision. Retain the record if the decision is later reversed.
+
+Physical measurements, illustrative example missions, adjustable starting values and observations are not blanket limits. Record provisional assumptions with their source and units. Do not silently turn a convenience preset or benchmark target into a rule for every player.
+
+## Record at handoff
+
+The original training examples use a 120 Hz clock, a 0.1 m/s² demonstration thruster and a two-second capture dwell with the alignment envelope described in NAV-04. First Freight is a fixed educational contract. These inherited values describe the examples. They do not establish restrictions on future vehicles, worlds or tasks.
+
+The game previously stopped a training flight after 256 commands or 180,000 ticks and rejected files larger than 4,096 bytes. These limits were introduced to bound replay costs. They have been removed. The trainer batches uninterrupted travel in open space, checks contact at single-tick resolution and can restore long sessions without a prescribed flight length. File parsing still depends on available memory. Repeated entry and long coast commands remain available.
+
+The performance numbers in ENG-02 are evaluation targets. The current benchmark is a rendering workload, not evidence for a new hardware requirement. Record physical machine results separately from software-renderer runs.

@@ -19,7 +19,7 @@ static func save_to(path: String, mission) -> bool:
 
 static func read_from(path: String):
 	var stream := FileAccess.open(path, FileAccess.READ)
-	if not stream or stream.get_length() > 4096:
+	if not stream:
 		return null
 	var parser := JSON.new()
 	if parser.parse(stream.get_as_text()) != OK:

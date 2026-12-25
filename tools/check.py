@@ -14,7 +14,7 @@ RENDERED = "--rendered" in sys.argv
 REPORT = ROOT / "reports" / ("rendered.json" if RENDERED else "checks.json")
 PHASES = {"unit": 202, "depart": 5, "arrive": 9, "receipt": 4, "corrupt": 7,
           "approach": 52, "capture": 66, "instruments": 36, "bench": 1,
-          "miss": 16, "lock": 10, "settled": 5, "direct": 13, "guided": 10}
+          "miss": 16, "lock": 10, "settled": 5, "direct": 13, "guided": 15}
 STANDALONE = {"approach", "capture", "instruments", "bench"}
 
 

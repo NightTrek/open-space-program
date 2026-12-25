@@ -8,9 +8,12 @@ const PLANE_EPS_M := 1e-8
 const CLEARANCE_M := 0.25
 
 
-static func step(state: Dictionary, input: Dictionary) -> Dictionary:
+static func step(state: Dictionary, input: Dictionary, ticks := 1) -> Dictionary:
+	# The caller can batch a constant acceleration only if no contact or
+	# command can occur before the end of the interval.
+	var dt := DT * ticks
 	var next := state.duplicate(true)
-	next.tick = int(state.tick) + 1
+	next.tick = int(state.tick) + ticks
 	if state.locked or state.dwell_ticks > 0:
 		# The capture joint owns translation until release.
 		return next
@@ -34,12 +37,12 @@ static func step(state: Dictionary, input: Dictionary) -> Dictionary:
 
 	var lateral: Array = input.get("lateral_mps2", [0.0, 0.0])
 	var az := -_limit(input.get("axial_mps2", 0.0))
-	var vx1 := vx + _limit(lateral[0]) * DT
-	var vy1 := vy + _limit(lateral[1]) * DT
-	var vz1 := vz + az * DT
-	var x1 := x + (vx + vx1) * (0.5 * DT)
-	var y1 := y + (vy + vy1) * (0.5 * DT)
-	var z1 := z + (vz + vz1) * (0.5 * DT)
+	var vx1 := vx + _limit(lateral[0]) * dt
+	var vy1 := vy + _limit(lateral[1]) * dt
+	var vz1 := vz + az * dt
+	var x1 := x + (vx + vx1) * (0.5 * dt)
+	var y1 := y + (vy + vy1) * (0.5 * dt)
+	var z1 := z + (vz + vz1) * (0.5 * dt)
 	var distance := sqrt(x1 * x1 + y1 * y1 + z1 * z1)
 	var closure := -(x1 * vx1 + y1 * vy1 + z1 * vz1) / distance if distance > 0 else 0.0
 
