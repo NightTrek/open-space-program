@@ -13,5 +13,11 @@
     "docs/desktop.md",
     "docs/proposals/sandbox-package.md"
   ],
-  "accept": "Trace the actual entry scene, verify each packed sandbox in an empty project and play through the unpacked Linux game with and without a display."
+  "accept": "Trace the actual entry scene, verify each packed sandbox in an empty project and play through the unpacked Linux game with and without a display.",
+  "status": "done",
+  "evidence": {
+    "revision": "3c4f7dc34e84ce1a1dd7e78d880879afce8eed6b",
+    "command": "python3 tools/desktop.py Godot_v4.7.2-stable_export_templates.tpz && python3 tools/desktop/check.py && python3 tools/desktop/play.py && python3 tools/desktop/play.py --rendered",
+    "result": "Three unpacked desktop packages passed manifest, dependency and checksum checks. The extracted Linux game passed the production self-test with and without a display."
+  }
 }

@@ -25,5 +25,11 @@
     "tests/transfers.gd",
     "tests/workspaces.gd"
   ],
-  "accept": "Boot into the workshop. Build from blank, fly to orbit, reload a detached stage, launch a plane and recover the backup across separate processes. Preserve campaign tests as source regressions."
+  "accept": "Boot into the workshop. Build from blank, fly to orbit, reload a detached stage, launch a plane and recover the backup across separate processes. Preserve campaign tests as source regressions.",
+  "status": "done",
+  "evidence": {
+    "revision": "3c4f7dc34e84ce1a1dd7e78d880879afce8eed6b",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Production start, orbit from blank, stage selection, second bay, restore and backup passed across four sandbox processes. The earlier program passed separately."
+  }
 }
