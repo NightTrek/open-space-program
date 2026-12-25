@@ -39,10 +39,13 @@ func _ready() -> void:
 	UI.button(self, "Prev", Rect2(940, 560, 136, 42), "←   Previous", move_list.bind(-1))
 	UI.button(self, "Next", Rect2(1088, 560, 136, 42), "Next   →", move_list.bind(1))
 	UI.panel(self, Rect2(28, 671, 1224, 100))
-	UI.text(self, Rect2(54, 684, 300, 34), "Flight school", 21)
-	UI.text(self, Rect2(54, 719, 666, 31), "Practise an orbital freight run or fly the final kilometre by hand.", 17, UI.SUB)
-	UI.button(self, "Training", Rect2(736, 697, 237, 47), "Start training", navigate.emit.bind("Training"))
-	UI.button(self, "Backup", Rect2(989, 697, 237, 47), "Load previous save", open_backup.emit)
+	UI.text(self, Rect2(49, 683, 206, 34), "Operations", 21)
+	UI.text(self, Rect2(49, 718, 210, 30), "Vela   /   Control room", 15, UI.SUB)
+	UI.button(self, "Airfield", Rect2(278, 696, 212, 49), "Aircraft   →", navigate.emit.bind("Airfield"), true, 17)
+	UI.button(self, "Relay", Rect2(504, 696, 227, 49), "Power and radio", navigate.emit.bind("Relay"))
+	UI.button(self, "Training", Rect2(745, 696, 223, 49), "Start training", navigate.emit.bind("Training"))
+	UI.button(self, "Backup", Rect2(982, 696, 245, 49), "Load previous save", open_backup.emit)
+
 
 
 func move_list(direction: int) -> void:

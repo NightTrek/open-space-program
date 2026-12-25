@@ -119,8 +119,8 @@ func _apply(id: String, kind: String, a: Array, result: Dictionary) -> String:
 	match kind:
 		"bind": return _bind(a[0], a[1], a[2], a[3])
 		"locate": return _locate(a[0], a[1])
-		"refill": return _transfer(a[0], a[1], a[2], true)
-		"unload": return _transfer(a[0], "", a[1], false)
+		"refill": return _transfer(a[0], a[1], a[2], true, result)
+		"unload": return _transfer(a[0], "", a[1], false, result)
 		"lose": return _lose(a[0], result)
 		"accept": return _contract(id, "", a[0], a[1], "", a[5], a[2], a[3], a[4], result)
 		"reserve": return _contract(id, a[0], "", a[1], a[2], a[3], a[4], a[5], a[6], result)

@@ -219,7 +219,7 @@ func _locate(tag: String, port: String) -> String:
 	return ""
 
 
-func _transfer(tag: String, cargo: String, grams: int, outbound: bool) -> String:
+func _transfer(tag: String, cargo: String, grams: int, outbound: bool, result: Dictionary) -> String:
 	if not state.pods.has(tag) or state.pods[tag].lost:
 		return "pod"
 	var pod: Dictionary = state.pods[tag]
@@ -243,6 +243,12 @@ func _transfer(tag: String, cargo: String, grams: int, outbound: bool) -> String
 		if room_g(pod.port, pod.cargo_id) < grams:
 			return "capacity"
 		_move(query, grams, {"tag": "", "port": pod.port})
+	# Record what actually moved. An unload request of zero means the free
+	# stock, which can differ from both the total mass and the requested lot.
+	result.tag = tag
+	result.port = pod.port
+	result.grams = grams
+	result.cargo_id = pod.cargo_id
 	return ""
 
 

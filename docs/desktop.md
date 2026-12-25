@@ -41,7 +41,7 @@ unzip -q build/open-space-program-linux-x86_64.zip -d "$sandbox"
 )
 ```
 
-Expect exit status zero and `SELF-TEST PASS | launch, burn restore, rendezvous, docking, payment, splashdown, transfer, EVA, sample restore, training`. A hung process, engine error or missing success marker means the journey needs investigation. On an X11 display, replace `--headless` with `--display-driver x11 --audio-driver Dummy` to include graphics. A software-rendered pass exercises the compatibility renderer. Physical graphics timing, native Windows and macOS launches and hardware input still need separate testing.
+Expect exit status zero and `SELF-TEST PASS | launch, burn restore, rendezvous, docking, payment, splashdown, transfer, EVA, sample restore, radio, aircraft delivery, training`. A hung process, engine error or missing success marker means the journey needs investigation. On an X11 display, replace `--headless` with `--display-driver x11 --audio-driver Dummy` to include graphics. A software-rendered pass exercises the compatibility renderer. Physical graphics timing, native Windows and macOS launches and hardware input still need separate testing.
 
 See [the desktop proposal](proposals/desktop.md) for the scope of these previews.
 

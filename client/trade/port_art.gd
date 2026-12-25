@@ -23,6 +23,8 @@ static func endpoint(canvas: CanvasItem, at: Vector2, port: String) -> void:
 	for radius in [51, 56]:
 		canvas.draw_circle(Vector2.ZERO, radius, Color("21465d"), false, 1, true)
 	match port:
+		"shoal", "alder", "tender":
+			harbour(canvas, at, port)
 		"loom":
 			canvas.draw_set_transform(at, 0.30)
 			for k in [-1, 1]:
@@ -56,6 +58,36 @@ static func endpoint(canvas: CanvasItem, at: Vector2, port: String) -> void:
 				canvas.draw_set_transform(at, -0.3, Vector2(1, 0.28))
 				canvas.draw_arc(Vector2.ZERO, 62, -0.75, 3.9, 50, UI.SUN, 6, true)
 	canvas.draw_set_transform(Vector2.ZERO)
+
+
+static func harbour(canvas: CanvasItem, at: Vector2, port: String) -> void:
+	canvas.draw_circle(Vector2.ZERO, 42, Color("135479"), true, -1, true)
+	for i in 6:
+		var start := Vector2(-23 + i % 2 * 17, -29 + 11 * i)
+		canvas.draw_line(start, start + Vector2(26, -1), Color("23879c"), 2, true)
+	if port == "tender":
+		canvas.draw_colored_polygon(PackedVector2Array([Vector2(-31, 3), Vector2(33, 3),
+			Vector2(20, 17), Vector2(-22, 17)]), UI.SUN)
+		canvas.draw_rect(Rect2(-19, -10, 28, 13), UI.TEXT)
+		canvas.draw_rect(Rect2(-15, -18, 19, 8), UI.SUB)
+		canvas.draw_line(Vector2(-4, -18), Vector2(-4, -30), UI.TEXT, 2, true)
+		for i in 3:
+			canvas.draw_rect(Rect2(-14 + 7 * i, -7, 5, 6), UI.DARK)
+		canvas.draw_arc(Vector2(0, -22), 43, 0.95, 2.19, 24, UI.SEA, 2.0, true)
+		return
+	canvas.draw_set_transform(at, -0.37 if port == "shoal" else 0.66)
+	var coast := Color("58bd9a") if port == "shoal" else Color("92ac84")
+	for shelf in [Vector3(-14, -5, 17), Vector3(14, 3, 21), Vector3(0, 14, 13)]:
+		var p := Vector2(shelf.x, shelf.y)
+		canvas.draw_circle(p, shelf.z + 3, Color("3c9eac"), true, -1, true)
+		canvas.draw_circle(p, shelf.z, coast, true, -1, true)
+	canvas.draw_rect(Rect2(-35, -7, 70, 14), UI.TEXT)
+	canvas.draw_rect(Rect2(-33, -5, 66, 10), UI.DARK)
+	for i in 7:
+		canvas.draw_rect(Rect2(-27 + i * 8, -1, 5, 2), UI.SUN)
+	canvas.draw_rect(Rect2(10, -17, 16, 8), UI.SUB)
+	for i in 3:
+		canvas.draw_rect(Rect2(11 + i * 5, -16, 3, 4), UI.TEXT)
 
 
 static func route(canvas: CanvasItem, origin: String, destination: String) -> void:

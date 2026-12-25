@@ -8,6 +8,7 @@ signal navigate(id: String)
 signal message(value: String)
 
 var world
+var advance_clock := Callable()
 var chart := Atlas.new()
 var plan := {}
 var dest := "skein"
@@ -195,7 +196,14 @@ func jump() -> void:
 
 func advance_to(epoch: float) -> void:
 	var was_descending: bool = world.route() and world.route().state.phase == "descent"
-	world.advance(epoch - world.clock_s)
+	if advance_clock.is_valid():
+		advance_clock.call(epoch - world.clock_s, advanced.bind(was_descending))
+	else:
+		world.advance(epoch - world.clock_s)
+		advanced(was_descending)
+
+
+func advanced(was_descending: bool) -> void:
 	if was_descending and world.trip():
 		navigate.emit("Surface")
 		return

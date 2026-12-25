@@ -5,6 +5,7 @@ const View = preload("res://client/window/view.gd")
 const Routes = preload("res://client/expeditions/routes.gd")
 signal navigate(id: String)
 var world
+var advance_clock := Callable()
 var sky := View.new()
 var clock: Label
 var telemetry: Label
@@ -97,7 +98,16 @@ func fly(seconds: float) -> void:
 		if seconds >= wait:
 			seconds = wait
 			rate = 0.0
-	world.advance(seconds)
+	if advance_clock.is_valid():
+		if not world.air.secured() and seconds > 3.0:
+			rate = 0.0
+		advance_clock.call(seconds, advanced)
+	else:
+		world.advance(seconds)
+		advanced()
+
+
+func advanced() -> void:
 	if world.trip():
 		rate = 0.0
 		navigate.emit("Surface")

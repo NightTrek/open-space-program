@@ -1,0 +1,132 @@
+[
+  {
+    "id": "M5-01",
+    "goal": "YARD-02",
+    "needs": [
+      "M4-11"
+    ],
+    "paths": [
+      "core/yard/",
+      "client/yard/",
+      "client/bay/",
+      "core/structures/",
+      "client/structures/",
+      "tests/structures.gd",
+      "tests/structure_ui.gd",
+      "docs/proposals/structures.md"
+    ],
+    "accept": "Configure mirrored, radial and asymmetric hardware. Compare loaded moments and torque, unlink an instance, undo, reload and launch the actual design."
+  },
+  {
+    "id": "M5-02",
+    "goal": "YARD-04",
+    "needs": [
+      "M5-01"
+    ],
+    "paths": [
+      "core/flight/",
+      "core/separation/",
+      "client/flight_art/",
+      "client/separation/",
+      "tests/separation.gd",
+      "tests/separation_ui.gd",
+      "docs/proposals/separation.md"
+    ],
+    "accept": "Separate hardware manually and with a sequence. Follow the released masses and momentum across save boundaries and inspect recovery outcomes on a flight path."
+  },
+  {
+    "id": "M5-03",
+    "goal": "GAME-01",
+    "needs": [
+      "M3-04"
+    ],
+    "paths": [
+      "core/campaign/",
+      "client/campaign/",
+      "tests/campaign.gd",
+      "tests/campaign_ui.gd",
+      "docs/proposals/funding.md"
+    ],
+    "accept": "Opt into a budget, commission a vessel, fly a paid mission, recover costs and face an overdue assignment. Reload before and after settlement and rule out duplicate payment."
+  },
+  {
+    "id": "M5-04",
+    "goal": "LOG-03",
+    "needs": [
+      "M4-09"
+    ],
+    "paths": [
+      "core/settlements/",
+      "client/settlements/",
+      "tests/settlements.gd",
+      "tests/settlements_ui.gd",
+      "docs/proposals/settlements.md"
+    ],
+    "accept": "Build and supply an outpost from local or imported stock. Compare the same season with and without a delayed shipment, explaining population, commodity use, power and unfinished work."
+  },
+  {
+    "id": "M5-05",
+    "goal": "SYS-01",
+    "needs": [
+      "M4-09"
+    ],
+    "paths": [
+      "core/refinery/",
+      "client/refinery/",
+      "tests/refinery.gd",
+      "tests/refinery_ui.gd",
+      "docs/proposals/refinery.md"
+    ],
+    "accept": "Survey a deposit, deliver a plant, extract feedstock, process propellant under real power constraints and refuel a compatible waiting craft. Check conservation, save and resumed operations."
+  },
+  {
+    "id": "M5-06",
+    "goal": "NAV-04",
+    "needs": [
+      "M4-09"
+    ],
+    "paths": [
+      "core/harbor/",
+      "client/harbor/",
+      "tests/harbor.gd",
+      "tests/harbor_ui.gd",
+      "docs/proposals/harbor.md"
+    ],
+    "accept": "Build a station from separately delivered modules. Track occupied ports, power, mass and fuel, transfer cargo and release a vessel without disassembling the rest."
+  },
+  {
+    "id": "M5-07",
+    "goal": "SAVE-01",
+    "needs": [
+      "M4-10",
+      "M5-02",
+      "M5-03"
+    ],
+    "paths": [
+      "client/program/",
+      "core/program/",
+      "tools/check.py",
+      "tests/agency.gd",
+      "docs/proposals/agency.md"
+    ],
+    "accept": "Exercise customized launch hardware, crew, contracts and procurement in a funded program. Restore earlier saves and demonstrate independent recovery and persistent accounts."
+  },
+  {
+    "id": "M5-08",
+    "goal": "LOG-04",
+    "needs": [
+      "M5-04",
+      "M5-05",
+      "M5-06",
+      "M5-07"
+    ],
+    "paths": [
+      "client/program/",
+      "core/program/",
+      "tools/check.py",
+      "tests/settled_trade.gd",
+      "docs/proposals/settled-trade.md"
+    ],
+    "accept": "Establish a station, refuel after local production and settle a recurring supply contract. Replay a missed shipment and compare trade, resources and personnel through another season."
+  }
+]

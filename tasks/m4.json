@@ -83,7 +83,9 @@
       "core/research/",
       "client/research/",
       "tests/research.gd",
-      "docs/proposals/research.md"
+      "docs/proposals/research.md",
+      "tests/research_ui.gd",
+      "tests/lab_integration.gd"
     ],
     "accept": "Distinguish a measurement from a returned specimen. Trace discoveries to actual flights and preserved evidence. Verify replay and branch recovery do not award the same discovery twice."
   },
@@ -97,7 +99,8 @@
       "core/crew/",
       "client/crew/",
       "tests/crew.gd",
-      "docs/proposals/crew.md"
+      "docs/proposals/crew.md",
+      "tests/crew_ui.gd"
     ],
     "accept": "Track named crew through launch, EVA, boarding and rescue. Compare occupied mass, equipment custody and unique locations after reordering flights and restoring an interrupted transfer."
   },
@@ -111,7 +114,9 @@
       "core/service/",
       "client/service/",
       "tests/service.gd",
-      "docs/proposals/service.md"
+      "docs/proposals/service.md",
+      "tests/service_ui.gd",
+      "core/storage/"
     ],
     "accept": "Repeat a supply service on real vehicles. Handle a missed departure, reserve stock, short supply, competing demand, partial delivery and expiry. Compare cash and mass for a 30-day continuous and restored run."
   },
@@ -132,7 +137,14 @@
       "tests/observatory.gd",
       "tests/mission.gd",
       "tools/check.py",
-      "docs/proposals/mission.md"
+      "docs/proposals/mission.md",
+      "core/trade/exchange.gd",
+      "core/trade/stock.gd",
+      "client/trade/",
+      "client/navigation/planner.gd",
+      "tests/rescue_cargo.gd",
+      "tests/voyages.gd",
+      "tools/test_check.py"
     ],
     "accept": "Operate planes, the freight fleet, remote landers and the relay panel from one program. Exercise time and inventory across a trade, a remote journey, at least one restart and a background flight. Keep real input evidence for all routes."
   },
@@ -153,5 +165,20 @@
       "docs/proposals/services.md"
     ],
     "accept": "Validate mission evidence, crew recovery, cancellation and repeated multi-site cargo transfers through a shared save. Trace each settlement and re-run the original training and launch journeys."
+  },
+  {
+    "id": "M4-11",
+    "goal": "YARD-03",
+    "needs": [
+      "M2-04"
+    ],
+    "paths": [
+      "client/bay/",
+      "client/yard/yard.gd",
+      "tests/bay.gd",
+      "tests/bay_flight.gd",
+      "docs/proposals/bay.md"
+    ],
+    "accept": "Inspect actual hardware in the assembly hall. Pick a rotated engine, change a stage, compare wet and dry mass, inspect the loads, then launch, save, restore and recover the same vehicle."
   }
 ]

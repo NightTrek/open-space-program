@@ -10,7 +10,7 @@ python3 tools/tasks.py status --milestone M3
 python3 tools/tasks.py show M3-02
 ```
 
-All commands print JSON. Running the script without arguments is equivalent to `ready`. Each worktree reads its own [M1](../tasks/m1.json), [M2](../tasks/m2.json) and [M3](../tasks/m3.json) manifests. The graph checks dependencies across files. The ordinary read commands work in extracted source archives as well.
+All commands print JSON. Running the script without arguments is equivalent to `ready`. Each worktree reads its own [M1](../tasks/m1.json), [M2](../tasks/m2.json), [M3](../tasks/m3.json), [M4](../tasks/m4.json) and [M5](../tasks/m5.json) manifests. The graph checks dependencies across files. The ordinary read commands work in extracted source archives as well.
 
 - **ready** lists tasks with recorded prerequisites and no overlapping local claim. The machine may still lack resources. For example, M1-06 needs measurements on a named reference PC. A software smoke run does not supply that evidence.
 - **show** includes the goal, declared paths, acceptance example, direct dependencies and any recorded evidence. Use `waiting_for` for unmet prerequisites, including transitive ones.
@@ -50,3 +50,10 @@ Run `python3 tools/test_tasks.py` to exercise the coordination code. The worktre
 `python3 tools/check.py --suite dispatch` starts the five processes for the cargo run. Each process receives the same disposable user directory within this run. Other isolated runs have their own directories. `--suite transfers` exercises two maneuver sessions. `--suite trade` and `--suite proximity` run the individual numerical tests. Use `--help` for all suites. Add `--rendered` on a display to collect screenshot evidence. The report names include the suite, such as `reports/rendered-dispatch.json`. Full runs retain their own reports. Separate worktrees keep rendered image paths independent.
 
 For a failure, share the commit, exact command, operating system, Godot build, phase, first failed case and expected and actual measurements. Report seeds where present. A full integration still runs `python3 tools/verify.py`, its rendered variant and the production self-test. A focused result never establishes a full pass.
+
+
+## Run independent journeys concurrently
+
+Use `python3 tools/verify.py --jobs 2` to run two independent scripts at once. The default is one. The script that owns a journey gets a fresh profile and runs all its phases in declaration order. The terminal prints results as work finishes. The JSON report keeps the order of the test inventory, records each phase's elapsed seconds and includes failure output. The berth timing pass runs after all journeys finish. Record the worker count when comparing timing results.
+
+The existing 45-second per-process watchdog can be adjusted with `--phase-timeout SECONDS`. Pass 0 for no process deadline when debugging a slow scene. A timed-out process is still a failure. Independent journeys continue to collect diagnostic evidence. The number of jobs and the watchdog are test-run settings and have no effect on the game.
