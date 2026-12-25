@@ -4,6 +4,7 @@ extends Control
 signal launch_requested(design: Dictionary)
 signal design_changed(design: Dictionary)
 
+const Bay = preload("res://client/bay/view.gd")
 const Yard = preload("res://core/yard/yard.gd")
 const Hull = preload("res://client/yard/hull.gd")
 const NAVY := Color("071522")
@@ -22,7 +23,7 @@ var _model := Yard.new()
 var _hull := Hull.new(self)
 var _stats := Yard.stats(_model.draft)
 var _cards := []
-var _boxes := []
+var _bay := Bay.new()
 var _first := 0
 var _spread := false
 var _name_field := LineEdit.new()
@@ -35,12 +36,24 @@ func design() -> Dictionary:
 func set_design(data: Dictionary) -> void:
 	if _model.load_design(data):
 		_first = 0
+		if is_node_ready():
+			_bay.set_expanded(false)
+			_bay.reset_camera()
 		_refresh()
 
 
 func _ready() -> void:
 	size = Vector2(1280, 800)
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	_bay.name = "Bay"
+	_bay.stage_selected.connect(_select)
+	_bay.edit_requested.connect(_press)
+	_bay.expanded_changed.connect(_layout_bay)
+	# Navigation attaches pages before hiding inactive ones. Wait until it
+	# has chosen a page to allocate the workshop and its shadow map.
+	_bay.hide()
+	add_child(_bay)
+	_bay.show.call_deferred()
 	_button("Blank", "New", Rect2(222, 90, 72, 32), "Start with an empty pod")
 	_button("Preset0", "Kestrel", Rect2(26, 135, 129, 44), "Load the two-stage filter carrier")
 	_button("Preset1", "Petrel", Rect2(165, 135, 129, 44), "Load the three-stage survey carrier")
@@ -155,13 +168,14 @@ func _press(id: String) -> void:
 				_refresh()
 
 
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		for i in _boxes.size():
-			if _boxes[i].grow(3).has_point(event.position):
-				_select(i)
-				accept_event()
-				break
+func _layout_bay(expanded: bool) -> void:
+	# Keep inactive controls out of the focus chain as well as the hit test.
+	for child in get_children():
+		if child == _bay or not child is Control:
+			continue
+		var paged := child == $PreviousPage or child == $NextPage
+		child.visible = not expanded and (not paged or _model.draft.stages.size() > PAGE)
+	queue_redraw()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -180,8 +194,6 @@ func _refresh() -> void:
 	_name_field.text = _model.draft.name
 	for id in ["Earlier", "Later", "RemoveStage", "Undo", "Redo", "PrevTank", "NextTank", "PrevEngine", "NextEngine"]:
 		get_node(id).disabled = not _model.can_edit(id)
-	$PreviousPage.visible = stages.size() > PAGE
-	$NextPage.visible = stages.size() > PAGE
 	$PreviousPage.disabled = _first <= 0
 	$NextPage.disabled = _first + PAGE >= stages.size()
 	$Launch.disabled = stages.is_empty()
@@ -207,7 +219,8 @@ func _refresh() -> void:
 		_cards.append(b)
 		if b.name == focus_name:
 			b.grab_focus()
-	queue_redraw()
+	_bay.present(_model.draft, _model.selected, _spread)
+	_layout_bay(_bay.expanded)
 
 
 func _mass(kg: float) -> String:
@@ -269,42 +282,10 @@ func _inspector() -> void:
 		_text(879, 630, "Surface gravity on Vela is 9.375 m/s².", 16, MUTED)
 
 
-func _drawing_board() -> void:
-	for x in range(333, 852, 32):
-		draw_line(Vector2(x, 147), Vector2(x, 632), FAINT)
-	for y in range(153, 632, 32):
-		draw_line(Vector2(320, y), Vector2(853, y), FAINT)
-	draw_dashed_line(Vector2(586, 144), Vector2(586, 637), LINE, 1, 6)
-	for i in 37:
-		var y := 153 + i * 13
-		var length := 12 if i % 4 == 0 else 5
-		draw_line(Vector2(336, y), Vector2(336 + length, y), LINE, 1.5)
-	var stages: Array = _model.draft.stages
-	_boxes = _hull.draw_vehicle(stages, _model.selected, _spread, Vector2(586, 389), 462.0)
-	for i in _boxes.size():
-		var rect: Rect2 = _boxes[i]
-		var active := i == _model.selected
-		if rect.size.y < 42 and not active:
-			continue
-		var col := ORANGE if active else MUTED
-		var mid := rect.get_center().y
-		var x := rect.end.x + 13.0
-		if i == 0:
-			x += 26.0 * rect.size.x / Hull.WIDTHS[stages[i].tank_id]
-		if active:
-			var top := rect.position.y + 3
-			var bottom := rect.end.y - 5
-			draw_polyline(PackedVector2Array([Vector2(x - 7, top), Vector2(x, top),
-				Vector2(x, bottom), Vector2(x - 7, bottom)]), ORANGE, 2)
-		draw_line(Vector2(x + 6, mid), Vector2(722, mid), col)
-		draw_circle(Vector2(722, mid), 3.0, col)
-		_text(735, mid + 6, "Stage %02d" % (i + 1), 17, col)
-	var hint := "Add a stage to the pod" if stages.is_empty() else "Select a stage on the vehicle to edit it"
-	_text(321, 655, hint, 15, MUTED, 532, HORIZONTAL_ALIGNMENT_CENTER)
-
-
 func _draw() -> void:
 	draw_rect(Rect2(0, 72, 1280, 728), NAVY)
+	if _bay.expanded:
+		return
 	draw_rect(Rect2(0, 72, 320, 602), PANEL)
 	draw_rect(Rect2(854, 72, 426, 602), PANEL)
 	_text(26, 113, "Blueprints", 22)
@@ -313,7 +294,6 @@ func _draw() -> void:
 	if _model.draft.stages.is_empty():
 		_text(26, 284, "No stages fitted", 20)
 		_text(26, 314, "Add a booster to begin.", 16, MUTED)
-	_drawing_board()
 	_inspector()
 	draw_line(Vector2(0, 674), Vector2(1280, 674), LINE, 1.5)
 	var metrics := [
