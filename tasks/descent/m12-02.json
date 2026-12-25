@@ -1,0 +1,31 @@
+{
+  "id": "M12-02",
+  "goal": "QA-04",
+  "needs": [
+    "M12-01"
+  ],
+  "paths": [
+    "client/descent",
+    "client/flightline/deck.gd",
+    "client/sandbox/checkride.gd",
+    "contexts/range.json",
+    "contexts/sandbox.json",
+    "README.md",
+    "docs/12-domains.md",
+    "docs/18-landing.md",
+    "docs/assets/descent_braking.png",
+    "docs/assets/descent_target.png",
+    "project.godot",
+    "tests/descent/controls.gd",
+    "tests/descent/flight.gd",
+    "tests/descent/pages.gd",
+    "tests/descent/survey.gd",
+    "tests/descent/units.gd",
+    "tests/suites/descent/descent_controls.json",
+    "tests/suites/descent/descent_day.json",
+    "tests/suites/descent/descent_pages.json",
+    "tests/suites/descent/descent_survey.json",
+    "tests/suites/descent/descent_units.json"
+  ],
+  "accept": "Fly a real sandbox transfer to Skein. Target a mark, exercise the controls, restore between powered legs, verify the impact and open the exported surface guidance console."
+}
