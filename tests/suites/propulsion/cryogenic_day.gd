@@ -20,6 +20,10 @@ func _assemble() -> void:
 	await click("Workshop/Inspector/Adjust")
 	await click("Workshop/Inspector/Enabled")
 	await click("Workshop/Analysis")
+	var heading: Label = overlay._head
+	var width := heading.get_theme_font("font").get_string_size(heading.text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, heading.get_theme_font_size("font_size")).x
+	check("alder.title_clear", heading.position.x + width <= overlay.get_node("Vacuum").position.x, true)
 	await click("Workshop/Overlay/Feeds")
 	var status: Label = overlay.get_node_or_null("FeedCard/Status")
 	check("alder.motor_off", status != null and status.text == "Engine isolated", true)

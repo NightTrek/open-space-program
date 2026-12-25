@@ -16,6 +16,7 @@ var record := {}
 var _first := 0
 var _filter := {}
 var _rating := 0
+var _shade: ColorRect
 var _panel: Panel
 var _head: Label
 var _subtitle: Label
@@ -26,11 +27,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	size = Vector2(1280, 720)
 	position = Vector2(0, 80)
-	var shade := ColorRect.new()
-	shade.color = Color("02091294")
-	shade.size = size
-	shade.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(shade)
+	_shade = ColorRect.new()
+	_shade.size = size
+	_shade.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_shade)
 	_panel = UI.panel(self, Rect2(345, 74, 574, 614), Color("0d2032"))
 	_head = UI.text(self, Rect2(367, 88, 444, 38), "", 23)
 	_subtitle = UI.text(self, Rect2(367, 127, 521, 31), "", 15, UI.SEA)
@@ -82,6 +82,7 @@ func _clear() -> void:
 func _refresh() -> void:
 	_clear()
 	var wide := mode == "Model"
+	_shade.color = Color("02091294") if wide else Color("02091233")
 	_panel.position = Vector2(94, 44) if wide else Vector2(345, 74)
 	_panel.size = Vector2(1092, 635) if wide else Vector2(574, 614)
 	_head.position = _panel.position + Vector2(22, 14)
@@ -413,8 +414,8 @@ func _vacuum() -> void:
 
 func _analysis() -> void:
 	_head.text = "Flight estimates"
-	_button("Vacuum", Rect2(535, 91, 124, 36), "Vacuum Δv", _change.bind("Vacuum"), true)
-	_button("Feeds", Rect2(669, 91, 143, 36), "Propellants", _change.bind("Feeds"))
+	_button("Vacuum", Rect2(569, 91, 114, 36), "Vacuum Δv", _change.bind("Vacuum"), true)
+	_button("Feeds", Rect2(692, 91, 120, 36), "Propellants", _change.bind("Feeds"))
 	_subtitle.text = "Full thrust at deck pressure   /   fixed geometry"
 	_value(0, "Launch mass", "%.2f kg" % record.mass_kg)
 	_value(1, "Dry mass", "%.2f kg" % record.dry_kg)

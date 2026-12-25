@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "cryo_build",
-      "checks": 36
+      "checks": 37
     },
     {
       "id": "cryo_fly",
