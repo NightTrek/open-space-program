@@ -11,5 +11,11 @@
     "tests/suites/engineering/maneuver_ui.json",
     "docs/proposals/burn-desk.md"
   ],
-  "accept": "Enter and undo maneuver components, select a real companion, inspect the residual vector and use rehearsal to compare with the current coast."
+  "accept": "Enter and undo maneuver components, select a real companion, inspect the residual vector and use rehearsal to compare with the current coast.",
+  "status": "done",
+  "evidence": {
+    "revision": "52b6d33e240345c2d8500a35a2606bf07fa62d3c",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "104 headless and 118 rendered planner checks passed through vector editing and companion selection."
+  }
 }

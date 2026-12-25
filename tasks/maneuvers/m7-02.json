@@ -11,5 +11,11 @@
     "tests/suites/engineering/maneuvers.json",
     "docs/proposals/maneuvers.md"
   ],
-  "accept": "Rehearse finite burns, apply them in the physical solver and report encounter timing, fuel consumption and miss distance. Preserve progress during a partially fired burn."
+  "accept": "Rehearse finite burns, apply them in the physical solver and report encounter timing, fuel consumption and miss distance. Preserve progress during a partially fired burn.",
+  "status": "done",
+  "evidence": {
+    "revision": "52b6d33e240345c2d8500a35a2606bf07fa62d3c",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "192 maneuver checks passed, including finite rehearsal, vector residuals and relative targeting."
+  }
 }
