@@ -14,13 +14,18 @@ static func distance(metres: Variant) -> String:
 		return "%.2f km" % (metres / 1000.0)
 	if absf(metres) >= 100.0:
 		return "%.1f m" % metres
+	if absf(metres) < 0.1:
+		# A compressed support can sit just below the reference sphere.
+		# Format the sign at the displayed precision, preserving the sample.
+		var mm := "%.1f" % (1000.0 * metres)
+		return "0.00 m" if mm in ["-0.0", "0.0"] else mm + " mm"
 	return "%.2f m" % metres
 
 
 static func bearing(angle: Variant) -> String:
 	if angle == null:
 		return EMPTY
-	return "%03d°" % (roundi(rad_to_deg(angle)) % 360)
+	return "%03d°" % posmod(roundi(rad_to_deg(angle)), 360)
 
 
 static func coords(point: Dictionary) -> String:

@@ -21,8 +21,6 @@
     "orbital_atlas",
     "maneuver_ui",
     "atlas_day",
-    "cruise_day",
-    "descent_survey",
-    "descent_day"
+    "cruise_day"
   ]
 }
