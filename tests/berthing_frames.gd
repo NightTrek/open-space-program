@@ -31,6 +31,17 @@ func _observe_passage() -> void:
 		check(tag + ".advance", line.advance_to(start + sample[1]), true)
 		check(tag + ".primary", System.primary(pair.primary.state.environment), sample[2])
 		check(tag + ".target", System.primary(pair.target.state.environment), sample[3])
+		if sample[0] == "straddling":
+			# An independent pair started at this instant must be just as
+			# valid as a pair already being tracked when the receiver arrived.
+			check("optics.end_across", line.berth("end"), true)
+			var points: Array = line.companions().map(func(body): return body.snapshot())
+			check("optics.reconnect", line.pair_flights(1, 2), true)
+			if not line.berthing():
+				break
+			check("optics.no_jump", line.companions().map(func(body): return body.snapshot()) == points, true)
+			reopen(line, "optics.split")
+			pair = line.berthing()
 		var before := line.snapshot()
 		var reading: Dictionary = pair.view()
 		eye.sync(pair, reading)

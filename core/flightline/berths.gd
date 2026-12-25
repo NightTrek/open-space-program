@@ -50,8 +50,6 @@ func command(link: Formation, action: String, args: Dictionary) -> bool:
 func connect_flights(lead: Flight, target: Flight, first: int, second: int, settings: Dictionary) -> bool:
 	if not lead or not target or lead == target:
 		return _reject("Choose two distinct flights.")
-	if lead.bodies[0].state.environment != target.bodies[0].state.environment:
-		return _reject("Select flights in the same gravity frame to begin a close approach.")
 	if by_id.has(lead.id) or by_id.has(target.id):
 		return _reject("End the current approach before changing partners.")
 	for key in settings:
