@@ -10,6 +10,8 @@ Read README.md, docs/01-vision.md, docs/09-architecture.md and the chapter for y
 6. Re-run verification, include commands, check IDs, any seed, first divergence, performance delta and remaining risks in the handoff. Preserve failures in the report. Require independent review for shared contracts, licenses, CI, save data and payment rules.
 7. Respect LICENSE and asset provenance. Never paste secrets into tests. No production credentials, unreviewed binaries, external uploads, remote pushes or release activity as part of an ordinary coding task.
 
+Focused checks such as `python3 tools/check.py --suite dispatch` have their own reports. Use them to reproduce a fault between full verification runs. See the [coordination guide](docs/agent-coordination.md) for examples.
+
 ## Project owner direction
 
 Document every proposed constraint in [the human review record](docs/constraint-review.md) or its linked proposals. Leave new limits inactive until a human reviews and approves them. Record the human decision, never infer approval from agent reviews or a passing test. Do not add arbitrary caps to simulation time, player actions or content to make a test pass.

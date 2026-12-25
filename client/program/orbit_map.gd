@@ -13,7 +13,8 @@ signal navigate(page: String)
 
 
 func _ready() -> void:
-	UI.button(self, "Flight", Rect2(933, 684, 286, 53), "Flight controls   →", navigate.emit.bind("Flight"), true)
+	UI.button(self, "Plan", Rect2(933, 674, 286, 45), "Maneuvers    →", navigate.emit.bind("Plan"), true)
+	UI.button(self, "Flight", Rect2(933, 730, 286, 45), "Flight controls", navigate.emit.bind("Flight"))
 	UI.button(self, "In", Rect2(30, 712, 51, 46), "+", change_zoom.bind(1.25))
 	UI.button(self, "Out", Rect2(90, 712, 51, 46), "−", change_zoom.bind(0.8))
 	UI.button(self, "Fit", Rect2(150, 712, 83, 46), "Reset", change_zoom.bind(0.0))
@@ -89,6 +90,10 @@ func _draw() -> void:
 		if i != fleet.selected:
 			draw_circle(pos, 5, UI.SUN)
 			label(pos.x + 10, pos.y + 4, "%02d" % (i + 1), 14, UI.SUN)
+	var station: Dictionary = fleet.loom.state
+	var dock := position_at(station.angle_rad, (station.altitude_m + R) * scale)
+	draw_rect(Rect2(dock - Vector2(5, 5), Vector2(10, 10)), UI.SUN, false, 2, true)
+	label(dock.x + 12, dock.y + 4, "Loom", 15, UI.SUN)
 	var elements := orbit(s)
 	var prev := Vector2.ZERO
 	if elements.p > 0:

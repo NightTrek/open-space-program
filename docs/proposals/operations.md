@@ -1,0 +1,23 @@
+# Flying a cargo contract
+
+**Pending human review.** This connects the optional Vela flight, market, maneuver and docking examples. The program can still fly without accepting a job. No human decision on progression, costs, crew, safety interlocks, maximum simulation duration, fleet size or automated scheduling is inferred from this work.
+
+## What the simulation knows
+
+The Kestrel blueprint supplies a 700 kg return vehicle and 200 kg of filters. Adding a flight commissions one pod with the blueprint's initial inventory. That introduction of inventory is recorded by the ledger. Unloading the pod on deck removes 200 kg from the physical vehicle. The blueprint remains a template for the next flight. This is a sandbox with construction supplied from outside the exchange. A closed manufacturing economy would need a bill of materials, funding and an explicit stock source.
+
+The default orbital lab, Loom, starts at 200 km, 0.75 radians east of the pad meridian on the nonrotating example world. A 100,000 kg structure makes the transfer of a 200 kg load measurable. The lab carries the mass of its warehouse including third-party holdings. The fleet matches cargo to the active body using a stable tag. A delivery changes the ship and the lab by equal and opposite amounts, and changes both accounts and escrow according to the actual receipt. The log shows net payload change since commissioning. Its bar uses the total of spent propellant, released stages and the remaining craft.
+
+Only the physical flight adapter reports where the pod is. A pad or a recovered body is served by Cairn. This early recovery service also retrieves cargo from a wreck. There is no crash penalty, recovery bill or crew model here. A planning preview, a selected buyer or a near pass does not put freight inside Loom. The two docking bodies share a solver from approach until release. A ship already in a pair cannot simultaneously be integrated by another flight controller. There is a single modeled fixture on the lab. Additional physical fixtures would allow multi-ship joints and transfers without double advancing the lab.
+
+The fleet advances other ships and the station against a shared clock in seconds. The exchange samples that clock at integer seconds. The final state of an approach and the selected handover location are posted before the next player action. A manual command can supersede an armed maneuver. A change to the mass used in a planned burn cancels that plan and leaves a log entry. These behaviors express ownership of vehicle state, with no arbitrary deadline, travel radius or ship count. See [the planner](navigation.md) and [the joint controller](proximity.md) for units, physical assumptions and alternatives.
+
+## Checking a voyage
+
+Use the sequence in the [README](../../README.md) with the default craft. The [five-process test](../../tests/dispatch.gd) closes the game in orbit, at the end of the rendezvous, under thruster control and after a 150 kg handover. The next launch restores a real joint with 50 kg aboard. It delivers once, releases, flies home and restores the receipt again. The program save version `vela-fleet/2` includes the market journal, target, queued maneuvers and contact state. Importing `vela-fleet/1` starts a lab and a fresh ledger at the saved world time. It accounts for every existing payload once and starts with no sale. Archive validation takes place in a temporary world before replacement. The trainer is separate.
+
+Run `python3 tools/check.py --suite dispatch` for focused diagnosis. Add `--rendered` for visible scenes. The separate filenames preserve existing full-run reports. Durations and check IDs describe observed runs, with duplicate IDs, missing completion records and engine failures reported in the phase where they occur. This remains a diagnostic mode. The owner requested complete end-to-end coverage before integration.
+
+## Alternatives for a human decision
+
+One could leave commissioning unrestricted, draw from local player factories or offset it against purchased launch services. Compare commissioned mass, a depot refill, crash recovery and two job payments before choosing. One could also keep plans armed when mass changes and show the predicted miss, or calculate a revised plan for the player to accept. Preserve previous receipts and show any resulting fuel difference. A proposal to impose a specific policy belongs in the [review record](../constraint-review.md) before activation. The integrated scenario can be disabled by removing the entry points while preserving its checkpoint and keeping the trainer available.

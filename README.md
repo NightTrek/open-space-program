@@ -2,7 +2,7 @@
 
 [![Flight checks](https://github.com/NightTrek/open-space-program/actions/workflows/check.yml/badge.svg)](https://github.com/NightTrek/open-space-program/actions/workflows/check.yml)
 
-**Open Orbit** is an original space engineering and logistics game in Godot 4. Design a carrier, lift off from an ocean platform on Vela, take over guidance and bring a capsule home. Keep a fleet in a shared world. The longer-term goal is to support crews, settlements and dependable trade across planets.
+**Open Orbit** is an original space engineering and logistics game in Godot 4. Design a carrier, lift off from an ocean platform on Vela, take over guidance and bring a capsule home. Plan a rendezvous, fly the final approach and transfer a cargo to Loom. Your fleet, orbital lab and warehouses share a clock. The longer-term goal is to support crews, settlements and dependable trade across planets.
 
 ![Kestrel in a 150 km orbit over Vela, captured from the running game](docs/assets/orbit.png)
 
@@ -27,7 +27,20 @@ To run the source, install the standard [Godot 4.7.2 stable](https://godotengine
 | M | Open the orbit map |
 | Mouse wheel | Adjust camera or map zoom |
 
-This is a pre-production build. The flight model is a planar point mass with atmospheric drag, finite thrust, automatic and manual staging, vacuum coasts, guided return and progressive canopy inflation. The exterior is rendered in 3D. Dropped stages leave the mass ledger of the active craft and appear visually at separation. They have no independent trajectory yet. The orbital freight exercises below are separate from the launch sandbox. See [what is tested](docs/10-verification.md) for the distinction between current evidence and longer-term goals.
+This is a pre-production build. The flight model is a planar point mass with atmospheric drag, finite thrust, automatic and manual staging, vacuum coasts, guided return and progressive canopy inflation. The exterior is rendered in 3D. Dropped stages leave the mass ledger of the active craft and appear visually at separation. They have no independent trajectory yet. The launch sandbox and orbital exchange share a save. The First Freight trainer has a separate checkpoint. See [what is tested](docs/10-verification.md) for the distinction between current evidence and longer-term goals.
+
+## Deliver 200 kg to Loom
+
+![The vehicle coupled to Loom, captured from the running game](docs/assets/docking.png)
+
+1. Start with Kestrel. On **Program**, choose **Load cargo on deck**. On the Shipments tab, accept the 200 kg already aboard with **Accept aboard**. The buyer sets aside 600 credits. **Unload** and **Refill** let you change what the vehicle carries before flight.
+2. Select **Flight → Launch**, then **+ 500 seconds**. In orbit, select **Map → Maneuvers → Plan rendezvous**. Inspect the predicted stand-off distance and propellant. You can also add your own burns using ignition delay, eastward velocity change and radial velocity change.
+3. Choose **Arm sequence → Fly to last cutoff**. For a closer look, step to ignition, save and reopen the game during a burn. The live flight uses the same engine model as the preview. Neither a forecast nor a close pass completes delivery.
+4. Choose **Start final approach**. Watch the closing rate and lateral drift. **+ 600 seconds** gives the example guidance time to stop and lock. You can switch to manual thrust, coast, brake and retreat instead.
+5. Choose **Exchange → Deliver**. For a split delivery, enter 150 kg, deliver and look at the ledger. The buyer releases 450 credits and retains 150 in escrow. Leave the quantity blank and deliver the remaining 50 kg. Check **History** and **Log** for receipts and the net mass change.
+6. In **Flight**, choose **Undock → Leave approach → Return**. Advance by 4,000 seconds and check the recovered mass. A paid delivery stays paid after saving and restoring.
+
+The [operations notes](docs/proposals/operations.md) cover the starting inventories, the lab's mass, crash recovery and the scope of the market. The live pair solver includes rotating-frame drift and propellant use. This example models one port on the lab and coplanar motion.
 
 ## First Freight training
 
@@ -51,6 +64,7 @@ Read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [the human r
 ```sh
 python3 tools/tasks.py ready
 python3 tools/tasks.py status --milestone M3
+python3 tools/check.py --suite dispatch
 python3 tools/verify.py
 python3 tools/verify.py --rendered
 godot --path . -- --self-test

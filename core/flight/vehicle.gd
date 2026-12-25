@@ -215,7 +215,11 @@ func advance(seconds: float, on_event: Callable = Callable()) -> void:
 	if state.is_empty() or state.phase in TERMINAL or not is_finite(seconds) or seconds <= 0:
 		return
 	var pending: float = state.partial_tick + seconds * HZ
-	var ticks := floori(pending + 1e-10)
+	# Converting whole ticks through seconds introduces scale-dependent
+	# roundoff. Snap only near the next boundary and keep true substeps.
+	var ticks := floori(pending)
+	if 1.0 - (pending - ticks) <= maxf(1e-10, 4e-16 * pending) and pending > ticks:
+		ticks += 1
 	state.partial_tick = maxf(0.0, pending - ticks)
 	var observing := on_event.is_valid()
 	var in_orbit: bool = state.phase == "orbit"

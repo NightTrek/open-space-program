@@ -7,6 +7,9 @@ const Home = preload("res://client/program/home.gd")
 const Shipyard = preload("res://client/yard/yard.gd")
 const FlightView = preload("res://client/flight_art/view.gd")
 const Cockpit = preload("res://client/program/cockpit.gd")
+const ExchangeView = preload("res://client/trade/exchange.gd")
+const Port = preload("res://client/navigation/port.gd")
+const Desk = preload("res://client/navigation/planner.gd")
 const MapView = preload("res://client/program/orbit_map.gd")
 const Trainer = preload("res://client/main.tscn")
 
@@ -29,9 +32,22 @@ func _ready() -> void:
 	add_child(bg)
 	add_page("View", art)
 	add_page("Home", Home.new())
+	add_page("Trade", ExchangeView.new())
+	panels.Trade.navigate.connect(show_page)
+	panels.Trade.message.connect(toast)
+	panels.Home.prepare.connect(prepare)
 	add_page("Yard", Shipyard.new())
 	add_page("Flight", Cockpit.new())
 	add_page("Map", MapView.new())
+	add_page("Port", Port.new())
+	panels.Port.navigate.connect(show_page)
+	panels.Port.message.connect(toast)
+	panels.Port.jump.connect(jump)
+	panels.Port.rate_changed.connect(set_rate)
+	add_page("Plan", Desk.new())
+	panels.Plan.navigate.connect(show_page)
+	panels.Plan.message.connect(toast)
+	panels.Plan.paused.connect(set_rate.bind(0.0))
 	add_page("Log", Log.new())
 	panels.Log.choose.connect(func(index: int):
 		world.selected = index
@@ -88,32 +104,42 @@ func build_nav() -> void:
 		logo.draw_circle(Vector2(50, 25), 4, UI.SUN))
 	bar.add_child(logo)
 	UI.text(bar, Rect2(66, 12, 151, 46), "OPEN ORBIT", 20, UI.TEXT)
-	var here := 213
-	for item in [["Home", "Program", 105], ["Yard", "Shipyard", 107], ["Flight", "Flight", 84],
-		["Map", "Map", 70], ["Log", "Log", 66], ["Training", "Training", 99]]:
+	var here := 201
+	for item in [["Home", "Program", 95], ["Yard", "Shipyard", 96], ["Flight", "Flight", 76],
+		["Map", "Map", 62], ["Trade", "Trade", 71], ["Log", "Log", 59], ["Training", "Training", 87]]:
 		buttons[item[0]] = UI.button(bar, item[0], Rect2(here, 14, item[2], 44), item[1], show_page.bind(item[0]))
 		here += item[2] + 4
 	UI.button(bar, "Save", Rect2(1054, 14, 88, 44), "Save", write_save)
 	UI.button(bar, "Restore", Rect2(1152, 14, 106, 44), "Restore", read_save.bind(false))
-	status = UI.text(bar, Rect2(774, 13, 264, 46), "", 15, UI.SEA, true)
+	status = UI.text(bar, Rect2(787, 13, 255, 46), "", 15, UI.SEA, true)
 
 
 func toast(copy: String) -> void:
 	toast_until = Time.get_ticks_msec() + 3600
 	status.text = copy
+	status.tooltip_text = copy
 
 
 func show_page(id: String) -> void:
-	if id in ["Flight", "Map", "Log"] and not world.active():
+	if id in ["Flight", "Map", "Log", "Plan", "Port"] and not world.active():
 		toast("Launch a vehicle first")
 		return
+	if id in ["Flight", "Plan"] and world.owner(world.selected) >= 0:
+		world.selected = world.owner(world.selected)
+		id = "Port"
+	if id == "Port" and not world.pair().active:
+		if not world.begin_approach():
+			toast(world.notice)
+			return
+		rate = 0.0
 	page = id
+	var active_tab := "Flight" if page == "Port" else "Map" if page == "Plan" else page
 	for key in panels:
 		panels[key].visible = key == page
 	for key in buttons:
-		UI.paint(buttons[key], Color("1e474c") if key == page else Color("091829"),
-			UI.SEA if key == page else UI.SUB)
-		buttons[key].disabled = key in ["Flight", "Map", "Log"] and not world.active()
+		UI.paint(buttons[key], Color("1e474c") if key == active_tab else Color("091829"),
+			UI.SEA if key == active_tab else UI.SUB)
+		buttons[key].disabled = key in ["Flight", "Map", "Log", "Plan", "Port"] and not world.active()
 	art.visible = page in ["Home", "Flight"]
 	art.interactive = page == "Flight"
 	if page == "Home":
@@ -127,6 +153,11 @@ func show_page(id: String) -> void:
 			art.hide()
 	elif page == "Flight":
 		art.set_design(world.design())
+	elif page == "Plan":
+		rate = 0.0
+		panels.Plan.present(world)
+	elif page == "Trade":
+		panels.Trade.present(world)
 	elif page == "Log":
 		panels.Log.present(world)
 	elif page == "Training":
@@ -147,6 +178,15 @@ func focus_ship(index: int) -> void:
 	show_page("Flight")
 
 
+func prepare() -> void:
+	if not world.add(world.draft):
+		toast("Choose a ship in the yard")
+		return
+	rate = 0.0
+	show_page("Trade")
+	toast("On deck   •   Ready to load")
+
+
 func launch(design: Dictionary) -> void:
 	if not world.add(design):
 		toast("No launch vehicle selected")
@@ -161,6 +201,9 @@ func launch(design: Dictionary) -> void:
 func command(id: String, value: float) -> void:
 	if not world.command(id, value):
 		toast("Unable to apply " + id)
+	elif id == "guide" and world.active().state.elapsed_s == 0.0:
+		rate = 1.0
+		toast("Guidance engaged")
 	elif id == "target":
 		toast("Target   " + UI.distance(value))
 	update_flight()
@@ -184,12 +227,17 @@ func update_flight() -> void:
 		art.present(world.active().state)
 	elif page == "Map":
 		panels.Map.present(world)
+	elif page == "Port":
+		if world.pair().active:
+			panels.Port.present(world, rate)
+		else:
+			show_page("Flight")
 
 
 func _physics_process(delta: float) -> void:
 	if Time.get_ticks_msec() >= toast_until:
 		status.text = "Training has its own checkpoint" if page == "Training" else "VELA   /   " + UI.clock(world.clock_s)
-	if page in ["Flight", "Map"] and rate > 0:
+	if page in ["Flight", "Map", "Port"] and rate > 0:
 		world.advance(delta * rate)
 		update_flight()
 
