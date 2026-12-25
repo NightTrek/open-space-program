@@ -9,6 +9,9 @@ static func run(app: Control) -> void:
 	app.slot = path
 	app.panels.Training.slot = path + ".freight"
 	var steps := [
+		["Home/Crew", "Crew"], ["Crew/Take", "Crew"], ["Crew/Desk", "Home"],
+		["Home/Services", "Services"], ["Services/Desk", "Home"],
+		["Home/Research", "Research"], ["Research/History", "Research"], ["Nav/Home", "Home"],
 		["Nav/Yard", "Yard"], ["Nav/Home", "Home"], ["Home/Prepare", "Trade"],
 		["Trade/Accept", "Trade"], ["Nav/Flight", "Flight"], ["Flight/Guide", "Flight"],
 		["Flight/Jump", "Flight", "orbit"], ["Nav/Map", "Map"], ["Map/Plan", "Plan"],
@@ -93,6 +96,8 @@ static func run(app: Control) -> void:
 		failure = "Missing observation or radio queue"
 	if failure.is_empty() and app.panels.Training.mission.next_action() != "complete":
 		failure = "Training settlement"
+	if failure.is_empty() and app.world.crew.state.gear.kit.holder != "nara":
+		failure = "Missing repair kit"
 	for suffix in ["", ".bak", ".tmp", ".bak.tmp", ".freight", ".freight.tmp"]:
 		if FileAccess.file_exists(path + suffix):
 			DirAccess.remove_absolute(path + suffix)
@@ -100,5 +105,5 @@ static func run(app: Control) -> void:
 		push_error(failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | launch, burn restore, rendezvous, docking, payment, splashdown, transfer, EVA, sample restore, radio, aircraft delivery, training")
+		print("SELF-TEST PASS | crew, tools, services, research, launch, burn restore, rendezvous, docking, payment, splashdown, transfer, EVA, sample restore, radio, aircraft delivery, training")
 		tree.quit(0)

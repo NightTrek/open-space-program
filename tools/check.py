@@ -18,6 +18,7 @@ PHASES = {"unit": 202, "depart": 5, "arrive": 9, "receipt": 4, "corrupt": 7,
           "approach": 52, "capture": 66, "instruments": 36, "bench": 1,
           "miss": 16, "lock": 10, "settled": 5, "direct": 13, "guided": 15}
 JOURNEYS = {
+    "agency_ui": {"watch_board": 6, "watch_rescue": 11, "watch_release": 10, "watch_paid": 12, "watch_survey": 6},
     "aviation": {"air_controls": 101, "air_delivery": 37, "air_divert": 8, "air_recovery": 16, "air_anchor": 49},
     "aviation_ui": {"air_ui_controls": 48, "air_ui_pilot": 23, "air_ui_delivery": 17, "air_ui_drills": 16},
     "mission": {"air_manifest": 9, "air_handover": 21, "air_receipt": 9, "air_loss": 8, "air_rescue": 7},
@@ -30,6 +31,8 @@ JOURNEYS = {
 }
 STANDALONE = {"approach", "capture", "instruments", "bench"}
 INTEGRATION = {"air_art": 35, "air_service": 81, "rescue_cargo": 25, "observatory": 56,
+               "research": 206, "research_ui": 44, "lab_integration": 138, "crew": 164, "crew_ui": 36,
+               "service": 294, "service_ui": 54, "services": 105, "shore": 26, "inheritance": 38,
                "relay": 192, "relay_ui": 27, "bay": 75,
                "flight": 155, "escape": 195, "yard": 76, "scenery": 30, "fleet_state": 38,
                "navigation": 116, "proximity": 138, "station": 25, "trade": 199, "trade_ui": 65, "voyages": 124,
@@ -60,6 +63,13 @@ def report_file(rendered, suite):
 
 def required_images(suite):
     evidence = {
+        "research_ui": {"RESEARCH_UI." + name + ".visible" for name in
+                        ("empty", "blank", "queued", "forecast", "citations", "trial", "history", "sample")},
+        "crew_ui": {"CREW-UI." + kind + "." + name for kind in ("png", "profile", "controls") for name in
+                    ("roster", "transfer", "rescue", "returned")},
+        "service_ui": {"SERVICE_UI." + kind.format(name) for name in
+                       ("empty", "terms", "reserved", "missed", "delegated") for kind in
+                       ("png.{}", "paint.{}.0", "paint.{}.1", "paint.{}.2")},
         "air_art": {"AIR-ART." + kind + "." + name for kind in ("png", "livery", "environment") for name in
                     ("departure", "cockpit", "exterior", "bank", "transit", "final", "arrival", "water")},
         "aviation_ui": {"AIR-UI." + kind + "." + name for kind in ("png", "rendered") for name in
@@ -83,6 +93,8 @@ def required_images(suite):
         "program": {"PROGRAM.visible_log_578", "PROGRAM.visible_log_779"},
     }
     for module, names in {
+        "agency_ui": ("watch_desk", "watch_transfer", "watch_rescue", "watch_forecast", "watch_release",
+                      "watch_paid", "watch_shore", "watch_trial", "watch_history", "watch_orbit"),
         "mission": ("airfield", "island_run", "mixed_flight", "air_trade", "air_relay", "relay_receipt",
                     "air_return", "air_loss", "water_takeoff"),
         "bay_flight": ("bay_build", "bay_orbit", "bay_return"),
@@ -133,6 +145,7 @@ def profile(home):
 
 def run_phase(phase, minimum, renderer, env, timeout):
     script = SCRIPTS.get(phase, "suite")
+    print(f"Starting {phase} in {script}.gd", flush=True)
     result = {"cases": [], "errors": []}
     start = time.perf_counter()
     output = ""

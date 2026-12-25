@@ -45,3 +45,7 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Pilot controls, assistance and drills | [Flight deck](proposals/air-cockpit.md) | Pending |
 | Energy, eclipse and packet delivery | [Radio](proposals/relay.md) | Pending |
 | Mixed fleet, receipts and test scheduling | [Shared program](proposals/mission.md) | Pending |
+| Personnel, rescue, personal supplies and equipment | [Crew](proposals/crew.md) | Pending |
+| Instrument readings, publications and predictions | [Research](proposals/research.md) | Pending |
+| Timetables, guidance and reservation accounting | [Supply services](proposals/service.md) | Pending |
+| Shore power, crewed landing and save compatibility | [Integrated operations](proposals/services.md) | Pending |

@@ -11,11 +11,18 @@ const Expedition = Sortie.Expedition
 const ORIGINAL := "vela-fleet/1"
 const PREVIOUS := "vela-fleet/2"
 const EXPEDITIONS := "vela-fleet/3"
-const SCHEMA := "vela-fleet/4"
+const AIRLIFT := "vela-fleet/4"
+const SCHEMA := "vela-fleet/5"
+const Manifest = preload("res://core/program/manifest.gd")
+const Research = preload("res://core/research/research.gd")
+const Schedule = preload("res://core/service/schedule.gd")
 const Airwing = preload("res://core/program/airwing.gd")
 const Telemetry = preload("res://core/program/telemetry.gd")
 const LOOM := -1
 
+var crew := Manifest.new()
+var research := Research.new()
+var services := Schedule.new()
 var air := Airwing.new()
 var aircraft: Array:
 	get: return air.models
@@ -43,15 +50,51 @@ func _init() -> void:
 	network.refresh(self)
 
 
+func context() -> Dictionary:
+	var layout := Manifest.Context.build(self)
+	# Cargo exchange follows the pallet. Hatches follow the landing party.
+	# Leaving a container in orbit does not strand a passenger on the ground.
+	for i in sorties.size():
+		var field = sorties[i].trip
+		if field and field.state.phase in ["landed", "eva", "rover"]:
+			layout.vessels[pod_tag(i)].port = "skein"
+	return layout
+
+
+func personnel(action: String, person: String, target_tag := "", item := "") -> bool:
+	var bays := context()
+	if not crew.sync(bays) or not crew.command(action, person, target_tag, bays, item):
+		return _reject(crew.reason)
+	crew.reconcile(self)
+	crew.sync(context())
+	notice = ""
+	return true
+
+
+func study(kind: String, args: Array) -> Dictionary:
+	network.refresh(self)
+	return research.submit(self, kind, args)
+
+
+func service(action: String, args: Dictionary = {}) -> bool:
+	if not services.command(self, action, args):
+		return _reject(services.reason)
+	notice = ""
+	return true
+
+
 func telemetry(kind: String, args: Array) -> Dictionary:
 	if selected < 0:
 		return {"ok": false, "reason": "Select a vessel."}
 	network.refresh(self)
+	if kind == "recharge" and args.is_empty():
+		return network.recharge(exchange, pod_tag(selected), port(selected), _instruction("shore/"))
 	return network.submit(pod_tag(selected), kind, args)
 
 
 func receive_surveys() -> void:
 	network.receive_surveys(self)
+	crew.sync(context())
 
 
 func create_plane(cargo := "survey", origin := "cairn", destination := "") -> bool:
@@ -297,7 +340,7 @@ func _cargo_changed(i: int) -> void:
 
 func trade(kind: String, args: Array) -> Dictionary:
 	# Commissioning and physical transfers between locations belong to flight.
-	if kind in ["bind", "locate", "lose"]:
+	if kind in ["bind", "locate", "lose", "shore"]:
 		return {"ok": false, "reason": "fleet_command"}
 	# Check the actual carrier before settlement. An unrelated trade must not
 	# rewrite a remote vehicle's inertial mass midway through a transfer.
@@ -322,13 +365,16 @@ func trade(kind: String, args: Array) -> Dictionary:
 			air.handover(i, exchange)
 		else:
 			_cargo_changed(i)
-		# Freight in Loom's warehouse is part of the target's inertial mass.
-		var mass := 100000.0 + exchange.port_mass_g("loom") * 0.001
-		if loom.state.mass_kg != mass:
-			loom.state.design.payload_kg = mass
-			loom.state.mass_kg = mass
-			loom.restore(loom.state)
+		_update_station_mass()
 	return receipt
+
+
+func _update_station_mass() -> void:
+	var mass := 100000.0 + exchange.port_mass_g("loom") * 0.001 + crew.supported_kg("loom")
+	if loom.state.mass_kg != mass:
+		loom.state.design.payload_kg = mass
+		loom.state.mass_kg = mass
+		loom.restore(loom.state)
 
 
 func queue():
@@ -492,6 +538,20 @@ func _contests(seconds: float, already_flown: int) -> Dictionary:
 func advance(seconds: float, surface_flown := -1, aircraft_flown := -1) -> void:
 	if not is_finite(seconds) or seconds <= 0.0:
 		return
+	if not _epoch(clock_s + (seconds - _clock_error)):
+		notice = "Time cannot be represented in flight ticks."
+		return
+	if surface_flown >= 0 or aircraft_flown >= 0 or services.state.routes.is_empty():
+		_advance(seconds, surface_flown, aircraft_flown)
+		if services.state.routes.is_empty():
+			services.state.clock_s = exchange.state.clock_s
+		else:
+			services.sync(self)
+	elif not services.advance(self, seconds, _advance):
+		notice = services.reason
+
+
+func _advance(seconds: float, surface_flown := -1, aircraft_flown := -1) -> void:
 	# Compensated summation keeps 120 frames at 60 Hz on the same
 	# whole-second market deadline as a single two-second time jump.
 	var corrected := seconds - _clock_error
@@ -568,13 +628,16 @@ func advance(seconds: float, surface_flown := -1, aircraft_flown := -1) -> void:
 	clock_s = end
 	_clock_error = carry
 	network.refresh(self)
+	crew.sync(context())
 
 
 func snapshot() -> Dictionary:
+	crew.sync(context())
 	var vehicles := []
 	for ship in ships:
 		vehicles.append(ship.state.duplicate(true))
 	return {"schema": SCHEMA, "clock_s": clock_s, "clock_error": _clock_error, "draft": draft.duplicate(true),
+		"crew": crew.snapshot(), "research": research.snapshot(), "services": services.snapshot(),
 		"air": air.snapshot(), "network": network.snapshot(),
 		"site": site.duplicate(true), "sorties": sorties.map(func(local): return local.snapshot()),
 		"plans": plans.duplicate(true), "selected": selected, "ships": vehicles,
@@ -600,7 +663,7 @@ static func _epoch(x: Variant) -> bool:
 
 func restore(data: Variant) -> bool:
 	# Construct all candidate vessels off-line before changing the current fleet.
-	if not data is Dictionary or not data.get("schema") is String or data.schema not in [SCHEMA, EXPEDITIONS, PREVIOUS, ORIGINAL]:
+	if not data is Dictionary or not data.get("schema") is String or data.schema not in [SCHEMA, AIRLIFT, EXPEDITIONS, PREVIOUS, ORIGINAL]:
 		return false
 	if not Yard.valid(data.get("draft")) or not Vehicle.new().configure(data.draft):
 		return false
@@ -623,10 +686,17 @@ func restore(data: Variant) -> bool:
 		for field in ["exchange", "loom", "approaches", "targets", "maneuvers"]:
 			if data.has(field):
 				return false
-	var modern: bool = data.schema == SCHEMA
+	var current: bool = data.schema == SCHEMA
+	var next_crew := Manifest.new()
+	if current:
+		if not next_crew.restore(data.get("crew")):
+			return false
+	elif data.has("crew") or data.has("research") or data.has("services"):
+		return false
+	var modern: bool = data.schema in [AIRLIFT, SCHEMA]
 	if not modern and (data.has("air") or data.has("network")):
 		return false
-	var remote: bool = data.schema in [EXPEDITIONS, SCHEMA]
+	var remote: bool = data.schema in [EXPEDITIONS, AIRLIFT, SCHEMA]
 	if not remote and (data.has("sorties") or data.has("site")):
 		return false
 	var next_sorties := []
@@ -667,11 +737,11 @@ func restore(data: Variant) -> bool:
 			return false
 		if not next_market.state.ports.has_all(Airwing.DESTINATIONS.keys()):
 			return false
-		if modern and not next_air.restore(data.get("air"), next_market, data.clock_s):
+		if modern and not next_air.restore(data.get("air"), next_market, data.clock_s, next_crew):
 			return false
 		if next_market.state.pods.size() != n + next_air.models.size():
 			return false
-		if next_station.state.mass_kg != 100000.0 + next_market.port_mass_g("loom") * 0.001:
+		if next_station.state.mass_kg != 100000.0 + next_market.port_mass_g("loom") * 0.001 + next_crew.supported_kg("loom"):
 			return false
 		for field in ["targets", "maneuvers", "approaches"]:
 			if not data.get(field) is Array or data[field].size() != n:
@@ -700,6 +770,7 @@ func restore(data: Variant) -> bool:
 		if not ship.restore(data.ships[i].duplicate(true)):
 			return false
 		var local := Sortie.new()
+		next_crew.match_sortie(local, tag)
 		var cargo := next_market.cargo_g(tag) * 0.001
 		if remote and not local.restore(data.sorties[i], ship, data.clock_s, next_site, cargo):
 			return false
@@ -776,6 +847,36 @@ func restore(data: Variant) -> bool:
 	var next_network := Telemetry.new()
 	if not next_network.import_fleet(data.get("network"), modern, candidates, data.clock_s, next_site):
 		return false
+	if not next_network.balanced(next_market):
+		return false
+	# Validate against a separate host with the candidate clocks, hatches,
+	# joints and agreements. No partial roster or timetable escapes on failure.
+	var stage = get_script().new()
+	stage.ships = candidates
+	stage.plans = data.plans.duplicate(true)
+	stage.selected = int(data.selected)
+	stage.approaches = next_pairs
+	stage.targets = next_targets
+	stage.air = next_air
+	stage.clock_s = data.clock_s
+	stage.exchange = next_market
+	stage.sorties = next_sorties
+	stage.site = next_site
+	stage.loom = next_station
+	stage.network = next_network
+	if current:
+		if not next_crew.restore(data.crew, stage.context()):
+			return false
+		if not stage.services.restore(data.get("services"), stage):
+			return false
+		if not stage.research.restore(data.get("research"), next_network, next_site, next_sorties, candidates, data.clock_s):
+			return false
+	else:
+		if not next_crew.sync(stage.context()) or not stage.services.sync(stage):
+			return false
+	crew = next_crew
+	services = stage.services
+	research = stage.research
 	air = next_air
 	network = next_network
 	site = next_site

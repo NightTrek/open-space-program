@@ -134,7 +134,9 @@ static func _node(node: Variant, epoch: float, hub: bool) -> bool:
 			return false
 	if node.charge_j > node.capacity_j:
 		return false
-	var produced: float = node.initial_j + node.generated_j
+	if not nonnegative(node.get("shore_j", 0.0)):
+		return false
+	var produced: float = node.initial_j + node.generated_j + node.get("shore_j", 0.0)
 	var used: float = node.charge_j + node.consumed_j + node.curtailed_j + node.removed_j
 	return is_finite(used) and is_finite(produced) \
 		and absf(produced - used) <= 1e-6 + produced * 1e-12

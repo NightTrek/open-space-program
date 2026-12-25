@@ -111,7 +111,13 @@
       "tests/research_ui.gd",
       "tests/lab_integration.gd"
     ],
-    "accept": "Distinguish a measurement from a returned specimen. Trace discoveries to actual flights and preserved evidence. Verify replay and branch recovery do not award the same discovery twice."
+    "accept": "Distinguish a measurement from a returned specimen. Trace discoveries to actual flights and preserved evidence. Verify replay and branch recovery do not award the same discovery twice.",
+    "status": "done",
+    "evidence": {
+      "revision": "6feab2d0f1f413aa92017a535e24781e65cc1ccd",
+      "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "Passed 206 research and 138 laboratory integration checks. Research UI passed 44 checks headless and 52 rendered. Observations follow working instruments and a wind trial."
+    }
   },
   {
     "id": "M4-07",
@@ -126,7 +132,13 @@
       "docs/proposals/crew.md",
       "tests/crew_ui.gd"
     ],
-    "accept": "Track named crew through launch, EVA, boarding and rescue. Compare occupied mass, equipment custody and unique locations after reordering flights and restoring an interrupted transfer."
+    "accept": "Track named crew through launch, EVA, boarding and rescue. Compare occupied mass, equipment custody and unique locations after reordering flights and restoring an interrupted transfer.",
+    "status": "done",
+    "evidence": {
+      "revision": "6feab2d0f1f413aa92017a535e24781e65cc1ccd",
+      "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "Crew passed 164 checks and the crew UI passed 36 headless and 48 rendered. Verified pilot mass, custody, recovery and a lost crew retrieval."
+    }
   },
   {
     "id": "M4-08",
@@ -142,7 +154,13 @@
       "tests/service_ui.gd",
       "core/storage/"
     ],
-    "accept": "Repeat a supply service on real vehicles. Handle a missed departure, reserve stock, short supply, competing demand, partial delivery and expiry. Compare cash and mass for a 30-day continuous and restored run."
+    "accept": "Repeat a supply service on real vehicles. Handle a missed departure, reserve stock, short supply, competing demand, partial delivery and expiry. Compare cash and mass for a 30-day continuous and restored run.",
+    "status": "done",
+    "evidence": {
+      "revision": "6feab2d0f1f413aa92017a535e24781e65cc1ccd",
+      "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "Services passed 294 domain checks, 54 headless and 74 rendered UI checks, 105 scheduler integration and 26 shore checks. Reserved stock and payments survive reload without duplicate transfers."
+    }
   },
   {
     "id": "M4-09",
@@ -188,7 +206,8 @@
       "M4-06",
       "M4-07",
       "M4-08",
-      "M4-09"
+      "M4-09",
+      "M4-11"
     ],
     "paths": [
       "core/program/",
@@ -205,9 +224,19 @@
       "core/surface/expedition.gd",
       "client/expeditions/routes.gd",
       "tests/observatory.gd",
-      "tests/voyages.gd"
+      "tests/voyages.gd",
+      "tests/inheritance.gd",
+      "tests/fixtures/vela-fleet-4.json",
+      "tests/fleet_state.gd",
+      "tests/bay_flight.gd"
     ],
-    "accept": "Validate mission evidence, crew recovery, cancellation and repeated multi-site cargo transfers through a shared save. Trace each settlement and re-run the original training and launch journeys."
+    "accept": "Validate mission evidence, crew recovery, cancellation and repeated multi-site cargo transfers through a shared save. Trace each settlement and re-run the original training and launch journeys.",
+    "status": "done",
+    "evidence": {
+      "revision": "6feab2d0f1f413aa92017a535e24781e65cc1ccd",
+      "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "The integrated tree passed all 89 processes, 4,801 headless checks and 5,072 software-rendered checks on Godot 4.7.2, including 38 historical archive checks and a five-session flight and rescue journey. Built three desktop archives and ran extracted Linux self-tests headless and rendered. Reference hardware performance and human decisions remain open."
+    }
   },
   {
     "id": "M4-11",

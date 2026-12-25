@@ -6,7 +6,7 @@ const SCHEMA := "exchange-g-mcr-s/1"
 const SIGNATURES := {
 	"bind": "sssi", "locate": "ss", "refill": "ssi", "unload": "si", "lose": "s",
 	"accept": "ssiibi", "reserve": "sssiiib", "load": "ss", "deliver": "si",
-	"cancel": "s", "order": "ssssiii", "produce": "ssi", "charge": "si",
+	"cancel": "s", "order": "ssssiii", "produce": "ssi", "charge": "si", "shore": "ssi",
 }
 var _journal := []
 var _requests := {}
@@ -130,6 +130,19 @@ func _apply(id: String, kind: String, a: Array, result: Dictionary) -> String:
 		"order": return _order(id, a[0], a[1], a[2], a[3], a[4], a[5], a[6], result)
 		"produce": return _produce(id, a[0], a[1], a[2])
 		"charge": return _charge(a[0], a[1])
+		"shore":
+			var pod: Dictionary = state.pods.get(a[0], {})
+			var port: Dictionary = state.ports.get(a[1], {})
+			if pod.is_empty() or pod.lost or port.is_empty() or pod.port != a[1]:
+				return "location"
+			if a[2] <= 0 or a[2] > port.energy_j:
+				return "energy"
+			port.energy_j -= a[2]
+			result.tag = a[0]
+			result.port = a[1]
+			result.joules = a[2]
+			_update_queue(port)
+			return ""
 	return "command"
 
 

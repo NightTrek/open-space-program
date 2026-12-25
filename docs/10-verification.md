@@ -61,7 +61,11 @@ The engineering prototype exercises parts of E2, E4 and E5 plus the trainer. The
 | Maneuvers | Burn edits, coast and fuel prediction, manual override, restart during a sequence, arrival error and missed encounters | Out-of-plane transfers and multi-body flight |
 | Approach | Rotating-frame guidance, two-body contact, manual recovery, last-tick abort, coupled motion, release and serialized joint poses | Multiple physical fixtures, free attitude control and hull contact away from the port |
 | Freight | Five game processes from deck preparation through a partial payment and return, target mass, escrow, saved receipts and v1 import | Closed build economy and a full 30-day interruption matrix |
-| Market | Competing orders, reservations, workshop production, expiry, replay and journal validation | Persistent factory construction and recurring supply schedules |
+| Market | Competing orders, reservations, workshop production, expiry, replay and journal validation | Persistent factory construction |
+| Operating shift | Five separate game processes reserve a seat, rescue a pilot, publish a prediction, start an air service, save midflight, get paid, recharge, fly, measure wind and restore the records in orbit | Timetable congestion across settlements |
+| People and mass | Aircraft, carriers, an orbital tether, gear and landing parties with and without a pallet. Thrust prediction and cargo deliveries reflect actual load | Long-term health and station rotation |
+| Research | Instrument readiness, radio queues, citations and returned samples. Forecast and trial retain their own measurements | Calibration against expanded atmospheric weather |
+| Archived mission | A real v4 ascent and island crossing loaded from a committed fixture. New-format resave, receipt, delivery, backup, missing fields and cross-version forgery checks | Migration of third-party extensions |
 | Routes | Powered descent and ascent, frame changes, forecast vs actual arrival, remote parking, cancellations and multi-flight mass | Inclined orbits, close traffic, planetary rotation and finite interbody burns |
 | Expedition | Nine production processes transfer cargo, save and restore in transit and on foot, return 2 kg of samples, revisit abandoned gear and trade on Orra | Other landing sites, crew rescue and persistent bases |
 | Shared site | Concurrent traverses, unique cores, interrupted pickup, deposited equipment, damaged archive rejection and preservation of the live program | Salvage and operation of another crew's equipment |
