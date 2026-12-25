@@ -75,6 +75,21 @@ func _profiles() -> void:
 		a.free()
 		b.free()
 	for p in Catalog.all().values():
+		if p.shape == "sphere":
+			# The pressure shell has a single tangent plane at a shared
+			# latitude. Do not shade it as a series of flat conical bands.
+			var sphere := kits.mesh_for(p).surface_get_arrays(0)
+			var seen := {}
+			var smooth := true
+			for i in sphere[Mesh.ARRAY_VERTEX].size():
+				var pos: Vector3 = sphere[Mesh.ARRAY_VERTEX][i]
+				if not (0.15 < pos.y / p.length_m and pos.y / p.length_m < 0.35):
+					continue
+				var normal: Vector3 = sphere[Mesh.ARRAY_NORMAL][i]
+				if seen.has(pos) and not normal.is_equal_approx(seen[pos]):
+					smooth = false
+				seen[pos] = normal
+			check("steering.smooth_store." + p.id, smooth and not seen.is_empty(), true)
 		if p.shape != "thruster":
 			continue
 		var mesh := kits.mesh_for(p)

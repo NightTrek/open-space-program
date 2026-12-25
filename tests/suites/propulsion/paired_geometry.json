@@ -2,7 +2,7 @@
   "suite": "paired_geometry",
   "script": "paired_geometry.gd",
   "phases": [
-    {"id": "paired_geometry", "checks": 518}
+    {"id": "paired_geometry", "checks": 526}
   ],
   "rendered": [
     "STUDIO.paired.contrast.motors",

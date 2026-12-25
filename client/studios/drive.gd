@@ -112,7 +112,7 @@ func _tank() -> void:
 	if part.propellant == "jet":
 		profile([[0, 0], [0, 0.19, METAL], [0.15, 0.72, DARK], [0.29, 0.97, shell],
 			[0.36, 1, shell], [0.716, 1, shell], [0.817, 0.92, trim], [0.916, 0.67, shell],
-			[0.983, 0.32, shell], [1, 0, NAVY]])
+			[0.983, 0.32, shell], [1, 0, NAVY]], 80)
 		seam(0.42, 1.007, BLUE, 0.026)
 		return
 	var insulation: bool = part.propellant == "hydrolox"
@@ -122,7 +122,7 @@ func _tank() -> void:
 		[y*0.41, 0.986, STEEL], [y*0.77, 0.986, ICE], [y, 0.986, paint],
 		[1-y*1.36, 0.986, hull], [1-y*1.23, 0.986, NAVY], [1-y, 0.986, ICE],
 		[1-y*0.43, 0.986, paint], [1-y*0.24, 1, SHINE], [1, 1, NAVY],
-		[1, 0.85, STEEL], [1, 0, DARK]])
+		[1, 0.85, STEEL], [1, 0, DARK]], 80)
 	for i in 12:
 		var angle := TAU * float(i) / 12
 		if i % 2 == 0:
@@ -155,7 +155,7 @@ func _booster() -> void:
 		[1.0 - h * 0.889, 0.973, ICE if solid else shell], [1.0 - h * 0.796, 1, DARK],
 		[1.0 - h * 0.725, 1, SHINE], [1.0 - h * 0.49, 0.931, paint],
 		[1.0 - h * 0.27, 0.76, paint], [1.0 - h * 0.095, 0.46, ICE],
-		[1, 0.17, NAVY], [1, 0, TITANIUM]])
+		[1, 0.17, NAVY], [1, 0, TITANIUM]], 80)
 	var sections := maxi(1, roundi(size_m.y / size_m.x * 0.68))
 	for i in range(1, sections):
 		var y := lerpf(1.5*h, 1.0 - h, float(i) / sections)
@@ -169,13 +169,24 @@ func _booster() -> void:
 
 
 func _sphere() -> void:
-	for i in 16:
-		var t1 := PI * i / 16
-		var t2 := PI * (i + 1) / 16
-		ring(0.5 - cos(t1)*0.46, sin(t1), 0.5 - cos(t2)*0.46, sin(t2),
-			trim if i in [3, 12] else shell, Vector3.ZERO, 24)
-	tube(0.46, 0.54, 1.015, 0.94, NAVY)
-	studs(0.5, 1.007, 10, 0.107, HONEY)
-	for i in [0.0, 0.909]:
-		drum(i, 0.091, 0.39, DARK, Vector3.ZERO, 10)
-		drum(i + 0.03, 0.031, 0.42, BRASS, Vector3.ZERO, 10)
+	# A spun titanium reservoir with a welded equator. Both poles end
+	# inside the machined feed bosses, away from the tangent singularity.
+	var last := Vector3.ZERO
+	for i in range(1, 40):
+		var t := PI * i / 40.0
+		var point := Vector3(0.95 * sin(t), 0.5 - 0.475 * cos(t), -2.0 / tan(t))
+		if i > 1:
+			_wall(last, point, (i - 1) / 40.0, i / 40.0, NICKEL, 80)
+		last = point
+	profile([[0.468, 0.946], [0.47, 0.969, INOX], [0.48, 0.969, OXIDE],
+		[0.48, 0.984, NICKEL], [0.492, 0.984, INOX], [0.492, 0.979, OXIDE],
+		[0.508, 0.979, BRONZE], [0.508, 0.984, OXIDE], [0.52, 0.984, INOX],
+		[0.52, 0.969, OXIDE], [0.53, 0.969, NICKEL], [0.532, 0.946, INOX]], 80)
+	for i in 4:
+		var theta := TAU * i / 4.0
+		detail(theta, 0.5, 0.971, Vector3(0.156, 0.072, 0.026), OXIDE)
+		_cover(radial(theta) * 0.983 + Vector3.UP * 0.5, radial(theta), 0.061, 0.017, INOX, 6)
+	for i in [0.0, 0.923]:
+		tube(i, i + 0.077, 0.174, 0.096, OXIDE, 48)
+		_flange(Vector3.ZERO, i + 0.0385, 0.29, 0.05, INOX, 10, 0.139)
+		drum(i + 0.028, 0.021, 0.166, CARBON)
