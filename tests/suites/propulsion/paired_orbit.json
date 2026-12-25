@@ -4,7 +4,7 @@
   "phases": [
     {"id": "paired_upper", "checks": 20},
     {"id": "paired_lower", "checks": 16},
-    {"id": "paired_climb", "checks": 11},
+    {"id": "paired_climb", "checks": 13},
     {"id": "paired_insert", "checks": 14},
     {"id": "paired_program", "checks": 24},
     {"id": "paired_fire", "checks": 17},

@@ -26,6 +26,7 @@
     "client/sky/exhaust.gdshader",
     "client/flightline/mixtures.gd",
     "tests/cryogenic.gd",
+    "tests/paired_orbit.gd",
     "tests/paired_geometry.gd",
     "tests/parts.gd",
     "tests/suites/propulsion",
