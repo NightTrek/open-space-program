@@ -16,6 +16,7 @@ func check(id: String, actual: Variant, expected: Variant) -> void:
 
 func _initialize() -> void:
 	worked_shipment()
+	station_views()
 	field_use()
 	warehouse()
 	market()
@@ -402,3 +403,38 @@ func mixed_journey() -> void:
 		if not first_bad.is_empty():
 			break
 	check("mixed.seed71357.first_divergence", first_bad, "")
+
+
+func station_views() -> void:
+	var x := Exchange.new()
+	var recipe_book: Dictionary = x.recipes()
+	recipe_book.filters.output_g.filters = 7
+	check("views.recipe_copy", x.recipes().filters.output_g.filters, 65000)
+	check("views.unknown_request", x.request("unknown"), [])
+	check("views.unknown_port", x.port_mass_g("unknown"), 0)
+	x.bind("tug", "filters")
+	check("views.aboard_excluded", x.port_mass_g(""), 0)
+	var original: int = x.port_mass_g("cairn")
+	check("views.initial", original, 2660000)
+	x.reserve("r", "cairn", "loom", "filters", 100000)
+	x.produce("batch", "cairn", "filters")
+	x.order("sell", "sell", "cairn", "carrier", "survey", 100000, 2)
+	check("views.held", x.port_mass_g("cairn"), original)
+	var request: Array = x.request("r")
+	request[1][3] = 777
+	check("views.request_copy", x.request("r")[1][3], 100000)
+	x.advance_to(600)
+	check("views.output", x.port_mass_g("cairn"), original)
+	x.load_contract("load", "r", "tug")
+	check("views.loading", x.port_mass_g("cairn"), original - 100000)
+	x.locate("arrival", "tug", "loom")
+	x.deliver("handoff", "r")
+	check("views.receiving", x.port_mass_g("loom"), 100000)
+	x.unload("transfer", "tug", 1234)
+	check("views.multi_owner", x.port_mass_g("loom"), 101234)
+	x.refill("refill", "tug", "filters", 1234)
+	check("views.refill", x.port_mass_g("loom"), 100000)
+	var replay := Exchange.new()
+	check("views.restore", replay.restore(x.snapshot()), true)
+	check("views.replayed_request", replay.request("r"), x.request("r"))
+	check("views.replayed_mass", replay.port_mass_g("loom"), x.port_mass_g("loom"))

@@ -25,6 +25,21 @@ func configure(config: Dictionary) -> bool:
 	return true
 
 
+# Return copies so inspectors can format terms without changing future replay.
+func recipes() -> Dictionary:
+	return _initial.recipes.duplicate(true)
+
+
+func request(id: String) -> Array:
+	return _requests.get(id, []).duplicate(true)
+
+
+# Total inertial cargo mass at a real port, including other owners, held
+# consignments and unprocessed workshop inputs. Never count pods in transit.
+func port_mass_g(port: String) -> int:
+	return _grams({"port": port}) if state.ports.has(port) else 0
+
+
 func bind(tag: String, cargo_id: String, port := "cairn", capacity_g := -1) -> Dictionary:
 	return submit("bind/" + tag, "bind", [tag, cargo_id, port, capacity_g])
 

@@ -27,7 +27,7 @@ The initial four locations are Cairn on Vela's sea decks, Loom in orbit, Skein b
 
 ## Data and operations
 
-Use the exchange methods for mutation and read the `state` dictionary as a view. `configure(Exchange.defaults())` starts a **new** ledger. To adjust initial assumptions, edit a fresh defaults dictionary before configuring it. Existing saves preserve their own starting conditions. All transaction calls report `ok` and `reason`. Successful receipts are stored by ID. An identical retry returns the saved receipt without another transfer. Reusing an ID with different arguments fails. A failed operation does not reserve the ID.
+Use the exchange methods for mutation and read the `state` dictionary as a view. For an inspector, `recipes()` returns a copy of the active setup's recipe book. `request(id)` returns a copy of `[kind, args, expected_revision]` or an empty array for an unknown request. Use the change in `port_mass_g(port)` for a station's warehouse mass change across transfers. This sum includes all owners, held cargo and production inputs physically present. It excludes payloads aboard vessels and any future workshop output. `configure(Exchange.defaults())` starts a **new** ledger. To adjust initial assumptions, edit a fresh defaults dictionary before configuring it. Existing saves preserve their own starting conditions. All transaction calls report `ok` and `reason`. Successful receipts are stored by ID. An identical retry returns the saved receipt without another transfer. Reusing an ID with different arguments fails. A failed operation does not reserve the ID.
 
 | Operation | Behavior |
 | --- | --- |
