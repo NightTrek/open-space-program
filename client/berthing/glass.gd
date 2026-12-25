@@ -2,6 +2,10 @@ extends Control
 ## Optical reticle and a metric, target-relative scope. Camera projections
 ## show actual sight lines. The scope instead shows the chaser's displacement.
 const UI = preload("res://client/program/palette.gd")
+# The two readouts start 12 px below the lens edge and are 58 px tall.
+# Keep the hulls below them and above the footer when fitting a camera.
+const TOP_INSET := 12.0 + 58.0 + 8.0
+const BOTTOM_INSET := 44.0
 const SHADE := Color("03101cca")
 const GHOST := Color("abdcec4f")
 const ICE := Color("80d0ff")

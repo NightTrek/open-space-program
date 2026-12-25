@@ -1,0 +1,10 @@
+{
+  "suite": "approach_framing",
+  "script": "approach_framing.gd",
+  "phases": [
+    {
+      "id": "approach_framing",
+      "checks": 28
+    }
+  ]
+}
