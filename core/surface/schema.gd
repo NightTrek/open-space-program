@@ -107,8 +107,8 @@ static func valid(s: Variant, shape: Dictionary, terrain: Terrain) -> bool:
 		return false
 	if s.route not in ["", "board", "rover", "go", "sample"]:
 		return false
-	if s.route == "sample" and Terrain.OUTCROPS[s.target].id in s.site.taken:
-		return false
+	# A second crew can take a core while the first walks. The walk survives
+	# a save, and pickup rechecks the shared deposit on arrival.
 	if s.phase not in ["eva", "rover"] and (s.route or s.stowed_kg != s.sample_kg or s.p_vx or s.p_vz):
 		return false
 	if s.phase == "rover" and (not s.rover_deployed or s.rx != s.px or s.rz != s.pz or s.route == "rover"):
