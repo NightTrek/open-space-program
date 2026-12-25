@@ -17,6 +17,8 @@ const ACTIONS := {
 	"Survey": "Survey", "Board": "Board lander", "Ascent": "Lift off", "Next": "Next site", "Reland": "Turn back and land",
 }
 var trip := Expedition.new()
+# Optional campaign driver resolves simultaneous traverses on the same clock.
+var pilot := Callable()
 var view: View
 var running := false
 var _buttons := {}
@@ -257,7 +259,8 @@ func step(seconds: float) -> void:
 	var trim := float(KEY_UP in _keys) - float(KEY_DOWN in _keys)
 	var before: String = trip.state.phase
 	var route: String = trip.state.route
-	var elapsed := trip.advance(seconds, axes.rotated(-view.yaw), trim)
+	var local := axes.rotated(-view.yaw)
+	var elapsed: float = pilot.call(seconds, local, trim) if pilot.is_valid() else trip.advance(seconds, local, trim)
 	if elapsed <= 0:
 		return
 	if before != trip.state.phase or (route and not trip.state.route):
