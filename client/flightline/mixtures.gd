@@ -3,6 +3,7 @@ extends Control
 ## inspecting a reading never commands a valve or advances the flight.
 const UI := preload("res://client/program/palette.gd")
 const Catalog := preload("res://core/parts/catalog.gd")
+const BudgetCard := preload("res://client/drafting/budget_card.gd")
 const FeedCard := preload("res://client/drafting/feed_card.gd")
 var _data := {}
 var _total := 0.0
@@ -23,10 +24,23 @@ func choices(craft) -> Array:
 	return result
 
 
-func present(id: int) -> void:
+func _clear() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
+
+
+func _budget() -> void:
+	_clear()
+	var card := BudgetCard.new()
+	card.name = "Budget"
+	add_child(card)
+	card.present(_data.vacuum)
+	UI.button(self, "Stores", Rect2(147, 1, 140, 34), "‹  All stores", present.bind(0), false, 14)
+
+
+func present(id: int) -> void:
+	_clear()
 	if id == 0:
 		_inventory()
 	else:
@@ -46,6 +60,12 @@ func _inventory() -> void:
 	elif _data.missing:
 		label = "Missing feed"
 		sub = FeedCard.names(_data.missing)
+	elif _data.usable_kg <= 0.0:
+		label = "Usable in vacuum"
+		sub = "%.2f kg" % _data.vacuum.usable_kg
+	var title := "Vacuum Δv    ·    %.0f m/s    ›    Stages and trapped mass" % _data.vacuum.dv_mps
+	var button := UI.button(self, "Vacuum", Rect2(0, 362, 504, 39), title, _budget, false, 15)
+	UI.paint(button, Color("194842"), UI.SEA)
 	UI.text(self, Rect2(0, 36, 237, 30), label, 15, UI.SUB)
 	UI.text(self, Rect2(240, 36, 264, 30), sub, 15, UI.SUN if _data.missing else UI.TEXT, true).name = "Usable"
 	if not _data.contents_kg:
@@ -56,7 +76,7 @@ func _inventory() -> void:
 	UI.text(self, Rect2(355, 80, 130, 27), "Current flow", 14, UI.SUB, true)
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2(0, 110)
-	scroll.size = Vector2(504, 292)
+	scroll.size = Vector2(504, 241)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 	var list := Control.new()

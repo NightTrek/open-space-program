@@ -66,7 +66,7 @@ func _ready() -> void:
 		UI.button(self, row[0], Rect2(row[1], 632, row[2], 36), row[3], _tool.bind(row[0]), false, 15)
 	UI.panel(self, Rect2(335, 688, 597, 97), UI.PANEL)
 	for i in 3:
-		UI.text(self, Rect2(351 + i * 139, 694, 135, 23), ["Loaded mass", "Thrust / weight", "Ideal Δv"][i], 13, UI.SUB)
+		UI.text(self, Rect2(351 + i * 139, 694, 135, 23), ["Loaded mass", "Thrust / weight", "Vacuum Δv"][i], 13, UI.SUB)
 		_metrics.append(UI.text(self, Rect2(351 + i * 139, 718, 135, 30), "", 19, UI.TEXT))
 	_status = UI.text(self, Rect2(351, 751, 560, 24), "", 13, UI.SEA)
 	UI.button(self, "Analysis", Rect2(765, 703, 150, 41), "Flight estimates", _analysis, false, 15)
@@ -79,6 +79,7 @@ func _ready() -> void:
 	inspector.select_part.connect(_select)
 	inspector.message.connect(_say)
 	popup.name = "Overlay"
+	popup.hardware = studio.rig.library
 	add_child(popup)
 	popup.action.connect(_action)
 	batch.name = "Pattern"
@@ -120,7 +121,7 @@ func rebuilt() -> void:
 	stats = Review.inspect(bench.resolved())
 	_metrics[0].text = Shelf.Row.kg(stats.mass_kg)
 	_metrics[1].text = "%.2f" % stats.twr
-	_metrics[2].text = "%.0f m/s" % stats.dv_mps
+	_metrics[2].text = "%.0f m/s" % stats.vacuum.dv_mps
 	_pending = false
 	inspector.present(bench)
 	_set_note()
@@ -273,8 +274,11 @@ func _analysis() -> void:
 
 func _action(id: String, key: Variant) -> void:
 	match id:
-		"set":
-			shelf.show_set(key)
+		"set", "motors":
+			if id == "motors":
+				shelf.show_motors(key)
+			else:
+				shelf.show_set(key)
 			inspector.set_candidate("")
 			return
 		"backup":

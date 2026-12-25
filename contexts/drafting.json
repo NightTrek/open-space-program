@@ -32,6 +32,8 @@
     "propulsion",
     "propellant_day",
     "paired_orbit",
-    "paired_geometry"
+    "paired_geometry",
+    "cryogenic_day",
+    "propulsion_hardware"
   ]
 }

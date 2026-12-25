@@ -1,0 +1,30 @@
+{
+  "suite": "cryogenic_day",
+  "script": "suites/propulsion/cryogenic_day.gd",
+  "phases": [
+    {
+      "id": "cryo_build",
+      "checks": 36
+    },
+    {
+      "id": "cryo_fly",
+      "checks": 57
+    },
+    {
+      "id": "cryo_resume",
+      "checks": 53
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.cryo_balance": "cryo_balance.png",
+    "PROGRAM.render.cryo_closed": "cryo_closed.png",
+    "PROGRAM.render.cryo_stack": "cryo_stack.png",
+    "PROGRAM.render.cryo_stages": "cryo_stages.png",
+    "PROGRAM.render.cryo_climb": "cryo_climb.png",
+    "PROGRAM.render.cryo_release": "cryo_release.png",
+    "PROGRAM.render.cryo_reserve": "cryo_reserve.png",
+    "PROGRAM.render.cryo_orbit": "cryo_orbit.png",
+    "PROGRAM.render.cryo_midburn": "cryo_midburn.png",
+    "PROGRAM.render.cryo_receipt": "cryo_receipt.png"
+  }
+}

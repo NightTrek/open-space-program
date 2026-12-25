@@ -32,9 +32,10 @@
     "solver_performance",
     "guided_burns",
     "propulsion",
+    "cryogenic",
+    "cryogenic_day",
     "propellant_day",
     "paired_orbit",
-    "paired_burn",
-    "cryogenic"
+    "paired_burn"
   ]
 }

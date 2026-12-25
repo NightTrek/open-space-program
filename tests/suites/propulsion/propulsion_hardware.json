@@ -1,0 +1,41 @@
+{
+  "suite": "propulsion_hardware",
+  "script": "suites/propulsion/hardware.gd",
+  "phases": [
+    {
+      "id": "cryo_aircraft",
+      "checks": 53
+    },
+    {
+      "id": "cryo_vertical",
+      "checks": 35
+    },
+    {
+      "id": "cryo_stores",
+      "checks": 25
+    }
+  ],
+  "rendered": [
+    "PROGRAM.cryo_methane.hardware_visible",
+    "PROGRAM.cryo_oxygen.hardware_visible",
+    "PROGRAM.cryo_juniper.hardware_visible",
+    "PROGRAM.cryo_sundew.hardware_visible",
+    "PROGRAM.cryo_hydrogen.hardware_visible",
+    "PROGRAM.cryo_thruster.hardware_visible",
+    "PROGRAM.cryo_sphere.hardware_visible",
+    "PROGRAM.cryo_booster.hardware_visible"
+  ],
+  "screenshots": {
+    "PROGRAM.render.cryo_matched": "cryo_matched.png",
+    "PROGRAM.render.cryo_sets": "cryo_sets.png",
+    "PROGRAM.render.cryo_juniper": "cryo_juniper.png",
+    "PROGRAM.render.cryo_sundew": "cryo_sundew.png",
+    "PROGRAM.render.cryo_throat": "cryo_throat.png",
+    "PROGRAM.render.cryo_hydrogen": "cryo_hydrogen.png",
+    "PROGRAM.render.cryo_methane": "cryo_methane.png",
+    "PROGRAM.render.cryo_oxygen": "cryo_oxygen.png",
+    "PROGRAM.render.cryo_thruster": "cryo_thruster.png",
+    "PROGRAM.render.cryo_sphere": "cryo_sphere.png",
+    "PROGRAM.render.cryo_booster": "cryo_booster.png"
+  }
+}
