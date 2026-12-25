@@ -4,6 +4,7 @@ extends "res://core/rigid/gravity_field.gd"
 const System = preload("res://core/astrodynamics/system.gd")
 const Forecast = preload("res://core/astrodynamics/forecast.gd")
 const Patch = preload("res://core/astrodynamics/patch.gd")
+const StepCrossing = preload("res://core/astrodynamics/step_crossing.gd")
 const PREFIX := "Gravity   "
 
 
@@ -51,12 +52,40 @@ func coast(origin: Dictionary, environment: Dictionary, hz: int, ticks: int) -> 
 	if not hit:
 		return {}
 	var boundary := mini(ticks, ceili(hit.time_s * hz))
-	var remainder := maxf(0.0, boundary / float(hz) - hit.time_s)
-	var point := Patch.after(hit, remainder) if remainder > 0 else hit
+	var elapsed: float = hit.time_s
+	var remaining := maxf(0.0, boundary / float(hz) - elapsed)
+	var events := [{"event": label(source, hit.destination), "age_s": start + elapsed}]
+	var point := hit
+	# A grazing pass can also leave the sphere before the next tick.
+	while remaining > 0.0:
+		var arc := Patch.arc(hit.position_m, hit.velocity_mps, hit.destination, hit.epoch_s)
+		if not arc:
+			return {}
+		var next := Patch.next(arc, hit.destination, hit.epoch_s, remaining)
+		if not next or elapsed + next.time_s <= elapsed:
+			point = arc.at(remaining)
+			break
+		elapsed += next.time_s
+		events.append({"event": label(hit.destination, next.destination), "age_s": start + elapsed})
+		hit = next
+		point = hit
+		remaining = maxf(0.0, boundary / float(hz) - elapsed)
 	if not point:
 		return {}
-	var out := _state(source, hit.destination, start + hit.time_s, point)
+	var out := _state(source, hit.destination, events[0].age_s, point)
+	out.event = events[0].event
+	out.crossings = events
 	out.ticks = boundary
+	return out
+
+
+func swept(p: Array, v: Array, env: Dictionary, age: float,
+		dt: float, dv: Array, shift: Array) -> Dictionary:
+	var out := StepCrossing.advance(p, v, env, launch_epoch_s + age, dt, dv, shift)
+	if out:
+		for hit in out.crossings:
+			hit.event = label(hit.source, hit.destination)
+			hit.age_s = age + hit.time_s
 	return out
 
 

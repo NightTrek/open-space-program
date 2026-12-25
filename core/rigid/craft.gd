@@ -61,7 +61,8 @@ func _rebase(hit: Dictionary, observer: Callable, accounting: Callable, previous
 		_readouts()
 		accounting.call(previous, state)
 	if observer.is_valid():
-		observer.call(hit.event, hit.age_s)
+		for crossing in hit.get("crossings", [hit]):
+			observer.call(crossing.event, crossing.age_s)
 
 
 func _check_field(observer: Callable, accounting: Callable) -> void:
@@ -231,7 +232,20 @@ func _coast(ticks: int, observer: Callable, accounting: Callable) -> int:
 	return span
 
 
-func _step(max_dt: float, observer: Callable, at: float, measure: Callable, sample: LoadSample) -> float:
+# Bound travel for the entire measured drift. Both endpoints may be
+# below the inner safe radius even when the intervening arc is not.
+func _sweep(dv: Array, shift: Array, at: float, dt: float) -> Dictionary:
+	var s := state
+	var r := F.norm(s.position_m)
+	var gravity: float = s.environment.mu / (r * r) if r > 0.0 else 0.0
+	var far := r + F.norm(shift) + dt * (F.norm(s.velocity_mps) + 0.5 * (F.norm(dv) + gravity * dt))
+	if far * far < _inside_squared:
+		return {}
+	return reference.swept(s.position_m, s.velocity_mps, s.environment, at, dt, dv, shift)
+
+
+func _step(max_dt: float, observer: Callable, at: float, measure: Callable,
+		sample: LoadSample, accounting: Callable) -> float:
 	var s := state
 	var grounded: bool = s.contact_count > 0 or (s.tick == 0 and Support.grounded(s, _rows, _mass))
 	var prior := _mass
@@ -273,7 +287,9 @@ func _step(max_dt: float, observer: Callable, at: float, measure: Callable, samp
 	if burn.used > 1e-7 * prior.kg:
 		mass_factor = dt * log(prior.kg / _mass.kg) / burn.used
 	var dv := F.rotate(turn[2], F.scale(force, mass_factor))
-	O.translate(s, dv, F.rotate(turn[2], delta), dt)
+	var shift := F.rotate(turn[2], delta)
+	var crossing := _sweep(dv, shift, at, dt) if reference else {}
+	O.translate(s, dv, shift, dt)
 	if burn.used > 0.0:
 		var prior_burned: float = s.burned_kg
 		s.burned_kg += burn.used
@@ -284,10 +300,15 @@ func _step(max_dt: float, observer: Callable, at: float, measure: Callable, samp
 			measure.call(F.rotate(turn[2], F.scale(burn.body, mass_factor)),
 				burn.thrust * mass_factor, s.burned_kg - prior_burned)
 		var angular := F.add(s.angular_rps, turn[1])
-		s.velocity_mps = F.add(s.velocity_mps, F.rotate(turn[2], F.cross(angular, delta)), 0.5)
+		var transported := F.rotate(turn[2], F.cross(angular, delta))
+		s.velocity_mps = F.add(s.velocity_mps, transported, 0.5)
+		if crossing:
+			crossing.velocity_mps = F.add(crossing.velocity_mps, transported, 0.5)
 	s.attitude_q = turn[0]
 	s.angular_rps = turn[1]
 	s.impulse_ns += burn.thrust * dt
+	if crossing:
+		_rebase(crossing, observer, accounting)
 	Contact.solve(s, _rows, _mass, dt, _reach, trace)
 	if sample:
 		sample.finish(s, _rows, trace, initial_rates, dt, at + dt)
@@ -358,7 +379,7 @@ func advance_to_tick(target: int, phase := 0.0, on_event := Callable(), on_trans
 		var sample := _load_sample if whole == 1 or s.secure_on_contact else null
 		while left > 0.0:
 			var epoch: float = s.tick * quantum + (quantum - left)
-			left -= _step(left, on_event, epoch, measure, sample)
+			left -= _step(left, on_event, epoch, measure, sample, on_translation)
 		s.tick += 1
 		whole -= 1
 		if reference:

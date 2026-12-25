@@ -1,0 +1,17 @@
+{
+  "id": "M15-01",
+  "goal": "NAV-03",
+  "needs": [
+    "M14-02"
+  ],
+  "paths": [
+    "core/astrodynamics/encounter.gd",
+    "core/astrodynamics/patch.gd",
+    "contexts/astrodynamics.json",
+    "tests/astrodynamics/moving_encounter.gd",
+    "tests/suites/astrodynamics/moving_encounter.json",
+    "docs/proposals/moving-encounters.md",
+    "docs/constraint-review.md"
+  ],
+  "accept": "Find the first ingress of an inclined eccentric companion with a supplied parent-frame ephemeris. Compare analytic cases independently, distinguish tangencies from entrances and diagnose invalid samples."
+}
