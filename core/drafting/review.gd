@@ -41,14 +41,18 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 			if surface.control != "yaw":
 				result.wing_m2 += surface.area_m2
 	result.propellants = Propulsion.Readings.project(rows, {})
+	var departed := {}
 	for event in events:
 		var step: int = event.index
 		for id in event.ignite:
 			active[id] = true
 		for id in event.drop:
+			var tank: Dictionary = rows[id]
+			if tank.r.fuel_kg > 0.0:
+				departed[tank.d.propellant] = {"id": id, "stage": step}
 			rows.erase(id)
 			active.erase(id)
-		var stage := _performance(rows, transforms, active, pressure_pa, density, step)
+		var stage := _performance(rows, transforms, active, pressure_pa, density, step, departed)
 		stage.index = step
 		stage.detached = event.drop.size()
 		result.stages.append(stage)
@@ -66,7 +70,7 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 
 
 static func _performance(rows: Dictionary, transforms: Dictionary, active: Dictionary,
-		pressure_pa: float, density: float, step: int) -> Dictionary:
+		pressure_pa: float, density: float, step: int, departed: Dictionary) -> Dictionary:
 	var props := Assembly.properties(rows)
 	var result := {"thrust_n": 0.0, "twr": 0.0, "flow_kg_s": 0.0, "engines": 0, "burn_s": 0.0,
 		"mass_kg": props.get("kg", 0.0), "up_mps2": -GRAVITY, "dv_mps": 0.0, "problems": [],
@@ -86,6 +90,14 @@ static func _performance(rows: Dictionary, transforms: Dictionary, active: Dicti
 		var row: Dictionary = rows[id]
 		var engine: Dictionary = feeds.engines[id]
 		if not engine.missing.is_empty():
+			# The player still sees the complete stack. If the only suitable
+			# tank goes away, name its release instead of claiming it is absent.
+			for feed in engine.missing:
+				if engine.shortages[feed].cause == "missing" and departed.has(feed):
+					var lost: Dictionary = departed[feed]
+					engine.shortages[feed] = {"cause": "separated", "tank": lost.id,
+						"reason": "%s #%d leaves at stage %d." % [Catalog.species_name(feed), lost.id, lost.stage],
+						"remedy": "Keep a tank with this motor."}
 			if row.r.stage == step:
 				for feed in engine.missing:
 					var fault: Dictionary = engine.shortages[feed]

@@ -197,6 +197,19 @@ func _releases() -> void:
 	check("flume.mass", budget.stages[1].mass_kg, 2805.0 + remaining, 1e-8)
 	check("flume.conservation", budget.usable_kg + budget.trapped_kg, forecast.fuel_kg, 1e-8)
 	check("flume.order", _configured(shared).propellants().vacuum.stages[1], budget.stages[1])
+	# A tank visible in the workshop may leave before the matching motor
+	# fires, even if its outlet had a route through a crossfeed collar.
+	for collar in ["split_320", "flume_225"]:
+		var away := _stack(["pod", "hydrogen_225", "sundew_225", collar, "oxygen_225"])
+		away.edit(3, {"stage": 1})
+		away.edit(4, {"stage": 1})
+		var loss := Review.inspect(away.resolved())
+		var short: Dictionary = loss.stages[0].propellants.engines[3].shortages.oxygen
+		check("drop." + collar + ".cause", short.cause, "separated")
+		check("drop." + collar + ".tank", short.tank, 5)
+		check("drop." + collar + ".reason", loss.problems[0].contains("stage 1"), true)
+		check("drop." + collar + ".consumption", loss.vacuum.usable_kg, 0.0)
+		check("drop." + collar + ".mass", loss.vacuum.trapped_kg, 7000.0)
 	# A simultaneous release and ignition can start a motor on a detached
 	# craft, but that motor cannot accelerate the retained body.
 	var early := _mission()
