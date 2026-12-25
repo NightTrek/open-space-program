@@ -1,5 +1,6 @@
 extends Button
 ## Compact vector profiles remain sharp at non-integer desktop scales.
+const Catalog = preload("res://core/parts/catalog.gd")
 const UI = preload("res://client/program/palette.gd")
 var part := {}
 var pinned := false
@@ -15,10 +16,13 @@ func bind(data: Dictionary, active: bool, favourite: bool) -> void:
 	if not visible:
 		return
 	var kind := str(part.category)
-	if not part.engine.is_empty():
+	if part.engine.has("feeds"):
+		kind = "%.1f kN at deck" % (Catalog.performance(part, Catalog.P0).thrust_n * 0.001)
+	elif not part.engine.is_empty():
 		kind = "%.1f kN" % (part.engine.thrust_n * 0.001)
 	elif part.fuel_kg > 0.0:
-		kind = "%s   %s" % [kg(part.fuel_kg), part.propellant.capitalize()]
+		var fill: String = Catalog.PROPELLANTS[part.propellant].get("role", part.propellant.capitalize())
+		kind = "%s   %s" % [kg(part.fuel_kg), fill]
 	elif not part.surfaces.is_empty():
 		kind = "%.2f m²" % part.surfaces[0].area_m2
 	subtitle = "%s   ·   %s" % [kg(part.dry_kg), kind]
@@ -75,6 +79,9 @@ func _profile(c: Color) -> void:
 	draw_set_transform(Vector2(27, 25))
 	match part.shape:
 		"engine", "jet", "booster":
+			if part.engine.has("feeds"):
+				var oxidizer: String = part.engine.feeds.keys()[1]
+				draw_rect(Rect2(7, -9, 3, 11), Catalog.species_color(oxidizer))
 			draw_rect(Rect2(-10, -14, 20, 4), c)
 			draw_rect(Rect2(-7, -9, 14, 6), steel)
 			draw_rect(Rect2(-8, -8, 3, 11), shadow)

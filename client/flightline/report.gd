@@ -1,11 +1,13 @@
 extends Control
 const UI = preload("res://client/program/palette.gd")
 const Catalog = preload("res://core/parts/catalog.gd")
+const Mixtures := preload("res://client/flightline/mixtures.gd")
 const Readings = preload("res://core/flightline/readings.gd")
 signal choose(index: int, piece: int)
 signal analyze(enabled: bool)
 signal edit
 signal retire
+var _mixtures := Mixtures.new()
 var _line
 var _tabs := ""
 var _page := 0
@@ -30,7 +32,9 @@ func _ready() -> void:
 	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(curtain)
 	UI.panel(self, Rect2(130, 116, 1020, 612), UI.PANEL)
-	_heading = UI.text(self, Rect2(157, 137, 765, 40), "", 25)
+	_heading = UI.text(self, Rect2(157, 137, 483, 40), "", 25)
+	UI.button(self, "Loads", Rect2(662, 135, 161, 40), "Heat and loads", _tab.bind("sensors"), false, 15)
+	UI.button(self, "Propellants", Rect2(831, 135, 155, 40), "Propellants", _tab.bind("propellants"), false, 15)
 	UI.button(self, "Close", Rect2(1002, 135, 120, 40), "Close   Esc", hide, false, 15)
 	for i in 8:
 		_rows.append(UI.button(self, "Focus%d" % i, Rect2(157, 193 + i * 49, 399, 41),
@@ -40,6 +44,10 @@ func _ready() -> void:
 	_page_label = UI.text(self, Rect2(251, 592, 210, 40), "", 14, UI.SUB)
 	_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.panel(self, Rect2(579, 193, 543, 439), UI.DARK)
+	_mixtures.name = "Mixtures"
+	_mixtures.position = Vector2(598, 210)
+	_mixtures.size = Vector2(504, 402)
+	add_child(_mixtures)
 	_label = UI.text(self, Rect2(599, 205, 506, 33), "", 18, UI.SEA)
 	_history = RichTextLabel.new()
 	_history.position = Vector2(599, 251)
@@ -60,6 +68,10 @@ func _ready() -> void:
 	hide()
 
 
+func _tab(id: String) -> void:
+	present(_line, id)
+
+
 func present(line, tab: String) -> void:
 	_line = line
 	_tabs = tab
@@ -77,6 +89,8 @@ func present(line, tab: String) -> void:
 				var part := "Primary" if i == 0 else "Stage %d" % i
 				_choices.append({"label": "%02d  ·  %s  /  %s    •    %s" % [flight.id, body.name, part, body.phase],
 					"flight": f, "body": i})
+	elif tab == "propellants":
+		_choices = _mixtures.choices(line.active())
 	else:
 		for part in s.parts:
 			var title: String = Catalog.get_part(part.part_id).name
@@ -120,8 +134,15 @@ func _retire() -> void:
 func refresh() -> void:
 	var history := _tabs == "flights"
 	_heading.text = "Flight history" if history else "Hardware instruments"
+	var feeds := _tabs == "propellants"
+	$Loads.visible = not history
+	$Propellants.visible = not history
+	UI.paint($Loads, UI.EDGE if feeds else UI.SEA, UI.TEXT if feeds else UI.DARK)
+	UI.paint($Propellants, UI.SEA if feeds else UI.EDGE, UI.DARK if feeds else UI.TEXT)
+	_mixtures.visible = feeds
+	_label.visible = not feeds
 	_history.visible = history
-	$Analyze.visible = not history
+	$Analyze.visible = not history and not feeds
 	$Duplicate.visible = history
 	$Retire.visible = history
 	$Retire.text = "Retire this launch"
@@ -138,12 +159,16 @@ func refresh() -> void:
 			UI.paint(button, UI.SEA if _focus == n else UI.EDGE, UI.DARK if _focus == n else UI.TEXT)
 	for pair in _cells:
 		for label in pair:
-			label.visible = not history
+			label.visible = not history and not feeds
 	$PageUp.disabled = _page == 0
 	$PageDown.disabled = _page + _rows.size() >= _choices.size()
 	_page_label.text = "%d – %d   /   %d" % [_page + 1, mini(_page + _rows.size(), _choices.size()),_choices.size()]
+	_info.size.x = 958 if feeds else 445
 	if history:
 		_log()
+	elif feeds:
+		_mixtures.present(_choices[_focus].id)
+		_info.text = "Select a motor to inspect connected tanks. The total includes isolated tanks and sealed packs."
 	else:
 		_sensors()
 

@@ -1,0 +1,28 @@
+{
+  "id": "M9-05",
+  "goal": "QA-04",
+  "needs": [
+    "M9-02"
+  ],
+  "paths": [
+    "README.md",
+    "contexts/catalogue.json",
+    "contexts/drafting.json",
+    "contexts/dynamics.json",
+    "contexts/maneuvers.json",
+    "contexts/propellants.json",
+    "contexts/range.json",
+    "contexts/sandbox.json",
+    "contexts/studios.json",
+    "docs/15-propulsion.md",
+    "docs/assets/paired_motors.png",
+    "docs/assets/paired_stripes.png",
+    "docs/constraint-review.md",
+    "project.godot",
+    "docs/assets/propellant_sets.png",
+    "docs/assets/propellant_starvation.png",
+    "docs/assets/paired_stack.png",
+    "docs/assets/paired_receipt.png"
+  ],
+  "accept": "Publish a reproducible Waypost flight and shortage diagnosis with in-game images, domain ownership and verified sandbox exports."
+}

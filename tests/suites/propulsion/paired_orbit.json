@@ -1,0 +1,22 @@
+{
+  "suite": "paired_orbit",
+  "script": "paired_orbit.gd",
+  "phases": [
+    {"id": "paired_upper", "checks": 20},
+    {"id": "paired_lower", "checks": 16},
+    {"id": "paired_climb", "checks": 11},
+    {"id": "paired_insert", "checks": 14},
+    {"id": "paired_program", "checks": 24},
+    {"id": "paired_fire", "checks": 17},
+    {"id": "paired_result", "checks": 29}
+  ],
+  "screenshots": {
+    "PROGRAM.render.paired_stack": "paired_stack.png",
+    "PROGRAM.render.paired_release": "paired_release.png",
+    "PROGRAM.render.paired_reserve": "paired_reserve.png",
+    "PROGRAM.render.paired_orbit": "paired_orbit.png",
+    "PROGRAM.render.paired_rehearsal": "paired_rehearsal.png",
+    "PROGRAM.render.paired_live": "paired_live.png",
+    "PROGRAM.render.paired_receipt": "paired_receipt.png"
+  }
+}

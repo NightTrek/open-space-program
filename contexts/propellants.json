@@ -1,0 +1,27 @@
+{
+  "name": "Propellant feeds",
+  "owns": "Resolves separate tank feeds and coupled engine demand, from nominal mixture ratios through partial-tick depletion.",
+  "terms": {
+    "species": "One substance carried and metered separately.",
+    "region": "Connected equipment sharing open feeds.",
+    "limiting feed": "The component that reaches zero first under simultaneous demand."
+  },
+  "scopes": {
+    "domain": [
+      "core/propellants"
+    ]
+  },
+  "api": {
+    "core/propellants/mixtures.gd": "Define the available propellants and evaluate instantaneous and integrated flow.",
+    "core/propellants/feed.gd": "Join each compatible motor to the installed supplies and measure or debit the simultaneous draw.",
+    "core/propellants/readings.gd": "Return a detached view of tank contents, limiting feeds and flow rates for physical instruments."
+  },
+  "consumes": {},
+  "suites": [
+    "propulsion",
+    "propellant_day",
+    "paired_orbit",
+    "paired_burn",
+    "paired_geometry"
+  ]
+}

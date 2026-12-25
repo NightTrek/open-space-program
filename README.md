@@ -20,9 +20,11 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 
 ## Build your own vehicle
 
-Search 460 parts in 19 categories. Drag a part to a connector, adjust its position and change its firing order. The flight model uses the installed equipment to calculate forces, torque, fuel draw and the changing centre of mass. Every detached stage has its own motion.
+Search 482 parts in 19 categories. Drag a part to a connector, adjust its position and change its firing order. The flight model uses the installed equipment to calculate forces, torque, fuel draw and the changing centre of mass. Every detached stage has its own motion.
 
 The [workshop flight guide](docs/13-engineering.md) gives the seven-part recipe for a first orbit, explains manual controls and takes a jet off the runway. It also describes the current limitations of terrain, heating and contact.
+
+To try separate fuel and oxidizer tanks, [assemble Waypost](docs/15-propulsion.md). Fly its ethanol booster and propane upper stage, then compare the predicted and measured cost of a burn.
 
 The sandbox is the current player experience. Story, funding and trade are outside this build. The [earlier program experiments](docs/legacy-program.md) remain in source for regression testing and future work.
 
@@ -42,6 +44,7 @@ python3 tools/tasks.py status --milestone M6
 python3 tools/check.py --suite sandbox_day
 python3 tools/check.py --suite mount_input
 python3 tools/check.py --suite burn_day
+python3 tools/check.py --suite paired_orbit
 python3 tools/verify.py
 python3 tools/verify.py --rendered
 godot --path . -- --self-test
@@ -53,7 +56,7 @@ See `reports/checks.json`, `reports/rendered.json`, the [rendering workload](ben
 
 ## Design and engineering references
 
-The original design chapters describe the longer-term vision. Chapters 13 and 14 cover the playable sandbox.
+The original design chapters describe the longer-term vision. Chapters 13 through 15 cover the playable sandbox.
 
 - [01 · The game and its first playable mission](docs/01-vision.md)
 - [02 · Shipyard, staging and launch readiness](docs/02-yard.md)
@@ -69,6 +72,7 @@ The original design chapters describe the longer-term vision. Chapters 13 and 14
 - [12 · Domain ownership, public interfaces and change impact](docs/12-domains.md)
 - [13 · Build a rocket, then fly a research jet](docs/13-engineering.md)
 - [14 · Plan a burn, rehearse it and check the result](docs/14-maneuvers.md)
+- [15 · Two fuels on the way to orbit](docs/15-propulsion.md)
 
 ## License and provenance
 

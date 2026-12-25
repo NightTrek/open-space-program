@@ -3,6 +3,7 @@ extends RefCounted
 ## caches so closing a studio or flight releases any unused GPU resources.
 
 const Drive = preload("res://client/studios/drive.gd")
+const Paired = preload("res://client/studios/paired.gd")
 const Airframe = preload("res://client/studios/airframe.gd")
 const Structure = preload("res://client/studios/structure.gd")
 const Systems = preload("res://client/studios/systems.gd")
@@ -24,7 +25,8 @@ func mesh_for(part: Dictionary) -> ArrayMesh:
 	if not _library.has(key):
 		var builder
 		match part.shape:
-			"engine", "booster", "tank", "sphere", "thruster": builder = Drive.new()
+			"engine", "tank": builder = Paired.new() if Paired.supports(part) else Drive.new()
+			"booster", "sphere", "thruster": builder = Drive.new()
 			"fuselage", "wing", "control", "fin", "jet", "intake", "gear", "float", "cockpit":
 				builder = Airframe.new()
 			"adapter", "port", "cone", "fairing", "ring", "decoupler", "truss", "beam", "strut", "rack":
@@ -57,7 +59,13 @@ func collider(mesh: ArrayMesh) -> TriangleMesh:
 	return _shapes[mesh]
 
 
+static func feed_mark(species: String) -> String:
+	return Paired.MARKS.get(species, "")
+
+
 static func nozzle_radius(part: Dictionary) -> float:
+	if part.shape == "engine" and Paired.supports(part):
+		return Paired.mouth(part) * part.radius_m
 	var ratio: float = {"jet": 0.62, "booster": 0.71, "engine": 0.94, "thruster": 0.93}.get(part.shape, 0.0)
 	return ratio * float(part.radius_m)
 

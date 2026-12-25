@@ -28,6 +28,10 @@
     "blueprints",
     "drafting_ui",
     "mount_input",
-    "hangar_day"
+    "hangar_day",
+    "propulsion",
+    "propellant_day",
+    "paired_orbit",
+    "paired_geometry"
   ]
 }

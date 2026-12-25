@@ -13,5 +13,11 @@
     "tools/bench_solver.gd",
     "docs/proposals/solver-performance.md"
   ],
-  "accept": "Measure rigid flight CPU use and compare whole-vehicle traces, exact mass and spin, catalogue coverage and restored checkpoints with the original solver."
+  "accept": "Measure rigid flight CPU use and compare whole-vehicle traces, exact mass and spin, catalogue coverage and restored checkpoints with the original solver.",
+  "status": "done",
+  "evidence": {
+    "revision": "52b6d33e240345c2d8500a35a2606bf07fa62d3c",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "397 solver comparisons passed alongside 238 rigid-body checks in both runs."
+  }
 }

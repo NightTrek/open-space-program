@@ -27,6 +27,8 @@
     "maneuvers",
     "maneuver_ui",
     "guided_burns",
-    "burn_day"
+    "burn_day",
+    "paired_burn",
+    "paired_orbit"
   ]
 }

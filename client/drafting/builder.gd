@@ -50,6 +50,7 @@ func _ready() -> void:
 	shelf.size = Vector2(312, 638)
 	add_child(shelf)
 	shelf.choose.connect(_choose)
+	shelf.engine_sets.connect(func(): popup.present("Sets", library))
 	shelf.inspect_part.connect(func(id): popup.present("Details", library, Catalog.get_part(id)))
 	UI.panel(self, Rect2(335, 147, 597, 531), UI.PANEL)
 	studio.name = "Scene"
@@ -128,8 +129,9 @@ func rebuilt() -> void:
 func _set_note() -> void:
 	var first: String = stats.problems[0] if not stats.problems.is_empty() else ""
 	_status.add_theme_color_override("font_color", UI.SEA if first.is_empty() else UI.SUN)
-	_status.text = first if first else "%s fuel   /   %.1f kN at deck   /   %d stage events" % [
-		Shelf.Row.kg(stats.fuel_kg), stats.thrust_n * 0.001, stats.stages.size()]
+	var events := "stage event" if stats.stages.size() == 1 else "stage events"
+	_status.text = first if first else "%s propellant   /   %.1f kN at deck   /   %d %s" % [
+		Shelf.Row.kg(stats.fuel_kg), stats.thrust_n * 0.001, stats.stages.size(), events]
 	_status.tooltip_text = _status.text
 
 
@@ -271,6 +273,10 @@ func _analysis() -> void:
 
 func _action(id: String, key: Variant) -> void:
 	match id:
+		"set":
+			shelf.show_set(key)
+			inspector.set_candidate("")
+			return
 		"backup":
 			backup.emit()
 			return

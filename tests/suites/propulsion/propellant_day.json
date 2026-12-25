@@ -1,0 +1,19 @@
+{
+  "suite": "propellant_day",
+  "script": "propellant_day.gd",
+  "phases": [
+    {"id": "propellant_launch", "checks": 28},
+    {"id": "propellant_resume", "checks": 14},
+    {"id": "propellant_second", "checks": 28}
+  ],
+  "screenshots": {
+    "PROGRAM.render.propellant_sets": "propellant_sets.png",
+    "PROGRAM.render.propellant_specs": "propellant_specs.png",
+    "PROGRAM.render.propellant_balancing": "propellant_balancing.png",
+    "PROGRAM.render.propellant_cutoff": "propellant_cutoff.png",
+    "PROGRAM.render.propellant_stores": "propellant_stores.png",
+    "PROGRAM.render.propellant_firing": "propellant_firing.png",
+    "PROGRAM.render.propellant_starvation": "propellant_starvation.png",
+    "PROGRAM.render.propellant_guidance": "propellant_guidance.png"
+  }
+}

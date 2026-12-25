@@ -13,5 +13,11 @@
     "tests/suites/engineering/burn_day.json",
     "docs/proposals/burn-day.md"
   ],
-  "accept": "Drive a desktop journey to orbit with the real controls. Save while firing, reopen, change the vehicle being followed and compare the completed planned burn with its rehearsal."
+  "accept": "Drive a desktop journey to orbit with the real controls. Save while firing, reopen, change the vehicle being followed and compare the completed planned burn with its rehearsal.",
+  "status": "done",
+  "evidence": {
+    "revision": "52b6d33e240345c2d8500a35a2606bf07fa62d3c",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "The journey passed 119 headless and 143 rendered checks across seven fresh game processes."
+  }
 }

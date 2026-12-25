@@ -1,0 +1,19 @@
+{
+  "suite": "paired_geometry",
+  "script": "paired_geometry.gd",
+  "phases": [
+    {"id": "paired_geometry", "checks": 228}
+  ],
+  "rendered": [
+    "STUDIO.paired.contrast.motors",
+    "STUDIO.paired.contrast.stripes",
+    "STUDIO.paired.contrast.nozzles",
+    "STUDIO.paired.contrast.powered"
+  ],
+  "screenshots": {
+    "STUDIO.paired.render.motors": "paired_motors.png",
+    "STUDIO.paired.render.stripes": "paired_stripes.png",
+    "STUDIO.paired.render.nozzles": "paired_nozzles.png",
+    "STUDIO.paired.render.powered": "paired_powered.png"
+  }
+}

@@ -36,6 +36,7 @@ var _help: Label
 var _label: Label
 var _count: Label
 var _meta: Label
+var _fill_label: Label
 
 
 func _ready() -> void:
@@ -96,7 +97,7 @@ func _adjustments() -> Array:
 		for i in 3:
 			var key := ("Shift" if j == 0 else "Turn") + str(i)
 			_input_box(key, Rect2(14 + i * 101, offset + 32, 95, 36), "0", false)
-	UI.text(self, Rect2(15, 333, 133, 27), "Fuel fill   /   %", 14, UI.SUB)
+	_fill_label = UI.text(self, Rect2(15, 333, 180, 27), "Fuel fill   /   %", 14, UI.SUB)
 	_input_box("Fill", Rect2(14, 365, 101, 35), "100", false)
 	UI.button(self, "Enabled", Rect2(123, 365, 188, 35), "", _toggle, false, 14)
 	UI.button(self, "Apply", Rect2(14, 410, 297, 43), "Apply changes", _edit, true, 16)
@@ -296,11 +297,17 @@ func _refresh() -> void:
 				get_node("Shift%d" % i).text = "0"
 				get_node("Turn%d" % i).text = "0"
 			$Fill.text = String.num(installed.fill * 100.0)
-			$Fill.editable = Catalog.get_part(installed.part_id).fuel_kg > 0
+			var spec := Catalog.get_part(installed.part_id)
+			$Fill.editable = spec.fuel_kg > 0
+			var resource: Dictionary = Catalog.PROPELLANTS.get(spec.propellant, {})
+			_fill_label.text = "Oxidizer fill   /   %" if resource.get("role") == "oxidizer" else "Fuel fill   /   %"
 			$Enabled.text = "Part active" if installed.enabled else "Part isolated"
 			$Unlink.disabled = count < 2
 			$Move.disabled = installed.parent == 0
 			_help.text = "Local axes move the whole branch. Undo also restores removed parts."
+			if resource.has("role"):
+				_help.text = "%s   ·   %.2f / %.2f kg\nIsolating a tank keeps its mass." % [
+					resource.name, installed.fill * spec.fuel_kg, spec.fuel_kg]
 		"Stages":
 			_events()
 	preview()

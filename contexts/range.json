@@ -32,6 +32,9 @@
     "flyline_ui",
     "hangar_day",
     "guided_burns",
-    "burn_day"
+    "burn_day",
+    "propellant_day",
+    "paired_orbit",
+    "paired_burn"
   ]
 }

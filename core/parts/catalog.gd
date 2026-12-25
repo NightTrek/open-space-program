@@ -11,6 +11,8 @@ const Airframes = preload("res://core/parts/airframes.gd")
 const Foils = preload("res://core/parts/foils.gd")
 const Modules = preload("res://core/parts/modules.gd")
 const Equipment = preload("res://core/parts/equipment.gd")
+const Paired = preload("res://core/parts/paired.gd")
+const Mixtures = Factory.Mixtures
 const PROPELLANTS := Factory.PROPELLANTS
 const P0 := Factory.P0
 static var _entries := {}
@@ -38,6 +40,7 @@ static func all() -> Dictionary:
 		Foils.populate(book)
 		Modules.populate(book)
 		Equipment.populate(book)
+		Paired.populate(book)
 		for p in book.parts.values():
 			p.tags = _tags(p)
 		_freeze(book.parts)
@@ -56,9 +59,16 @@ static func categories() -> Array:
 static func _tags(p: Dictionary) -> String:
 	var words := [p.id, p.name, p.category, p.family, p.shape, p.material, p.propellant]
 	if p.propellant != "":
-		words.append(PROPELLANTS[p.propellant].name)
+		var blend: Dictionary = PROPELLANTS[p.propellant]
+		words.append(blend.name)
+		if blend.has("role") or blend.get("separate", false):
+			words.append("separate dual split feed")
+			words.append(blend.get("short", ""))
+			for species in blend.mixture:
+				words.append(PROPELLANTS[species].role)
+				words.append({"ethanol": "etoh alcohol", "oxygen": "lox", "propane": "c3h8", "nitrous": "n2o"}[species])
 	if p.fuel_kg > 0.0:
-		words.append("fuel tank")
+		words.append(PROPELLANTS[p.propellant].get("role", "fuel") + " tank")
 	if p.engine:
 		words.append_array([p.engine.kind, "motor engine", p.specs.get("cycle", "")])
 		if p.engine.kind == "rocket" and p.propellant != "mono":
@@ -83,7 +93,9 @@ static func search(query := "", category := "", propellant := "") -> Array[Dicti
 		if category != "" and p.category.nocasecmp_to(category) != 0:
 			continue
 		if propellant != "" and p.propellant.nocasecmp_to(propellant) != 0:
-			continue
+			var prop := propellant.to_lower()
+			if not Mixtures.accepts(prop, p.propellant) and not Mixtures.accepts(p.propellant, prop):
+				continue
 		var matches := true
 		for term in terms:
 			if not p.tags.contains(term):
@@ -94,24 +106,25 @@ static func search(query := "", category := "", propellant := "") -> Array[Dicti
 	return found
 
 
+# A matching separate tank contributes one species. The connected graph
+# must also contain all the other feeds of this motor.
 static func compatible(tank: Dictionary, motor: Dictionary) -> bool:
-	return tank.has("fuel_kg") and tank.fuel_kg > 0 and not motor.get("engine", {}).is_empty() \
-		and tank.propellant == motor.engine.propellant
+	return tank.get("fuel_kg", 0.0) > 0.0 and not motor.get("engine", {}).is_empty() \
+		and Mixtures.accepts(motor.engine.propellant, tank.propellant)
 
 
-# A mixed tank is one resource in flight. Inspect its actual constituents
-# here without counting oxidizer as dry mass or double-counting fuel.
+static func species_color(id: String) -> Color:
+	return Color(Paired.COLORS.get(id, "9cd4d8"))
+
+
+static func species_name(id: String) -> String:
+	return Mixtures.species_name(id)
+
+
 static func contents_kg(part: Dictionary, fill := 1.0) -> Dictionary:
 	if part.get("fuel_kg", 0.0) <= 0.0 or not is_finite(fill) or fill < 0.0 or fill > 1.0:
 		return {}
-	var mixture: Dictionary = PROPELLANTS[part.propellant].mixture
-	var sum := 0.0
-	for ratio in mixture.values():
-		sum += ratio
-	var result := {}
-	for item in mixture:
-		result[item] = fill * part.fuel_kg * mixture[item] / sum
-	return result
+	return Mixtures.components(part.propellant, part.fuel_kg * fill)
 
 
 static func mount(part: Dictionary, id: String) -> Dictionary:
@@ -150,6 +163,9 @@ static func performance(part: Dictionary, pressure_pa: float, throttle := 1.0, m
 		var factor := _mach_factor(e.mach_curve, mach)
 		thrust = minf(thrust, e.thrust_n * (density_kg_m3 / 1.225)) * factor
 		exhaust = e.exhaust_mps / (1.0 + 0.15 * mach * mach)
-	thrust *= clampf(throttle, 0.0, 1.0)
+	var setting := clampf(throttle, 0.0, 1.0)
+	if e.has("part_load_loss"):
+		exhaust /= 1.0 + e.part_load_loss * (1.0 - setting)
+	thrust *= setting
 	return {"thrust_n": thrust, "exhaust_mps": exhaust,
 		"flow_kg_s": thrust / exhaust if exhaust > 0.0 else 0.0}
