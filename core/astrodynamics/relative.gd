@@ -3,12 +3,15 @@ extends RefCounted
 ## The two published ticks can differ by a fraction of a range step.
 const Forecast = preload("res://core/astrodynamics/forecast.gd")
 const CoOrbital = preload("res://core/astrodynamics/coorbital.gd")
+const Powered = preload("res://core/astrodynamics/powered_pass.gd")
+const Hermite = preload("res://core/astrodynamics/hermite.gd")
+const Phase = preload("res://core/astrodynamics/phase_windows.gd")
 const System = Forecast.System
 const F = System.F
 const ROUND_OFF := 64.0 * System.EPS
 
 
-static func _reading(row: Dictionary, target: Variant, origin_s: float, endpoint := {}) -> Dictionary:
+static func _reading(row: Dictionary, target: Variant, origin_s: float, endpoint := {}, details := false) -> Dictionary:
 	if not row:
 		return {}
 	var p: Array = row.get("local_position_m", row.position_m)
@@ -34,8 +37,11 @@ static func _reading(row: Dictionary, target: Variant, origin_s: float, endpoint
 	var tolerance := ROUND_OFF * (F.norm(peer.velocity_mps) + F.norm(u))
 	if absf(closure) * r <= uncertainty * speed + tolerance * r:
 		closure = 0.0
-	return {"time_s": row.time_s, "epoch_s": row.epoch_s, "primary": row.primary, "distance_m": r,
+	var result := {"time_s": row.time_s, "epoch_s": row.epoch_s, "primary": row.primary, "distance_m": r,
 		"speed_mps": speed, "closure_mps": closure, "uncertainty_m": uncertainty, "interior": false}
+	if details:
+		result.relative = {"position_m": d, "velocity_mps": v, "uncertainty_mps": tolerance}
+	return result
 
 
 static func read(path: Forecast, target: Variant, seconds: float) -> Dictionary:
@@ -121,7 +127,10 @@ static func _circular(a: Dictionary, b: Dictionary, p: Array, q: Array, span_s: 
 
 static func _motion(leg: Dictionary) -> Dictionary:
 	var c: Forecast.Coast = leg.coast
-	if c.kind in ["Grounded", "Firing", "Linear"] or not System.BODIES.has(leg.primary):
+	if c.kind in ["Linear", "Firing"]:
+		return {"coast": c, "start_s": leg.start_s, "duration_s": leg.duration_s,
+			"primary": leg.primary, "polynomial": true}
+	if c.kind == "Grounded" or not System.BODIES.has(leg.primary):
 		return {}
 	var radius := maxf(c.radius_m, c.peri_m + c.radius_m)
 	var out := {"coast": c, "start_s": leg.start_s, "duration_s": leg.duration_s, "primary": leg.primary,
@@ -145,7 +154,7 @@ static func _satellite(primary: String, target: String) -> Dictionary:
 
 # Forecast.at returns the outgoing state at a maneuver. The right edge
 # of a smooth interval needs the incoming velocity for the derivative.
-static func _edge(path: Forecast, target: Variant, a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+static func _edge(path: Forecast, target: Variant, a: Dictionary, b: Dictionary, t: float, details := false) -> Dictionary:
 	var row: Dictionary = a.coast.at(clampf(t - a.start_s, 0.0, a.duration_s))
 	if not row:
 		return {}
@@ -156,7 +165,9 @@ static func _edge(path: Forecast, target: Variant, a: Dictionary, b: Dictionary,
 	if target is Forecast:
 		var age: float = t - (target.world_s - path.world_s)
 		peer = b.coast.at(clampf(age - b.start_s, 0.0, b.duration_s))
-	return _reading(row, target, path.world_s, peer)
+		if peer and a.primary != b.primary:
+			peer = System.convert(peer.position_m, peer.velocity_mps, b.primary, a.primary, row.epoch_s)
+	return _reading(row, target, path.world_s, peer, details)
 
 
 # Search the physical interval, independent of how many line segments
@@ -201,6 +212,11 @@ static func _search(path: Forecast, target: Variant, a: Dictionary, b: Dictionar
 					best = _closer(best, candidate)
 			return best
 	var precision: float = ROUND_OFF * (a.radius + b.radius)
+	return _interval(path, target, left, end, best, limit, precision, tidal, rotating if shared else null)
+
+
+static func _interval(path: Forecast, target: Variant, left: Dictionary, end: Dictionary, best: Dictionary,
+		limit: float, precision := 0.0, tidal := 0.0, rotating: CoOrbital = null) -> Dictionary:
 	var pending := [end]
 	while pending:
 		var right: Dictionary = pending.back()
@@ -215,7 +231,7 @@ static func _search(path: Forecast, target: Variant, a: Dictionary, b: Dictionar
 		range_max += acceleration * dt * dt * 0.125
 		var speed := minf(left.speed_mps, right.speed_mps) + acceleration * dt
 		var change := speed * speed + acceleration * range_max
-		if shared:
+		if rotating:
 			change = minf(change, rotating.curvature(maxf(left.distance_m, right.distance_m), dt))
 		var slope := maxf(absf(left.distance_m * left.closure_mps), absf(right.distance_m * right.closure_mps))
 		var lower: float = minf(left.distance_m, right.distance_m) ** 2 - 0.25 * dt * dt * change
@@ -238,8 +254,58 @@ static func _search(path: Forecast, target: Variant, a: Dictionary, b: Dictionar
 	return best
 
 
-# Recorded firing samples already contain every Hermite segment. They
-# have no single conic or central acceleration bound to use for _search.
+# Powered motion is smooth only between recording knots. In one frame
+# two such motions have a cubic difference. For mixed motion use the
+# segment's actual acceleration bound with the conic or ephemeris bound.
+static func _mixed(path: Forecast, target: Variant, a: Dictionary, b: Dictionary,
+		first: float, last: float, best: Dictionary) -> Dictionary:
+	var lag: float = target.world_s - path.world_s if target is Forecast else 0.0
+	var windows := Phase.new()
+	if not windows.prepare(a, b, path.world_s, lag, first, last):
+		return _piece(path, target, a, b, first, last, lag, best)
+	var pair := windows.next()
+	while pair:
+		best = _piece(path, target, a, b, maxf(first, pair[0]), minf(last, pair[1]), lag, best)
+		pair = windows.next()
+	if best and first < best.time_s and best.time_s < last and best.closure_mps == 0.0:
+		best.interior = true
+	return best
+
+
+static func _piece(path: Forecast, target: Variant, a: Dictionary, b: Dictionary,
+		first: float, last: float, lag: float, best: Dictionary) -> Dictionary:
+	var left := _edge(path, target, a, b, first, true)
+	if not left:
+		return best
+	best = _closer(best, left)
+	var blocks := Powered.intervals(a, b, lag, first, last, best.distance_m)
+	for block in blocks:
+		if block.end_s <= left.time_s:
+			continue
+		var right := _edge(path, target, a, b, block.end_s, true)
+		if not right:
+			break
+		if block.polynomial:
+			var duration: float = right.time_s - left.time_s
+			for fraction in Hermite.stationary(left.relative, right.relative, duration):
+				var t: float = left.time_s + fraction * duration
+				var candidate := read(path, target, t)
+				if candidate:
+					candidate.interior = true
+					best = _closer(best, candidate)
+		else:
+			best = _closer(best, right)
+			var precision: float = ROUND_OFF * a.get("radius", 0.0)
+			best = _interval(path, target, left, right, best, Powered.acceleration(block, left, right), precision)
+		if right.time_s < last and right.closure_mps == 0.0:
+			right.interior = true
+		best = _closer(best, right)
+		left = right
+	best.erase("relative")
+	return best
+
+
+# Fallback for unregistered local frames or curves without a conic.
 static func _sampled(path: Forecast, target: Variant, points: Array, first: float, last: float,
 		best: Dictionary) -> Dictionary:
 	var previous := {}
@@ -299,15 +365,17 @@ static func closest(path: Forecast, target: Variant, curves: Array) -> Dictionar
 				var exit_s := minf(finish, lag + leg.finish_s)
 				if exit_s < entry:
 					continue
-				var b := _motion(leg) if leg.primary == series.primary else {}
-				if b:
+				var b := _motion(leg)
+				if b and (a.get("polynomial", false) or b.get("polynomial", false) or leg.primary != series.primary):
+					best = _mixed(path, target, a, b, entry, exit_s, best)
+				elif b:
 					best = _search(path, target, a, b, entry, exit_s, best)
 				else:
 					best = _sampled(path, target, series.points, entry, exit_s, best)
+		elif a and target is String and System.BODIES.has(target):
+			var b := {} if a.get("polynomial", false) else _satellite(series.primary, target)
+			best = _search(path, target, a, b, start, finish, best) if b else \
+				_mixed(path, target, a, {"primary": target}, start, finish, best)
 		else:
-			var b := _satellite(series.primary, target) if a and target is String else {}
-			if b:
-				best = _search(path, target, a, b, start, finish, best)
-			else:
-				best = _sampled(path, target, series.points, start, finish, best)
+			best = _sampled(path, target, series.points, start, finish, best)
 	return best

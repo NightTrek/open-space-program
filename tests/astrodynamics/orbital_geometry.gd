@@ -82,6 +82,42 @@ func singular() -> void:
 	check("invalid", Elements.read({}), {})
 
 
+func limits() -> void:
+	var r := 1920000.0
+	for gap in [1e-4, 1e-6, 1e-8, 1e-10, 1e-12, 1e-14]:
+		# Construct the state at periapsis, then recover elapsed phase
+		# from the new osculating elements exactly 100 seconds later.
+		var launch := {"position_m": [0.0, r, 0.0], "environment": {},
+			"velocity_mps": [0.0, 0.0, -sqrt((2.0 - gap) * MU / r)]}
+		var c := Coast.new()
+		c.read(launch)
+		var later := c.at(100.0)
+		later.environment = {}
+		var view := Elements.read(later)
+		var id := "limit." + str(gap)
+		check(id + ".kind", view.kind, "Ellipse")
+		check(id + ".phase", view.period_s * (view.mean_anomaly_deg / 360.0), 100.0, 1e-8)
+	var radial := 7800.0
+	for across in [0.0, 1e-8, 1e-6, 1e-5, 1e-4, 0.001, 1.0, 2500.0]:
+		var data := Elements.read({"position_m": [0.0, r, 0.0], "environment": {},
+			"velocity_mps": [0.0, radial, -across]})
+		# The remaining deflection is the difference of the two
+		# flight-path angles obtained from the velocity hodograph.
+		var h: float = r * across
+		var excess := sqrt(radial * radial + across * across - 2.0 * MU / r)
+		var angle := atan2(h * radial, MU - h * across) - atan2(h * excess, MU)
+		var expected := [0.0, cos(angle), -sin(angle)]
+		var id := "departure." + str(across)
+		check(id + ".kind", data.kind, "Hyperbola" if across else "Radial")
+		check(id + ".speed", data.excess_mps, excess, 1e-9)
+		var mismatch: Variant = F.norm(F.add(data.departure, expected, -1.0)) if data.departure else null
+		check(id + ".direction", mismatch, 0.0, 1e-13)
+	var state := {"position_m": [0.0, r, 0.0], "environment": {}, "velocity_mps": [0.0, 5000.0, 0.0]}
+	check("radial.outbound", Elements.read(state).departure, [0.0, 1.0, 0.0])
+	state.velocity_mps[1] = -5000.0
+	check("radial.inbound", Elements.read(state).departure, [])
+
+
 func nodes() -> void:
 	var c := Coast.new()
 	c.read(orbit(0.25, 27, -12))
@@ -147,6 +183,7 @@ func oblique_reference() -> void:
 func _initialize() -> void:
 	classical()
 	singular()
+	limits()
 	nodes()
 	oblique_reference()
 	print("DONE ", count)

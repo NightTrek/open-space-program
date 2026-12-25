@@ -1,5 +1,5 @@
 {
   "suite": "closest_pass",
   "script": "astrodynamics/closest_pass.gd",
-  "phases": [{"id": "closest_pass", "checks": 83}]
+  "phases": [{"id": "closest_pass", "checks": 109}]
 }
