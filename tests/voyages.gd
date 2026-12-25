@@ -23,6 +23,9 @@ func _initialize() -> void:
 		quit(1)
 		return
 	load_and_fly(f)
+	check_clock()
+	check_custody()
+	print("DONE ", count)
 	quit(1 if failed else 0)
 
 
@@ -138,6 +141,12 @@ func load_and_fly(f) -> void:
 	corrupt.exchange.clock_s = "@0"
 	check("clock_corrupt", f.restore(corrupt), false)
 	check("unchanged", f.snapshot() == guard, true)
+	var downgraded := before.duplicate(true)
+	downgraded.schema = "vela-fleet/1"
+	var migration := Fleet.new()
+	var valid_guard: Dictionary = migration.snapshot()
+	check("reject_relabelled", migration.restore(disk(downgraded)), false)
+	check("unchanged_after_relabel", migration.snapshot() == valid_guard, true)
 	var legacy := before.duplicate(true)
 	for key in before.keys():
 		if key not in ["schema", "clock_s", "draft", "plans", "ships", "selected", "logbook"]:
@@ -156,4 +165,59 @@ func load_and_fly(f) -> void:
 	check("clone", upgraded.add(upgraded.draft), true)
 	check("distinct_tags", upgraded.pod_tag(0) != upgraded.pod_tag(1), true)
 	check("independent_inventory", upgraded.exchange.cargo_g(upgraded.pod_tag(1)), 200000)
-	print("DONE ", count)
+
+
+func check_clock() -> void:
+	for steps in [1, 120, 288]:
+		var f := Fleet.new()
+		f.add(f.draft)
+		var tag := f.pod_tag(0)
+		var sale := f.trade("accept", [tag, "cairn", 3, 1, true, 200000])
+		var key := "deadline_%d." % steps
+		for i in steps:
+			f.advance(2.0 / steps)
+			if i == floori(steps / 3.0):
+				check(key + "restore", f.restore(disk(f.snapshot())), true)
+		check(key + "seconds", f.clock_s, 2.0)
+		check(key + "whole", f.exchange.state.clock_s, 2)
+		check(key + "expired", f.trade("deliver", [sale.id, 0]).ok, false)
+		check(key + "unpaid", f.exchange.state.balance_mcr.carrier, 0)
+		check(key + "refunded", f.exchange.totals().escrow_mcr, 0)
+		check(key + "save", Fleet.new().restore(disk(f.snapshot())), true)
+	var old := Fleet.new()
+	old.add(old.draft)
+	old.advance(0.1)
+	var broken := old.snapshot()
+	broken.clock_error = 300.0
+	check("corrupt_accumulator", Fleet.new().restore(broken), false)
+
+
+func check_custody() -> void:
+	var f := Fleet.new()
+	f.add(f.draft)
+	var vessel := f.pod_tag(0)
+	f.exchange.locate("move/2", vessel, "cairn")
+	var restored := Fleet.new()
+	check("old_receipt", restored.restore(disk(f.snapshot())), true)
+	restored.command("launch")
+	restored.advance(500.0)
+	check("collision_flew", restored.active().state.phase, "orbit")
+	check("left_depot", restored.exchange.state.pods[vessel].port, "")
+	check("no_remote_stock", restored.trade("unload", [vessel, 150000]).ok, false)
+	check("old_receipt_intact", restored.exchange.state.receipts["move/2"].kind, "locate")
+	check("movement_saved", Fleet.new().restore(disk(restored.snapshot())), true)
+	restored.exchange.locate("bad/location", vessel, "cairn")
+	check("no_stale_ledger_handover", restored.trade("unload", [vessel, 50000]).ok, false)
+	var empty := Fleet.new()
+	empty.add(empty.draft)
+	empty.trade("unload", [vessel, 0])
+	empty.command("launch")
+	empty.advance(500.0)
+	empty.exchange.lose("bad/lost", vessel)
+	check("live_lost", Fleet.new().restore(disk(empty.snapshot())), false)
+	var station := Fleet.new().snapshot()
+	station.loom.altitude_m = 0.0
+	station.loom.horizontal_mps = 0.0
+	station.loom.vertical_mps = 0.0
+	station.loom.phase = "landed"
+	check("station_stopped", Fleet.new().restore(disk(station)), false)

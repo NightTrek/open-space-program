@@ -21,6 +21,7 @@ var ships: Array = []
 var plans: Array = []
 var selected := -1
 var clock_s := 0.0
+var _clock_error := 0.0
 var logbook: Array = []
 
 
@@ -97,18 +98,33 @@ func proximity_command(id: String, value := 0.0, lateral := 0.0) -> bool:
 	return true
 
 
+func _instruction(prefix: String) -> String:
+	# A replayed command may predate the current name generator.
+	var number: int = exchange.state.revision
+	while exchange.state.receipts.has(prefix + str(number)):
+		number += 1
+	return prefix + str(number)
+
+
 func update_port(index: int) -> void:
 	var tag := pod_tag(index)
 	var destination := port(index)
 	if destination != exchange.state.pods[tag].port:
-		exchange.locate("move/%d" % exchange.state.revision, tag, destination)
+		var moved := exchange.locate(_instruction("move/"), tag, destination)
+		if not moved.ok:
+			notice = "Cargo transfer pending • " + moved.reason
 
 
 func trade(kind: String, args: Array) -> Dictionary:
 	# Commissioning and physical transfers between locations belong to flight.
 	if kind in ["bind", "locate", "lose"]:
 		return {"ok": false, "reason": "fleet_command"}
-	var receipt := exchange.submit("order/%d" % exchange.state.revision, kind, args)
+	if kind in ["load", "deliver", "refill", "unload"]:
+		for i in ships.size():
+			var pod: Dictionary = exchange.state.pods[pod_tag(i)]
+			if pod.lost or pod.port != port(i):
+				return {"ok": false, "reason": "location"}
+	var receipt := exchange.submit(_instruction("order/"), kind, args)
 	if not receipt.ok:
 		return receipt
 	if kind in ["load", "deliver", "refill", "unload"]:
@@ -231,8 +247,12 @@ func command(id: String, value := 0.0) -> bool:
 func advance(seconds: float) -> void:
 	if not is_finite(seconds) or seconds <= 0.0:
 		return
-	var end := clock_s + seconds
-	if not is_finite(end):
+	# Compensated summation keeps 120 frames at 60 Hz on the same
+	# whole-second market deadline as a single two-second time jump.
+	var corrected := seconds - _clock_error
+	var end := clock_s + corrected
+	var carry := (end - clock_s) - corrected
+	if not is_finite(end) or end < clock_s:
 		return
 	var attached := {}
 	for i in ships.size():
@@ -267,13 +287,14 @@ func advance(seconds: float) -> void:
 		record.erase("order")
 		logbook.append(record)
 	clock_s = end
+	_clock_error = carry
 
 
 func snapshot() -> Dictionary:
 	var vehicles := []
 	for ship in ships:
 		vehicles.append(ship.state.duplicate(true))
-	return {"schema": SCHEMA, "clock_s": clock_s, "draft": draft.duplicate(true),
+	return {"schema": SCHEMA, "clock_s": clock_s, "clock_error": _clock_error, "draft": draft.duplicate(true),
 		"plans": plans.duplicate(true), "selected": selected, "ships": vehicles,
 		"logbook": logbook.duplicate(true), "loom": loom.state.duplicate(true),
 		"targets": targets.duplicate(), "exchange": exchange.snapshot(),
@@ -299,10 +320,21 @@ func restore(data: Variant) -> bool:
 		return false
 	if not _integer(data.get("selected")) or not _time(data.get("clock_s")):
 		return false
+	var carry = data.get("clock_error", 0.0)
+	# A single IEEE-754 addition can lose less than one unit in its last place.
+	if not (carry is float or carry is int) or not is_finite(carry):
+		return false
+	if absf(carry) > data.clock_s * 2.220446049250313e-16:
+		return false
 	var n: int = data.ships.size()
 	if data.plans.size() != n or data.selected >= n or data.selected < (-1 if n == 0 else 0):
 		return false
 	var legacy: bool = data.schema == PREVIOUS
+	# A broken version tag cannot turn an existing market into a fresh one.
+	if legacy:
+		for field in ["exchange", "loom", "approaches", "targets", "maneuvers"]:
+			if data.has(field):
+				return false
 	var next_market := Exchange.new()
 	var next_station = station()
 	if legacy:
@@ -316,6 +348,8 @@ func restore(data: Variant) -> bool:
 		if not data.loom.design.get("station_id") is String or data.loom.design.station_id != "loom":
 			return false
 		if not data.loom.design.stages.is_empty() or not next_station.restore(data.loom):
+			return false
+		if next_station.state.phase in Vehicle.TERMINAL or next_station.state.phase == "pad":
 			return false
 		if absf(next_station.state.elapsed_s - data.clock_s) >= Vehicle.DT:
 			return false
@@ -340,6 +374,8 @@ func restore(data: Variant) -> bool:
 		if legacy and not next_market.bind(tag, plan.cargo_id).ok:
 			return false
 		if not next_market.state.pods.has(tag) or not data.ships[i].get("design") is Dictionary:
+			return false
+		if next_market.state.pods[tag].lost:
 			return false
 		var expected: Dictionary = plan.duplicate(true)
 		var carried := Yard.POD_KG + next_market.cargo_g(tag) * 0.001
@@ -404,6 +440,7 @@ func restore(data: Variant) -> bool:
 	plans = data.plans.duplicate(true)
 	draft = data.draft.duplicate(true)
 	clock_s = data.clock_s
+	_clock_error = carry
 	selected = int(data.selected)
 	logbook = data.logbook.duplicate(true)
 	return true
