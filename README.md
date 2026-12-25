@@ -8,7 +8,9 @@
 
 ## First flight
 
-Install the standard [Godot 4.7.2 stable](https://godotengine.org/download/archive/) build. Launch with `godot --path .` or open `project.godot` in the editor and run the main scene. The desktop sandbox starts with a two-stage Kestrel. No server, editor plugin or external data is needed.
+For a packaged game, see [desktop preview builds and downloads](docs/desktop.md). Linux and Windows use x86-64. The macOS app includes Intel and Apple Silicon binaries. The previews have no verified publisher signature.
+
+To run the source, install the standard [Godot 4.7.2 stable](https://godotengine.org/download/archive/) build. Launch with `godot --path .` or open `project.godot` in the editor and run the main scene. The desktop sandbox starts with a two-stage Kestrel. No server, editor plugin or external data is needed.
 
 1. Choose **Shipyard**. Select a stage to swap the tank or engine. Compare thrust to weight and ideal velocity change. Undo any changes to try a proven design first. **Petrel** adds a third stage and a heavier payload.
 2. Choose **Launch**. Guidance climbs and circularizes at 150 km by default. Change the target in kilometres or take manual control. Drag and scroll around the vehicle to inspect it. Double-click to reset the camera.
