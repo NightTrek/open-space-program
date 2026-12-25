@@ -4,11 +4,11 @@ Alder reached a **149.922 × 150.040 km** orbit with 5,615.639 kg of usable mixt
 
 ## Hardware review
 
-| [Sundew 225 · hydrogen](sundew_2160.png) | [Juniper 320 · methane](cryo_juniper.png) | [Krill · monopropellant](cryo_thruster.png) |
-| --- | --- | --- |
-| ![Long bell with a copper cooling jacket and graphite extension](sundew_2160.png) | ![Compact bell with paired pump assemblies](cryo_juniper.png) | ![Steering motor with twin valves and a heater band](cryo_thruster.png) |
+![Juniper with paired pumps, Sundew with a long nozzle extension, and Krill with twin valves and heater band](engine_comparison.png)
 
-Open **Specs → Inspect in 3D** for the same mesh that flies. The Sundew image shows the 3,456 × 2,160 game canvas in a 3,840 × 2,160 window. The other captures use the standard 1,280 × 800 window. The resize trial included 1,920 × 1,080 and 2,560 × 1,440 windows, with a return to the original size. The flight projection, pilot bezel, model drag and reset checks stayed aligned.
+This comparison arranges three instances of the game's inspector side by side for review. Each uses the same mesh that flies. In either bay, open **Specs → Inspect in 3D** to examine [Juniper 320](cryo_juniper.png), [Sundew 225](sundew_2160.png) or [Krill](cryo_thruster.png).
+
+The Sundew screenshot shows the 3,456 × 2,160 game canvas in a 3,840 × 2,160 window. The other sandbox screenshots use the standard 1,280 × 800 window. The resize trial included 1,920 × 1,080 and 2,560 × 1,440 windows, with a return to the original size. The flight projection, pilot bezel, model drag and reset checks stayed aligned.
 
 ## Evidence from the controls
 
