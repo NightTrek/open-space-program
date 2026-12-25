@@ -47,7 +47,7 @@ Before release, require an exported build, a clean-install smoke test, every app
 
 ## Current execution evidence
 
-The engineering prototype exercises part of E2 plus the trainer. The journeys above describe intended coverage. They do not certify a whole milestone, release or hardware target.
+The engineering prototype exercises parts of E2 and E5 plus the trainer. The journeys above describe intended coverage. They do not certify a whole milestone, release or hardware target.
 
 | Path | Observable evidence | Beyond current coverage |
 | --- | --- | --- |
@@ -55,7 +55,11 @@ The engineering prototype exercises part of E2 plus the trainer. The journeys ab
 | Shipyard | Live controls, switching parts, stage order, calculations, undo, redo and frozen flight copies | Mirror groups and arbitrary surface attachments |
 | Flight | Two designs, mass and fuel, fractional depletion, pressure, analytic orbit, return, impact and canopy | Independent booster recovery, aircraft, thermal damage |
 | Program | Three processes sharing a test slot, map, stage log, clock, multi-ship focus, draft copies, malformed archives and backup preservation | Device loss during rename and long campaign migration |
+| Maneuvers | Burn edits, coast and fuel prediction, manual override, restart during a sequence, arrival error and missed encounters | Out-of-plane transfers and multi-body flight |
+| Approach | Rotating-frame guidance, two-body contact, manual recovery, last-tick abort, coupled motion, release and serialized joint poses | Multiple physical fixtures, free attitude control and hull contact away from the port |
+| Freight | Five game processes from deck preparation through a partial payment and return, target mass, escrow, saved receipts and v1 import | Closed build economy and a full 30-day interruption matrix |
+| Market | Competing orders, reservations, workshop production, expiry, replay and journal validation | Persistent factory construction and recurring supply schedules |
 | Rendering | Procedural scenes and actual cockpit journey screenshots, paint on the hull and visible log fields | Reference hardware timing and physical controller feel |
-| Packaged run | `-- --self-test` clicks through launch, a disk-backed restore into a fresh fleet, recovery and settlement in training | Full campaign completion and cross-platform hardware trials |
+| Packaged run | `-- --self-test` clicks through launch, maneuvers, a disk-backed restore into a fresh fleet, docking, delivery, recovery and training | Full campaign completion and cross-platform hardware trials |
 
 The check runner records case IDs and measurements in JSON. The screenshot assertions detect specific missing content. Review the rendered frames for readability, overlap and motion. The wider journey backlog stays open even when every current test passes.

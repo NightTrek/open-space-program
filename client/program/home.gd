@@ -4,6 +4,7 @@ const Yard = preload("res://core/yard/yard.gd")
 
 signal choose(index: int)
 signal navigate(page: String)
+signal prepare
 signal start
 signal open_backup
 
@@ -29,8 +30,9 @@ func _ready() -> void:
 	mass = UI.text(self, Rect2(188, 300, 174, 34), "", 19, UI.TEXT, true)
 	delta = UI.text(self, Rect2(188, 346, 174, 34), "", 19, UI.TEXT, true)
 	ratio = UI.text(self, Rect2(188, 392, 174, 34), "", 19, UI.TEXT, true)
-	start_button = UI.button(self, "Launch", Rect2(52, 464, 308, 60), "Launch vehicle   →", start.emit, true, 19)
-	UI.button(self, "Edit", Rect2(52, 539, 308, 55), "Edit in shipyard", navigate.emit.bind("Yard"), false, 18)
+	start_button = UI.button(self, "Launch", Rect2(52, 446, 308, 53), "Launch vehicle   →", start.emit, true, 19)
+	UI.button(self, "Edit", Rect2(52, 570, 308, 47), "Edit in shipyard", navigate.emit.bind("Yard"), false, 18)
+	UI.button(self, "Prepare", Rect2(52, 509, 308, 50), "Load cargo on deck", prepare.emit, false, 17)
 	UI.panel(self, Rect2(916, 110, 336, 530))
 	UI.text(self, Rect2(940, 135, 120, 26), "FLEET", 15, UI.SEA)
 	clock = UI.text(self, Rect2(1054, 135, 173, 26), "", 16, UI.SUB, true)
@@ -58,6 +60,7 @@ func present(fleet) -> void:
 	delta.text = "%.0f m/s" % stats.delta_v_mps
 	ratio.text = "%.2f" % stats.twr
 	start_button.disabled = d.stages.is_empty()
+	$Prepare.disabled = start_button.disabled
 	clock.text = "T+ " + UI.clock(fleet.clock_s)
 	for node in get_children():
 		if node.has_meta("entry"):

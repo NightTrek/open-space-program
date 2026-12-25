@@ -16,8 +16,8 @@ func _initialize() -> void:
 
 
 func click(path: String) -> void:
-	var b: Button = app.get_node(path)
-	if not b.is_visible_in_tree() or b.disabled:
+	var b: Button = app.get_node_or_null(path)
+	if not b or not b.is_visible_in_tree() or b.disabled:
 		check("unavailable." + path, false, true)
 		return
 	for down in [true, false]:
@@ -27,6 +27,28 @@ func click(path: String) -> void:
 		event.pressed = down
 		root.push_input(event, true)
 		await process_frame
+
+
+func type_digits(path: String, digits: String) -> void:
+	var field: LineEdit = app.get_node_or_null(path)
+	if not field or not field.is_visible_in_tree() or not field.editable:
+		check("missing_field." + path, false, true)
+		return
+	for down in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = field.get_global_rect().get_center()
+		click.pressed = down
+		root.push_input(click, true)
+		await process_frame
+	for i in digits.length():
+		for down in [true, false]:
+			var event := InputEventKey.new()
+			event.keycode = digits.unicode_at(i)
+			event.unicode = event.keycode
+			event.pressed = down
+			root.push_input(event, true)
+			await process_frame
 
 
 func press(code: Key) -> void:

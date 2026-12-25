@@ -28,3 +28,9 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Fleet clock, controls, archives and verification | [Program](proposals/program.md) | Pending |
 | Optional local task claims | [Agent coordination](proposals/coordination.md) | Pending |
 | Optional desktop builds and native checks | [Desktop](proposals/desktop.md) | Pending |
+| Maneuver timing, prediction and guidance | [Navigation](proposals/navigation.md) | Pending |
+| Port geometry, thrusters and soft capture | [Proximity](proposals/proximity.md) | Pending |
+| Inventory, integer settlement and production examples | [Trade](proposals/trade.md) | Pending |
+| Order entry and receipts | [Exchange](proposals/exchange-view.md) | Pending |
+| Loom and the docking camera | [Station](proposals/station.md) | Pending |
+| Fleet integration, commissioning and archive migration | [Operations](proposals/operations.md) | Pending |

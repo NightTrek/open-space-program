@@ -215,7 +215,11 @@ func advance(seconds: float, on_event: Callable = Callable()) -> void:
 	if state.is_empty() or state.phase in TERMINAL or not is_finite(seconds) or seconds <= 0:
 		return
 	var pending: float = state.partial_tick + seconds * HZ
-	var ticks := floori(pending + 1e-10)
+	# Converting whole ticks through seconds introduces scale-dependent
+	# roundoff. Snap only near the next boundary and keep true substeps.
+	var ticks := floori(pending)
+	if 1.0 - (pending - ticks) <= maxf(1e-10, 4e-16 * pending) and pending > ticks:
+		ticks += 1
 	state.partial_tick = maxf(0.0, pending - ticks)
 	var observing := on_event.is_valid()
 	var in_orbit: bool = state.phase == "orbit"
@@ -442,7 +446,9 @@ func _vacuum_coast(ticks: int) -> int:
 	state.horizontal_mps = momentum / r1
 	state.angle_rad += signf(momentum) * turn
 	var highest: float = elements.apo if e1 - e0 >= fposmod(PI - e0, TAU) else state.altitude_m
-	state.max_altitude_m = maxf(state.max_altitude_m, highest)
+	# The conic extremum and endpoint use different operations and can
+	# round in opposite directions on a circular orbit.
+	state.max_altitude_m = maxf(state.max_altitude_m, maxf(highest, state.altitude_m))
 	if state.mode == "retrograde":
 		state.pitch_deg = _retrograde()
 	return ticks

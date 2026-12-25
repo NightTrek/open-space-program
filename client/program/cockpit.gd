@@ -150,7 +150,12 @@ func present(world, speed: float) -> void:
 	throttle.size = Vector2(260.0 * s.throttle, 8.0)
 	readouts.clock.text = "T+ " + UI.clock(s.elapsed_s) + ("     Paused" if rate == 0 else "     %.0f×" % rate)
 	readouts.info.text = str(s.advisory) + ("  •  %.1f m/s" % s.impact_mps if done else "")
+	if world.queue().pending():
+		var queue = world.queue()
+		var control := "Cutoff" if queue.active else "Ignition"
+		readouts.info.text = "Armed   •   %s in %.2f s   •   Map for plan" % [control, queue.next_offset_s(world.active())]
 	$Pause.text = "Pause" if speed > 0 else "Play"
+	fields.Guide.text = "Launch" if s.phase == "pad" and not s.guided else "Guidance"
 	fields.Canopy.text = "Cut chute" if s.parachute else "Arm chute"
 	jump_seconds = 4000.0 if s.mode in ["return", "recover"] else 500.0
 	$Jump.text = "Return to shipyard" if done else "+ %d seconds   →" % jump_seconds

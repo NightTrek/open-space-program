@@ -44,3 +44,9 @@ After exercising a revision, record the result in that task's manifest. Use `"st
 A task marked done with an incomplete evidence object appears in `missing_evidence`. The report summarizes the recorded fields. It never executes a manifest's command, validates a claim of success or grants human approval. A local claim can outlive a commit. Release it explicitly at handoff.
 
 Run `python3 tools/test_tasks.py` to exercise the coordination code. The worktree cases use disposable local repositories and run when Git is available. See [the pending review record](proposals/coordination.md) for the distinction between local coordination and a proposed project policy.
+
+## Repeat one journey during development
+
+`python3 tools/check.py --suite dispatch` starts the five processes for the cargo run. Each process receives the same disposable user directory within this run. Other isolated runs have their own directories. `--suite transfers` exercises two maneuver sessions. `--suite trade` and `--suite proximity` run the individual numerical tests. Use `--help` for all suites. Add `--rendered` on a display to collect screenshot evidence. The report names include the suite, such as `reports/rendered-dispatch.json`. Full runs retain their own reports. Separate worktrees keep rendered image paths independent.
+
+For a failure, share the commit, exact command, operating system, Godot build, phase, first failed case and expected and actual measurements. Report seeds where present. A full integration still runs `python3 tools/verify.py`, its rendered variant and the production self-test. A focused result never establishes a full pass.
