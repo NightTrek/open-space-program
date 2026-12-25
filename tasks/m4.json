@@ -10,7 +10,13 @@
       "tests/aviation.gd",
       "docs/proposals/aviation.md"
     ],
-    "accept": "Take off from a moving-air deck, induce and recover from a stall, divert and land. Repeat with failed power and a water recovery. Account for payload, fuel and discarded equipment and fly again."
+    "accept": "Take off from a moving-air deck, induce and recover from a stall, divert and land. Repeat with failed power and a water recovery. Account for payload, fuel and discarded equipment and fly again.",
+    "status": "done",
+    "evidence": {
+      "revision": "e0936698222ee61fde3d3f8e85750fad227bcb97",
+      "command": "python3 tools/verify.py --jobs 2 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "Godot 4.7.2 on Linux. 211 aircraft dynamics checks across control, delivery, diversion, water recovery and anchoring. Included in 3,651 headless and 3,872 rendered cases."
+    }
   },
   {
     "id": "M4-02",
@@ -23,7 +29,13 @@
       "tests/air_art.gd",
       "docs/proposals/air-art.md"
     ],
-    "accept": "Follow a supply aircraft from sea deck to another island. Render all camera modes, verify runway alignment and terrain clearance against real flight, and identify water recovery by its changed configuration."
+    "accept": "Follow a supply aircraft from sea deck to another island. Render all camera modes, verify runway alignment and terrain clearance against real flight, and identify water recovery by its changed configuration.",
+    "status": "done",
+    "evidence": {
+      "revision": "e0936698222ee61fde3d3f8e85750fad227bcb97",
+      "command": "python3 tools/verify.py --jobs 2 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "35 headless and 59 Mesa llvmpipe cases including departure, cockpit, external flight, bank, transit, approach, arrival and water images. Full combined runs green."
+    }
   },
   {
     "id": "M4-03",
@@ -37,7 +49,13 @@
       "tests/aviation_ui.gd",
       "docs/proposals/air-cockpit.md"
     ],
-    "accept": "Demonstrate takeoff, trim, diversion, system failure, pause and recovery through actual controls. Confirm pilot commands and camera controls can be used without input leaking to another panel."
+    "accept": "Demonstrate takeoff, trim, diversion, system failure, pause and recovery through actual controls. Confirm pilot commands and camera controls can be used without input leaking to another panel.",
+    "status": "done",
+    "evidence": {
+      "revision": "e0936698222ee61fde3d3f8e85750fad227bcb97",
+      "command": "python3 tools/verify.py --jobs 2 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "104 headless and 116 rendered flight deck checks. Pilot input, gauges, guidance, real arrival, handoff and recovery drills passed in the full 3,651 and 3,872 case runs."
+    }
   },
   {
     "id": "M4-04",
@@ -52,7 +70,13 @@
       "tests/relay_ui.gd",
       "docs/proposals/relay.md"
     ],
-    "accept": "Follow charge through eclipse, test an occulted route, recover an interrupted observation and deliver it once. Compare results with and without a save and validate an optional delayed link."
+    "accept": "Follow charge through eclipse, test an occulted route, recover an interrupted observation and deliver it once. Compare results with and without a save and validate an optional delayed link.",
+    "status": "done",
+    "evidence": {
+      "revision": "e0936698222ee61fde3d3f8e85750fad227bcb97",
+      "command": "python3 tools/verify.py --jobs 2 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "192 radio and energy checks, 27 headless and 33 rendered panel checks and 56 integrated fleet checks. Verified eclipse, power loss, queueing, transmission and saved observations."
+    }
   },
   {
     "id": "M4-05",
@@ -144,9 +168,18 @@
       "client/navigation/planner.gd",
       "tests/rescue_cargo.gd",
       "tests/voyages.gd",
-      "tools/test_check.py"
+      "tools/test_check.py",
+      "client/trade/exchange.gd",
+      "client/trade/port_art.gd",
+      ".github/workflows/check.yml"
     ],
-    "accept": "Operate planes, the freight fleet, remote landers and the relay panel from one program. Exercise time and inventory across a trade, a remote journey, at least one restart and a background flight. Keep real input evidence for all routes."
+    "accept": "Operate planes, the freight fleet, remote landers and the relay panel from one program. Exercise time and inventory across a trade, a remote journey, at least one restart and a background flight. Keep real input evidence for all routes.",
+    "status": "done",
+    "evidence": {
+      "revision": "e0936698222ee61fde3d3f8e85750fad227bcb97",
+      "command": "python3 tools/verify.py --jobs 2 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "81 air service and 25 rescue accounting cases. Five independent game processes passed 54 headless and 63 rendered user actions and assertions including redelivery, rescue and archived receipts. Full 3,651 and 3,872 case runs, both production self-tests and 22 Python tests passed."
+    }
   },
   {
     "id": "M4-10",
@@ -162,7 +195,17 @@
       "client/program/",
       "tests/services.gd",
       "tools/check.py",
-      "docs/proposals/services.md"
+      "docs/proposals/services.md",
+      "tests/agency_ui.gd",
+      "tests/shore.gd",
+      "core/trade/exchange.gd",
+      "client/trade/receipts.gd",
+      "core/relay/schema.gd",
+      "client/relay/dashboard.gd",
+      "core/surface/expedition.gd",
+      "client/expeditions/routes.gd",
+      "tests/observatory.gd",
+      "tests/voyages.gd"
     ],
     "accept": "Validate mission evidence, crew recovery, cancellation and repeated multi-site cargo transfers through a shared save. Trace each settlement and re-run the original training and launch journeys."
   },
@@ -179,6 +222,12 @@
       "tests/bay_flight.gd",
       "docs/proposals/bay.md"
     ],
-    "accept": "Inspect actual hardware in the assembly hall. Pick a rotated engine, change a stage, compare wet and dry mass, inspect the loads, then launch, save, restore and recover the same vehicle."
+    "accept": "Inspect actual hardware in the assembly hall. Pick a rotated engine, change a stage, compare wet and dry mass, inspect the loads, then launch, save, restore and recover the same vehicle.",
+    "status": "done",
+    "evidence": {
+      "revision": "e0936698222ee61fde3d3f8e85750fad227bcb97",
+      "command": "python3 tools/verify.py --jobs 2 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "75 headless and 107 rendered assembly checks including eight 3D views. Additional three-process player journey passed 28 headless and 31 rendered checks from editing through splashdown."
+    }
   }
 ]

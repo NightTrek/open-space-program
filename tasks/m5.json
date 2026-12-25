@@ -21,7 +21,8 @@
     "id": "M5-02",
     "goal": "YARD-04",
     "needs": [
-      "M5-01"
+      "M5-01",
+      "M3-04"
     ],
     "paths": [
       "core/flight/",
@@ -30,7 +31,13 @@
       "client/separation/",
       "tests/separation.gd",
       "tests/separation_ui.gd",
-      "docs/proposals/separation.md"
+      "docs/proposals/separation.md",
+      "core/navigation/plan.gd",
+      "core/proximity/port.gd",
+      "core/proximity/thrusters.gd",
+      "core/routes/stages.gd",
+      "core/routes/route.gd",
+      "core/routes/paths.gd"
     ],
     "accept": "Separate hardware manually and with a sequence. Follow the released masses and momentum across save boundaries and inspect recovery outcomes on a flight path."
   },
@@ -53,14 +60,16 @@
     "id": "M5-04",
     "goal": "LOG-03",
     "needs": [
-      "M4-09"
+      "M4-09",
+      "M4-10"
     ],
     "paths": [
       "core/settlements/",
       "client/settlements/",
       "tests/settlements.gd",
       "tests/settlements_ui.gd",
-      "docs/proposals/settlements.md"
+      "docs/proposals/settlements.md",
+      "core/trade/exchange.gd"
     ],
     "accept": "Build and supply an outpost from local or imported stock. Compare the same season with and without a delayed shipment, explaining population, commodity use, power and unfinished work."
   },
