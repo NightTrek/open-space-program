@@ -8,6 +8,7 @@ const Chart = preload("res://client/projection/chart.gd")
 const Instruments = preload("res://client/flightline/instruments.gd")
 const Power = preload("res://client/flightline/power.gd")
 const Transport = preload("res://client/flightline/time_strip.gd")
+const Planner = preload("res://client/flightline/planner.gd")
 const Report = preload("res://client/flightline/report.gd")
 const AXES := {KEY_W: ["pitch", 1.0], KEY_S: ["pitch", -1.0], KEY_A: ["roll", -1.0],
 	KEY_D: ["roll", 1.0], KEY_Q: ["yaw", -1.0], KEY_E: ["yaw", 1.0]}
@@ -23,6 +24,7 @@ var _gauges := Instruments.new()
 var _power := Power.new()
 var _transport := Transport.new()
 var _report := Report.new()
+var _planner: Planner
 var _title: Label
 var _clock: Label
 var _phase: Label
@@ -30,6 +32,9 @@ var _goal := -1.0
 var _held := {}
 var _chunk := 0.125
 var _last_event := -1
+var _pending_display := false
+var _picture_due := 0
+var _drawing := false
 
 
 func _mount(node: Control, id: String, rect: Rect2) -> void:
@@ -45,15 +50,16 @@ func _ready() -> void:
 	_mount(chart, "Chart", Rect2(0, 76, 1280, 724))
 	chart.hide()
 	UI.panel(self, Rect2(14, 81, 1252, 42))
-	_title = UI.text(self, Rect2(29, 86, 224, 32), "", 18)
-	_phase = UI.text(self, Rect2(266, 86, 125, 32), "", 15, UI.SEA)
-	_clock = UI.text(self, Rect2(396, 86, 175, 32), "", 15)
-	UI.button(self, "Camera", Rect2(569, 86, 127, 32), "Chase", _camera, false, 14)
-	UI.button(self, "Fit", Rect2(702, 86, 54, 32), "Fit", _frame, false, 14)
-	UI.button(self, "Flights", Rect2(763, 86, 104, 32), "Flights", _open.bind("flights"), false, 14)
-	UI.button(self, "Measure", Rect2(874, 86, 117, 32), "Sensors", _open.bind("sensors"), false, 14)
-	UI.button(self, "Map", Rect2(998, 86, 91, 32), "Map   M", _map, false, 14)
-	UI.button(self, "Workshop", Rect2(1096, 86, 158, 32), "Assembly bay", navigate.emit.bind("Workshop"), false, 14)
+	_title = UI.text(self, Rect2(29, 86, 185, 32), "", 18)
+	_phase = UI.text(self, Rect2(216, 86, 104, 32), "", 15, UI.SEA)
+	_clock = UI.text(self, Rect2(322, 86, 140, 32), "", 15)
+	UI.button(self, "Camera", Rect2(467, 86, 126, 32), "Chase", _camera, false, 14)
+	UI.button(self, "Fit", Rect2(599, 86, 48, 32), "Fit", _frame, false, 14)
+	UI.button(self, "Flights", Rect2(653, 86, 98, 32), "Flights", _open.bind("flights"), false, 14)
+	UI.button(self, "Measure", Rect2(757, 86, 98, 32), "Sensors", _open.bind("sensors"), false, 14)
+	UI.button(self, "Map", Rect2(861, 86, 84, 32), "Map   M", _map, false, 14)
+	UI.button(self, "Burns", Rect2(951, 86, 123, 32), "Burns   N", _plan, false, 14)
+	UI.button(self, "Workshop", Rect2(1080, 86, 174, 32), "Assembly bay", navigate.emit.bind("Workshop"), false, 14)
 	_mount(_gauges, "Attitude", Rect2(14, 133, 237, 506))
 	_mount(_power, "Power", Rect2(1029, 133, 237, 506))
 	_mount(_transport, "Time", Rect2(14, 650, 1252, 136))
@@ -84,10 +90,14 @@ func _visibility() -> void:
 	if not is_visible_in_tree():
 		pause()
 		_report.hide()
+		if _planner and _planner.visible:
+			_planner.put_away()
 
 
 func present(workshop: Workshop) -> void:
 	pause()
+	if _planner and _planner.visible:
+		_planner.put_away()
 	session = workshop
 	_report.hide()
 	_last_event = -1
@@ -95,12 +105,15 @@ func present(workshop: Workshop) -> void:
 
 
 func _issue(text: String) -> void:
+	if _planner and _planner.visible:
+		_planner.sync_flight(text)
 	_transport.note(text, UI.SUN)
 	message.emit(text)
 
 
 func _open(tab: String) -> void:
 	pause()
+	refresh()
 	_report.present(session.line, tab)
 
 
@@ -146,6 +159,18 @@ func _map() -> void:
 	refresh()
 
 
+func _plan() -> void:
+	if not session.line.burns():
+		_issue("Select a primary vehicle under Flights to plan its burns.")
+		return
+	if not _planner:
+		_planner = Planner.new()
+		_planner.hide()
+		_mount(_planner, "Planner", Rect2(0, 76, 1280, 724))
+		_planner.connect_range(self)
+	_planner.open()
+
+
 func _guide(target_m: float) -> void:
 	if session.line.guide(target_m):
 		set_speed(1.0)
@@ -160,13 +185,35 @@ func command(key: String, value: float) -> void:
 	refresh()
 
 
-func refresh() -> void:
+func _before_picture() -> void:
+	RenderingServer.frame_post_draw.connect(_after_picture.bind(Time.get_ticks_usec()), CONNECT_ONE_SHOT)
+
+
+func _after_picture(start: int) -> void:
+	_drawing = false
+	var now := Time.get_ticks_usec()
+	# Leave the solver as much time as the last frame needed to draw.
+	# Short draws on a fast renderer still allow an image every frame.
+	_picture_due = now + (now - start) if busy() else 0
+
+
+func refresh(backlog := false) -> void:
+	_pending_display = false
 	if not session or not session.line.active():
 		return
+	if _planner and _planner.visible:
+		_planner.sync_flight()
+		return
 	var line := session.line
+	var burns = line.burns()
+	$Burns.disabled = burns == null
+	$Burns.tooltip_text = "Plan and rehearse a burn or transfer" if burns else "Select a primary vehicle under Flights"
+	var armed: bool = burns != null and burns.active()
+	$Burns.text = "Armed   N" if armed else "Burns   N"
+	UI.paint($Burns, UI.SUN if armed else Color("194842"), UI.DARK if armed else UI.SEA)
 	var craft = line.active()
 	var s: Dictionary = craft.state
-	_title.text = "%02d   /   %s" % [line.selected + 1, s.name]
+	_title.text = "%02d   /   %s" % [line.current().id, s.name]
 	if line.focus:
 		_title.text += " · %d" % line.focus
 	_title.tooltip_text = _title.text
@@ -176,8 +223,11 @@ func refresh() -> void:
 	$Flights.text = "Flights  %d" % line.flights.size()
 	if chart.visible:
 		chart.present(craft, line.pieces())
-	else:
+	elif not backlog or Time.get_ticks_usec() >= _picture_due:
 		sky.present(craft, line.pieces())
+		if backlog and not _drawing and DisplayServer.get_name() != "headless":
+			_drawing = true
+			RenderingServer.frame_pre_draw.connect(_before_picture, CONNECT_ONE_SHOT)
 	_gauges.present(craft)
 	_power.present(line)
 	_transport.present(craft, rate, _goal, line.clock_s)
@@ -203,6 +253,7 @@ func set_speed(multiplier: float) -> void:
 
 
 func pause() -> void:
+	_pending_display = false
 	_goal = -1.0
 	rate = 0.0
 	if _held and session and session.line.active():
@@ -218,6 +269,7 @@ func advance(seconds: float) -> void:
 		return
 	rate = 0.0
 	_goal = finish
+	_picture_due = 0
 	_chunk = 0.125
 	refresh()
 
@@ -227,19 +279,21 @@ func _physics_process(delta: float) -> void:
 		return
 	var line := session.line
 	if busy():
+		# Wall time sizes intermediate batches only. Always give the range
+		# an absolute epoch so every craft lands on the requested solver tick.
 		var until := Time.get_ticks_usec() + int(delta * 500000)
 		while _goal > line.clock_s:
 			var start := Time.get_ticks_usec()
-			var step := minf(_goal - line.clock_s, _chunk)
 			var before := line.clock_s
-			if not line.advance(step) or before == line.clock_s:
+			var finish := minf(_goal, before + _chunk)
+			if not line.advance_to(finish) or before == line.clock_s:
 				pause()
 				_issue(line.reason if line.reason else "The selected interval is below clock precision.")
 				break
 			var cost := maxi(1, Time.get_ticks_usec() - start)
 			# Spend about half a display tick before returning to input and
 			# drawing. This adapts the batch size, never the solver's tick.
-			_chunk = maxf(delta, step * clampf(delta * 500000.0 / cost, 0.25, 2.0))
+			_chunk = maxf(delta, (finish - before) * clampf(delta * 500000.0 / cost, 0.25, 2.0))
 			if Time.get_ticks_usec() >= until:
 				break
 		if _goal <= line.clock_s:
@@ -250,11 +304,25 @@ func _physics_process(delta: float) -> void:
 			_issue(line.reason)
 	else:
 		return
-	refresh()
+	if busy():
+		# One instrument update per displayed frame, even when Godot runs
+		# several physics callbacks after a slow draw. Commands and the
+		# final epoch always produce a complete immediate refresh.
+		_pending_display = true
+	else:
+		refresh()
+
+
+func _process(_delta: float) -> void:
+	if _pending_display and is_visible_in_tree():
+		refresh(true)
 
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not session or not session.line.active() or not event is InputEventKey or event.echo:
+		return
+	if _planner and _planner.visible:
+		_planner.keyboard(event)
 		return
 	var key: int = event.keycode
 	if _report.visible:
@@ -291,6 +359,8 @@ func _input(event: InputEvent) -> void:
 		_camera()
 	elif key == KEY_M:
 		_map()
+	elif key == KEY_N:
+		_plan()
 	else:
 		return
 	get_viewport().set_input_as_handled()

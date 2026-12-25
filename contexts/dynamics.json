@@ -26,6 +26,8 @@
     "rigid",
     "flightline",
     "guided_flight",
-    "range_records"
+    "range_records",
+    "solver_performance",
+    "guided_burns"
   ]
 }

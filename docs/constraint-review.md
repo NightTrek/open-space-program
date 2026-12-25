@@ -67,3 +67,8 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Built-in page registration and checkpoint ownership | [Workspaces](proposals/workspaces.md) | Pending |
 | Sandbox entry, bay switching and checkpoints | [Sandbox](proposals/sandbox-start.md) | Pending |
 | Desktop sandbox dependencies and pack inspection | [Sandbox exports](proposals/sandbox-package.md) | Pending |
+| Rigid flight CPU measurements and caching | [Solver performance](proposals/solver-performance.md) | Pending |
+| Three-axis maneuvers and finite transfer solutions | [Maneuvers](proposals/maneuvers.md) | Pending |
+| Map gestures, vector handles and forecast display | [Burn planner](proposals/burn-desk.md) | Pending |
+| Guidance handover, checkpoint compatibility and launch identity | [Guided burns](proposals/guided-burns.md) | Pending |
+| Real-time playback and travel to scheduled burns | [Range controls](proposals/burn-day.md) | Pending |

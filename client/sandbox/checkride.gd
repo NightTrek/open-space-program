@@ -16,7 +16,7 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, powered ascent, map, flight selection, save and backup")
+		print("SELF-TEST PASS | sandbox bays, powered ascent, map, burn planner, flight selection, save and backup")
 		tree.quit()
 
 
@@ -28,6 +28,7 @@ static func _journey(app, tree: SceneTree) -> String:
 		["Nav/Save", "Workshop"], ["Workshop/Fly", "Range"],
 		["Range/Power/Full", "Range"], ["Range/Power/Stage", "Range"],
 		["Range/Time/Jump", "Range"], ["Range/Map", "Range"],
+		["Range/Burns", "Range"], ["Planner/Return", "Range"],
 		["Nav/Save", "Range"], ["Nav/Workshop", "Workshop"],
 		["Nav/Backup", "Workshop"], ["Nav/Restore", "Range"],
 		["Range/Flights", "Range"], ["Range/Report/Focus0", "Range"],
@@ -35,6 +36,8 @@ static func _journey(app, tree: SceneTree) -> String:
 	for index in steps.size():
 		var id: String = steps[index][0]
 		var button := app.get_node_or_null(id) as Button
+		if id == "Planner/Return":
+			button = app.get_node("Range/Planner").find_child("Return", true, false) as Button
 		if not button or not button.is_visible_in_tree() or button.disabled:
 			return "Unavailable control " + id
 		for down in [true, false]:
@@ -65,6 +68,15 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Range/Map":
 				if not app.panels.Range.chart.visible:
 					return "Map missing"
+			"Range/Burns":
+				var desk := app.get_node_or_null("Range/Planner") as Control
+				if not desk or not desk.is_visible_in_tree() or app.panels.Range.chart.visible:
+					return "Burn planner missing"
+				if desk.ship != app.session.line.active() or desk.queue != app.session.line.burns():
+					return "Burn planner opened on another vehicle"
+			"Planner/Return":
+				if not app.panels.Range.chart.visible or app.get_node("Range/Planner").visible:
+					return "Planner did not return to the flight map"
 			"Nav/Save":
 				if not FileAccess.file_exists(app.slot + ".workshop") or FileAccess.file_exists(app.slot):
 					return "Wrong checkpoint path"

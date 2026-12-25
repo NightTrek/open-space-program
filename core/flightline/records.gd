@@ -6,6 +6,7 @@ const Craft = preload("res://core/rigid/craft.gd")
 const Assembly = preload("res://core/rigid/assembly.gd")
 const Plan = preload("res://core/drafting/plan.gd")
 const Catalog = preload("res://core/parts/catalog.gd")
+const BurnQueue = preload("res://core/maneuvers/queue.gd")
 
 
 static func time_valid(value: Variant) -> bool:
@@ -13,10 +14,30 @@ static func time_valid(value: Variant) -> bool:
 
 
 static func index_valid(value: Variant) -> bool:
-	return time_valid(value) and value < 9223372036854775808.0 and value == int(value)
+	return value >= 0 if value is int else time_valid(value) and value < 9223372036854775808.0 and value == int(value)
 
 
-static func read(raw: Variant, epoch: float) -> Flight:
+static func _controllers(flight: Flight, raw: Dictionary, legacy_id: int) -> bool:
+	var primary: Craft = flight.bodies[0]
+	if not flight.pilot.restore(raw.get("pilot", {}), primary):
+		return false
+	if legacy_id:
+		flight.id = legacy_id
+		for event in flight.events:
+			if BurnQueue.owns_event(event.kind):
+				return false
+		return not raw.has("burns") and not raw.has("id")
+	if not index_valid(raw.get("id")) or raw.id < 1:
+		return false
+	flight.id = int(raw.id)
+	if not raw.get("pilot") is Dictionary or not raw.pilot:
+		return false
+	if not raw.get("burns") is Dictionary or not raw.burns or not flight.burns.restore(raw.burns, primary):
+		return false
+	return not (flight.pilot.active() and flight.burns.active()) and flight.burns.matches_trace(flight.events)
+
+
+static func read(raw: Variant, epoch: float, legacy_id := 0) -> Flight:
 	if not raw is Dictionary or not raw.get("bodies") is Array or raw.bodies.is_empty() or not raw.get("events") is Array:
 		return null
 	if not time_valid(raw.get("epoch_s")) or raw.epoch_s > epoch:
@@ -81,10 +102,8 @@ static func read(raw: Variant, epoch: float) -> Flight:
 	if ids.size() + 1 != bodies.size() or events.is_empty():
 		return null
 	var flight := Flight.new()
-	if not flight.pilot.restore(raw.get("pilot", {}), bodies[0]):
-		return null
 	flight.blueprint = plan.snapshot()
 	flight.epoch_s = raw.epoch_s
 	flight.bodies = bodies
 	flight.events = events
-	return flight
+	return flight if _controllers(flight, raw, legacy_id) else null

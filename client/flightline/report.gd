@@ -75,7 +75,7 @@ func present(line, tab: String) -> void:
 				if f == line.selected and i == line.focus:
 					_focus = _choices.size()
 				var part := "Primary" if i == 0 else "Stage %d" % i
-				_choices.append({"label": "%02d  ·  %s  /  %s    •    %s" % [f + 1, body.name, part, body.phase],
+				_choices.append({"label": "%02d  ·  %s  /  %s    •    %s" % [flight.id, body.name, part, body.phase],
 					"flight": f, "body": i})
 	else:
 		for part in s.parts:
@@ -155,7 +155,7 @@ func _log() -> void:
 		var event: Dictionary = flight.events[i]
 		var who: String = "Primary" if event.body == 0 else "Stage %d" % event.body
 		events.append("T+ %.3f s     /     %s      %s" % [event.time, who, event.kind])
-	_label.text = "%s     /     Launch %d" % [flight.blueprint.name, _line.selected + 1]
+	_label.text = "%s     /     Launch %d" % [flight.blueprint.name, flight.id]
 	_history.text = "\n".join(events)
 	_info.text = "Select a vehicle to follow it. Every stage shares the test range clock. The latest events appear first."
 

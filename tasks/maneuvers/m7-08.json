@@ -1,0 +1,24 @@
+{
+  "id": "M7-08",
+  "goal": "ARCH-04",
+  "needs": [
+    "M7-05",
+    "M6-17"
+  ],
+  "paths": [
+    "README.md",
+    "project.godot",
+    "client/sandbox/checkride.gd",
+    "docs/constraint-review.md",
+    "docs/14-maneuvers.md",
+    "docs/assets/maneuver_axes.png",
+    "docs/assets/maneuver_simulation.png",
+    "docs/assets/maneuver_transfer.png",
+    "contexts/range.json",
+    "contexts/dynamics.json",
+    "contexts/maneuvers.json",
+    "contexts/projection.json",
+    "contexts/sandbox.json"
+  ],
+  "accept": "Exercise a maneuver in the sandbox scene, audit domain boundaries and validate all desktop packages alongside workshop, launch and save recovery journeys."
+}

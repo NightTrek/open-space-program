@@ -109,7 +109,7 @@ func _coast(ticks: int) -> int:
 	var s := state
 	if F.norm(s.position_m) < s.environment.radius_m + O.Flight.ATMOSPHERE_M or _can_burn():
 		return 0
-	var wheel := Wheels.drive(_rows, Airframe.axes(s.controls, s.angular_rps), 0.0)
+	var wheel := Wheels.drive(_layout.wheels, Airframe.axes(s.controls, s.angular_rps), 0.0)
 	if wheel.torque != F.ZERO:
 		return 0
 	var a: Dictionary = s.coast
@@ -145,7 +145,7 @@ func _step(max_dt: float, observer: Callable, at: float) -> float:
 	var prior := _mass
 	var air := O.sample(s)
 	var axes := Airframe.axes(s.controls, s.angular_rps)
-	var groups := Propulsion.demand(_rows, s.controls, air, _library)
+	var groups := _demand(air)
 	var dt := Propulsion.duration(groups, max_dt)
 	var trace := {}
 	var initial_rates: Array = s.angular_rps
@@ -155,20 +155,20 @@ func _step(max_dt: float, observer: Callable, at: float) -> float:
 		var planet := F.rotate(F.conjugate(s.attitude_q), s.environment.rotation_rps)
 		air.rotation = F.vector(F.add(initial_rates, planet, -1.0))
 	var burn := Propulsion.fire(groups, prior, axes, dt, trace)
-	var aero := Airframe.evaluate(_rows, prior, s, air, axes, dt, trace)
+	var aero := Airframe.forces(_layout.members, prior, s, air, axes, dt, trace)
 	var torque := F.add(burn.torque, F.array(aero.torque))
 	var force := F.add(burn.body, F.array(aero.force))
 	var delta := F.ZERO
 	var midpoint := prior
 	if burn.used > 0.0:
-		_mass = Assembly.properties(_rows)
+		_mass = _layout.properties()
 		delta = F.add(_mass.center, prior.center, -1.0)
 		var tensor := []
 		for i in 6:
 			tensor.append(0.5 * (prior.tensor[i] + _mass.tensor[i]))
 		midpoint = {"tensor": tensor, "inverse": F.inverse(tensor)}
 		torque = F.add(torque, F.cross(delta, force), -0.5)
-	var wheel := Wheels.drive(_rows, axes, dt)
+	var wheel := Wheels.drive(_layout.wheels, axes, dt)
 	var turn := F.turn(s.attitude_q, s.angular_rps, torque, midpoint, dt, wheel.before, wheel.after)
 	var mass_factor: float = dt / (prior.kg - 0.5 * burn.used)
 	if burn.used > 1e-7 * prior.kg:

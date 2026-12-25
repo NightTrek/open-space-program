@@ -1,0 +1,17 @@
+{
+  "id": "M7-06",
+  "goal": "SIM-01",
+  "needs": [
+    "M6-07",
+    "M6-08",
+    "M6-13"
+  ],
+  "paths": [
+    "core/rigid/",
+    "tests/solver_performance.gd",
+    "tests/suites/engineering/solver_performance.json",
+    "tools/bench_solver.gd",
+    "docs/proposals/solver-performance.md"
+  ],
+  "accept": "Measure rigid flight CPU use and compare whole-vehicle traces, exact mass and spin, catalogue coverage and restored checkpoints with the original solver."
+}

@@ -1,0 +1,390 @@
+extends Control
+## Keyboard-accessible controls sit beside the interactive camera.
+const UI = preload("res://client/program/palette.gd")
+const Inputs = preload("res://client/controls/inputs.gd")
+const Ruler = preload("res://client/maneuvers/ruler.gd")
+const Titles = preload("res://client/projection/legend.gd")
+const F = preload("res://core/rigid/frame.gd")
+const IDS := ["Epoch","Forward","Outward","Normal"]
+const FIELDS := ["epoch_s","forward_mps","outward_mps","normal_mps"]
+const TABS := ["Burn","Target","Results"]
+const COLUMNS := [890,1013,1136]
+var desk
+var ruler := Ruler.new()
+var buttons := {}
+var fields := {}
+var pages := {}
+var labels := {}
+var current := ""
+var nodes: OptionButton
+var peers: OptionButton
+var outcomes: OptionButton
+var _history := -1
+
+
+func _label(parent: Control, id: String, rect: Rect2, copy := "", px := 14, color := UI.SUB, right := false) -> Label:
+	var label := UI.text(parent,rect,copy,px,color,right)
+	if id:
+		labels[id] = label
+	return label
+
+
+func _button(parent: Control, id: String, rect: Rect2, copy: String, action: Callable, accent := false, px := 15) -> void:
+	buttons[id] = UI.button(parent,id,rect,copy,action,accent,px)
+
+
+func _field(parent: Control, id: String, rect: Rect2, initial := "") -> LineEdit:
+	var box := Inputs.field(parent,id,rect,"Seconds" if not id in IDS else "0",initial)
+	fields[id] = box
+	return box
+
+
+func _ready() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	var fill := ColorRect.new()
+	fill.size = size
+	fill.color = UI.DARK
+	fill.mouse_filter = MOUSE_FILTER_IGNORE
+	fill.z_index = -1
+	add_child(fill)
+	UI.panel(self,Rect2(14,9,1252,50),UI.PANEL)
+	UI.panel(self,Rect2(876,68,390,642),UI.PANEL)
+	UI.panel(self,Rect2(14,577,850,133),UI.PANEL)
+	_button(self,"Return",Rect2(23,16,101,36),"‹  Flight",func():desk.back.emit())
+	_label(self,"",Rect2(143,15,162,36),"Burn planner",22,UI.TEXT)
+	_label(self,"ship",Rect2(309,15,214,36),"",17,UI.SEA)
+	_label(self,"clock",Rect2(530,15,148,36),"",16,UI.TEXT)
+	_button(self,"View",Rect2(684,16,107,36),"Orbit",_view)
+	_button(self,"Fit",Rect2(799,16,56,36),"Fit",_fit)
+	_label(self,"status",Rect2(888,15,361,36),"",16,UI.SEA,true)
+	for i in TABS.size():
+		var id: String = TABS[i]
+		_button(self,id,Rect2(COLUMNS[i],82,116,36),id,tab.bind(id))
+		var page := Control.new()
+		page.size = size
+		page.mouse_filter = MOUSE_FILTER_IGNORE
+		pages[id] = page
+		add_child(page)
+	_burn(pages.Burn)
+	_target(pages.Target)
+	_results(pages.Results)
+	for y in [413,499,579]:
+		var bar := ColorRect.new()
+		bar.mouse_filter = MOUSE_FILTER_IGNORE
+		bar.position = Vector2(890,y)
+		bar.size = Vector2(362,1)
+		bar.color = UI.EDGE
+		add_child(bar)
+	_summary()
+	_time_controls()
+	tab("Burn")
+
+
+func _burn(page: Control) -> void:
+	nodes = Inputs.picker(page,"Schedule",Rect2(890,130,236,36),[],_pick)
+	_button(page,"NewBurn",Rect2(1134,130,118,36),"+ New burn",func():desk.new_burn())
+	var titles := ["Epoch   ·   T+ s","P   Tangential   m/s","R   Outward   m/s","N   Normal   m/s"]
+	var hints := ["Absolute seconds on this vessel’s clock","Positive along the local horizontal velocity",
+		"Positive radially away from Vela","Positive along position × velocity"]
+	for i in IDS.size():
+		var top := 176+40*i
+		var tint: Color = UI.TEXT if i==0 else desk.plot.TINT[i-1]
+		_label(page,"",Rect2(891,top,168,34),titles[i],15,tint)
+		var field := _field(page,IDS[i],Rect2(1062,top,190,34))
+		field.tooltip_text = hints[i]
+		field.text_changed.connect(func(_value): desk.field_changed())
+		field.text_submitted.connect(func(_value): desk.apply())
+	_button(page,"Apply",Rect2(890,341,145,37),"Add burn",desk.apply,true)
+	_button(page,"Remove",Rect2(1043,341,105,37),"Remove",func():desk.send("remove",{"id":desk.selected_id}))
+	_button(page,"Undo",Rect2(1156,341,96,37),"Undo",func():desk.send("undo"))
+	_label(page,"delta",Rect2(891,383,258,25),"",14,UI.TEXT)
+	_button(page,"Clear",Rect2(1156,383,96,26),"Clear all",func():desk.send("clear"),false,13)
+	buttons.Clear.tooltip_text = "Remove all scheduled burns. Undo restores the previous schedule."
+
+
+func _target(page: Control) -> void:
+	peers = Inputs.picker(page,"Companion",Rect2(890,130,362,36),[],desk.choose_peer)
+	_label(page,"",Rect2(891,175,166,35),"Departure   ·   T+ s",15,UI.TEXT)
+	_label(page,"",Rect2(891,215,166,35),"Flight time   ·   s",15,UI.TEXT)
+	for i in 2:
+		var field := _field(page,["Depart","Duration"][i],Rect2(1062,176+i*40,190,34))
+		field.text_changed.connect(func(_text): desk.transfer_changed())
+	_button(page,"Solve",Rect2(890,262,175,37),"Plot transfer",func():desk.start_work("solve"),true)
+	_button(page,"UsePair",Rect2(1073,262,179,37),"Use both burns",func():
+		desk.send("replace",{"nodes":desk.solution.nodes}))
+	buttons.UsePair.tooltip_text = "Replace the saved plan with this departure and matching burn. Undo restores the previous draft."
+	_label(page,"near",Rect2(891,307,360,24),"",14,UI.TEXT)
+	_label(page,"speed",Rect2(891,331,360,24))
+	_label(page,"departure",Rect2(891,355,360,24),"",14,UI.SEA)
+	_label(page,"arrival",Rect2(891,379,360,24),"",14,UI.SEA)
+
+
+func _results(page: Control) -> void:
+	outcomes = Inputs.picker(page,"Outcomes",Rect2(890,130,362,36),[],func(_index):_progress())
+	var keys := ["period","goal","achieved","remaining","spent","direction","cost"]
+	var titles := ["Flight clock","Requested Δv","Delivered Δv","Vector residual","Engine Δv","Pointing error","Propellant used"]
+	for i in keys.size():
+		var y := 178+32*i
+		_label(page,"",Rect2(891,y,151,28),titles[i])
+		_label(page,keys[i],Rect2(1042,y,210,28),"",15,UI.TEXT,true)
+
+
+func _summary() -> void:
+	_label(self,"assessment",Rect2(891,418,359,25),"",14,UI.SEA)
+	for i in 3:
+		var x: int = COLUMNS[i]
+		_label(self,"",Rect2(x,447,116,19),["PERIAPSIS","APOAPSIS","INCLINATION"][i],12)
+		_label(self,["pe","ap","tilt"][i],Rect2(x,466,118,28),"—",16,UI.TEXT)
+	_label(self,"fuel",Rect2(891,505,360,24),"",15,UI.TEXT)
+	_label(self,"budget",Rect2(891,529,362,24))
+	_label(self,"power",Rect2(891,552,362,24))
+	_label(self,"",Rect2(891,585,218,35),"Forecast duration   ·   s",15,UI.TEXT)
+	var duration := _field(self,"Horizon",Rect2(1096,585,156,35))
+	duration.text_changed.connect(func(_v): desk.horizon_changed())
+	duration.text_submitted.connect(func(_v): desk.horizon_changed())
+	_button(self,"Preview",Rect2(890,631,177,38),"Rehearse",func():desk.start_work("preview"))
+	buttons.Preview.tooltip_text = "Run a separate physical simulation, including steering and propellant loss."
+	_button(self,"Arm",Rect2(1075,631,177,38),"Arm schedule",desk.toggle_arm,true)
+	_label(self,"guidance",Rect2(891,674,360,24),"",13,UI.SUB)
+
+
+func _time_controls() -> void:
+	ruler.position = Vector2(26,583)
+	ruler.size = Vector2(826,50)
+	ruler.desk = desk
+	add_child(ruler)
+	_label(self,"hint",Rect2(29,630,819,28),"",14)
+	_button(self,"Play",Rect2(28,661,111,36),"Play",func():desk.play_requested.emit(not desk.running),true)
+	_button(self,"ToNode",Rect2(147,661,150,36),"To next burn",desk.to_node)
+	_label(self,"",Rect2(314,661,71,36),"Step   s",15)
+	_field(self,"Interval",Rect2(387,661,110,36),"10")
+	_button(self,"Advance",Rect2(505,661,110,36),"Advance",func():desk.advance_by(number("Interval")))
+	_label(self,"count",Rect2(624,661,223,36),"",14,UI.TEXT,true)
+
+
+func _fit() -> void:
+	desk.plot.frame_all()
+	camera_changed()
+
+
+func _view() -> void:
+	desk.plot.next_view()
+	camera_changed()
+
+
+func camera_changed() -> void:
+	buttons.View.text = desk.plot.camera_name()+"  ›"
+
+
+func tab(id: String) -> void:
+	if current==id:
+		return
+	current = id
+	for key in TABS:
+		var active: bool = key==id
+		pages[key].visible = active
+		UI.paint(buttons[key],Color("1a4b50") if active else UI.EDGE,UI.SEA if active else UI.TEXT)
+	if desk.reading:
+		refresh()
+
+
+func reset(span: float) -> void:
+	_history = -1
+	horizon(span)
+	fields.Depart.text = String.num(desk.reading.now_s+60.0,12)
+	fields.Duration.text = String.num(span*0.5,12)
+	tab("Burn")
+	camera_changed()
+
+
+func horizon(seconds: float) -> void:
+	fields.Horizon.text = String.num(seconds,12)
+
+
+func load_edit() -> void:
+	for i in IDS.size():
+		fields[IDS[i]].text = String.num(desk.editing[FIELDS[i]],12)
+
+
+func number(id: String) -> float:
+	var raw: String = fields[id].text.strip_edges()
+	return raw.to_float() if raw.is_valid_float() else NAN
+
+
+func read_edit() -> Dictionary:
+	var row := {"id":desk.selected_id if desk.selected_id else "draft"}
+	for i in IDS.size():
+		var x := number(IDS[i])
+		if not is_finite(x):
+			return {}
+		row[FIELDS[i]] = x
+	return row
+
+
+func list_peers() -> void:
+	peers.clear()
+	for i in desk.peers.size():
+		peers.add_item("%d    %s"%[i+1,desk.peers[i].state.name])
+	if not desk.peers:
+		peers.add_item("No companion in flight")
+	peers.disabled = desk.peers.is_empty()
+	peers.select(maxi(0,desk.peers.find(desk.target)))
+
+
+func list_nodes() -> void:
+	nodes.clear()
+	var index := -1
+	for i in desk.reading.nodes.size():
+		var row: Dictionary = desk.reading.nodes[i]
+		nodes.add_item("Burn %02d    ·    T+%.2f s"%[i+1,row.epoch_s])
+		if row.id==desk.selected_id:
+			index = i
+	if index<0:
+		nodes.add_item("New burn   /   draft")
+		index = nodes.item_count-1
+	nodes.select(index)
+
+
+func _pick(index: int) -> void:
+	if index<desk.reading.nodes.size():
+		desk.pick_node(desk.reading.nodes[index].id)
+
+
+func _progress() -> void:
+	var r: Dictionary = desk.reading
+	var count: int = r.history.size()+int(not r.progress.is_empty())
+	if count!=_history or (r.progress.is_empty() and outcomes.text.ends_with("live")):
+		_history = count
+		outcomes.clear()
+		for event in r.history:
+			outcomes.add_item(event.id+"    /    "+event.outcome)
+		if r.progress:
+			outcomes.add_item(r.progress.id+"    /    live")
+		if count==0:
+			outcomes.add_item("No burns flown yet")
+		outcomes.disabled = count==0
+		outcomes.select(maxi(0,count-1))
+	if count==0:
+		for key in ["period","goal","achieved","remaining","spent","direction","cost"]:
+			labels[key].text = "—"
+		return
+	var i := outcomes.selected
+	var item: Dictionary = r.history[i] if i<r.history.size() else r.progress
+	var ignition := "Waiting" if item.started_s<0 else "%.2f s"%item.started_s
+	labels.period.text = ignition+"  →  %.2f s"%item.get("ended_s",r.now_s)
+	labels.goal.text = "%.3f m/s"%item.goal_mps
+	labels.achieved.text = "%.3f m/s"%item.achieved_mps
+	labels.remaining.text = "%.4f m/s"%item.left_mps
+	labels.spent.text = "%.3f m/s"%item.spent_mps
+	labels.direction.text = "%.3f°"%rad_to_deg(item.error_rad)
+	labels.cost.text = "%.3f kg"%item.used_kg
+
+
+func _transfer() -> void:
+	buttons.UsePair.disabled = not desk.solution
+	buttons.Solve.disabled = not desk.target
+	var meet: Dictionary = desk.trace.get("closest",{})
+	if desk.solution:
+		meet = desk.solution
+	labels.near.text = "Closest approach     "+Titles.distance(meet.distance_m) if meet else "Select a companion to compare paths."
+	labels.speed.text = "Relative speed    %.3f m/s"%meet.speed_mps if meet else "Keep another vehicle in flight to plot a transfer."
+	labels.departure.text = "Choose a departure and flight duration."
+	labels.arrival.text = "Using both burns replaces the saved schedule."
+	if desk.solution:
+		var result := "Velocity match" if desk.solution.converged else "Best intercept"
+		labels.near.text = "%s   /   %s miss"%[result,Titles.distance(meet.distance_m)]
+		labels.speed.text = "Δv left   %.4f m/s    ·    Fuel   %.1f kg"%[meet.speed_mps,meet.fuel_kg]
+		for i in 2:
+			var row: Dictionary = desk.solution.nodes[i]
+			var key := "departure" if i==0 else "arrival"
+			var title := "Depart" if i==0 else "Match"
+			labels[key].text = "%s   T+%.2f s    /    %.2f m/s"%[title,row.epoch_s,_magnitude(row)]
+
+
+func _magnitude(row: Dictionary) -> float:
+	return F.norm([row.forward_mps,row.outward_mps,row.normal_mps])
+
+
+func _totals() -> void:
+	var r: Dictionary = desk.reading
+	var plan: Dictionary = desk.trace.get("orbit",{})
+	var status := "Waiting for a forecast"
+	if desk.on_deck():
+		plan = {}
+		status = "On deck   /   No free trajectory"
+	if plan:
+		status = "Predicted   /   "+plan.kind
+		if desk.physical:
+			status = "Rehearsed   /   "+desk.trace.status
+		elif desk.running:
+			status = "Frozen forecast   /   "+plan.kind
+		labels.pe.text = Titles.distance(plan.peri_m) if plan.peri_m!=null else "—"
+		labels.ap.text = Titles.distance(plan.apo_m) if plan.apo_m!=null else "Open"
+		labels.tilt.text = "%.3f°"%plan.inclination_deg if plan.inclination_deg!=null else "—"
+	else:
+		for key in ["pe","ap","tilt"]:
+			labels[key].text = "—"
+	var needed := 0.0
+	for node in desk.proposed():
+		needed += r.progress.left_mps if desk.firing() and node.id==r.active_id else _magnitude(node)
+	labels.assessment.text = status
+	var over: bool = needed>r.available_mps
+	labels.fuel.text = "Fuel   %.2f kg forecast    /    %.2f kg usable"%[desk.trace.get("fuel_kg",0.0),r.usable_kg]
+	labels.budget.text = "Plan   %.2f m/s    /    %.2f m/s available"%[needed,r.available_mps]
+	labels.budget.add_theme_color_override("font_color",UI.RED if over else UI.SUB)
+	labels.power.text = "Thrust   %.1f kN     ·     Wheels   %.1f N·m"%[r.thrust_n/1000.0,r.wheel_nm]
+
+
+func refresh() -> void:
+	var r: Dictionary = desk.reading
+	if not r:
+		return
+	labels.ship.text = desk.ship.state.name
+	labels.clock.text = "T+%.2f s"%r.now_s
+	labels.status.text = r.status
+	if r.progress:
+		labels.status.text += "    /    %.2f m/s left"%r.progress.left_mps
+	buttons.Play.text = "Pause" if desk.running else "Play"
+	buttons.Apply.text = "Update burn" if desk.selected_id else "Add burn"
+	buttons.Remove.disabled = not desk.selected_id
+	buttons.Clear.disabled = r.nodes.is_empty()
+	buttons.Arm.text = "Disarm" if r.armed else "Arm schedule"
+	buttons.Arm.disabled = not r.armed and r.nodes.is_empty()
+	buttons.ToNode.disabled = not r.nodes.any(func(node): return node.epoch_s>r.now_s)
+	var active: bool = desk.working()
+	buttons.Preview.text = "Stop forecast" if active else "Rehearse"
+	buttons.Solve.text = "Stop forecast" if active else "Plot transfer"
+	labels.delta.text = "Δv    %.3f m/s    ·    "%_magnitude(desk.editing)
+	labels.delta.text += "Unapplied" if desk.dirty else ("Scheduled" if desk.selected_id else "Draft")
+	labels.count.text = "%d scheduled    /    %d flown"%[r.nodes.size(),r.history.size()]
+	labels.guidance.text = "Arming follows the saved schedule only."
+	if r.armed:
+		labels.guidance.text = "Guidance has control. Play or advance to fly."
+	elif desk.dirty or desk.solution:
+		labels.guidance.text = "Save your edits before arming."
+	labels.hint.text = "Pick a point on the path or time ruler to draft a burn. Drag a tick to move a burn."
+	if desk.dirty or desk.selected_id:
+		labels.hint.text = "Drag a signed handle to change Δv. Hold Shift for finer steps or Ctrl for larger ones."
+	if not desk.solution and (desk.dirty or desk.selected_id):
+		if desk.editing.epoch_s>r.now_s+desk.span_s:
+			labels.hint.text = "This burn is beyond the forecast. Increase the duration to see its effect."
+		elif desk.editing.epoch_s<r.now_s:
+			labels.hint.text = "This epoch has passed. An armed schedule will attempt the burn when time advances."
+	if desk.firing() and desk.selected_id==r.active_id:
+		labels.hint.text = "Engine firing. The forecast uses the remaining impulse. Disarm to interrupt this burn."
+	if desk.solution:
+		labels.hint.text = "The transfer is a proposal. Use both burns to replace the saved plan, then edit or undo."
+	if desk.running:
+		labels.hint.text = "The vessel positions are live. Pause for a new forecast."
+	if active:
+		labels.hint.text = "Computing on a separate flight copy. You can still edit, fly or stop the forecast."
+	if desk.warning:
+		labels.hint.text = desk.warning
+	labels.hint.tooltip_text = labels.hint.text
+	labels.hint.add_theme_color_override("font_color",UI.SUN if desk.warning else UI.SUB)
+	ruler.queue_redraw()
+	_totals()
+	if current=="Target":
+		_transfer()
+	if current=="Results":
+		_progress()

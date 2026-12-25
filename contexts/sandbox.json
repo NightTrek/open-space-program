@@ -18,6 +18,7 @@
     "interface": "Draw shared controls and consistent unit labels."
   },
   "suites": [
-    "sandbox_day"
+    "sandbox_day",
+    "burn_day"
   ]
 }
