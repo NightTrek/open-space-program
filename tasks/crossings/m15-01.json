@@ -11,7 +11,9 @@
     "tests/astrodynamics/moving_encounter.gd",
     "tests/suites/astrodynamics/moving_encounter.json",
     "docs/proposals/moving-encounters.md",
-    "docs/constraint-review.md"
+    "docs/constraint-review.md",
+    "tests/astrodynamics/navigation_edges.gd",
+    "tests/suites/astrodynamics/navigation_edges.json"
   ],
   "accept": "Find the first ingress of an inclined eccentric companion with a supplied parent-frame ephemeris. Compare analytic cases independently, distinguish tangencies from entrances and diagnose invalid samples."
 }

@@ -1,5 +1,5 @@
 {
   "suite": "moving_encounter",
   "script": "astrodynamics/moving_encounter.gd",
-  "phases": [{"id": "moving_encounter", "checks": 70}]
+  "phases": [{"id": "moving_encounter", "checks": 74}]
 }

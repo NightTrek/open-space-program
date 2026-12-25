@@ -11,7 +11,13 @@ const BODIES := System.BODIES
 
 
 static func _event(p: Array, v: Array, source: String, destination: String, start: float, t: float) -> Dictionary:
-	var result := System.convert(p, v, source, destination, start + t)
+	# An adjacent-frame translation needs only the one child's phase.
+	# Keep the absolute epoch for the event and the separately reduced
+	# offsets for its geometry, exactly as in the ingress root search.
+	var child := destination if BODIES[destination].parent == source else source
+	var period := TAU / System.rate(child)
+	var phase_time := fmod(start, period) + fmod(t, period)
+	var result := System.convert(p, v, source, destination, phase_time)
 	if result:
 		result.merge({"source": source, "destination": destination, "epoch_s": start + t, "time_s": t})
 	return result
@@ -127,8 +133,12 @@ static func _sweep(c: Coast, id: String, epoch_s: float, end: float) -> float:
 		var separation := signf(drift) * (atan2(-moon[2], moon[1]) - craft)
 		var delay := fposmod(separation - angle, TAU) / absf(drift)
 		return delay if delay <= end else INF
-	var local := func(t: float): return System.local(id, t)
-	var sweep := Encounter.Sweep.new(c.at, epoch_s, local, slack)
+	# On a long mission, rounding epoch + offset before reducing the
+	# orbital phase can move a moon several micrometres between adjacent
+	# root samples. Preserve the small offset in the periodic frame.
+	var period := TAU / System.rate(id)
+	var local := func(anchor: float, t: float): return System.local(id, anchor + fmod(t, period))
+	var sweep := Encounter.Sweep.new(c.at, fmod(epoch_s, period), local, slack, true)
 	if c.period_s != null and end > c.period_s:
 		if not Repetition.reachable(c, id):
 			return INF

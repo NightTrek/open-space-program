@@ -14,16 +14,18 @@ class Sweep:
 	var local: Callable
 	var epoch_s: float
 	var slack: float
+	var split: bool
 
-	func _init(trajectory: Callable, at: float, ephemeris: Callable, uncertainty_m: float) -> void:
+	func _init(trajectory: Callable, at: float, ephemeris: Callable, uncertainty_m: float, two_part := false) -> void:
 		path = trajectory
 		local = ephemeris
 		epoch_s = at
 		slack = uncertainty_m
+		split = two_part
 
 	func relative(t: float) -> Dictionary:
 		var value: Variant = path.call(t)
-		var peer: Variant = local.call(epoch_s + t)
+		var peer: Variant = local.call(epoch_s, t) if split else local.call(epoch_s + t)
 		for state in [value, peer]:
 			if not state is Dictionary or not F.valid(state.get("position_m")) or not F.valid(state.get("velocity_mps")):
 				return {}
@@ -144,13 +146,16 @@ static func _valid(body: Dictionary) -> bool:
 ## magnitude and position uncertainty over the full interval. The sphere
 ## radius is fixed within that interval. Both interval endpoints belong
 ## to the search. An invalid ephemeris is distinct from a measured miss.
+## When present, split_local(epoch_s, offset_s) replaces local(epoch_s)
+## for every sample. This avoids rounding away sub-tick elapsed time.
 static func scan(orbit: Coast, mu: float, epoch_s: float, first_s: float, last_s: float,
-		body: Dictionary, local: Callable) -> Dictionary:
+		body: Dictionary, local: Callable, split_local := Callable()) -> Dictionary:
 	if not orbit or orbit.kind in ["", "Linear", "Grounded", "Firing"] or not is_finite(mu) or mu <= 0.0:
 		return _invalid("Provide a gravitational coast in the parent frame.")
 	if not is_finite(epoch_s + last_s) or not is_finite(first_s) or first_s < 0.0 or last_s < first_s:
 		return _invalid("Invalid encounter interval.")
-	if not _valid(body) or not local.is_valid():
+	var reader := split_local if split_local.is_valid() else local
+	if not _valid(body) or not reader.is_valid():
 		return _invalid("Incomplete moving-body bounds or ephemeris.")
 	var miss := {"ok": true, "reason": "", "event": {}}
 	# The chart uses zero to choose its default span. A closed physical
@@ -173,7 +178,7 @@ static func scan(orbit: Coast, mu: float, epoch_s: float, first_s: float, last_s
 	if peri <= 0.0:
 		return _invalid("The encounter interval includes a singular radius.")
 	var acceleration: float = mu / (peri * peri) + body.acceleration_mps2
-	var sweep := Sweep.new(orbit.at, epoch_s, local, slack)
+	var sweep := Sweep.new(orbit.at, epoch_s, reader, slack, split_local.is_valid())
 	var point := sweep.relative(first_s)
 	if not point:
 		return _invalid("No state at the requested start.")

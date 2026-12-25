@@ -30,7 +30,17 @@ func moon(epoch_s: float) -> Dictionary:
 	# Solve eccentric anomaly directly. P and Q span the moon's tilted
 	# plane. Its periapsis is clear of both equatorial nodes.
 	var n := sqrt(MU / A ** 3)
-	var mean := n * fmod(epoch_s - PERI_S, TAU / n)
+	return _ellipse(n * fmod(epoch_s - PERI_S, TAU / n), n)
+
+
+func moon_split(epoch_s: float, offset_s: float) -> Dictionary:
+	var n := sqrt(MU / A ** 3)
+	var period := TAU / n
+	var elapsed := fmod(epoch_s - PERI_S, period) + fmod(offset_s, period)
+	return _ellipse(n * fmod(elapsed, period), n)
+
+
+func _ellipse(mean: float, n: float) -> Dictionary:
 	var u := mean
 	for i in 12:
 		u -= (u - E * sin(u) - mean) / (1.0 - E * cos(u))
@@ -141,6 +151,39 @@ func validation() -> void:
 	check("bounds.off_radius", absf(NEAR - A) > envelope.sphere_m, true)
 
 
+func late_grazes() -> void:
+	# The normal velocity is orthogonal to the moon's velocity. Put the
+	# line of centres along the latter so time roundoff affects range.
+	var epoch := 10782000.123
+	var dt := 1.0 / 120.0
+	var radius := 220000.0
+	var normal := F.scale(F.cross(axis, across), 6500.0)
+	var spurious := 0
+	var missed := 0
+	var shifted := 0
+	var worst := 0.0
+	for i in range(5, 96):
+		var instant := epoch + dt * i * 0.01
+		var state := moon(instant)
+		var along := F.scale(state.velocity_mps, 1.0 / F.norm(state.velocity_mps))
+		for depth in [0.0, 0.000001]:
+			var p := F.scale(along, radius - depth)
+			var path := approach(instant, instant - epoch, p, normal)
+			var hit := Encounter.scan(path, MU, epoch, 0.0, dt, bounds(radius), moon, moon_split)
+			if not depth:
+				spurious += int(not hit.event.is_empty() or not hit.ok)
+			elif not hit.event or not hit.ok:
+				missed += 1
+			else:
+				worst = maxf(worst, absf(F.norm(hit.event.position_m) - radius))
+				var later := Encounter.scan(path, MU, epoch, 0.0, dt * 1.75, bounds(radius), moon, moon_split)
+				shifted += int(later != hit)
+	check("late.spurious", spurious, 0)
+	check("late.missed", missed, 0)
+	check("late.radius", worst, 0.0, 1e-7)
+	check("late.same_root", shifted, 0)
+
+
 func _initialize() -> void:
 	var node := [0.0, cos(0.47), -sin(0.47)]
 	var northward := [sin(0.73), -sin(0.47) * cos(0.73), -cos(0.47) * cos(0.73)]
@@ -151,5 +194,6 @@ func _initialize() -> void:
 	flyby("tick", PERI_S - 513.34, 0.002, 1.0 / 120.0, 7.5, [-6300.0, 1300.0, 500.0])
 	tangencies()
 	validation()
+	late_grazes()
 	print("DONE ", count)
 	quit(1 if failed else 0)
