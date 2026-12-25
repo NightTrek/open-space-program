@@ -66,9 +66,9 @@ func configure(design: Dictionary) -> bool:
 
 
 func restore(data: Dictionary) -> bool:
-	if data.get("schema") != SCHEMA or not data.get("design") is Dictionary:
+	if not data.get("schema") is String or data.schema != SCHEMA:
 		return false
-	if not _valid_design(data.design):
+	if not data.get("design") is Dictionary or not _valid_design(data.design):
 		return false
 	for key in ["stage", "stage_fuel_kg", "mass_kg", "fuel_kg", "burned_kg", "dropped_kg",
 			"tick", "partial_tick", "altitude_m", "throttle", "target_altitude_m",
@@ -80,12 +80,19 @@ func restore(data: Dictionary) -> bool:
 			return false
 	if data.stage != floor(data.stage) or data.stage > data.design.stages.size():
 		return false
-	if data.tick != floor(data.tick) or data.partial_tick >= 1 or data.throttle > 1:
+	# JSON decodes numbers as doubles. Verify conversion to the native clock
+	# round-trips before conversion can turn a positive tick into a negative one.
+	if data.tick != int(data.tick) or data.partial_tick >= 1 or data.throttle > 1:
 		return false
 	if data.get("phase") not in PHASES or data.get("mode") not in MODES:
 		return false
 	if not data.get("parachute") is bool or data.chute_fraction > 1:
 		return false
+	if data.mass_kg <= 0 or data.max_altitude_m < data.altitude_m:
+		return false
+	if data.phase == "pad" or data.phase in TERMINAL:
+		if data.altitude_m != 0 or data.vertical_mps != 0 or data.horizontal_mps != 0:
+			return false
 	var active_mass: float = data.design.payload_kg
 	var fuel := 0.0
 	var launch_mass := active_mass
@@ -103,10 +110,20 @@ func restore(data: Dictionary) -> bool:
 		return false
 	if absf(data.mass_kg + data.burned_kg + data.dropped_kg - launch_mass) > 1e-6:
 		return false
+	# Finite inputs can still overflow when deriving velocity, orbital elements
+	# or pressure. Validate the rebuilt telemetry without losing the live object.
+	var previous := state
 	state = data.duplicate(true)
 	state.stage = int(state.stage)
 	state.tick = int(state.tick)
+	if not is_finite(_elements().e):
+		state = previous
+		return false
 	_readouts()
+	for value in state.values():
+		if value is float and not is_finite(value):
+			state = previous
+			return false
 	return true
 
 
@@ -192,12 +209,16 @@ func _retrograde() -> float:
 	return rad_to_deg(atan2(-state.horizontal_mps, -state.vertical_mps))
 
 
-func advance(seconds: float) -> void:
+## Observe automatically generated events as (name, elapsed_s) without
+## accessing client clocks. Immediate commands belong to the caller's log.
+func advance(seconds: float, on_event: Callable = Callable()) -> void:
 	if state.is_empty() or state.phase in TERMINAL or not is_finite(seconds) or seconds <= 0:
 		return
 	var pending: float = state.partial_tick + seconds * HZ
 	var ticks := floori(pending + 1e-10)
 	state.partial_tick = maxf(0.0, pending - ticks)
+	var observing := on_event.is_valid()
+	var in_orbit: bool = state.phase == "orbit"
 	while ticks > 0 and state.phase not in TERMINAL:
 		var step := 0
 		if state.phase == "pad" and state.mode == "manual" and state.throttle == 0:
@@ -207,7 +228,30 @@ func advance(seconds: float) -> void:
 		if step == 0:
 			var remaining := DT
 			while remaining > 0 and state.phase not in TERMINAL:
+				if not observing:
+					remaining = _step(remaining)
+					continue
+				var begin: float = state.tick * DT + (DT - remaining)
+				var first: int = state.stage
+				var armed: bool = state.parachute
+				var guiding: bool = state.mode == "launch"
 				remaining = _step(remaining)
+				var end: float = state.tick * DT + (DT - remaining)
+				for discarded in range(first, state.stage):
+					on_event.call("Separation", begin)
+				if not armed and state.parachute:
+					on_event.call("Deployment", begin)
+				if guiding and state.phase == "orbit":
+					in_orbit = true
+					on_event.call("Orbit", begin)
+				elif not guiding and state.mode in ["manual", "retrograde"] and state.altitude_m >= ATMOSPHERE_M:
+					var conic := _elements()
+					var stable: bool = conic.a > 0 and conic.peri >= ATMOSPHERE_M
+					if stable and not in_orbit:
+						on_event.call("Orbit", end)
+					in_orbit = stable
+				if state.phase in TERMINAL:
+					on_event.call(state.phase.capitalize(), end)
 			step = 1
 		state.tick += step
 		ticks -= step
@@ -343,6 +387,7 @@ func _step(dt: float) -> float:
 		state.impact_mps = sqrt(vr * vr + vh * vh)
 		var absorption: float = state.design.get("recovery_stroke_m", 0.5) * 9.80665 * state.design.get("recovery_g", 12.0)
 		state.phase = "landed" if 0.5 * state.impact_mps * state.impact_mps <= absorption else "crashed"
+		span *= fraction
 		state.altitude_m = 0.0
 		state.vertical_mps = 0.0
 		state.horizontal_mps = 0.0

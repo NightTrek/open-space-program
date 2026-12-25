@@ -112,6 +112,18 @@ func validation() -> void:
 		var mutated := original.duplicate(true)
 		mutated[key] = bad[key]
 		check("reject." + key, ship.restore(mutated), false)
+	var inconsistent := {
+		"schema_type": {"schema": 4},
+		"tick_overflow": {"tick": 1.0e20},
+		"contact_altitude": {"phase": "landed", "altitude_m": 200000, "max_altitude_m": 200000},
+		"contact_speed": {"phase": "crashed", "horizontal_mps": 11},
+		"invalid_peak": {"phase": "ascent", "altitude_m": 100000},
+		"derived_speed": {"phase": "ascent", "vertical_mps": 1e200},
+		"derived_angular_momentum": {"phase": "ascent", "horizontal_mps": 1e100},
+	}
+	for id in inconsistent:
+		var mutated := original.merged(inconsistent[id], true)
+		check("reject." + id, ship.restore(mutated), false)
 	check("invalid_preserves_live", ship.state, original)
 	check("nonfinite_advance", ship.command("target", INF), false)
 	ship.advance(NAN)
@@ -150,6 +162,12 @@ func staging() -> void:
 	check("no_negative_tank", ship.state.stage_fuel_kg, 0.0)
 	check("cutoff_empty", ship.state.thrust_n, 0.0)
 	check("manual_no_auto_stage", ship.state.stage, 0)
+	ship.configure(partial)
+	ship.command("launch")
+	var times := []
+	ship.advance(1.0 / 120.0, func(_event: String, at: float): times.append(at))
+	check("subtick_stage", times.size(), 1)
+	check("subtick_burnout", times[0], 0.5 / 150.0, 1e-12)
 
 
 func recovery() -> void:
@@ -168,7 +186,10 @@ func recovery() -> void:
 	ship.command("throttle", 1.0)
 	ship.advance(10)
 	ship.command("coast")
-	ship.advance(100)
+	var crash := []
+	ship.advance(100, func(event: String, at: float): crash.append([event, at]))
+	check("crash_event", crash[0][0], "Crashed")
+	check("crash_interpolated", crash[0][1] < ship.state.elapsed_s, true)
 	check("ballistic_impact", ship.state.phase, "crashed")
 	check("surface", ship.state.altitude_m, 0.0)
 	check("impact_record", ship.state.impact_mps > 10, true)
@@ -187,7 +208,11 @@ func fly(heavy: bool, target: float) -> void:
 	var initial_mass: float = ship.state.mass_kg
 	ship.command("target", target)
 	ship.command("launch")
-	ship.advance(140.25)
+	var events := []
+	var on_event := func(event: String, at: float): events.append([event, at])
+	ship.advance(140.25, on_event)
+	check(tag + "event_first", events[0][0], "Separation")
+	check(tag + "event_burn", events[0][1], 20000.0 / 150.0, 1e-8)
 	check(tag + "booster_released", ship.state.stage, 1)
 	check(tag + "max_q", ship.state.peak_pressure_pa > 10000.0, true)
 	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(ship.state, "", true, true))
@@ -196,8 +221,10 @@ func fly(heavy: bool, target: float) -> void:
 	snapshot.mass_kg += 42.0
 	check(tag + "corrupt", restored.restore(snapshot), false)
 	check(tag + "intact", restored.state.mass_kg, ship.state.mass_kg, 1e-7)
-	ship.advance(360)
+	ship.advance(360, on_event)
 	restored.advance(360)
+	check(tag + "event_orbit", events[-1][0], "Orbit")
+	check(tag + "event_cutoff", events[-1][1] > 140.25 and events[-1][1] < 500.25, true)
 	check(tag + "resume_height", restored.state.altitude_m, ship.state.altitude_m, 1e-5)
 	check(tag + "resume_fuel", restored.state.fuel_kg, ship.state.fuel_kg, 1e-7)
 	check(tag + "orbit", ship.state.phase, "orbit")
@@ -224,7 +251,20 @@ func fly(heavy: bool, target: float) -> void:
 	ship.command("retrograde")
 	check(tag + "retro", sin(deg_to_rad(ship.state.pitch_deg)) < -0.999, true)
 	ship.command("return")
-	ship.advance(4000)
+	ship.advance(4000, on_event)
+	var labels := []
+	var ordered := true
+	var previous_time := 0.0
+	for event in events:
+		labels.append(event[0])
+		ordered = ordered and event[1] >= previous_time
+		previous_time = event[1]
+	var expected := ["Separation", "Orbit", "Separation", "Deployment", "Landed"]
+	if heavy:
+		expected.push_front("Separation")
+	check(tag + "event_order", labels, expected)
+	check(tag + "event_times", ordered, true)
+	check(tag + "event_touchdown", events[-1][1], ship.state.elapsed_s, 1.0 / 120.0)
 	check(tag + "recovery", ship.state.phase, "landed")
 	check(tag + "splashdown", ship.state.altitude_m, 0.0)
 	check(tag + "reefed", ship.state.chute_fraction > 0.9, true)

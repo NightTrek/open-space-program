@@ -21,6 +21,10 @@ The `return` command targets an osculating periapsis of 20 km, jettisons the lau
 - Touchdown compares kinetic energy per unit mass with estimated mechanical work per unit mass. The default `recovery_stroke_m` of 0.5 m and `recovery_g` of 12 give 58.84 J/kg using 9.80665 m/s² per standard gravity. The derived labels landed and crashed are provisional diagnostics. A designer can override both assumptions. No durability, insurance or crew penalty follows.
 - Current limitations include a planar point mass, instantaneous steering, constant exhaust speed, no terrain relief, no thermal damage, no pressure-driven engine performance change and no separate propagation of detached stages. Removed mass remains in the ledger. Thermal and structural predictions require separate evaluation before consequential damage rules.
 
+## Flight record
+
+The optional event observer on `advance` receives an event name and the ship's elapsed seconds. It distinguishes automatic separation of each stage, orbit insertion, canopy deployment and the energy classification at contact. Fuel depletion splits a tick and surface contact uses an interpolated crossing time. Immediate pilot commands belong to the fleet's command history. Saves retain the clock fraction and the last integrated tick. The restore check rejects a nonrepresentable clock, inconsistent contact state or nonfinite derived telemetry before committing the new state. This validates the simulation's numerical representation and leaves mission duration open.
+
 ## Human review questions
 
 Should the display retain an energy-based classification, show only measured impact speed, or use per-part contact data? An unrestricted alternative is to remove the classification while continuing to expose speed. A future damage rule would affect recovery, inventory and player choices. Keep that consequence inactive pending human review. Reverse the display choice by replacing the touchdown advisory and retaining impact speed in saves. A second question is whether the mission should surface adjustable density, canopy and guidance tuning in the editor. They currently act as physical demonstration parameters.
