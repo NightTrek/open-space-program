@@ -23,6 +23,8 @@ func _initialize() -> void:
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	match args[0]:
+		"miss", "lock", "settled", "direct", "guided":
+			await pilot(args[0])
 		"unit":
 			unit()
 		"depart", "arrive", "receipt", "corrupt":
@@ -152,3 +154,134 @@ func journey(phase: String) -> void:
 				await click(restore_button)
 				check("UI.rejected.%d" % payload.length(), view.notice, "No valid save • Flight unchanged")
 				check("UI.intact.%d" % payload.length(), state(view.mission), before)
+
+
+func pilot(phase: String) -> void:
+	var view = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	root.add_child(view)
+	await process_frame
+	view.slot = "user://test-pilot.json"
+	var save: Button = view.get_node("Save")
+	var restore_button: Button = view.get_node("Restore")
+	var button: Button = view.get_node("Advance")
+	var panel = view.get_node("Panel")
+	match phase:
+		"guided":
+			await click(view.get_node("Pilot"))
+			check("E1.focus", view.get_node("Entry").has_focus(), true)
+			await confirm_key()
+			check("E1.entry", view.mission.flight.range_m, 70.0, 0.00001)
+			await confirm_key()
+			check("E1.speed", view.mission.flight.closing_mps, 0.8, 0.00001)
+			check("E1.gate", view.mission.flight.range_m > 50.0, true)
+			await click(view.get_node("Glide"))
+			check("E1.glide", view.mission.flight.range_m, 3.2, 0.00001)
+			await click(view.get_node("Brake"))
+			await click(view.get_node("Settle"))
+			await confirm_key()
+			check("E1.key_lock", view.mission.flight.locked, true)
+			await confirm_key()
+			check("E1.key_payment", view.mission.carrier, 600)
+			await click(button)
+			await click(view.get_node("Pilot"))
+			for i in 256:
+				view.mission.fly("Tick")
+			await click(view.get_node("Tick"))
+			check("E1.limit", "limit" in view.notice, true)
+			await click(view.get_node("Restart"))
+			check("E1.restart", view.mission.flight.tick, 0)
+			check("E1.no_sale", view.mission.carrier, 0)
+		"direct":
+			await click(view.get_node("Pilot"))
+			await click(view.get_node("Cruise"))
+			await click(view.get_node("Brake"))
+			check("E1.direct_capture", view.mission.flight.dwell_ticks, 1)
+			await click(view.get_node("Settle"))
+			check("E1.direct_tick", view.mission.flight.tick, 61199)
+			await click(view.get_node("Tick"))
+			check("E1.direct_lock", view.mission.flight.tick, 61200)
+			check("E1.direct_count", view.mission.journal.count("dock"), 1)
+			check("E1.direct_refuse", view.mission.fly("Retreat"), false)
+			var before := state(view.mission)
+			var original: Dictionary = view.mission.flight.duplicate(true)
+			var snapshot: Dictionary = view.mission.snapshot()
+			for invalid in [[], ["Settle"], ["Tick", "Cruise"], ["invalid"], [42]]:
+				var payload := {"scenario": Mission.PILOT, "commands": invalid, "paid": invalid.is_empty()}
+				var stream := FileAccess.open(view.slot, FileAccess.WRITE)
+				stream.store_string(JSON.stringify(payload))
+				stream.close()
+				await click(restore_button)
+				check("E1.tamper.%s" % str(invalid), view.notice, "No valid save • Flight unchanged")
+			check("E1.kept_flight", view.mission.flight, original)
+			check("E1.kept_log", view.mission.snapshot(), snapshot)
+			check("E1.still_locked", state(view.mission), before)
+		"miss":
+			await click(view.get_node("Pilot"))
+			check("E1.start", view.mission.flight.range_m, 1000.0)
+			check("E1.interlock", button.disabled, true)
+			await click(view.get_node("Cruise"))
+			check("E1.braking", view.mission.flight.range_m, 20.0, 0.00001)
+			await screenshot("brake")
+			check("E1.warning", "BRAKE" in panel.get_node("Advisory").text, true)
+			await click(view.get_node("Drift"))
+			check("E1.miss", view.mission.flight.missed, true)
+			check("E1.alert", "MISSED" in panel.get_node("Advisory").text, true)
+			await click(panel.get_node("Retreat"))
+			check("E1.outward", view.mission.flight.axial_mps, 2.0, 0.00001)
+			await click(view.get_node("Drift"))
+			check("E1.clear", view.mission.flight.missed, false)
+			await click(view.get_node("Turn"))
+			check("E1.closure", view.mission.flight.closing_mps, 2.0, 0.00001)
+			await click(view.get_node("Brake"))
+			check("E1.capture", view.mission.flight.dwell_ticks, 1)
+			await click(view.get_node("Settle"))
+			await screenshot("capture")
+			check("E1.last_tick", view.mission.flight.dwell_ticks, 239)
+			check("E1.no_cash", view.mission.carrier, 0)
+			check("E1.no_dock", view.mission.apply("dock"), "capture_required")
+			await click(save)
+			check("E1.save", view.notice, "Checkpoint saved")
+			await click(panel.get_node("Retreat"))
+			check("E1.abort", view.mission.flight.dwell_ticks, 0)
+			check("E1.abort_lock", view.mission.flight.locked, false)
+		"lock":
+			await click(restore_button)
+			check("E1.restored", view.mission.flight.dwell_ticks, 239)
+			check("E1.panel", panel.visible, true)
+			await click(view.get_node("Tick"))
+			check("E1.locked", view.mission.flight.locked, true)
+			check("E1.one_lock", view.mission.journal.count("dock"), 1)
+			check("E1.before", view.mission.carrier, 0)
+			check("E1.ready", button.text, "Hand over filters")
+			await click(button)
+			await screenshot("receipt")
+			check("E1.payment", view.mission.carrier, 600)
+			check("E1.mass", view.mission.port, 200)
+			check("E1.duplicate", view.mission.apply("deliver"), "wrong_phase")
+			await click(save)
+			check("E1.closed", view.notice, "Checkpoint saved")
+		"settled":
+			await click(restore_button)
+			check("E1.receipt", button.text, "Fly again")
+			check("E1.paid_once", view.mission.carrier, 600)
+			check("E1.debit", view.mission.buyer, 0)
+			await click(button)
+			check("E1.reset", view.mission.flight, {})
+			check("E1.mode", view.get_node("Pilot").visible, true)
+
+
+func screenshot(id: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	var frame := root.get_texture().get_image()
+	check("RENDER." + id, frame.save_png("res://reports/" + id + ".png"), OK)
+
+
+func confirm_key() -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_ENTER
+		event.pressed = down
+		root.push_input(event)
+		await process_frame

@@ -14,6 +14,12 @@ const HELP := ["Take on 200 kg at the inner depot.", "Raise the far side of the 
 	"Secure the tug to the receiving berth.", "Transfer custody for 600 credits.",
 	"Receipt F01   /   200 kg accepted at Loom."]
 
+const FlightPanel = preload("res://client/approach/panel.gd")
+var panel := FlightPanel.new()
+var controls := {}
+var pilot: Button
+var restart: Button
+
 var mission = Mission.new()
 var slot := "user://freight.json"
 var primary: Button
@@ -21,6 +27,21 @@ var notice := ""
 
 
 func _ready() -> void:
+	panel.name = "Panel"
+	add_child(panel)
+	panel.retreat_requested.connect(fly.bind("Retreat"))
+	pilot = button("Pilot", 430, 84, 280, begin_pilot)
+	pilot.text = "Fly final kilometre  →"
+	restart = button("Restart", 1026, 455, 190, reset_pilot)
+	restart.text = "Reset approach"
+	var labels := ["Coast 465 s", "Brake 12 s", "Coast 62.5 s", "Brake 20 s", "Coast 490 s", "Coast 10 s", "Inward 40 s",
+		"Inward 1 s", "Outward 1 s", "Hold 238 ticks", "Step 1 tick"]
+	var ids := ["Entry", "Trim", "Glide", "Brake", "Cruise", "Drift", "Turn", "In", "Out", "Settle", "Tick"]
+	for i in ids.size():
+		var id: String = ids[i]
+		var b := button(id, 820 + 206 * (i % 2), 155 + floori(i / 2.0) * 60, 190, fly.bind(id))
+		b.text = labels[i]
+		controls[id] = b
 	primary = button("Advance", 820, 610, 396, advance, true)
 	button("Save", 820, 680, 190, save_game)
 	button("Restore", 1026, 680, 190, restore_game)
@@ -39,10 +60,50 @@ func button(id: String, x: int, y: int, w: int, callback: Callable, accent := fa
 	box.set_corner_radius_all(8)
 	b.add_theme_stylebox_override("normal", box)
 	b.add_theme_color_override("font_color", Color("082238") if accent else INK)
+	b.add_theme_color_override("font_focus_color", Color("082238") if accent else INK)
 	b.add_theme_font_size_override("font_size", 18)
 	b.pressed.connect(callback)
 	add_child(b)
 	return b
+
+
+func reset_pilot() -> void:
+	mission = Mission.new()
+	begin_pilot()
+
+
+func begin_pilot() -> void:
+	mission.begin_pilot()
+	notice = "Coast 465 s to slow before the 50 m gate."
+	refresh()
+	controls.Entry.grab_focus()
+
+
+func fly(command: String) -> void:
+	notice = ""
+	if not mission.fly(command):
+		notice = "Training limit reached. Restart or restore."
+	elif mission.flight.locked:
+		notice = "Locked • 200 kg ready to transfer"
+	elif mission.commands == ["Entry"]:
+		notice = "Brake 12 s to approach at 0.8 m/s."
+	elif mission.commands == ["Entry", "Trim"]:
+		notice = "Coast 62.5 s to reach braking distance."
+	elif mission.commands == ["Entry", "Trim", "Glide"]:
+		notice = "Brake 20 s. Capture stops the burn."
+	elif mission.flight.dwell_ticks > 0:
+		notice = "Hold until tick 240 to lock."
+	elif command == "Retreat":
+		notice = "Outward burn complete."
+	refresh()
+	if mission.flight.locked:
+		primary.grab_focus()
+	elif mission.flight.dwell_ticks > 0:
+		controls.Tick.grab_focus()
+	elif command == "Entry":
+		controls.Trim.grab_focus()
+	elif command == "Cruise":
+		controls.Brake.grab_focus()
 
 
 func advance() -> void:
@@ -71,7 +132,22 @@ func restore_game() -> void:
 
 
 func refresh() -> void:
-	primary.text = LABELS[mission.journal.size()]
+	panel.visible = not mission.flight.is_empty()
+	pilot.visible = mission.journal.is_empty()
+	var active := panel.visible and not bool(mission.flight.get("locked", false))
+	if panel.visible:
+		panel.present(mission.flight)
+	for id in controls:
+		controls[id].visible = active
+		if active:
+			var held: bool = mission.flight.dwell_ticks > 0
+			controls[id].disabled = (
+				(id in ["Cruise", "Entry"] and not mission.commands.is_empty())
+				or (id == "Settle" and not held)
+				or (held and id not in ["Settle", "Tick"]))
+	restart.visible = active
+	primary.disabled = active
+	primary.text = "Awaiting lock" if active else LABELS[mission.journal.size()]
 	queue_redraw()
 
 
@@ -83,6 +159,13 @@ func _draw() -> void:
 	var step: int = mission.journal.size()
 	draw_rect(Rect2(0, 0, 1280, 800), Color("081524"))
 	draw_rect(Rect2(760, 0, 520, 800), Color("0d2032"))
+	if panel.visible and not mission.flight.locked:
+		label_at(820, 54, "MANUAL    /    LAST KILOMETRE", 16, MINT)
+		label_at(820, 112, "Approach Loom", 32)
+		label_at(820, 140, "Motion pauses between commands.", 16, MUTED)
+		label_at(820, 540, "T + %.3f s   /   200 kg aboard" % (mission.flight.tick / 120.0), 17)
+		label_at(820, 580, notice, 16, GOLD)
+		return
 	label_at(48, 52, "OPEN ORBIT     /     TRAINING    01", 16, MINT)
 	label_at(48, 107, "First freight", 42)
 	label_at(48, 145, "Cairn depot   →   Loom observatory", 20, MUTED)

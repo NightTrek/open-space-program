@@ -22,8 +22,10 @@ jobs:
           unzip -q "$archive"
           echo "GODOT=$RUNNER_TEMP/${archive%.zip}" >> "$GITHUB_ENV"
       - run: python3 tools/verify.py
+      - name: Exercise rendered journeys and berth smoke test
+        run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 python3 tools/verify.py --rendered
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: flight-checks
-          path: reports/checks.json
+          path: reports/

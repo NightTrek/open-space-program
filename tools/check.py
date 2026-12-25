@@ -1,5 +1,6 @@
 """Run from any directory. Keep player saves out of tests. Standard library only."""
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -9,8 +10,12 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 GODOT = os.environ.get("GODOT", "godot")
-REPORT = ROOT / "reports" / "checks.json"
-PHASES = {"unit": 202, "depart": 5, "arrive": 9, "receipt": 4, "corrupt": 7}
+RENDERED = "--rendered" in sys.argv
+REPORT = ROOT / "reports" / ("rendered.json" if RENDERED else "checks.json")
+PHASES = {"unit": 202, "depart": 5, "arrive": 9, "receipt": 4, "corrupt": 7,
+          "approach": 52, "capture": 66, "instruments": 36, "bench": 1,
+          "miss": 16, "lock": 10, "settled": 5, "direct": 13, "guided": 10}
+STANDALONE = {"approach", "capture", "instruments", "bench"}
 
 
 def run():
@@ -24,9 +29,11 @@ def run():
                 [GODOT, "--version"], env=env, text=True, timeout=15).strip()
             if not report["engine"].startswith("4.7.2.stable"):
                 raise ValueError(f"Expected Godot 4.7.2 stable, got {report['engine']}")
+            renderer = ["--audio-driver", "Dummy"] if RENDERED else ["--headless"]
             for phase, minimum in PHASES.items():
+                script = phase if phase in STANDALONE else "suite"
                 proc = subprocess.run(
-                    [GODOT, "--headless", "--path", str(ROOT), "-s", "tests/suite.gd", "--", phase],
+                    [GODOT, *renderer, "--path", str(ROOT), "-s", f"tests/{script}.gd", "--", phase],
                     env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45)
                 lines = proc.stdout.splitlines()
                 cases = [json.loads(row[5:]) for row in lines if row.startswith("CASE ")]
@@ -46,6 +53,34 @@ def run():
                 if failed:
                     report["errors"].append({"phase": phase, "log": proc.stdout[-4000:]})
                     print(proc.stdout[-1200:])
+            if RENDERED:
+                required = {"RENDER.brake", "RENDER.capture", "RENDER.receipt"}
+                if required - {case["id"] for case in report["cases"]}:
+                    raise ValueError("Missing rendered journey evidence")
+            bench = subprocess.run(
+                [GODOT, *renderer, "--path", str(ROOT), "-s", "bench/run.gd", "--", "--smoke"],
+                env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45)
+            data = [json.loads(row[6:]) for row in bench.stdout.splitlines() if row.startswith("BENCH ")]
+            if bench.returncode or "ERROR:" in bench.stdout or len(data) != 1:
+                raise ValueError(bench.stdout[-1200:])
+            record = report["berth"] = data[0]
+            if record["workload"] != "berth/1":
+                raise ValueError("Unexpected workload")
+            if RENDERED:
+                samples = sorted(record["frame_ms"])
+                if (not samples or any(not math.isfinite(x) or x <= 0 for x in samples)
+                        or sum(samples) < 1999.999 or record["max_ms"] != samples[-1]
+                        or not record["renderer"] or record["duration_s"] != 2.0):
+                    raise ValueError("Invalid benchmark interval")
+                for rank in (50, 95, 99):
+                    expected = samples[(rank * len(samples) + 99) // 100 - 1]
+                    if not math.isclose(record[f"p{rank}_ms"], expected, abs_tol=1e-6):
+                        raise ValueError("Invalid benchmark percentile")
+                if record["status"] != "smoke" or not record["adapter"] or min(samples) <= 0:
+                    raise ValueError("Missing rendering evidence")
+            elif record["status"] != "unsupported" or "frame_ms" in record:
+                raise ValueError("Headless driver reported frame times")
+            print("Berth workload:", record["status"])
         except (OSError, ValueError, subprocess.SubprocessError, KeyError) as err:
             print(err, file=sys.stderr)
             report["errors"].append(str(err))

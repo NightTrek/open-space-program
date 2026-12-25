@@ -2,7 +2,11 @@
 
 **One command from a clean checkout** runs the current gate. Use python3 tools/verify.py with the standard Godot 4.7.2 stable executable on PATH or set GODOT to its full path. The Python harness requires only the standard library. The verified environment is Linux. A zero exit is required. Inspect reports/checks.json for the Godot results. The task graph and its six Python tests run first and report separately to the console.
 
-## QA-01 · What runs now
+## M1 integration gate
+
+The original 227 M0 assertions still run. Added suites cover 52 motion, 66 capture, 36 instrument and one compound berth geometry check. Five integrated phases add 54 assertions, including a missed approach, a fresh process for lock and payment, reopening the receipt, a direct approach with invalid saves, and a guided flight with keyboard confirmation and a training reset. Each process boots the production scene for its UI journey. Only the test save slot is redirected. The rendered option adds three frame captures and independently recalculates the nearest-rank percentiles from the berth smoke test. These are viewport events in the Godot runtime. Platform input drivers, exported builds and actual gamepad hardware still require separate release tests.
+
+## QA-01 · Original M0 baseline
 
 The baseline has **202 algorithm and mission checks plus 25 headless UI checks**. These are assertions, including a sweep of 100 orbits. They are not 227 separate user stories. A fresh temporary user directory isolates each suite run. Five Godot processes execute the following phases.
 

@@ -1,6 +1,6 @@
 # Open Orbit
 
-Build a ship, fly a route, keep a community supplied. This is a working name for an original space engineering game. This repository contains the design, a runnable **M0** orbital logistics exercise and the contributor environment for **M1**. It is pre-production software.
+Build a ship, fly a route, keep a community supplied. This is a working name for an original space engineering game. This repository contains the design, a runnable **M0** orbital logistics exercise and a playable **M1** docking trainer. It is pre-production software.
 
 ## Run First Freight
 
@@ -15,13 +15,24 @@ If Godot is outside PATH, export GODOT as the absolute path for verification and
 
 Load filters, burn, save and close. Reopen, restore, coast, match, dock and hand over the cargo. A correct run delivers 200 kg, leaves 46.04 kg of propellant and earns 600 credits. Fly again starts a fresh mission. Saving replaces the single checkpoint. Headless checks use a separate temporary directory.
 
-The map is schematic and the encounter uses a pre-aligned, coplanar transfer. The button sequence models command order, fuel, time, persistence and payment. Manual control, physical docking, the shipyard, surface exploration and planetary markets are specified future work.
+The map is schematic and the encounter uses a pre-aligned, coplanar transfer. The button sequence models command order, fuel, time, persistence and payment. The shipyard, surface exploration and planetary markets are future work.
+
+## Fly the last kilometre
+
+Choose **Fly final kilometre** at the start. This places a loaded tug 1,000 m out, aligned, cleared and closing at 2 m/s. Each control runs for a fixed duration, with motion paused between commands. Save and restore share a slot with First Freight.
+
+1. Choose **Coast 465 s**, then **Brake 12 s**. Check that you reach 0.8 m/s before crossing 50 m.
+2. **Coast 62.5 s** to the braking point, then **Brake 20 s**. A soft capture interrupts the pulse.
+3. Choose **Hold 238 ticks**, save at 239/240 and restore. **Step 1 tick** locks the berth. Hand over the filters to get paid.
+4. For a missed approach, start fresh, coast 490 s and coast another 10 s. Retreat, coast 10 s, accelerate inward for 40 s, then brake for 20 s to retry. Reset approach restarts the exercise without changing the saved checkpoint.
+
+This is a fixed-axis training exercise with a relative-motion solver, lateral dynamics in the core and a constrained soft capture. Thruster fuel, attitude control and two-body momentum exchange during contact are outside this trainer. A run is bounded at 256 commands and 180,000 ticks to limit save replay costs.
 
 ## Work on the next milestone
 
-Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). The common goal is a recoverable, controllable final kilometre with safe save and restore. Run `python3 tools/tasks.py` for the four independent starting tasks, then inspect [the task definitions](tasks/m1.json) and [the shared state](fixtures/approach.json). No workers or remote jobs start automatically.
+Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). The first four components and E1 integration are included. Run `python3 tools/tasks.py M1-01 M1-02 M1-03 M1-04 M1-05` for the next gate, then inspect [the task definitions](tasks/m1.json) and [the shared state](fixtures/approach.json). No workers or remote jobs start automatically.
 
-The verification command runs six task graph tests and 227 Godot assertions, including cross-process input and saves. See reports/checks.json after running. CI configuration is supplied for GitHub Actions. No hosted CI or GPU result is claimed.
+The verification command runs six task graph tests and 436 headless Godot assertions, including cross-process input and saves. See reports/checks.json after running. Use `python3 tools/verify.py --rendered` with a display to run 439 Godot assertions including screenshots, plus the same six task graph tests. See reports/rendered.json and [the rendering workload](bench/README.md). GitHub Actions is configured to exercise both paths. No hosted CI or production GPU result is claimed.
 
 ## Design edition 0.1
 
