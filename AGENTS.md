@@ -9,3 +9,7 @@ Read README.md, docs/01-vision.md, docs/09-architecture.md and the chapter for y
 5. Keep physics in SI, qualify frames and ticks, and use stable IDs. Core logic cannot access real time, the network, display nodes or global player saves. No hidden random seeds. Preserve old scenarios or provide an explicit migration. No imported game assets.
 6. Re-run verification, include commands, check IDs, any seed, first divergence, performance delta and remaining risks in the handoff. Preserve failures in the report. Require independent review for shared contracts, licenses, CI, save data and payment rules.
 7. Respect LICENSE and asset provenance. Never paste secrets into tests. No production credentials, unreviewed binaries, external uploads, remote pushes or release activity as part of an ordinary coding task.
+
+## Project owner direction
+
+Document every proposed constraint in [the human review record](docs/constraint-review.md) or its linked proposals. Leave new limits inactive until a human reviews and approves them. Record the human decision, never infer approval from agent reviews or a passing test. Do not add arbitrary caps to simulation time, player actions or content to make a test pass.

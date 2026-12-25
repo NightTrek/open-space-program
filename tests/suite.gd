@@ -187,10 +187,24 @@ func pilot(phase: String) -> void:
 			for i in 256:
 				view.mission.fly("Tick")
 			await click(view.get_node("Tick"))
-			check("E1.limit", "limit" in view.notice, true)
+			check("E1.long.commands", view.mission.flight.tick, 257)
+			for i in 420:
+				view.mission.fly("Tick")
+			for i in 40:
+				view.mission.fly("Retreat")
+			check("E1.long.time", view.mission.flight.tick, 192677)
+			await click(save)
+			check("E1.long.file", FileAccess.get_file_as_bytes(view.slot).size() > 4096, true)
+			await click(view.get_node("Restart"))
+			await click(restore_button)
+			check("E1.long.restore", view.mission.flight.tick, 192677)
+			check("E1.long.continue", view.mission.fly("Tick"), true)
 			await click(view.get_node("Restart"))
 			check("E1.restart", view.mission.flight.tick, 0)
 			check("E1.no_sale", view.mission.carrier, 0)
+			await click(view.get_node("Tick"))
+			await click(view.get_node("Entry"))
+			check("E1.repeat", view.mission.flight.tick, 55801)
 		"direct":
 			await click(view.get_node("Pilot"))
 			await click(view.get_node("Cruise"))
@@ -205,7 +219,7 @@ func pilot(phase: String) -> void:
 			var before := state(view.mission)
 			var original: Dictionary = view.mission.flight.duplicate(true)
 			var snapshot: Dictionary = view.mission.snapshot()
-			for invalid in [[], ["Settle"], ["Tick", "Cruise"], ["invalid"], [42]]:
+			for invalid in [[], ["Settle"], ["Tick", "Settle"], ["invalid"], [42]]:
 				var payload := {"scenario": Mission.PILOT, "commands": invalid, "paid": invalid.is_empty()}
 				var stream := FileAccess.open(view.slot, FileAccess.WRITE)
 				stream.store_string(JSON.stringify(payload))

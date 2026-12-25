@@ -26,13 +26,13 @@ Choose **Fly final kilometre** at the start. This places a loaded tug 1,000 m ou
 3. Choose **Hold 238 ticks**, save at 239/240 and restore. **Step 1 tick** locks the berth. Hand over the filters to get paid.
 4. For a missed approach, start fresh, coast 490 s and coast another 10 s. Retreat, coast 10 s, accelerate inward for 40 s, then brake for 20 s to retry. Reset approach restarts the exercise without changing the saved checkpoint.
 
-This is a fixed-axis training exercise with a relative-motion solver, lateral dynamics in the core and a constrained soft capture. Thruster fuel, attitude control and two-body momentum exchange during contact are outside this trainer. A run is bounded at 256 commands and 180,000 ticks to limit save replay costs.
+This is a fixed-axis training exercise with a relative-motion solver, lateral dynamics in the core and a constrained soft capture. Thruster fuel, attitude control and two-body momentum exchange during contact are outside this trainer. The trainer has no prescribed command count or flight duration.
 
 ## Work on the next milestone
 
 Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). The first four components and E1 integration are included. Run `python3 tools/tasks.py M1-01 M1-02 M1-03 M1-04 M1-05` for the next gate, then inspect [the task definitions](tasks/m1.json) and [the shared state](fixtures/approach.json). No workers or remote jobs start automatically.
 
-The verification command runs six task graph tests and 436 headless Godot assertions, including cross-process input and saves. See reports/checks.json after running. Use `python3 tools/verify.py --rendered` with a display to run 439 Godot assertions including screenshots, plus the same six task graph tests. See reports/rendered.json and [the rendering workload](bench/README.md). GitHub Actions is configured to exercise both paths. No hosted CI or production GPU result is claimed.
+The verification command runs six task graph tests and 441 headless Godot assertions, including cross-process input and saves. See reports/checks.json after running. Use `python3 tools/verify.py --rendered` with a display to run 444 Godot assertions including screenshots, plus the same six task graph tests. See reports/rendered.json and [the rendering workload](bench/README.md). GitHub Actions is configured to exercise both paths. The [hosted checks](https://github.com/NightTrek/open-space-program/actions/workflows/check.yml) run on Linux. Production GPU performance remains unverified. Read the [human review policy](docs/constraint-review.md) before proposing a new constraint.
 
 ## Design edition 0.1
 

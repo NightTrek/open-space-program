@@ -82,7 +82,7 @@ func begin_pilot() -> void:
 func fly(command: String) -> void:
 	notice = ""
 	if not mission.fly(command):
-		notice = "Training limit reached. Restart or restore."
+		notice = "Command unavailable during capture."
 	elif mission.flight.locked:
 		notice = "Locked • 200 kg ready to transfer"
 	elif mission.commands == ["Entry"]:
@@ -142,8 +142,7 @@ func refresh() -> void:
 		if active:
 			var held: bool = mission.flight.dwell_ticks > 0
 			controls[id].disabled = (
-				(id in ["Cruise", "Entry"] and not mission.commands.is_empty())
-				or (id == "Settle" and not held)
+				(id == "Settle" and not held)
 				or (held and id not in ["Settle", "Tick"]))
 	restart.visible = active
 	primary.disabled = active
