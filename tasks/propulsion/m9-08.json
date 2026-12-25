@@ -29,6 +29,7 @@
     "tests/paired_geometry.gd",
     "tests/parts.gd",
     "tests/suites/propulsion",
+    "docs/constraint-review.md",
     "docs/proposals/cryogenic-stages.md",
     "contexts/propellants.json",
     "contexts/catalogue.json",
