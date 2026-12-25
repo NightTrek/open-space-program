@@ -1,6 +1,8 @@
 extends "res://core/rigid/body.gd"
 ## Six-axis active flight. Commands change actuators, never velocity or pose.
 const GravityField = preload("res://core/rigid/gravity_field.gd")
+const LoadSample = preload("res://core/rigid/load_sample.gd")
+var _load_sample: LoadSample
 var _retry_coast := false
 var _inside_squared := INF
 var reference: GravityField:
@@ -14,8 +16,30 @@ func _refresh_field() -> void:
 	_inside_squared = radius * radius
 
 
+func recording_loads() -> bool:
+	return _load_sample != null
+
+
+func record_loads(enabled: bool) -> bool:
+	if not state:
+		return false
+	if enabled != recording_loads():
+		_load_sample = LoadSample.new() if enabled else null
+	return true
+
+
+## Detached diagnostic data, produced only on request. The installation
+## and the observation belong to this body even after another one separates.
+func load_observation() -> Dictionary:
+	if not state or not _rows:
+		return {}
+	return {"rows": LoadSample.installation(_rows), "elapsed_s": state.elapsed_s, "secured": state.secured,
+		"sample": _load_sample.read(state) if _load_sample else {}}
+
+
 func _adopt(craft) -> bool:
 	var adopted := super._adopt(craft)
+	_load_sample = craft._load_sample
 	_refresh_field()
 	return adopted
 
@@ -112,6 +136,10 @@ func detach(ids: Array, impulse_ns := []):
 	var remaining = _piece(left, F.scale(impulse, -1.0), at)
 	if fragment == null or remaining == null:
 		return null
+	if _load_sample:
+		var parent: int = _rows[root].r.parent
+		fragment._load_sample = LoadSample.released(fragment.state, root, parent, at, impulse, true)
+		remaining._load_sample = LoadSample.released(remaining.state, root, parent, at, F.scale(impulse, -1.0), false)
 	fragment.state.impulse_ns = 0.0
 	_adopt(remaining)
 	return fragment
@@ -198,10 +226,12 @@ func _coast(ticks: int, observer: Callable, accounting: Callable) -> int:
 		s.position_m = result[1]
 		s.velocity_mps = result[2]
 	Analysis.passive(s, _rows, s.tick - span)
+	if _load_sample:
+		_load_sample.coast(s)
 	return span
 
 
-func _step(max_dt: float, observer: Callable, at: float, measure: Callable) -> float:
+func _step(max_dt: float, observer: Callable, at: float, measure: Callable, sample: LoadSample) -> float:
 	var s := state
 	var grounded: bool = s.contact_count > 0 or (s.tick == 0 and Support.grounded(s, _rows, _mass))
 	var prior := _mass
@@ -213,13 +243,18 @@ func _step(max_dt: float, observer: Callable, at: float, measure: Callable) -> f
 	var dt := Propulsion.duration(groups, max_dt)
 	var trace := {}
 	var initial_rates: Array = s.angular_rps
-	if s.analysis.enabled:
+	if s.analysis.enabled or sample:
 		trace = Analysis.Structure.begin(_rows)
+	if s.analysis.enabled:
 		air.center = prior.at
 		var planet := F.rotate(F.conjugate(s.attitude_q), s.environment.rotation_rps)
 		air.rotation = F.vector(F.add(initial_rates, planet, -1.0))
 	var burn := Propulsion.fire(groups, prior, axes, dt, trace)
+	if sample:
+		sample.motors(trace, _layout.motors)
 	var aero := Airframe.forces(_layout.members, prior, s, air, axes, dt, trace)
+	if sample:
+		sample.aero(trace)
 	var torque := F.add(burn.torque, F.array(aero.torque))
 	var force := F.add(burn.body, F.array(aero.force))
 	var delta := F.ZERO
@@ -254,6 +289,8 @@ func _step(max_dt: float, observer: Callable, at: float, measure: Callable) -> f
 	s.angular_rps = turn[1]
 	s.impulse_ns += burn.thrust * dt
 	Contact.solve(s, _rows, _mass, dt, _reach, trace)
+	if sample:
+		sample.finish(s, _rows, trace, initial_rates, dt, at + dt)
 	if s.analysis.enabled:
 		Analysis.step(s, _rows, trace, air, initial_rates, dt, at + dt, not grounded and s.contact_count > 0)
 	_retry_coast = _retry_coast or burn.depleted or (air.rho > 0.0 and F.norm(s.position_m) >= s.environment.radius_m + O.Flight.ATMOSPHERE_M)
@@ -316,9 +353,12 @@ func advance_to_tick(target: int, phase := 0.0, on_event := Callable(), on_trans
 				continue
 		s.coast = {}
 		var left := quantum
+		# The observer retains only the final measured step of this
+		# interval. A surface restraint can end integration at any tick.
+		var sample := _load_sample if whole == 1 or s.secure_on_contact else null
 		while left > 0.0:
 			var epoch: float = s.tick * quantum + (quantum - left)
-			left -= _step(left, on_event, epoch, measure)
+			left -= _step(left, on_event, epoch, measure, sample)
 		s.tick += 1
 		whole -= 1
 		if reference:

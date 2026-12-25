@@ -54,7 +54,8 @@ static func contact(sample: Dictionary, a: Dictionary, point: Vector3, impulse: 
 	# couple. Sum moments directly, then locate the pressure centroid.
 	sample.impact += impulse.length()
 	sample.weighted += point * impulse.length()
-	sample.angular_impulse += (point - a.joint.at).cross(impulse)
+	if a.has("joint"):
+		sample.angular_impulse += (point - a.joint.at).cross(impulse)
 
 
 # Uniform gravity drops out of internal forces. Solve in an accelerating

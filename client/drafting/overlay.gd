@@ -251,6 +251,7 @@ func _feeds() -> void:
 
 func _analysis() -> void:
 	_head.text = "Flight estimates"
+	_button("Loads", Rect2(536, 91, 125, 36), "Load paths", _take.bind("loads", 0))
 	_button("Feeds", Rect2(669, 91, 143, 36), "Propellants", _change.bind("Feeds"))
 	_subtitle.text = "Full thrust at deck pressure   /   fixed geometry"
 	_value(0, "Launch mass", "%.2f kg" % record.mass_kg)

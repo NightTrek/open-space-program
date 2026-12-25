@@ -13,6 +13,7 @@ const NavigationMap = preload("res://client/flightline/navigation_map.gd")
 const Planner = preload("res://client/flightline/planner.gd")
 const Report = preload("res://client/flightline/report.gd")
 const Docking = preload("res://client/flightline/docking.gd")
+const LoadPage = preload("res://client/flightline/loads.gd")
 const Descent = preload("res://client/descent/desk.gd")
 const AXES := {KEY_W: ["pitch", 1.0], KEY_S: ["pitch", -1.0], KEY_A: ["roll", -1.0],
 	KEY_D: ["roll", 1.0], KEY_Q: ["yaw", -1.0], KEY_E: ["yaw", 1.0]}
@@ -85,6 +86,7 @@ func _ready() -> void:
 	_report.edit.connect(_duplicate)
 	_report.retire.connect(_retire)
 	_report.docking.connect(_dock)
+	_report.structure.connect(func(id): pages.open(self, "LoadPaths", LoadPage).select_part(id))
 	_report.visibility_changed.connect(_report_input)
 	visibility_changed.connect(_visibility)
 
