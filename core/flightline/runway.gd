@@ -48,6 +48,12 @@ func select(index: int, piece := 0) -> bool:
 	return true
 
 
+## Resolve the selected piece. A stage may still orbit the launch world
+## after the primary has crossed into a different gravitational frame.
+func primary_id() -> String:
+	return Flight.Reference.System.primary(active().state.environment) if active() else ""
+
+
 func current() -> Flight:
 	return flights[selected] if selected >= 0 else null
 

@@ -116,10 +116,11 @@ func _target(page: Control) -> void:
 	_button(page,"Solve",Rect2(890,262,175,37),"Plot transfer",func():desk.start_work("solve"),true)
 	_button(page,"UsePair",Rect2(1073,262,179,37),"Use both burns",func():
 		desk.send("replace",{"nodes":desk.solution.nodes}))
-	_label(page,"near",Rect2(891,307,360,24),"",14,UI.TEXT)
-	_label(page,"speed",Rect2(891,331,360,24))
-	_label(page,"departure",Rect2(891,355,360,24),"",14,UI.SEA)
-	_label(page,"arrival",Rect2(891,379,360,24),"",14,UI.SEA)
+	_label(page,"near",Rect2(891,302,360,22),"",14,UI.TEXT)
+	_label(page,"speed",Rect2(891,324,360,22))
+	_label(page,"departure",Rect2(891,346,360,22),"",14,UI.SEA)
+	_label(page,"correction",Rect2(891,368,360,22),"",14,UI.SEA)
+	_label(page,"arrival",Rect2(891,390,360,22),"",14,UI.SEA)
 
 
 func _results(page: Control) -> void:
@@ -297,6 +298,13 @@ func _transfer() -> void:
 		var mid: Dictionary = desk.solution.nodes[i]
 		detail += "\nCorrection %d   T+%.2f s    /    %.2f m/s" % [i, mid.epoch_s, _magnitude(mid)]
 	buttons.UsePair.tooltip_text = detail
+	labels.correction.visible = count > 2
+	labels.arrival.position.y = 390 if count > 2 else 368
+	if count == 3:
+		var mid: Dictionary = desk.solution.nodes[1]
+		labels.correction.text = "Correct   T+%.2f s    /    %.2f m/s" % [mid.epoch_s, _magnitude(mid)]
+	elif count > 3:
+		labels.correction.text = "%d corrections   /   Hover over Use to inspect" % (count - 2)
 	if world:
 		var plan: Dictionary = desk.solution
 		var body: String = plan.destination.capitalize()
@@ -304,7 +312,7 @@ func _transfer() -> void:
 		labels.record.text = "Finite engine trial" if plan.finite else "Instantaneous impulse estimate"
 		if count > 2:
 			labels.record.text += "    /    %d burns" % count
-		labels.predicted.text = "Predicted low point   " + Titles.distance(plan.periapsis_m)
+		labels.predicted.text = "Low   " + Titles.distance(plan.periapsis_m)
 		if plan.finite:
 			labels.predicted.text += "   /   High   " + Titles.distance(plan.apoapsis_m)
 		labels.near.text = "%s   ·   Altitude error   %s" % [body, Titles.distance(plan.distance_m)]
@@ -405,7 +413,8 @@ func refresh() -> void:
 	if desk.firing() and desk.selected_id==r.active_id:
 		labels.hint.text = "Engine firing. The forecast uses the remaining impulse. Disarm to interrupt this burn."
 	if desk.solution:
-		labels.hint.text = "The transfer is a proposal. Use both burns to replace the saved plan, then edit or undo."
+		var count: int = desk.solution.nodes.size()
+		labels.hint.text = "Review the %d burns before replacing your plan. You can edit or undo before arming." % count
 	if desk.running:
 		labels.hint.text = "The vessel positions are live. Pause for a new forecast."
 	if active:

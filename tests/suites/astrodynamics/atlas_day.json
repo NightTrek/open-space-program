@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "atlas_launch",
-      "checks": 24
+      "checks": 25
     },
     {
       "id": "atlas_review",
@@ -24,7 +24,7 @@
     },
     {
       "id": "atlas_hold",
-      "checks": 17
+      "checks": 19
     },
     {
       "id": "atlas_homeward",
@@ -32,7 +32,7 @@
     },
     {
       "id": "atlas_return",
-      "checks": 19
+      "checks": 20
     }
   ],
   "rendered": [

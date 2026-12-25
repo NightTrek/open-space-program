@@ -86,5 +86,6 @@ func present(craft, rate: float, goal: float, epoch: float) -> void:
 	if goal >= 0:
 		_right.text = "Advancing    /    %.2f s remaining" % maxf(0.0, goal - epoch)
 	else:
-		_right.text = "%.2f t   •   Mach %.2f   •   %d Hz" % [s.mass_kg * 0.001, s.mach, s.hz]
+		var air := "Mach %.2f" % s.mach if s.density_kg_m3 > 0 else "Vacuum"
+		_right.text = "%.2f t   •   %s   •   %d Hz" % [s.mass_kg * 0.001, air, s.hz]
 	_sync = false

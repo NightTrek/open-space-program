@@ -80,6 +80,10 @@ func _plot_course() -> void:
 			print(planner.warning)
 		return
 	check("course.label", planner.ui.buttons.UsePair.text.contains("3"), true)
+	var middle: Label = planner.ui.labels.get("correction")
+	check("course.correction_time", middle != null and middle.is_visible_in_tree()
+		and middle.text.contains("%.2f" % offer.nodes[1].epoch_s), true)
+	check("course.hint", planner.ui.labels.hint.text.contains("3 burns"), true)
 	check("course.capture_time", planner.ui.labels.arrival.text.contains("%.2f" % offer.nodes.back().epoch_s), true)
 	check("course.frame", planner.trace.orbit.get("primary", ""), "orra")
 	check("course.measured", planner.trace.get("measured", false), true)

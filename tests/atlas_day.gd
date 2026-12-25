@@ -36,6 +36,7 @@ func _launch() -> void:
 	await click("Workshop/Fly")
 	deck = app.panels.Range
 	line = app.session.line
+	check("pad.air", deck.get_node("Time")._right.text.contains("Mach"), true)
 	_tap("Range/Power/Guide")
 	_tap("Range/Time/Speed0")
 	await _advance("420")
@@ -238,6 +239,8 @@ func _hold() -> void:
 	check("hold.active", not line.burns().active(), true)
 	check("hold.airless", s.density_kg_m3, 0.0)
 	check("hold.contact", s.contact_count, 0)
+	check("hold.readout", deck.get_node("Time")._right.text.contains("Vacuum"), true)
+	check("hold.primary", app.nav._focus.text.contains("Skein"), true)
 	print("Achieved orbit in metres ", s.periapsis_m, " ", s.apoapsis_m, "   Used kg ", expected.start_kg-s.fuel_kg)
 	await inspect("atlas_skein_flight")
 	await click("Nav/Save")
@@ -320,6 +323,7 @@ func _return_to_vela() -> void:
 	check("return.receipts", line.burns().view(line.active()).history.size(), 4)
 	await click("Range/Map")
 	check("return.chart", deck.chart.primary_name, "Vela")
+	check("return.primary_name", app.nav._focus.text.contains("Vela"), true)
 	await inspect("atlas_home")
 	await click("Nav/Save")
 	await click("Nav/Restore")

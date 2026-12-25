@@ -84,7 +84,7 @@ func _ready() -> void:
 	_edit("Earliest", Rect2(1100, 198, 150, 33), "0", "Minimum seconds before the departure window")
 	_button("Find", Rect2(942, 242, WIDTH, 34), "Find transfer window", _solve)
 	_button("Refine", Rect2(942, 472, 150, 35), "Fly rehearsal", atlas.refine,
-		"Fly both burns on cloned hardware and correct the measured residual. Live fuel and time stay unchanged.")
+		"Test the burns on a copy of the ship and refine the trajectory. The live clock and fuel stay unchanged.")
 	_button("Review", Rect2(1100, 472, 150, 35), "Review burns", atlas.review,
 		"Inspect the proposed burns in the burn planner before changing the schedule")
 	_picker_mount(_event, "Events", Rect2(942, 555, WIDTH, 34), _select_event)
@@ -318,7 +318,7 @@ func _transfer_view() -> void:
 	var offer: Dictionary = atlas.solution
 	if not offer:
 		_note(308, "Choose a destination and find a departure window. The estimate follows the crossing of a moving gravity boundary.", UI.SUB, 4)
-		_note(394, "Fly a rehearsal to correct both burns on a copy of your hardware. Review the result before changing your plan.", UI.SUB, 4)
+		_note(394, "Fly a rehearsal on a copy of the ship. Review the result before changing your plan.", UI.SUB, 4)
 		return
 	_text(944, 304, ("Engine rehearsal" if offer.finite else "Impulse estimate") + "   /   " + offer.destination.capitalize(), 16, UI.SUN, WIDTH)
 	if offer.nodes.size() > 2:
