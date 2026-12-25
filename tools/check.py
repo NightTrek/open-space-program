@@ -26,7 +26,7 @@ JOURNEYS = {
 STANDALONE = {"approach", "capture", "instruments", "bench"}
 INTEGRATION = {"flight": 155, "escape": 195, "yard": 76, "scenery": 30, "fleet_state": 38,
                "navigation": 116, "proximity": 138, "station": 25, "trade": 199, "trade_ui": 65, "voyages": 124,
-               "routes": 514, "surface": 141, "expedition": 142, "expedition_safety": 66, "changing_target": 19, "window": 59}
+               "routes": 514, "surface": 141, "expedition": 142, "expedition_safety": 85, "changing_target": 19, "window": 59}
 PHASES.update(INTEGRATION)
 SCRIPTS = {name: name for name in STANDALONE | INTEGRATION.keys()}
 for journey, phases in JOURNEYS.items():

@@ -28,6 +28,7 @@ func reject(id: String, world, data: Dictionary) -> void:
 
 
 func _initialize() -> void:
+	manifest()
 	var outside := Fleet.new()
 	var pristine := outside.snapshot()
 	outside.advance(9223372036854775808.0 / Fleet.Vehicle.HZ)
@@ -76,6 +77,14 @@ func _initialize() -> void:
 	broken = f.snapshot()
 	broken.sorties[0].freight_below = false
 	reject("switched_pod", f, broken)
+	broken = f.snapshot()
+	broken.sorties[0].trip.tick += 86400 * Fleet.Expedition.HZ
+	broken.sorties[0].trip.elapsed_s += 86400.0
+	reject("future_lander", f, broken)
+	broken = f.snapshot()
+	broken.site.surveys.append({"x": 0.0, "z": 0.0, "height_m": 0.0, "slope_deg": 0.0,
+		"tick": ceili(f.clock_s * Fleet.Expedition.HZ) + 60})
+	reject("future_survey", f, broken)
 	arrival_order(f)
 	for i in 2:
 		f.selected = i
@@ -103,6 +112,25 @@ func _initialize() -> void:
 	reject("duplicate_core", resumed, broken)
 	print("DONE ", count)
 	quit(1 if failed else 0)
+
+
+func manifest() -> void:
+	var fleet := Fleet.new()
+	check("manifest_yard", fleet.add(Route.carrier("filters")), true)
+	var archive := fleet.snapshot()
+	archive.plans[0] = Route.carrier("relay")
+	archive.ships[0].design.cargo_id = "relay"
+	reject("wrong_manifest", fleet, archive)
+	archive = fleet.snapshot()
+	archive.exchange.commands[0][3][2] = "loom"
+	reject("wrong_shipyard", fleet, archive)
+	archive = fleet.snapshot()
+	archive.exchange.commands[0][1] = "bind/flight-7"
+	reject("wrong_pod", fleet, archive)
+	check("unload_initial", fleet.trade("unload", ["flight-1", 0]).ok, true)
+	check("replace_load", fleet.trade("refill", ["flight-1", "relay", 2000]).ok, true)
+	check("reload_changed", Fleet.new().restore(disk(fleet.snapshot())), true)
+
 
 func arrival_order(initial: Fleet) -> void:
 	var start := Fleet.new()

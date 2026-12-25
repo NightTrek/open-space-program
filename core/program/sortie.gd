@@ -162,6 +162,9 @@ func restore(data: Variant, ship, epoch: float, site: Dictionary, cargo: float) 
 	trip = Expedition.new()
 	if not trip.restore(field):
 		return false
+	# Field time starts on descent from the current parking orbit.
+	if trip.state.elapsed_s > epoch - route.state.park.epoch_s + Expedition.DT:
+		return false
 	if trip.state.has_rover != rover_aboard or trip.state.has_beacon != beacon_aboard:
 		return false
 	if absf(trip.state.start_fuel_kg - route.state.lander.fuel_kg) > 1e-8:

@@ -20,6 +20,8 @@ Brine Cut uses [the local surface solver](surface.md) from a 90 m handoff. The p
 
 ## Save and test
 
+The original yard receipt identifies the flight, departure deck and cargo selected at commissioning. A later refill can legitimately change the current load. A save with an altered original manifest, mismatched receipt or a lander clock that predates parking is inconsistent with that history. Field and survey times allow the same one-tick resolution as surface travel. This preserves current operations and identifies damage before an archive replaces an active program.
+
 The v3 fleet archive adds the shared site and one sortie per vehicle. The importer accepts the v1 launch archive and the v2 trading archive and initializes the newly added fields. It validates route reconstruction, clock agreement, partner references, physical location, kit, sample identity and masses before swapping the active fleet. A transferred sample can be in a field case or aboard a returned vehicle. Its mass and source outcrop must agree. Archive checks detect mistakes and corruption. They cannot authenticate a rewritten history.
 
 The nine processes in `tests/colonies.gd` run the production controls. The Skein path saves in transit, on powered descent, on foot, on ascent and after recovery. A new landing checks the abandoned gear and the two sampled deposits. The Orra path trades at the distant anchorage and returns independently. `tests/expedition_safety.gd` also exercises concurrent landers, stale shipments and failed restores. To compare against local-only play, choose the shipyard and skip commissioning a Meridian. To revert an installation, retain an original v1 or v2 save separately. Earlier builds cannot read expeditions.

@@ -554,6 +554,9 @@ func restore(data: Variant) -> bool:
 			return false
 		if not Expedition.Schema.valid_site(data.get("site")):
 			return false
+		for observation in data.site.surveys:
+			if observation.tick * Expedition.DT > data.clock_s + Expedition.DT:
+				return false
 		next_site = data.site.duplicate(true)
 	var next_market := Exchange.new()
 	var next_station = station()
@@ -594,6 +597,11 @@ func restore(data: Variant) -> bool:
 		if legacy and not next_market.bind(tag, plan.cargo_id).ok:
 			return false
 		if not next_market.state.pods.has(tag) or not data.ships[i].get("design") is Dictionary:
+			return false
+		# The plan identifies the original manifest. A valid refill may
+		# subsequently change both the cargo kind and its mass.
+		var commission := next_market.request("bind/" + tag)
+		if commission.is_empty() or commission[0] != "bind" or commission[1] != [tag, plan.cargo_id, "cairn", -1]:
 			return false
 		if next_market.state.pods[tag].lost:
 			return false
