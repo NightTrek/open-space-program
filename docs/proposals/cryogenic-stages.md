@@ -51,6 +51,8 @@ The workshop and exterior view use 4× multisampling. The turntable samples at t
 
 ## Verification
 
+The [Alder flight record](../assets/cryogenic/README.md) includes in-game captures, measured tank inventories and the restart comparison.
+
 Run the following from the project root with Godot 4.7.2. The rendered checks need a display. The scenario is deterministic with no random seed. The three flight phases share only their disposable profile.
 
 ```sh

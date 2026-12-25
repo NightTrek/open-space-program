@@ -1,0 +1,59 @@
+# Alder flight record · M9-08
+
+Alder reached a **149.922 × 150.040 km** orbit with 5,615.639 kg of usable mixture. A save taken **0.375 s into the next burn** reproduced the uninterrupted flight at every one of the following 2,400 ticks. This record uses the [eight-part design and flight instructions](../../proposals/cryogenic-stages.md#build-and-fly-alder) and the standard sandbox scene. All images are unedited Godot captures.
+
+## Hardware review
+
+| [Sundew 225 · hydrogen](sundew_2160.png) | [Juniper 320 · methane](cryo_juniper.png) | [Krill · monopropellant](cryo_thruster.png) |
+| --- | --- | --- |
+| ![Long bell with a copper cooling jacket and graphite extension](sundew_2160.png) | ![Compact bell with paired pump assemblies](cryo_juniper.png) | ![Steering motor with twin valves and a heater band](cryo_thruster.png) |
+
+Open **Specs → Inspect in 3D** for the same mesh that flies. The Sundew image shows the 3,456 × 2,160 game canvas in a 3,840 × 2,160 window. The other captures use the standard 1,280 × 800 window. The resize trial included 1,920 × 1,080 and 2,560 × 1,440 windows, with a return to the original size. The flight projection, pilot bezel, model drag and reset checks stayed aligned.
+
+## Evidence from the controls
+
+| Step | What to check in the frame |
+| --- | --- |
+| [Compare engine sets](cryo_sets.png) | Vacuum specific impulse by family and mount in the aircraft bay. The vertical bay uses the same catalogue. |
+| [Close oxygen tank 3](cryo_closed.png) | No flow in either line. The inspector names the tank and where to enable it. |
+| [Load oxygen to 50%](cryo_balance.png) | 3,500 kg usable, 500 kg of stranded hydrogen and a 3,000 kg oxygen shortfall. |
+| [Restore full tanks and finish the stack](cryo_stages.png) | 28,350 kg for Juniper and 7,000 kg for Sundew. Summing the unrounded estimates gives a displayed total of 11,642 m/s. |
+| [Fly past separation](cryo_release.png) | At T+125 s the upper stage delivers 180 kN at 40 kg/s. The lower tanks have departed. |
+| [Check the reserve](cryo_reserve.png) | At T+500 s the idle upper stage has 6,362 m/s of ideal vacuum Δv remaining. |
+| [Save during firing](cryo_midburn.png) | At T+560.375 s the burn is live. The display rounds the time to 560.38 s. |
+| [Restore the completed flight](cryo_saved_receipt.png) | One maneuver flown, none scheduled. The receipt and the 5,544.98 kg remaining survived another save and reload of the packed sandbox. |
+
+## Uninterrupted and resumed measurements
+
+The flight used the built-in 150 km guide and an armed maneuver at T+560 s with 40 m/s forward, 0 outward and 9 normal. The rehearsal and the live burn both used **70.663737937 kg** and delivered **304,529.856231 N·s**. An ideal instantaneous step would cost 67.303199526 kg. The propulsion model accounts for the complete throttle and spool history. The upper stage used 10.09482 kg of hydrogen and 60.56892 kg of oxygen.
+
+| Quantity | At Save | First tick after Save | End of comparison |
+| --- | ---: | ---: | ---: |
+| Tick at 120 Hz | 67,245 | 67,246 | 69,645 |
+| Thrust, N | 14,392.005 | 18,928.923 | 0 |
+| Hydrogen, kg | 801.703118 | 801.698196 | 792.139357 |
+| Oxygen, kg | 4,810.218708 | 4,810.189175 | 4,752.836139 |
+| Usable, kg | 5,611.921826 | 5,611.887370 | 5,544.975496 |
+| Remaining vacuum Δv, m/s | 6,359.416 | 6,359.395 | 6,318.614 |
+| Periapsis, km | 150.000371 | 150.000340 | 150.000109 |
+| Apoapsis, km | 153.808741 | 153.843788 | 227.672917 |
+
+The two UI journeys agree exactly at these three epochs, including Vela-centred inertial position and velocity, cumulative debit and impulse. The tick comparison uses separate recorders restored from the armed, pre-ignition state and the actual mid-burn save respectively. Both match the live UI at their start, first tick and last tick. They compare position, velocity, attitude, angular rate, mass debit, impulse, thrust, flow, individual tanks, spool and throttle at every tick. `PROGRAM.cryo.first_divergent_tick` returned `-1` and `PROGRAM.cryo.one_receipt` returned `1`. No random seed is involved.
+
+An independent check recomputed the two apsides from the recorded state vectors using orbital energy and the eccentricity vector. Vela's radius is 1,600,000 m and its gravitational parameter is 2.4 × 10¹³ m³/s². Differences from the instrument were below 0.000001 m at all three samples. The ideal Δv cross-check uses 4,500 m/s × ln(1 + usable kg / 1,805 kg) for this upper stage.
+
+## How to repeat the checks
+
+Use Godot 4.7.2 stable. The [journey](../../../tests/suites/propulsion/cryogenic_day.gd) boots the production scene in three fresh processes. The test harness owns a temporary profile. The hardware journey also starts each bay from the production scene. See the [proposal](../../proposals/cryogenic-stages.md#verification) for the focused commands.
+
+```sh
+python3 tools/contexts.py audit
+python3 tools/verify.py --phase-timeout 0
+python3 tools/verify.py --rendered --phase-timeout 0
+godot --headless --path . -- --self-test
+godot --path . -- --self-test
+godot --headless -s tools/bench_solver.gd -- --trace
+godot --headless -s tools/bench_solver.gd -- --thread-time 9
+```
+
+Look for `PROGRAM.cryo.mid.*`, `PROGRAM.cryo.next.*`, `PROGRAM.cryo.end.*`, `PROGRAM.cryo.integral` and `PROGRAM.cryo.predicted` in the reports. The full numerical checks run before screenshot rounding. For the two additional frames above, open Sundew in a 3,840 × 2,160 window and reopen **Burns → Results** after restoring the completed flight.
