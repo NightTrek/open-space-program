@@ -3,6 +3,7 @@ extends RefCounted
 ## Input p,v are local to primary at absolute range epoch_s. Output p,v
 ## belong to the destination at the event itself. No craft state is mutated.
 const System = preload("res://core/astrodynamics/system.gd")
+const Repetition = preload("res://core/astrodynamics/repetition.gd")
 const Coast = preload("res://core/projection/coast.gd")
 const F = System.F
 const BODIES := System.BODIES
@@ -177,19 +178,35 @@ static func _sweep(c: Coast, id: String, epoch_s: float, end: float) -> float:
 		var separation := signf(drift) * (atan2(-moon[2], moon[1]) - craft)
 		var delay := fposmod(separation - angle, TAU) / absf(drift)
 		return delay if delay <= end else INF
-	# An open conic can visit the outer radial envelope only once.
-	# Truncate the search at those exact crossings even for a request
-	# extending many centuries beyond the last accessible orbit.
+	if c.period_s != null and end > c.period_s:
+		if not Repetition.reachable(c, id):
+			return INF
+		var block := Repetition.envelope(c, id, epoch_s, end)
+		if block and is_inf(_interval(c, id, epoch_s, 0.0, block.span_s, limit + block.margin_m, acceleration, true)):
+			return INF
+	# Truncate a single visit to the outer radial envelope. This also
+	# covers a near-parabolic ellipse whose return lies beyond the horizon.
 	var start := 0.0
-	if c.period_s == null:
-		var outer: float = b.orbit_m + limit + slack
-		if F.norm(c.initial.position_m) > outer:
-			start = c.crossing_time(outer, false)
-		end = minf(end, c.crossing_time(outer, true))
+	var outer: float = b.orbit_m + limit + slack
+	if c.apo_m == null or c.apo_m + c.radius_m > outer:
+		var inbound := c.crossing_time(outer, false)
+		if F.norm(c.initial.position_m) > outer or inbound == 0.0:
+			start = inbound
+			inbound = start + c.period_s if c.period_s != null else INF
+		if end <= inbound:
+			end = minf(end, c.crossing_time(outer, true))
 		if start >= end:
 			return INF
+	return _interval(c, id, epoch_s, start, end, limit, acceleration)
+
+
+static func _interval(c: Coast, id: String, epoch_s: float, start: float, end: float,
+		limit: float, acceleration: float, clearance := false) -> float:
+	var slack := System.uncertainty(id)
 	var exterior := start
 	var left := _relative(c, id, epoch_s, start)
+	if clearance and left.r <= limit + slack:
+		return start
 	var pending := [_relative(c, id, epoch_s, end)]
 	while pending:
 		var right: Dictionary = pending.back()
@@ -200,6 +217,8 @@ static func _sweep(c: Coast, id: String, epoch_s: float, end: float) -> float:
 		var miss := F.norm(F.add(left.p, chord, u))
 		var bend := acceleration * dt * dt * 0.125
 		if miss - bend <= limit + slack:
+			if clearance and right.r <= limit + slack:
+				return right.t
 			# Bound d(r·v)/dt = |v|² + r·a on this interval. If its
 			# integral cannot reverse the sign, the radius is monotone.
 			var speed := minf(left.v, right.v) + acceleration * dt
@@ -210,9 +229,12 @@ static func _sweep(c: Coast, id: String, epoch_s: float, end: float) -> float:
 			if inbound and _entered(right, limit, slack, bound):
 				return _bisect(c, id, epoch_s, exterior, right.t, limit)
 			var t: float = left.t + 0.5 * dt
-			if not inbound and not outbound and t > left.t and t < right.t and speed * dt > slack:
-				pending.append(_relative(c, id, epoch_s, t))
-				continue
+			if not inbound and not outbound:
+				if t > left.t and t < right.t and speed * dt > slack:
+					pending.append(_relative(c, id, epoch_s, t))
+					continue
+				if clearance:
+					return left.t
 		left = pending.pop_back()
 		if left.r > limit:
 			exterior = left.t

@@ -1,0 +1,29 @@
+{
+  "id": "M9-06",
+  "goal": "QA-04",
+  "needs": [
+    "M9-07"
+  ],
+  "paths": [
+    "README.md",
+    "docs/12-domains.md",
+    "docs/16-atlas.md",
+    "docs/assets/atlas_finite.png",
+    "docs/assets/atlas_review.png",
+    "docs/assets/atlas_skein_flight.png",
+    "docs/assets/cruise_finite.png",
+    "docs/assets/cruise_planet.png",
+    "client/flightline/time_strip.gd",
+    "client/maneuvers/controls.gd",
+    "client/atlas/console.gd",
+    "client/sandbox/navigation.gd",
+    "client/sandbox/checkride.gd",
+    "core/flightline/runway.gd",
+    "tests/atlas_day.gd",
+    "tests/cruise_day.gd",
+    "tests/suites/astrodynamics/atlas_day.json",
+    "tests/suites/astrodynamics/cruise_day.json",
+    "project.godot"
+  ],
+  "accept": "Run the round trip, three-burn stellar transfer and saved controller journeys, inspect the frame and atmosphere readouts, and open the orbital atlas from an exported sandbox."
+}

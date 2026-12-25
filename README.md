@@ -14,7 +14,8 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 2. Keep the 150 km target and press **Guide to orbit**. The computer uses the same engines and propellant as manual flight. Watch ignition and separation at **1×** or accelerate with **5×** and **25×**. You can also pause and **Advance** by a chosen number of seconds.
 3. When guidance reports **Orbit established**, press **M**. Check the high and low points of the orbit. Open **Flights** to switch to the released stage.
 4. Press **N** to plan a burn. Drag a handle to change the velocity, rehearse on a copy of the ship and compare the fuel estimate with the [actual result](docs/14-maneuvers.md).
-5. Choose **Assembly → Aircraft bay** to try Swift while the rocket remains in orbit. **Save** records every vehicle and design. **Restore** loads your last checkpoint. **Load backup** opens the preceding valid checkpoint.
+5. To leave Vela, open **M → Open atlas**. [Rehearse a transfer to Skein](docs/16-atlas.md), review the two burns and return to Vela. For a longer flight, try the three-burn route to Orra.
+6. Choose **Assembly → Aircraft bay** to try Swift while the rocket remains in orbit. **Save** records every vehicle and design. **Restore** loads your last checkpoint. **Load backup** opens the preceding valid checkpoint.
 
 ![Aster above the atmosphere after staging, pictured in the running sandbox](docs/assets/sandbox_release.png)
 
@@ -73,6 +74,7 @@ The original design chapters describe the longer-term vision. Chapters 13 throug
 - [13 · Build a rocket, then fly a research jet](docs/13-engineering.md)
 - [14 · Plan a burn, rehearse it and check the result](docs/14-maneuvers.md)
 - [15 · Two fuels on the way to orbit](docs/15-propulsion.md)
+- [16 · Fly to Skein and back](docs/16-atlas.md)
 
 ## License and provenance
 

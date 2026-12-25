@@ -49,6 +49,8 @@
     "burn_track",
     "atlas_day",
     "cruise_day",
-    "navigation_edges"
+    "navigation_edges",
+    "closest_pass",
+    "orbit_repetition"
   ]
 }

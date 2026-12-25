@@ -17,7 +17,7 @@ Open the orbital atlas from the local chart or flight deck. The white arrow show
 | Enter Delay, choose an event or click a marker label | Inspect a precise future state. Now releases the pin |
 | Target | Compare range, relative speed, closing rate, inclination, nodes and closest passage |
 | Transfer | Enter a capture altitude in kilometres and an earliest departure delay in seconds. Find transfer window creates editable departure and capture commands, plus a stellar correction between planets |
-| Fly rehearsal | Fly fresh copies of the active hardware and measure both firings. Cancel trial stops the worker |
+| Fly rehearsal | Fly a copy of the active hardware and measure each firing. Cancel trial stops the worker |
 | Review burns | Send a copy to the burn desk for explicit review. Scheduling and arming are separate player actions |
 | N or Plan burn | Open the burn editor at the selected flight age, with the selected peer when present |
 | Advance to pin, Space | Request the shared clock advance or toggle play. An unscheduled preview supplies no thrust |
@@ -50,7 +50,9 @@ An outward crossing follows the analytic conic radius. For a moving child the so
 
 [Forecast](../../core/astrodynamics/forecast.gd) joins ballistic arcs through encounters, escapes and local maneuver axes. Its build method accepts state, range epoch, duration, optional nodes and optional in-progress impulse. Only the remaining vector contributes during an active burn. Local forward is horizontal in the direction of motion, outward follows radius and normal follows r × v. At a transition the outgoing state wins a time tie. The at method can return position and velocity relative to a different plotting origin while keeping local speed and altitude. Gravity-only forecasts omit drag, lift, control inputs and further thrust. Support blocks a free coast. A spherical centre-of-mass contact is a crossing estimate. Actual hardware can touch first.
 
-[Relative](../../core/astrodynamics/relative.gd) compares simultaneous positions over the common forecast interval. It brackets extrema on the displayed arcs and refines a reversal of closing speed using the physical frame. Constant separation has no isolated pass. A precision estimate suppresses spurious reversals from subtraction of nearly equal vectors. Sampling can miss several reversals inside a single visual interval. This reading and the projected path carry no collision avoidance guarantee.
+[Relative](../../core/astrodynamics/relative.gd) compares simultaneous positions over the common forecast interval. A displayed arc selects a time interval. Within it, smooth coasts about a common primary and direct parent–child passes use continuous closest-approach calculations. Circular orbits use relative phase. Two craft on the same ellipse use symmetry about the apses. The general search bounds how quickly the separation can change, splits at maneuver times, and refines a reversal of closing speed. The rotating-frame bound in [CoOrbital](../../core/astrodynamics/coorbital.gd) avoids subdividing intervals just because both craft travel quickly in the same direction. Constant separation has no isolated pass. A precision estimate suppresses spurious reversals from subtraction of nearly equal vectors. Measured firing samples and comparisons across unrelated primaries still rely on sample brackets. Several reversals inside one such interval can be missed. These forecasts give no collision avoidance guarantee.
+
+Near a sphere boundary, roundoff alone can put a tangent path slightly inside. The search checks radial velocity and a bound on the derivative of **r · v** before accepting a crossing that lies within the model's positional uncertainty. For stronger penetrations it brackets the first inbound root. It divides the bracket at shared binary time coordinates so widening the forecast horizon does not change the last bits of the encounter. An unbound orbit can leave the entire accessible radial interval only once. The search ends there even when a requested forecast extends far beyond that instant.
 
 ## From impulses to measured engines
 
@@ -89,6 +91,9 @@ Run each focused suite with `python3 tools/check.py --suite NAME` or run the mat
 | orbital_geometry | Circular and radial degeneracy, open conics, analytic nodes, conservation and an independent Runge–Kutta trajectory |
 | orbit_forecast | Moving arrival and exit, partial tick, very long period selection, cubic interpolation and forecast restarts |
 | relative_orbits | Known conjunction, shortened common interval and no invented closest pass for locked orbits |
+| navigation_edges | Tangencies, 0.1 mm incursions, open conics and distant horizons |
+| orbit_repetition | Long resonant coasts, real encounters after seven and 33 revolutions, near-parabolic bounds and inclined crossings |
+| closest_pass | A 17 m encounter missed by a coarse plot, nearly shared ellipses, an inclined passage and one-sided maneuver velocities |
 | transfer_window | Independent replay from circular, inclined and eccentric starts, adjustable altitude and departure delay |
 | homeward | Escape from circular, inclined and eccentric Skein states into an independently replayed Vela capture |
 | interplanetary | Bidirectional stellar transfer, real frame changes, inclination, eccentricity, schedule validity and fuel estimate |
