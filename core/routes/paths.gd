@@ -3,12 +3,8 @@ extends RefCounted
 ## the map. A Vector2 may lose a whole parking orbit at interplanetary scales.
 
 const Vehicle = preload("res://core/flight/vehicle.gd")
-const BODIES := {
-	"star": {"mu": 1.6e18, "radius_m": 2.4e8, "orbit_m": 0.0, "phase": 0.0, "parent": ""},
-	"vela": {"mu": Vehicle.MU, "radius_m": Vehicle.RADIUS, "orbit_m": 2.0e10, "phase": 0.0, "parent": "star"},
-	"skein": {"mu": 1.35e11, "radius_m": 300000.0, "orbit_m": 6800000.0, "phase": 1.5, "parent": "vela"},
-	"orra": {"mu": 7.0e11, "radius_m": 650000.0, "orbit_m": 2.5e10, "phase": 0.76, "parent": "star"},
-}
+const Bodies = preload("res://core/flight/bodies.gd")
+const BODIES := Bodies.ALL
 const PARKING_M := {"skein": 330000.0, "orra": 750000.0}
 
 

@@ -58,7 +58,7 @@ static func capacity(a, fixture_data: Dictionary) -> float:
 	var s: Dictionary = a.state
 	if s.stage_fuel_kg <= 0.0 or s.stage >= s.design.stages.size():
 		return 0.0
-	return minf(fixture_data.rcs_mps2, s.design.stages[s.stage].thrust_n / s.mass_kg)
+	return minf(fixture_data.rcs_mps2, a.active_stage().thrust_n / s.mass_kg)
 
 
 static func advisory(state: Dictionary) -> String:

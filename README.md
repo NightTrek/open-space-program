@@ -27,13 +27,27 @@ To run the source, install the standard [Godot 4.7.2 stable](https://godotengine
 | M | Open the orbit map |
 | Mouse wheel | Adjust camera or map zoom |
 
-This is a pre-production build. The flight model is a planar point mass with atmospheric drag, finite thrust, automatic and manual staging, vacuum coasts, guided return and progressive canopy inflation. The exterior is rendered in 3D. Dropped stages leave the mass ledger of the active craft and appear visually at separation. They have no independent trajectory yet. The launch sandbox and orbital exchange share a save. The First Freight trainer has a separate checkpoint. See [what is tested](docs/10-verification.md) for the distinction between current evidence and longer-term goals.
+This is a pre-production build. The launch vehicle follows a planar trajectory with atmospheric drag, finite thrust, manual or automatic staging, vacuum coasts, guided return and progressive canopy inflation. Released hardware has its own mass, spin and trajectory. The exterior is rendered in 3D. The launch sandbox, funded program and exchange share a save. The First Freight trainer has a separate checkpoint. See [what is tested](docs/10-verification.md) for current evidence and longer-term goals.
 
 ## Inside the assembly hall
 
 ![Walking around an assembled rocket in Vela's sea-deck hangar](docs/assets/bay-walkaround.png)
 
 Drag to orbit the vehicle, use the wheel to zoom, and right-drag to pan. **Separate** opens up the connections for inspection. Select a component directly on the model, use the lower arrows to change it, then choose **Fit** to see how the whole design changed. **Mass** locates the wet and dry centres. **Loads** estimates the axial force on the selected interface at ignition. See the [illustrated hardware assumptions](docs/proposals/bay.md).
+
+## Fly a funded recovery
+
+![Linked Sprit boosters ready to separate at 80 seconds](docs/assets/staging.png)
+
+1. Select **Shipyard → Mounts**. Fit a mirrored pair of Sprit boosters to Kestrel. Inspect the preview, choose **Attach**, close the full bay and return to **Program**. Try changing the angle, spacing or the link between the two members.
+2. Open **Campaign** and choose **Open service account**. In **Procurement**, reserve the new design. The quotation includes the outboard hardware and propellant. Select **To completion → Collect ship**. The account is optional. You can fly without opening it.
+3. Under **Services**, accept the orbital proving flight. Cycle to capsule recovery and choose **No deadline → Accept service**. You can assign a pilot in **Program → Crew and rescue**.
+4. Launch from **Flight**, choose **Staging and recovery** and advance about 80 seconds. Select a booster, then **Linked → + Queue**. Save, restore and reopen the same panel. Select **Fire next → Track part**. Watch the release from the detached booster's camera.
+5. Advance 1,000 seconds and check recovered mass. Return to flight and bring the capsule home. Inspect it under **Campaign → Accounts** and open the timeline. Compare an early release with the 80-second flight. Fuel left in the detached boosters affects touchdown speed.
+
+![Two boosters and the lower stage recovered while the capsule continues into orbit](docs/assets/parts-recovered.png)
+
+See the [flight notes](docs/proposals/agency.md) for the example timings, pricing, accounting and independent trajectories.
 
 ## Fly a delivery between the islands
 

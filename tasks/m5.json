@@ -15,7 +15,13 @@
       "tests/structure_ui.gd",
       "docs/proposals/structures.md"
     ],
-    "accept": "Configure mirrored, radial and asymmetric hardware. Compare loaded moments and torque, unlink an instance, undo, reload and launch the actual design."
+    "accept": "Configure mirrored, radial and asymmetric hardware. Compare loaded moments and torque, unlink an instance, undo, reload and launch the actual design.",
+    "status": "done",
+    "evidence": {
+      "revision": "7988da5e10e998459cd2159d9806bd337c86a6ac",
+      "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "132 structural checks and 44 input checks (51 rendered) passed. Serialized fittings retain the layout, mass, inertia and invoice through staging and a saved flight."
+    }
   },
   {
     "id": "M5-02",
@@ -39,7 +45,13 @@
       "core/routes/route.gd",
       "core/routes/paths.gd"
     ],
-    "accept": "Separate hardware manually and with a sequence. Follow the released masses and momentum across save boundaries and inspect recovery outcomes on a flight path."
+    "accept": "Separate hardware manually and with a sequence. Follow the released masses and momentum across save boundaries and inspect recovery outcomes on a flight path.",
+    "status": "done",
+    "evidence": {
+      "revision": "7988da5e10e998459cd2159d9806bd337c86a6ac",
+      "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "186 separation checks and 28 UI checks (46 rendered) passed. Paired bodies conserve impulse. Release at 60 s impacts at 11.77 m/s. At 80 s the recovered booster touches down at 10.39 m/s."
+    }
   },
   {
     "id": "M5-03",
@@ -54,7 +66,13 @@
       "tests/campaign_ui.gd",
       "docs/proposals/funding.md"
     ],
-    "accept": "Opt into a budget, commission a vessel, fly a paid mission, recover costs and face an overdue assignment. Reload before and after settlement and rule out duplicate payment."
+    "accept": "Opt into a budget, commission a vessel, fly a paid mission, recover costs and face an overdue assignment. Reload before and after settlement and rule out duplicate payment.",
+    "status": "done",
+    "evidence": {
+      "revision": "7988da5e10e998459cd2159d9806bd337c86a6ac",
+      "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "388 ledger and contract checks plus 42 desk checks (49 rendered) passed. Cost basis, milestone receipts and payout survive save, restore and retries."
+    }
   },
   {
     "id": "M5-04",
@@ -116,9 +134,20 @@
       "core/program/",
       "tools/check.py",
       "tests/agency.gd",
-      "docs/proposals/agency.md"
+      "docs/proposals/agency.md",
+      "core/campaign/terms.gd",
+      "tests/voyages.gd",
+      "tests/observatory.gd",
+      "tests/funded_flight.gd",
+      "tests/lab_integration.gd"
     ],
-    "accept": "Exercise customized launch hardware, crew, contracts and procurement in a funded program. Restore earlier saves and demonstrate independent recovery and persistent accounts."
+    "accept": "Exercise customized launch hardware, crew, contracts and procurement in a funded program. Restore earlier saves and demonstrate independent recovery and persistent accounts.",
+    "status": "done",
+    "evidence": {
+      "revision": "7988da5e10e998459cd2159d9806bd337c86a6ac",
+      "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+      "result": "5,728 headless and 6,038 rendered checks over 101 processes each. The five-session funded flight has 35 checks (42 rendered), including sponsor payment. Production self-test passed in both modes."
+    }
   },
   {
     "id": "M5-08",

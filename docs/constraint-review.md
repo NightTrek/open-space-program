@@ -49,3 +49,7 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Instrument readings, publications and predictions | [Research](proposals/research.md) | Pending |
 | Timetables, guidance and reservation accounting | [Supply services](proposals/service.md) | Pending |
 | Shore power, crewed landing and save compatibility | [Integrated operations](proposals/services.md) | Pending |
+| Radial hardware, sockets and symmetry | [Structures](proposals/structures.md) | Pending |
+| Independent trajectories and separation impulses | [Recovery](proposals/separation.md) | Pending |
+| Optional funding, offers and procurement | [Budget](proposals/funding.md) | Pending |
+| Hardware costs and campaign evidence | [Flight accounts](proposals/agency.md) | Pending |

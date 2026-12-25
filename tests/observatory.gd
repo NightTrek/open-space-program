@@ -92,7 +92,7 @@ func _initialize() -> void:
 	var old: Dictionary = f.snapshot()
 	old.schema = "vela-fleet/3"
 	check("prevent_downgrade", f.restore(disk(old)), false)
-	for key in ["crew", "research", "services"]:
+	for key in ["crew", "research", "services", "campaign"]:
 		old.erase(key)
 	old.erase("network")
 	old.erase("air")

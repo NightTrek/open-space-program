@@ -43,7 +43,7 @@ static func fire(a, b, q: Dictionary, run: Dictionary, f: Dictionary) -> void:
 	if magnitude > 0.0:
 		var local: float = atan2(run.side * z, y) - (s.angle_rad - b.state.angle_rad)
 		s.pitch_deg = rad_to_deg(local)
-		s.throttle = minf(1.0, magnitude * s.mass_kg / s.design.stages[s.stage].thrust_n)
+		s.throttle = minf(1.0, magnitude * s.mass_kg / a.active_stage().thrust_n)
 
 
 static func integrate(ship) -> void:

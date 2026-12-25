@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
+uniform int remote = 0;
 
 // Common tangent frame for the launch deck, sea, high-altitude cloudscape and limb.
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
@@ -128,6 +129,23 @@ void fragment() {
 		col = ground < 1.0 ? sea(p) : vec3(0.0);
 		if (ground > 0.0) {
 			col = mix(col, globe(p, depth, arc), ground);
+		}
+	}
+	if (remote != 0) {
+		float rim = p.y - (1.35 - sqrt(max(0.0, 1.35 * 1.35 - p.x * p.x)));
+		if (rim < 0.0) {
+			col = sky(p, 1.0, 0.0);
+			col += vec3(0.42, 0.33, 0.23) * exp(rim * 150.0);
+		} else {
+			vec2 coords = vec2(p.x + bearing + turn * 0.41, sqrt(rim * 1.8)) * vec2(0.83, 0.87);
+			float basins = field(coords) + 0.26 * field(coords * 3.7);
+			float ridge = abs(basins - 0.60) * 2.3 + 0.22 * field(coords * 19.0);
+			float wave = sin(75.0 * ridge + 7.0 * basins);
+			vec3 dark = remote == 1 ? vec3(0.16, 0.15, 0.17) : vec3(0.4, 0.12, 0.06);
+			vec3 pale = remote == 1 ? vec3(0.87, 0.79, 0.67) : vec3(1.0, 0.71, 0.32);
+			col = mix(dark, pale, smoothstep(0.02, 0.57, ridge + wave * 0.06));
+			col *= 0.87 + field(coords * 33.0) * 0.23;
+			col += 0.25 * pale * exp(-rim * 20.0);
 		}
 	}
 	col *= 1.0 - 0.22 * dot(UV - 0.5, UV - 0.5);

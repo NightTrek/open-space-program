@@ -12,7 +12,9 @@ const ORIGINAL := "vela-fleet/1"
 const PREVIOUS := "vela-fleet/2"
 const EXPEDITIONS := "vela-fleet/3"
 const AIRLIFT := "vela-fleet/4"
-const SCHEMA := "vela-fleet/5"
+const OPERATIONS := "vela-fleet/5"
+const SCHEMA := "vela-fleet/6"
+const Campaign = preload("res://core/campaign/campaign.gd")
 const Manifest = preload("res://core/program/manifest.gd")
 const Research = preload("res://core/research/research.gd")
 const Schedule = preload("res://core/service/schedule.gd")
@@ -20,6 +22,7 @@ const Airwing = preload("res://core/program/airwing.gd")
 const Telemetry = preload("res://core/program/telemetry.gd")
 const LOOM := -1
 
+var campaign := Campaign.new()
 var crew := Manifest.new()
 var research := Research.new()
 var services := Schedule.new()
@@ -48,6 +51,10 @@ var logbook: Array = []
 func _init() -> void:
 	exchange.configure(Airwing.add_ports(Exchange.defaults()))
 	network.refresh(self)
+
+
+func fund(kind: String, args: Array) -> Dictionary:
+	return campaign.submit(self, kind, args)
 
 
 func context() -> Dictionary:
@@ -193,6 +200,7 @@ func fit_lander(dry_kg := 600.0, fuel_kg := 640.0) -> bool:
 	sorties[selected].initial_dry_kg = dry_kg
 	notice = "Lander fitted"
 	note(selected, "%s • %.1f kg" % [notice, route().lander_kg()])
+	campaign.sync(self)
 	return true
 
 
@@ -366,6 +374,7 @@ func trade(kind: String, args: Array) -> Dictionary:
 		else:
 			_cargo_changed(i)
 		_update_station_mass()
+	campaign.sync(self)
 	return receipt
 
 
@@ -466,6 +475,7 @@ func add(design_data: Dictionary) -> bool:
 	selected = ships.size() - 1
 	network.register(pod_tag(selected), craft, route(), clock_s)
 	note(selected, "Ready on deck")
+	campaign.sync(self)
 	return true
 
 
@@ -485,6 +495,7 @@ func command(id: String, value := 0.0) -> bool:
 		return false
 	update_port(selected)
 	note(selected, id.capitalize())
+	campaign.sync(self)
 	return true
 
 
@@ -549,6 +560,7 @@ func advance(seconds: float, surface_flown := -1, aircraft_flown := -1) -> void:
 			services.sync(self)
 	elif not services.advance(self, seconds, _advance):
 		notice = services.reason
+	campaign.sync(self)
 
 
 func _advance(seconds: float, surface_flown := -1, aircraft_flown := -1) -> void:
@@ -566,6 +578,7 @@ func _advance(seconds: float, surface_flown := -1, aircraft_flown := -1) -> void
 			notice = remote.reason
 			return
 	# Install the committed trajectories before crossing any launch windows.
+	var fragment_epochs := ships.map(func(ship): return ship.fragment_time() + seconds)
 	network.refresh(self)
 	if not network.advance_to(end):
 		notice = "Power ledger cannot represent the advance."
@@ -619,6 +632,10 @@ func _advance(seconds: float, surface_flown := -1, aircraft_flown := -1) -> void
 		else:
 			maneuvers[i].advance(ship, seconds, observer)
 		update_port(i)
+	# Fragments still travel after their carrier lands, docks or changes
+	# reference frames. Advance to each vessel's own local target epoch once.
+	for i in ships.size():
+		ships[i].sync_fragments(fragment_epochs[i])
 	# Keep equal-time events in the order emitted by the solver, then ship order.
 	pending.sort_custom(func(a, b):
 		return a.time < b.time if a.time != b.time else a.order < b.order)
@@ -629,15 +646,18 @@ func _advance(seconds: float, surface_flown := -1, aircraft_flown := -1) -> void
 	_clock_error = carry
 	network.refresh(self)
 	crew.sync(context())
+	campaign.sync(self)
 
 
 func snapshot() -> Dictionary:
 	crew.sync(context())
+	campaign.sync(self)
 	var vehicles := []
 	for ship in ships:
 		vehicles.append(ship.state.duplicate(true))
 	return {"schema": SCHEMA, "clock_s": clock_s, "clock_error": _clock_error, "draft": draft.duplicate(true),
 		"crew": crew.snapshot(), "research": research.snapshot(), "services": services.snapshot(),
+		"campaign": campaign.snapshot(),
 		"air": air.snapshot(), "network": network.snapshot(),
 		"site": site.duplicate(true), "sorties": sorties.map(func(local): return local.snapshot()),
 		"plans": plans.duplicate(true), "selected": selected, "ships": vehicles,
@@ -663,7 +683,7 @@ static func _epoch(x: Variant) -> bool:
 
 func restore(data: Variant) -> bool:
 	# Construct all candidate vessels off-line before changing the current fleet.
-	if not data is Dictionary or not data.get("schema") is String or data.schema not in [SCHEMA, AIRLIFT, EXPEDITIONS, PREVIOUS, ORIGINAL]:
+	if not data is Dictionary or not data.get("schema") is String or data.schema not in [SCHEMA, OPERATIONS, AIRLIFT, EXPEDITIONS, PREVIOUS, ORIGINAL]:
 		return false
 	if not Yard.valid(data.get("draft")) or not Vehicle.new().configure(data.draft):
 		return false
@@ -686,17 +706,19 @@ func restore(data: Variant) -> bool:
 		for field in ["exchange", "loom", "approaches", "targets", "maneuvers"]:
 			if data.has(field):
 				return false
-	var current: bool = data.schema == SCHEMA
+	var current: bool = data.schema in [OPERATIONS, SCHEMA]
+	if data.schema != SCHEMA and data.has("campaign"):
+		return false
 	var next_crew := Manifest.new()
 	if current:
 		if not next_crew.restore(data.get("crew")):
 			return false
 	elif data.has("crew") or data.has("research") or data.has("services"):
 		return false
-	var modern: bool = data.schema in [AIRLIFT, SCHEMA]
+	var modern: bool = data.schema == AIRLIFT or current
 	if not modern and (data.has("air") or data.has("network")):
 		return false
-	var remote: bool = data.schema in [EXPEDITIONS, AIRLIFT, SCHEMA]
+	var remote: bool = data.schema == EXPEDITIONS or modern
 	if not remote and (data.has("sorties") or data.has("site")):
 		return false
 	var next_sorties := []
@@ -874,6 +896,11 @@ func restore(data: Variant) -> bool:
 	else:
 		if not next_crew.sync(stage.context()) or not stage.services.sync(stage):
 			return false
+	if data.schema == SCHEMA and not stage.campaign.restore(data.get("campaign"), {
+			"clock_s": data.clock_s, "ships": candidates, "plans": data.plans,
+			"sorties": next_sorties, "logbook": data.logbook, "exchange": next_market}):
+		return false
+	campaign = stage.campaign
 	crew = next_crew
 	services = stage.services
 	research = stage.research

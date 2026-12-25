@@ -2,9 +2,13 @@ extends RefCounted
 ## Planar flight around Vela. Public state contains only JSON values. Coordinates
 ## are inertial polar, with positive pitch measured from up towards east.
 
-const Escape = preload("res://core/flight/escape.gd")
-const MU := 2.4e13
-const RADIUS := 1600000.0
+const Release = preload("res://core/separation/release.gd")
+const Recovery = preload("res://core/separation/recovery.gd")
+const Split = preload("res://core/separation/split.gd")
+const Conic = preload("res://core/flight/conic.gd")
+const Bodies = preload("res://core/flight/bodies.gd")
+const MU := Bodies.ALL.vela.mu
+const RADIUS := Bodies.ALL.vela.radius_m
 const ATMOSPHERE_M := 80000.0
 const HZ := 120
 const DT := 1.0 / HZ
@@ -15,6 +19,11 @@ const PHASES := ["pad", "ascent", "coast", "insertion", "orbit", "deorbit",
 const MODES := ["manual", "retrograde", "launch", "return", "recover"]
 
 var state: Dictionary = {}
+var _adjusted := {}
+var _curve := {}
+var _origin_tick := 0.0
+var _driving := false
+var _passive
 
 
 static func _number(x: Variant) -> bool:
@@ -38,7 +47,7 @@ static func _valid_design(design: Dictionary) -> bool:
 				return false
 		if stage.thrust_n > 0 and stage.exhaust_mps <= 0:
 			return false
-	return true
+	return Release.compatible(design)
 
 
 func configure(design: Dictionary) -> bool:
@@ -62,6 +71,8 @@ func configure(design: Dictionary) -> bool:
 		"max_altitude_m": 0.0, "peak_pressure_pa": 0.0, "impact_mps": 0.0,
 		"parachute": false, "chute_fraction": 0.0, "advisory": "",
 	}
+	Release.setup(state)
+	_refresh_stage()
 	_readouts()
 	return true
 
@@ -94,12 +105,17 @@ func restore(data: Dictionary) -> bool:
 	if data.phase == "pad" or data.phase in TERMINAL:
 		if data.altitude_m != 0 or data.vertical_mps != 0 or data.horizontal_mps != 0:
 			return false
+	var candidate := data.duplicate(true)
+	if not Release.restore(candidate, HZ):
+		return false
 	var active_mass: float = data.design.payload_kg
 	var fuel := 0.0
 	var launch_mass := active_mass
 	for i in data.design.stages.size():
 		var part: Dictionary = data.design.stages[i]
 		launch_mass += part.dry_kg + part.fuel_kg
+		if i == data.stage:
+			part = Release.effective(candidate, i)
 		if i >= data.stage:
 			if i == data.stage and data.stage_fuel_kg > part.fuel_kg:
 				return false
@@ -114,15 +130,22 @@ func restore(data: Dictionary) -> bool:
 	# Finite inputs can still overflow when deriving velocity, orbital elements
 	# or pressure. Validate the rebuilt telemetry without losing the live object.
 	var previous := state
-	state = data.duplicate(true)
+	var previous_stage := _adjusted
+	var previous_curve := _curve
+	state = candidate
 	state.stage = int(state.stage)
 	state.tick = int(state.tick)
+	_refresh_stage()
 	if not is_finite(_elements().e):
+		_curve = previous_curve
+		_adjusted = previous_stage
 		state = previous
 		return false
 	_readouts()
 	for value in state.values():
 		if value is float and not is_finite(value):
+			_curve = previous_curve
+			_adjusted = previous_stage
 			state = previous
 			return false
 	return true
@@ -131,6 +154,8 @@ func restore(data: Dictionary) -> bool:
 func command(id: String, value: float = 0.0) -> bool:
 	if state.is_empty() or not is_finite(value):
 		return false
+	if id in Release.QUEUE:
+		return Release.enqueue(state, id, value)
 	match id:
 		"launch", "guide":
 			state.mode = "launch"
@@ -142,6 +167,7 @@ func command(id: String, value: float = 0.0) -> bool:
 			state.target_altitude_m = value
 		"manual":
 			state.mode = "manual"
+			state.stabilized = false
 		"throttle":
 			if value < 0 or value > 1:
 				return false
@@ -153,12 +179,47 @@ func command(id: String, value: float = 0.0) -> bool:
 				state.phase = "pad"
 		"pitch":
 			state.mode = "manual"
+			state.stabilized = true
+			state.spin_rad_s = 0.0
 			state.pitch_deg = value
 		"stage":
 			if state.stage == state.design.stages.size():
 				return false
 			state.mode = "manual"
 			_separate()
+		"release", "release_group":
+			var order := Release.request(state, id, value, state.stage)
+			if order.is_empty():
+				return false
+			_execute(order)
+		"next_release":
+			if state.release_queue.is_empty():
+				return false
+			_execute(state.release_queue[0])
+		"clear_releases":
+			state.release_queue.clear()
+		"recovery":
+			if value != 0.0 and value != 1.0:
+				return false
+			state.recovery_armed = value == 1.0
+		"fragment_chute":
+			if value != int(value) or value < 1 or value > state.fragments.size():
+				return false
+			var body: Dictionary = state.fragments[int(value) - 1]
+			if body.phase in TERMINAL:
+				return false
+			body.armed = not body.armed
+			if not body.armed:
+				body.parachute = false
+				body.chute_fraction = 0.0
+		"eject_speed":
+			if value < 0:
+				return false
+			state.eject_mps = value
+		"spin":
+			state.mode = "manual"
+			state.stabilized = false
+			state.spin_rad_s = value
 		"coast":
 			state.mode = "manual"
 			state.throttle = 0.0
@@ -182,25 +243,63 @@ func command(id: String, value: float = 0.0) -> bool:
 	return true
 
 
-func _separate() -> void:
-	var part: Dictionary = state.design.stages[state.stage]
-	var released: float = part.dry_kg + state.stage_fuel_kg
-	state.dropped_kg += released
-	state.mass_kg -= released
-	state.fuel_kg -= state.stage_fuel_kg
-	state.stage += 1
-	if state.stage < state.design.stages.size():
-		state.stage_fuel_kg = float(state.design.stages[state.stage].fuel_kg)
-	else:
-		state.stage_fuel_kg = 0.0
-		state.fuel_kg = 0.0
-		state.mass_kg = float(state.design.payload_kg)
-		state.throttle = 0.0
+func active_stage() -> Dictionary:
+	if not _adjusted.is_empty():
+		return _adjusted
+	return state.design.stages[state.stage] if state.stage < state.design.stages.size() else {}
 
 
-func _release_pod() -> void:
+func _refresh_stage() -> void:
+	_adjusted = Release.effective(state, state.stage) if state.design.get("schema") in ["yard/2"] else {}
+	_curve = Split.curve(state, _adjusted)
+
+
+func release_targets() -> Array:
+	return Release.targets(state, state.stage)
+
+
+func balance() -> Dictionary:
+	if not Release.articulated(state.design):
+		return {}
+	return Split.components(state, active_stage(), [], false)[0]
+
+
+func fragment_time() -> float:
+	return state.get("fragment_epoch_s", 0.0)
+
+
+func sync_fragments(epoch: float) -> void:
+	if not is_finite(epoch) or epoch <= fragment_time() or state.is_empty():
+		return
+	advance_fragments(state, epoch)
+
+
+func advance_fragments(data: Dictionary, epoch: float) -> void:
+	data.fragment_epoch_s = epoch
+	for f in data.fragments:
+		if f.phase in TERMINAL:
+			continue
+		if not _passive:
+			_passive = get_script().new()
+		Recovery.advance(f, epoch, _passive)
+
+
+func _execute(order: Dictionary, fraction := 0.0) -> void:
+	var epoch := fragment_time()
+	if _driving:
+		epoch += (state.tick - _origin_tick) * DT + fraction
+	Release.perform(state, order, maxf(0.0, epoch), RADIUS)
+	_refresh_stage()
+
+
+func _separate(fraction := 0.0) -> void:
+	_execute(Release.request(state, "stage", 0.0, state.stage), fraction)
+
+
+func _release_pod(fraction := 0.0) -> void:
+	state.release_queue.clear()
 	while state.stage < state.design.stages.size():
-		_separate()
+		_separate(fraction)
 	state.mode = "recover"
 	state.phase = "reentry"
 	state.throttle = 0.0
@@ -213,8 +312,14 @@ func _retrograde() -> float:
 ## Observe automatically generated events as (name, elapsed_s) without
 ## accessing client clocks. Immediate commands belong to the caller's log.
 func advance(seconds: float, on_event: Callable = Callable()) -> void:
-	if state.is_empty() or state.phase in TERMINAL or not is_finite(seconds) or seconds <= 0:
+	if state.is_empty() or not is_finite(seconds) or seconds <= 0:
 		return
+	var until := fragment_time() + seconds
+	if state.phase in TERMINAL:
+		sync_fragments(until)
+		return
+	_origin_tick = state.tick + state.partial_tick
+	_driving = true
 	var pending: float = state.partial_tick + seconds * HZ
 	# Converting whole ticks through seconds introduces scale-dependent
 	# roundoff. Snap only near the next boundary and keep true substeps.
@@ -230,6 +335,8 @@ func advance(seconds: float, on_event: Callable = Callable()) -> void:
 			step = ticks
 		elif state.altitude_m >= ATMOSPHERE_M and state.throttle == 0 and state.mode in ["manual", "retrograde", "recover"]:
 			step = _vacuum_coast(ticks)
+			if step > 0 and state.mode == "manual" and not state.stabilized:
+				state.pitch_deg -= rad_to_deg(step * DT * state.spin_rad_s)
 		if step == 0:
 			var remaining := DT
 			while remaining > 0 and state.phase not in TERMINAL:
@@ -260,6 +367,8 @@ func advance(seconds: float, on_event: Callable = Callable()) -> void:
 			step = 1
 		state.tick += step
 		ticks -= step
+	_driving = false
+	sync_fragments(until)
 	_readouts()
 
 
@@ -269,26 +378,8 @@ static func density(height: float) -> float:
 	return 1.225 * exp(-maxf(0, height) / 7500.0) * (1.0 - smoothstep(70000, ATMOSPHERE_M, height))
 
 
-# Instantaneous osculating ellipse. For a parabolic or open trajectory
-# periapsis still exists, but no finite apoapsis or return period does.
 func _elements() -> Dictionary:
-	var r: float = RADIUS + state.altitude_m
-	var u: float = state.vertical_mps
-	var v: float = state.horizontal_mps
-	var momentum := r * v
-	var reciprocal := 2.0 / r - (u * u + v * v) / MU
-	# A speed computed from sqrt(2 mu/r) can straddle the zero-energy
-	# boundary by a few binary64 ulps after squaring.
-	if absf(reciprocal) * r <= 8.0 * Escape.EPS:
-		reciprocal = 0.0
-	var eccentricity := sqrt(pow(momentum * v / MU - 1.0, 2) + pow(momentum * u / MU, 2))
-	if reciprocal == 0.0:
-		eccentricity = 1.0
-	return {
-		"a": 1.0 / reciprocal if reciprocal > 0 else 0.0, "e": eccentricity, "alpha": reciprocal,
-		"peri": momentum * momentum / (MU * (1.0 + eccentricity)) - RADIUS,
-		"apo": (1.0 + eccentricity) / reciprocal - RADIUS if reciprocal > 0 else 0.0,
-	}
+	return Conic.elements(state, MU, RADIUS)
 
 
 func _guide(height: float, u: float, v: float, drag: float, capacity: float) -> void:
@@ -322,14 +413,14 @@ func _drag_area(part: Dictionary) -> float:
 func _step(dt: float) -> float:
 	var stages: Array = state.design.stages
 	if state.mode == "return" and _elements().peri <= 20000.0:
-		_release_pod()
+		_release_pod(DT - dt)
 	if state.mode in ["launch", "return"]:
-		while state.stage < stages.size() and (state.stage_fuel_kg <= 0 or stages[state.stage].thrust_n == 0):
+		while state.stage < stages.size() and (state.stage_fuel_kg <= 0 or active_stage().thrust_n == 0):
 			if state.stage + 1 == stages.size():
 				state.mode = "manual"
 				state.throttle = 0.0
 				break
-			_separate()
+			_separate(DT - dt)
 		if state.stage >= stages.size():
 			state.mode = "manual"
 			state.throttle = 0.0
@@ -341,7 +432,7 @@ func _step(dt: float) -> float:
 	var speed := sqrt(u * u + v * v)
 	var rho := density(h)
 	var pressure := 0.5 * rho * speed * speed
-	var part: Dictionary = stages[state.stage] if state.stage < stages.size() else {}
+	var part := active_stage()
 	if state.mode == "recover" and u < 0 and h <= state.design.get("deploy_altitude_m", 2000.0):
 		state.parachute = true
 	if state.parachute:
@@ -363,6 +454,18 @@ func _step(dt: float) -> float:
 	var span := spent / flow if spent < dt * flow else dt
 	var acceleration := thrust / (m - 0.5 * spent)
 	var pitch := deg_to_rad(state.pitch_deg)
+	if _driving:
+		if state.mode != "manual" or state.stabilized:
+			# Guidance and explicit pitch commands are ideal attitude holds.
+			state.spin_rad_s = 0.0
+		else:
+			var angular := 0.0
+			if thrust > 0.0 and not _curve.is_empty():
+				angular = Split.angular_acceleration(_curve, state.stage_fuel_kg - spent * 0.5, state.throttle)
+			var turn: float = span * (state.spin_rad_s + 0.5 * angular * span)
+			pitch -= 0.5 * turn
+			state.pitch_deg -= rad_to_deg(turn)
+			state.spin_rad_s += angular * span
 	var up := acceleration * cos(pitch)
 	var east := acceleration * sin(pitch)
 	# Symmetric drag impulses keep high-drag integrals dissipative. In vacuum
@@ -418,55 +521,11 @@ func _step(dt: float) -> float:
 	return dt - span
 
 
-# Advance a vacuum coast up to one tick before atmospheric entry. Use
-# universal variables where the usual ellipse loses precision or is open.
 func _vacuum_coast(ticks: int) -> int:
-	var elements := _elements()
-	var a: float = elements.a
-	var e: float = elements.e
-	if a <= 0 or e >= Escape.HIGH_E:
-		var span := Escape.advance(state, elements, ticks, MU, RADIUS, ATMOSPHERE_M, HZ)
-		if span > 0 and state.mode == "retrograde":
-			state.pitch_deg = _retrograde()
-		return span
-	var r: float = RADIUS + state.altitude_m
-	var momentum: float = r * state.horizontal_mps
-	var n := sqrt(MU / (a * a * a))
-	var e0 := atan2(r * state.vertical_mps / sqrt(MU * a), 1.0 - r / a)
-	var m0 := e0 - e * sin(e0)
-	if elements.peri < ATMOSPHERE_M and e > 0:
-		if state.altitude_m <= ATMOSPHERE_M and state.vertical_mps <= 0:
-			return 0
-		var entry := TAU - acos(clampf((1.0 - (RADIUS + ATMOSPHERE_M) / a) / e, -1.0, 1.0))
-		var until := fposmod(entry - e * sin(entry) - m0, TAU) / n
-		ticks = mini(ticks, floori(until * HZ) - 1)
-		if ticks <= 0 or until < 2 * DT:
-			return 0
-	var mean := m0 + ticks * DT * n
-	var lo := mean - e
-	var hi := mean + e
-	for i in 55:
-		var trial := (lo + hi) * 0.5
-		if trial - e * sin(trial) < mean:
-			lo = trial
-		else:
-			hi = trial
-	var e1 := (lo + hi) * 0.5
-	var beta := e / (1.0 + sqrt(1.0 - e * e))
-	var turn := e1 - e0 + 2.0 * (atan2(beta * sin(e1), 1 - beta * cos(e1))
-		- atan2(beta * sin(e0), 1 - beta * cos(e0)))
-	var r1 := a * (1.0 - e * cos(e1))
-	state.altitude_m = r1 - RADIUS
-	state.vertical_mps = sqrt(MU * a) * e * sin(e1) / r1
-	state.horizontal_mps = momentum / r1
-	state.angle_rad += signf(momentum) * turn
-	var highest: float = elements.apo if e1 - e0 >= fposmod(PI - e0, TAU) else state.altitude_m
-	# The conic extremum and endpoint use different operations and can
-	# round in opposite directions on a circular orbit.
-	state.max_altitude_m = maxf(state.max_altitude_m, maxf(highest, state.altitude_m))
-	if state.mode == "retrograde":
+	var step := Conic.coast(state, ticks, MU, RADIUS, ATMOSPHERE_M, HZ)
+	if step > 0 and state.mode == "retrograde":
 		state.pitch_deg = _retrograde()
-	return ticks
+	return step
 
 
 func _readouts() -> void:
@@ -484,8 +543,7 @@ func _readouts() -> void:
 	state.thrust_n = 0.0
 	state.mass_flow_kg_s = 0.0
 	state.burn_remaining_s = 0.0
-	var stages: Array = state.design.stages
-	var part: Dictionary = stages[state.stage] if state.stage < stages.size() else {}
+	var part := active_stage()
 	state.drag_n = _drag_area(part) * state.dynamic_pressure_pa
 	if not state.guided and (state.stage_fuel_kg <= 0.0 or part.thrust_n <= 0.0):
 		state.throttle = 0.0

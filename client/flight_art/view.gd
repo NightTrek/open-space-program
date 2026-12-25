@@ -1,6 +1,9 @@
 extends Control
 ## Ship-relative camera. No physics commands or authoritative state live here.
 
+const Assembly = preload("res://core/structures/assembly.gd")
+const Rig = preload("res://client/flight_art/rig.gd")
+const Tracker = preload("res://client/flight_art/tracker.gd")
 const Vehicle = preload("res://client/flight_art/vehicle.gd")
 const Platform = preload("res://client/flight_art/platform.gd")
 const VELA = preload("res://client/flight_art/vela.gdshader")
@@ -12,7 +15,15 @@ const FRAME := Vector2(1280, 800)
 const CAMERA_AREA := Rect2(295, 95, 645, 560)
 const DEFAULT_YAW := 12.0
 
+signal camera_tapped(point: Vector2)
+
+var _press_at := Vector2.ZERO
 var interactive := true
+var rig := Rig.new()
+var tracker := Tracker.new()
+var tracking := 0
+var assembled := false
+var _capsule: Mesh
 var rocket := Node3D.new()
 var stages: Array[MeshInstance3D] = []
 var deck: MeshInstance3D
@@ -71,7 +82,9 @@ func _ready() -> void:
 	_scene.own_world_3d = true
 	_scene.transparent_bg = true
 	_scene.handle_input_locally = false
-	_scene.msaa_3d = Viewport.MSAA_2X
+	var gpu := RenderingServer.get_video_adapter_name().to_lower()
+	if not ("llvmpipe" in gpu or "softpipe" in gpu or "swiftshader" in gpu):
+		_scene.msaa_3d = Viewport.MSAA_2X
 	window.add_child(_scene)
 	_scene.add_child(_world)
 	_world.name = "VehicleFrame"
@@ -91,6 +104,7 @@ func _ready() -> void:
 	var shell = Vehicle.new()
 	shell.build_capsule()
 	_payload = shell.finish("Capsule", _paint)
+	_capsule = _payload.mesh
 	rocket.add_child(_payload)
 	var fabric = Vehicle.new()
 	fabric.build_chute()
@@ -196,11 +210,15 @@ func set_design(design: Dictionary) -> void:
 	_design = design.duplicate(true)
 	if is_node_ready():
 		_build_design()
-		if not _state.is_empty():
+		if not _state.is_empty() and _state.get("design", _design) == _design:
 			_update_scene()
 
 
 func _build_design() -> void:
+	tracker.clear()
+	tracking = 0
+	rig.clear()
+	assembled = _design.get("schema") == Assembly.SCHEMA
 	for body in stages:
 		body.free()
 	stages.clear()
@@ -209,15 +227,28 @@ func _build_design() -> void:
 	_previous_stage = -1
 	var parts: Array = _design.get("stages", [])
 	var radius := pow(float(_design.get("payload_kg", 900)) / 900, 1.0 / 3.0)
+	_payload.mesh = _capsule
+	if assembled:
+		radius = Assembly.POD_RADIUS
+		var rack := Rig.Parts.new()
+		rack.payload(_design.cargo_id)
+		_payload.mesh = rack._mesh.commit()
 	for spec in parts:
 		# A zero drag area is valid in a vacuum experiment. Display a
 		# payload-width casing without changing its aerodynamic properties.
-		var r := sqrt(float(spec.area_m2) / PI)
+		var r := Assembly.core_radius(spec) if assembled else sqrt(float(spec.area_m2) / PI)
 		_radii.append(r if r > 0 else radius)
 	_radii.append(radius)
 	var base := 0.0
 	for i in parts.size():
 		var r := _radii[i]
+		if assembled:
+			var kit_stage := rig.stage(parts[i], i, _radii[i + 1], _paint, plume)
+			rocket.add_child(kit_stage)
+			stages.append(kit_stage)
+			_starts.append(base)
+			base += Assembly.core_height(parts[i])
+			continue
 		var capacity := float(parts[i].fuel_kg) / (1000.0 * PI * r * r)
 		var h := 4.35 + 1.62 * pow(capacity, 1.0 / 3.0)
 		var hull = Vehicle.new()
@@ -229,8 +260,8 @@ func _build_design() -> void:
 		_starts.append(base)
 		base += h * r
 	_starts.append(base)
-	_stack_height = base + 2.455 * radius
-	_payload.scale = Vector3.ONE * radius
+	_stack_height = base + (Assembly.POD_HEIGHT if assembled else 2.455 * radius)
+	_payload.scale = Vector3.ONE if assembled else Vector3.ONE * radius
 	deck.scale = Vector3.ONE * _stack_height
 	_chute_radius = sqrt(float(_design.get("parachute_area_m2", 400)) / PI)
 
@@ -242,6 +273,12 @@ func present(state: Dictionary) -> void:
 
 
 func _update_scene() -> void:
+	if tracking > 0 and tracking <= _state.get("fragments", []).size():
+		if tracker.present(self, _state.fragments[tracking - 1]):
+			return
+	tracker.clear()
+	rocket.show()
+	_sky.set_shader_parameter("remote", 0)
 	var phase: String = _state.get("phase", "pad")
 	var altitude: float = _state.get("altitude_m", 0)
 	var time: float = _state.get("elapsed_s", 0)
@@ -298,7 +335,29 @@ func _update_scene() -> void:
 		wake.material_override.set_shader_parameter("clock_s", time)
 		_paint.set_shader_parameter("waterline", wake.position.y)
 	_update_effects(altitude, radius, time, power, payload_only)
-	_position_camera(frame_h + split_h, altitude, time)
+	# Keep the freshly separated hardware in shot briefly. Shift the frame
+	# toward the departing centre only while its carrier is also visible.
+	var focus := Vector3.ZERO
+	var field := frame_h + split_h
+	if assembled:
+		rig.update(self, _state, stage, frame_h, power)
+		var bounds := AABB(Vector3.ONE * (-0.5 * field), Vector3.ONE * field)
+		for f in _state.get("fragments", []):
+			var age: float = _state.fragment_epoch_s - f.release_s
+			if not f.kit_id or f.primary != "vela" or age >= 2.0:
+				continue
+			var actor: Node3D = rig.kits[int(f.kit_id)].node
+			if not actor.visible:
+				continue
+			var distance := actor.position.length() / frame_h
+			var weight := (1.0 - smoothstep(1.0, 2.0, age)) * (1.0 - smoothstep(1.2, 2.5, distance))
+			var point := actor.position * weight
+			var shape: Vector3 = Vector3.ONE * rig.kits[int(f.kit_id)].part.height_m
+			bounds = bounds.merge(AABB(point - shape * 0.5, shape))
+		focus = bounds.get_center()
+		field = bounds.get_longest_axis_size()
+	_position_camera(field, altitude, time)
+	camera.position += focus
 	_scene.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
@@ -380,7 +439,10 @@ func _input(event: InputEvent) -> void:
 		return
 	var pointer := make_input_local(event) as InputEventMouse
 	if pointer is InputEventMouseButton and pointer.button_index == MOUSE_BUTTON_LEFT and not pointer.pressed:
+		var tapped := _dragging and _press_at.distance_to(pointer.position) <= 5.0
 		_dragging = false
+		if tapped:
+			camera_tapped.emit(pointer.position)
 	if not CAMERA_AREA.has_point(pointer.position) and not _dragging:
 		return
 	if pointer is InputEventMouseButton and pointer.pressed:
@@ -389,6 +451,7 @@ func _input(event: InputEvent) -> void:
 				if pointer.double_click:
 					set_camera(DEFAULT_YAW, 1.0)
 				else:
+					_press_at = pointer.position
 					_dragging = true
 			MOUSE_BUTTON_WHEEL_UP:
 				set_camera(_yaw, _zoom * 1.1)
