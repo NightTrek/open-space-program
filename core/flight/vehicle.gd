@@ -2,6 +2,7 @@ extends RefCounted
 ## Planar flight around Vela. Public state contains only JSON values. Coordinates
 ## are inertial polar, with positive pitch measured from up towards east.
 
+const Escape = preload("res://core/flight/escape.gd")
 const MU := 2.4e13
 const RADIUS := 1600000.0
 const ATMOSPHERE_M := 80000.0
@@ -276,9 +277,15 @@ func _elements() -> Dictionary:
 	var v: float = state.horizontal_mps
 	var momentum := r * v
 	var reciprocal := 2.0 / r - (u * u + v * v) / MU
+	# A speed computed from sqrt(2 mu/r) can straddle the zero-energy
+	# boundary by a few binary64 ulps after squaring.
+	if absf(reciprocal) * r <= 8.0 * Escape.EPS:
+		reciprocal = 0.0
 	var eccentricity := sqrt(pow(momentum * v / MU - 1.0, 2) + pow(momentum * u / MU, 2))
+	if reciprocal == 0.0:
+		eccentricity = 1.0
 	return {
-		"a": 1.0 / reciprocal if reciprocal > 0 else 0.0, "e": eccentricity,
+		"a": 1.0 / reciprocal if reciprocal > 0 else 0.0, "e": eccentricity, "alpha": reciprocal,
 		"peri": momentum * momentum / (MU * (1.0 + eccentricity)) - RADIUS,
 		"apo": (1.0 + eccentricity) / reciprocal - RADIUS if reciprocal > 0 else 0.0,
 	}
@@ -376,6 +383,11 @@ func _step(dt: float) -> float:
 	state.mass_kg -= spent
 	state.fuel_kg = maxf(0.0, state.fuel_kg - spent)
 	state.stage_fuel_kg -= spent
+	if state.stage_fuel_kg <= 0.0:
+		if state.mode in ["manual", "retrograde"]:
+			state.throttle = 0.0
+		if state.stage + 1 == stages.size():
+			state.fuel_kg = 0.0
 	state.burned_kg += spent
 	state.peak_pressure_pa = maxf(pressure, state.peak_pressure_pa)
 	if h <= 0 and h1 <= 0:
@@ -406,14 +418,17 @@ func _step(dt: float) -> float:
 	return dt - span
 
 
-# Advance a closed elliptic coast by Kepler's equation, stopping one tick
-# before atmospheric entry. The final fraction is integrated by _step.
+# Advance a vacuum coast up to one tick before atmospheric entry. Use
+# universal variables where the usual ellipse loses precision or is open.
 func _vacuum_coast(ticks: int) -> int:
 	var elements := _elements()
 	var a: float = elements.a
 	var e: float = elements.e
-	if a <= 0 or e >= 1:
-		return 0
+	if a <= 0 or e >= Escape.HIGH_E:
+		var span := Escape.advance(state, elements, ticks, MU, RADIUS, ATMOSPHERE_M, HZ)
+		if span > 0 and state.mode == "retrograde":
+			state.pitch_deg = _retrograde()
+		return span
 	var r: float = RADIUS + state.altitude_m
 	var momentum: float = r * state.horizontal_mps
 	var n := sqrt(MU / (a * a * a))
@@ -472,6 +487,8 @@ func _readouts() -> void:
 	var stages: Array = state.design.stages
 	var part: Dictionary = stages[state.stage] if state.stage < stages.size() else {}
 	state.drag_n = _drag_area(part) * state.dynamic_pressure_pa
+	if not state.guided and (state.stage_fuel_kg <= 0.0 or part.thrust_n <= 0.0):
+		state.throttle = 0.0
 	if state.stage_fuel_kg > 0 and part.thrust_n > 0 and state.throttle > 0:
 		state.thrust_n = part.thrust_n * state.throttle
 		state.mass_flow_kg_s = state.thrust_n / part.exhaust_mps

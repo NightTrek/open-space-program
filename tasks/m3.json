@@ -51,7 +51,13 @@
       "tests/surface.gd",
       "docs/proposals/surface.md"
     ],
-    "accept": "Use a surface site during an expedition. Demonstrate a landing, a site operation and return to the same persistent surface state after a focus change and reload."
+    "accept": "Use a surface site during an expedition. Demonstrate a landing, a site operation and return to the same persistent surface state after a focus change and reload.",
+    "status": "done",
+    "evidence": {
+      "revision": "bf09993c2c3427e65bf072b022b5db352ac46c73",
+      "command": "python3 tools/verify.py && python3 tools/verify.py --rendered && godot --headless -- --self-test",
+      "result": "Linux Godot 4.7.2. Passed 141 headless and 153 rendered field assertions. Restored a rover journey, brought 2 kg of samples to Vela and found the deposited equipment on a later visit. Two simultaneous landers produced the same custody record across a jump, split clock and restart."
+    }
   },
   {
     "id": "M3-04",
@@ -65,10 +71,21 @@
       "core/program/",
       "client/program/",
       "tests/program.gd",
+      "client/expeditions/",
       "tests/expedition.gd",
+      "tests/expedition_safety.gd",
+      "tests/changing_target.gd",
+      "client/navigation/planner.gd",
+      "tests/colonies.gd",
       "tools/check.py",
       "docs/proposals/campaign.md"
     ],
-    "accept": "Connect navigation, cargo and surface operations in a campaign journey. Verify departure, a recoverable interruption, arrival and settlement across processes, with consistent time, mass and balances."
+    "accept": "Connect navigation, cargo and surface operations in a campaign journey. Verify departure, a recoverable interruption, arrival and settlement across processes, with consistent time, mass and balances.",
+    "status": "done",
+    "evidence": {
+      "revision": "bf09993c2c3427e65bf072b022b5db352ac46c73",
+      "command": "python3 tools/verify.py && python3 tools/verify.py --rendered && godot --headless -- --self-test",
+      "result": "Combined tree 8c972d22 passed 2,744 headless and 2,879 rendered Godot assertions, 19 Python checks and both production self-tests. Nine processes covered the two remote destinations and homecoming. The 514 route checks and 195 escape checks include long jumps and handoffs. Mesa llvmpipe is software rendering."
+    }
   }
 ]

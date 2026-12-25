@@ -5,10 +5,16 @@ const Vehicle = preload("res://core/flight/vehicle.gd")
 const Pair = preload("res://core/proximity/controller.gd")
 const Planner = preload("res://core/navigation/planner.gd")
 const Exchange = preload("res://core/trade/exchange.gd")
-const PREVIOUS := "vela-fleet/1"
-const SCHEMA := "vela-fleet/2"
+const Sortie = preload("res://core/program/sortie.gd")
+const Route = Sortie.Route
+const Expedition = Sortie.Expedition
+const ORIGINAL := "vela-fleet/1"
+const PREVIOUS := "vela-fleet/2"
+const SCHEMA := "vela-fleet/3"
 const LOOM := -1
 
+var sorties: Array = []
+var site: Dictionary = Expedition.new().site_snapshot()
 var approaches: Array = []
 var notice := ""
 var maneuvers: Array = []
@@ -51,9 +57,91 @@ static func paired_port(controller, target_id: int) -> bool:
 
 
 func port(index: int) -> String:
+	if sorties[index].route.active():
+		return sorties[index].port()
 	if paired_port(approaches[index], targets[index]):
 		return "loom"
 	return free_port(ships[index])
+
+
+func route() -> Route:
+	return sorties[selected].route if selected >= 0 else null
+
+
+func trip() -> Expedition:
+	return sorties[selected].trip if selected >= 0 else null
+
+
+func cargo_kg(index: int) -> float:
+	return exchange.cargo_g(pod_tag(index)) * 0.001
+
+
+func _reject(text: String) -> bool:
+	notice = text
+	return false
+
+
+func fit_lander(dry_kg := 600.0, fuel_kg := 640.0) -> bool:
+	if not active():
+		return _reject("Prepare a carrier on deck first.")
+	if dry_kg < Expedition.Schema.HARDWARE_KG:
+		return _reject("Include the mass of the pilot, rover and beacon.")
+	if not route().fit_lander(active(), dry_kg, fuel_kg):
+		return _reject(route().reason)
+	sorties[selected].initial_dry_kg = dry_kg
+	notice = "Lander fitted"
+	note(selected, "%s • %.1f kg" % [notice, route().lander_kg()])
+	return true
+
+
+func depart(destination: String, skip_windows := 0) -> bool:
+	if not active():
+		return _reject("Launch a carrier first.")
+	if owner(selected) >= 0:
+		return _reject("Leave the docking controller to set a course.")
+	if queue().pending():
+		return _reject("Disarm or finish the planned maneuvers first.")
+	if not route().begin(active(), destination, clock_s, skip_windows):
+		return _reject(route().reason)
+	notice = "Departure planned for " + destination.capitalize()
+	note(selected, notice)
+	update_port(selected)
+	return true
+
+
+func cancel_departure() -> bool:
+	if not active():
+		return _reject("Select a carrier.")
+	if not route().cancel(active()):
+		return _reject(route().reason)
+	notice = "Departure cancelled"
+	note(selected, notice)
+	update_port(selected)
+	return true
+
+
+func descend(with_freight := true, span_s := 300.0) -> bool:
+	if not active():
+		return _reject("Select a carrier.")
+	var local: Sortie = sorties[selected]
+	if not local.descend(active(), with_freight, cargo_kg(selected), span_s):
+		return _reject(local.reason)
+	notice = "Lander released"
+	note(selected, notice)
+	update_port(selected)
+	return true
+
+
+func ascend(span_s := 300.0) -> bool:
+	if not active():
+		return _reject("Select the landing party.")
+	var local: Sortie = sorties[selected]
+	if not local.ascend(active(), site, cargo_kg(selected), span_s):
+		return _reject(local.reason)
+	notice = "Ascent to carrier"
+	note(selected, notice)
+	update_port(selected)
+	return true
 
 
 func pair():
@@ -72,6 +160,8 @@ func begin_approach(guided := true) -> bool:
 	if not active():
 		return false
 	var other: int = targets[selected]
+	if route().active() or (other != LOOM and sorties[other].route.active()):
+		return _reject("Use local docking when both ships are orbiting Vela.")
 	if owner(selected) >= 0 or owner(other) >= 0:
 		notice = "Port already engaged"
 		return false
@@ -115,33 +205,55 @@ func update_port(index: int) -> void:
 			notice = "Cargo transfer pending • " + moved.reason
 
 
+func _trade_tag(kind: String, args: Array) -> String:
+	if not Exchange._valid_args(kind, args):
+		return ""
+	match kind:
+		"load":
+			return args[1]
+		"deliver":
+			return exchange.state.contracts.get(args[0], {}).get("tag", "")
+		"refill", "unload":
+			return args[0]
+	return ""
+
+
+func _cargo_changed(i: int) -> void:
+	var physical: Dictionary = ships[i].state
+	var local: Sortie = sorties[i]
+	var cargo := cargo_kg(i)
+	local.handover(cargo)
+	var payload := local.payload_kg(cargo)
+	var change: float = payload - physical.design.payload_kg
+	if change == 0.0:
+		return
+	if maneuvers[i].pending():
+		maneuvers[i].cancel(ships[i])
+		note(i, "Mass changed • Plan cancelled")
+	physical.design.payload_kg = payload
+	physical.mass_kg += change
+	ships[i].restore(physical)
+	note(i, "Freight   %+.3f kg" % change)
+
+
 func trade(kind: String, args: Array) -> Dictionary:
 	# Commissioning and physical transfers between locations belong to flight.
 	if kind in ["bind", "locate", "lose"]:
 		return {"ok": false, "reason": "fleet_command"}
-	if kind in ["load", "deliver", "refill", "unload"]:
-		for i in ships.size():
-			var pod: Dictionary = exchange.state.pods[pod_tag(i)]
-			if pod.lost or pod.port != port(i):
-				return {"ok": false, "reason": "location"}
+	# Check the actual carrier before settlement. An unrelated trade must not
+	# rewrite a remote vehicle's inertial mass midway through a transfer.
+	var tag := _trade_tag(kind, args)
+	var i := -1
+	if exchange.state.pods.has(tag):
+		i = tag.trim_prefix("flight-").to_int() - 1
+		var pod: Dictionary = exchange.state.pods[tag]
+		if i < 0 or i >= ships.size() or tag != pod_tag(i) or pod.lost or pod.port != port(i):
+			return {"ok": false, "reason": "location"}
 	var receipt := exchange.submit(_instruction("order/"), kind, args)
 	if not receipt.ok:
 		return receipt
-	if kind in ["load", "deliver", "refill", "unload"]:
-		for i in ships.size():
-			var tag := pod_tag(i)
-			var physical: Dictionary = ships[i].state
-			var payload: float = Yard.POD_KG + exchange.cargo_g(tag) * 0.001
-			var change: float = payload - physical.design.payload_kg
-			if change == 0.0:
-				continue
-			if maneuvers[i].pending():
-				maneuvers[i].cancel(ships[i])
-				note(i, "Mass changed • Plan cancelled")
-			physical.design.payload_kg = payload
-			physical.mass_kg += change
-			ships[i].restore(physical)
-			note(i, "Freight   %+.3f kg" % change)
+	if i >= 0:
+		_cargo_changed(i)
 		# Freight in Loom's warehouse is part of the target's inertial mass.
 		var mass := 100000.0 + exchange.port_mass_g("loom") * 0.001
 		if loom.state.mass_kg != mass:
@@ -180,12 +292,28 @@ func relative() -> Dictionary:
 	return Planner.relative(active(), target())
 
 
+func forecast_issue() -> String:
+	if not active():
+		return "Select a vessel."
+	var index: int = targets[selected]
+	if route().active() or (index != LOOM and sorties[index].route.active()):
+		return "Interbody route active. Use Routes to inspect this flight. Local burn previews follow your own ship."
+	if index != LOOM and maneuvers[index].pending():
+		return "The target has scheduled burns. Local burn previews follow your own ship."
+	if owner(index) >= 0:
+		return "The target is in a docking operation. Local burn previews follow your own ship."
+	return ""
+
+
 func rendezvous() -> Dictionary:
+	var reason := forecast_issue()
+	if reason:
+		return {"ok": false, "reason": reason}
 	return Planner.solve_rendezvous(active(), target())
 
 
 func schedule(nodes: Array) -> bool:
-	if not active() or owner(selected) >= 0:
+	if not active() or owner(selected) >= 0 or route().active():
 		return false
 	if not queue().set_plan(active(), nodes):
 		return false
@@ -215,6 +343,7 @@ func add(design_data: Dictionary) -> bool:
 		return false
 	if not exchange.bind(pod_tag(ships.size()), design_data.cargo_id).ok:
 		return false
+	sorties.append(Sortie.new())
 	approaches.append(Pair.new())
 	maneuvers.append(Planner.new())
 	targets.append(LOOM)
@@ -230,7 +359,7 @@ func note(index: int, event: String) -> void:
 
 
 func command(id: String, value := 0.0) -> bool:
-	if active() == null or owner(selected) >= 0:
+	if active() == null or owner(selected) >= 0 or route().active():
 		return false
 	if queue().pending() and id != "target":
 		var probe = Planner.clone_ship(active())
@@ -244,7 +373,54 @@ func command(id: String, value := 0.0) -> bool:
 	return true
 
 
-func advance(seconds: float) -> void:
+func pilot_surface(seconds: float, axes: Vector2, trim: float) -> float:
+	var party := trip()
+	if not party:
+		return 0.0
+	if party.state.route == "sample" and axes.is_zero_approx():
+		# Let the common clock resolve a race with any background crew.
+		advance(seconds)
+		return seconds
+	var elapsed := party.advance(seconds, axes, trim)
+	advance(elapsed, selected)
+	return elapsed
+
+
+func _contests(seconds: float, already_flown: int) -> Dictionary:
+	var groups := {}
+	var moved := {}
+	for i in sorties.size():
+		var party: Expedition = sorties[i].trip
+		if i == already_flown or not party or party.state.route != "sample":
+			continue
+		var id: String = party.target().id
+		if not site.taken.has(id):
+			if not groups.has(id):
+				groups[id] = []
+			groups[id].append(i)
+	for id in groups:
+		var team: Array = groups[id]
+		if team.size() < 2:
+			continue
+		# Resolve only competing claims in time order. Staggered fractional
+		# ticks matter. An exact tie uses the immutable commissioning order.
+		var spent := 0.0
+		while spent < seconds and not site.taken.has(id):
+			var step := minf(Expedition.DT, seconds - spent)
+			for i in team:
+				step = minf(step, Expedition.DT - sorties[i].trip.state.remainder_s)
+			if step <= 0.0 or spent + step == spent:
+				break
+			for i in team:
+				sorties[i].trip.advance(step)
+			spent += step
+		for i in team:
+			sorties[i].trip.advance(seconds - spent)
+			moved[i] = true
+	return moved
+
+
+func advance(seconds: float, surface_flown := -1) -> void:
 	if not is_finite(seconds) or seconds <= 0.0:
 		return
 	# Compensated summation keeps 120 frames at 60 Hz on the same
@@ -252,8 +428,15 @@ func advance(seconds: float) -> void:
 	var corrected := seconds - _clock_error
 	var end := clock_s + corrected
 	var carry := (end - clock_s) - corrected
-	if not is_finite(end) or end < clock_s:
+	if not _epoch(end) or end < clock_s:
+		notice = "Time cannot be represented in flight ticks."
 		return
+	for i in ships.size():
+		var remote: Route = sorties[i].route
+		if remote.active() and not remote.can_advance(ships[i], end):
+			notice = remote.reason
+			return
+	var traversed := _contests(end - clock_s, surface_flown)
 	var attached := {}
 	for i in ships.size():
 		if approaches[i].active:
@@ -266,6 +449,25 @@ func advance(seconds: float) -> void:
 		if attached.has(i):
 			continue
 		var ship = ships[i]
+		var local: Sortie = sorties[i]
+		if local.route.active():
+			var pre: String = local.route.state.phase
+			var arrival := local.route.state.plan.get("arrival_s", end) as float
+			if not local.step(ship, site, clock_s, end, surface_flown == i or traversed.has(i), cargo_kg(i) if local.freight_below else 0.0):
+				notice = local.reason
+				return
+			if pre != local.route.state.phase:
+				var next: String = local.route.state.phase
+				var now: String = local.route.state.body.capitalize()
+				var event := now + " • " + next.capitalize()
+				if next == "idle":
+					event = "Vela • Orbit restored"
+				elif next == "transfer":
+					event = "Departure • " + local.route.state.plan.destination.capitalize()
+					arrival = local.route.state.plan.departure_s
+				pending.append({"ship": i, "event": event, "time": clampf(arrival, clock_s, end), "order": pending.size()})
+			update_port(i)
+			continue
 		var phase: String = ship.state.phase
 		if phase in ["landed", "crashed"] or (phase == "pad" and ship.state.throttle == 0 and not maneuvers[i].pending()):
 			continue
@@ -295,6 +497,7 @@ func snapshot() -> Dictionary:
 	for ship in ships:
 		vehicles.append(ship.state.duplicate(true))
 	return {"schema": SCHEMA, "clock_s": clock_s, "clock_error": _clock_error, "draft": draft.duplicate(true),
+		"site": site.duplicate(true), "sorties": sorties.map(func(local): return local.snapshot()),
 		"plans": plans.duplicate(true), "selected": selected, "ships": vehicles,
 		"logbook": logbook.duplicate(true), "loom": loom.state.duplicate(true),
 		"targets": targets.duplicate(), "exchange": exchange.snapshot(),
@@ -310,15 +513,21 @@ static func _time(x: Variant) -> bool:
 	return (x is int or x is float) and is_finite(x) and x >= 0.0
 
 
+static func _epoch(x: Variant) -> bool:
+	# No world clock can be committed if it would overflow the signed tick
+	# counters of the orbiting lab, market and active vehicles.
+	return _time(x) and x * float(Vehicle.HZ) < 9223372036854775808.0
+
+
 func restore(data: Variant) -> bool:
 	# Construct all candidate vessels off-line before changing the current fleet.
-	if not data is Dictionary or not data.get("schema") is String or data.schema not in [SCHEMA, PREVIOUS]:
+	if not data is Dictionary or not data.get("schema") is String or data.schema not in [SCHEMA, PREVIOUS, ORIGINAL]:
 		return false
 	if not Yard.valid(data.get("draft")) or not Vehicle.new().configure(data.draft):
 		return false
 	if not data.get("plans") is Array or not data.get("ships") is Array or not data.get("logbook") is Array:
 		return false
-	if not _integer(data.get("selected")) or not _time(data.get("clock_s")):
+	if not _integer(data.get("selected")) or not _epoch(data.get("clock_s")):
 		return false
 	var carry = data.get("clock_error", 0.0)
 	# A single IEEE-754 addition can lose less than one unit in its last place.
@@ -329,12 +538,26 @@ func restore(data: Variant) -> bool:
 	var n: int = data.ships.size()
 	if data.plans.size() != n or data.selected >= n or data.selected < (-1 if n == 0 else 0):
 		return false
-	var legacy: bool = data.schema == PREVIOUS
+	var legacy: bool = data.schema == ORIGINAL
 	# A broken version tag cannot turn an existing market into a fresh one.
 	if legacy:
 		for field in ["exchange", "loom", "approaches", "targets", "maneuvers"]:
 			if data.has(field):
 				return false
+	var remote: bool = data.schema == SCHEMA
+	if not remote and (data.has("sorties") or data.has("site")):
+		return false
+	var next_sorties := []
+	var next_site := Expedition.new().site_snapshot()
+	if remote:
+		if not data.get("sorties") is Array or data.sorties.size() != n:
+			return false
+		if not Expedition.Schema.valid_site(data.get("site")):
+			return false
+		for observation in data.site.surveys:
+			if observation.tick * Expedition.DT > data.clock_s + Expedition.DT:
+				return false
+		next_site = data.site.duplicate(true)
 	var next_market := Exchange.new()
 	var next_station = station()
 	if legacy:
@@ -375,20 +598,28 @@ func restore(data: Variant) -> bool:
 			return false
 		if not next_market.state.pods.has(tag) or not data.ships[i].get("design") is Dictionary:
 			return false
+		# The plan identifies the original manifest. A valid refill may
+		# subsequently change both the cargo kind and its mass.
+		var commission := next_market.request("bind/" + tag)
+		if commission.is_empty() or commission[0] != "bind" or commission[1] != [tag, plan.cargo_id, "cairn", -1]:
+			return false
 		if next_market.state.pods[tag].lost:
 			return false
 		var expected: Dictionary = plan.duplicate(true)
-		var carried := Yard.POD_KG + next_market.cargo_g(tag) * 0.001
-		if carried != expected.payload_kg:
-			expected.payload_kg = carried
+		if not ship.restore(data.ships[i].duplicate(true)):
+			return false
+		var local := Sortie.new()
+		var cargo := next_market.cargo_g(tag) * 0.001
+		if remote and not local.restore(data.sorties[i], ship, data.clock_s, next_site, cargo):
+			return false
+		next_sorties.append(local)
+		var carried := local.payload_kg(cargo)
 		# A round trip through JSON represents integer quantities as floats.
 		var payload = data.ships[i].design.get("payload_kg")
-		if not _time(payload) or payload != carried:
+		if not _time(payload) or absf(payload - carried) > 1e-8:
 			return false
 		expected.payload_kg = payload
 		if data.ships[i].design != expected:
-			return false
-		if not ship.restore(data.ships[i].duplicate(true)):
 			return false
 		# Allow drift below one tick from conversion of the floating world clock.
 		if ship.state.elapsed_s - data.clock_s >= Vehicle.DT:
@@ -403,9 +634,26 @@ func restore(data: Variant) -> bool:
 			return false
 		if not legacy and not track.restore(data.maneuvers[i], ship):
 			return false
+		if local.route.active() and track.pending():
+			return false
 		next_plans.append(track)
 		next_targets.append(int(curs))
 		candidates.append(ship)
+	# A deposit yields a single physical sample. After leaving the surface it
+	# remains assigned to the returning lander, including after a splashdown.
+	var samples := {}
+	var parked_rovers := 0
+	var deployed_beacons := 0
+	for line in next_sorties:
+		parked_rovers += int(not line.rover_aboard)
+		deployed_beacons += int(not line.beacon_aboard)
+		for batch in [line.returned, line.trip.state.samples if line.trip else {}]:
+			for id in batch:
+				if samples.has(id):
+					return false
+				samples[id] = batch[id]
+	if samples.size() != next_site.taken.size() or parked_rovers != next_site.rovers.size() or deployed_beacons != next_site.beacons.size():
+		return false
 	var next_pairs := []
 	var attached := {}
 	for i in n:
@@ -415,6 +663,8 @@ func restore(data: Variant) -> bool:
 		if not legacy and not pair_controller.restore(data.approaches[i], candidates[i], partner):
 			return false
 		if pair_controller.active:
+			if next_sorties[i].route.active() or (cursor != LOOM and next_sorties[cursor].route.active()):
+				return false
 			if attached.has(i) or attached.has(cursor) or next_plans[i].pending():
 				return false
 			if cursor != LOOM and next_plans[cursor].pending():
@@ -422,6 +672,8 @@ func restore(data: Variant) -> bool:
 			attached[i] = true
 			attached[cursor] = true
 		var destination := "loom" if paired_port(pair_controller, cursor) else free_port(candidates[i])
+		if next_sorties[i].route.active():
+			destination = next_sorties[i].port()
 		if next_market.state.pods[pod_tag(i)].port != destination:
 			return false
 		next_pairs.append(pair_controller)
@@ -430,6 +682,8 @@ func restore(data: Variant) -> bool:
 			return false
 		if record.ship < 0 or record.ship >= n or record.time > data.clock_s or not record.get("event") is String:
 			return false
+	site = next_site
+	sorties = next_sorties
 	approaches = next_pairs
 	notice = ""
 	loom = next_station

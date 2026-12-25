@@ -2,7 +2,7 @@
 
 [![Flight checks](https://github.com/NightTrek/open-space-program/actions/workflows/check.yml/badge.svg)](https://github.com/NightTrek/open-space-program/actions/workflows/check.yml)
 
-**Open Orbit** is an original space engineering and logistics game in Godot 4. Design a carrier, lift off from an ocean platform on Vela, take over guidance and bring a capsule home. Plan a rendezvous, fly the final approach and transfer a cargo to Loom. Your fleet, orbital lab and warehouses share a clock. The longer-term goal is to support crews, settlements and dependable trade across planets.
+**Open Orbit** is an original space engineering and logistics game in Godot 4. Design a carrier, lift off from an ocean platform on Vela, take over guidance and bring a capsule home. Plan a rendezvous, fly the final approach and transfer a cargo to Loom. Land on Skein, collect cores or ship goods to Orra. Your fleet, orbital lab and warehouses share a clock. The longer-term goal is to support crews, settlements and dependable trade across planets.
 
 ![Kestrel in a 150 km orbit over Vela, captured from the running game](docs/assets/orbit.png)
 
@@ -42,6 +42,25 @@ This is a pre-production build. The flight model is a planar point mass with atm
 
 The [operations notes](docs/proposals/operations.md) cover the starting inventories, the lab's mass, crash recovery and the scope of the market. The live pair solver includes rotating-frame drift and propellant use. This example models one port on the lab and coplanar motion.
 
+## Land on Skein and bring samples home
+
+![A survey team driving across Brine Cut on Skein with Vela above the horizon](docs/assets/brine_rover.png)
+
+1. Select **Routes → Prepare with lander**. In **Trade**, choose **Skein** as the destination and accept the filters aboard. In **Flight**, launch, then use **+ 500 seconds** twice to reach orbit.
+2. Open **Routes → Skein**. Compare the departure wait and fuel margin. Choose **Set course → Advance to midpoint**. In **Window**, drag to look around, zoom with the wheel or press **C** for the cockpit and survey scope. Return to **Routes** and advance to arrival.
+3. Keep the freight on the lander. Choose **Start descent → Advance to arrival**. Guide the final 90 m or let the autopilot land using **+ 30 seconds**. In **Trade**, deliver 150 kg. The carrier earns 450 credits and the lander is 150 kg lighter.
+4. Go to **Flight → Step outside**. Survey the ground, collect a core and deploy a beacon. Save while on foot. Drive the rover to the next site with **Next site → Collect core → + 30 seconds**. The first two samples weigh 2 kg together.
+5. Leave the rover, then **Board lander → + 30 seconds**. Deliver the remaining 50 kg in **Trade**. In **Flight**, lift off and advance 30 seconds. On the **Routes** screen rendezvous with the carrier and advance to arrival.
+6. Select **Vela → Set course → Advance to arrival**. In **Flight**, request a return and advance through splashdown. Review the log and send another ship to Brine Cut to find the equipment you left behind.
+
+## Trade across planets
+
+![Meridian over Orra, seen through the exterior camera](docs/assets/orra_window.png)
+
+Select **Routes → Prepare freighter**, accept a shipment to Orra and launch as above. Pick **Orra** from Vela orbit. A crossing takes about 102 days plus the wait for alignment. The survey scope can track individual worlds while you coast. Use **Advance to arrival** to reach Orra's orbital market. Deliver there before setting a course home. Flight time advances for the entire program, including the other ships and contract deadlines.
+
+The [campaign record](docs/proposals/campaign.md) explains the inventories, handoffs and save compatibility. The [route model](docs/proposals/routes.md) uses coplanar patched conics and impulsive interbody burns. The [surface](docs/proposals/surface.md) is a local field site. Orra currently has an abstract orbital port.
+
 ## First Freight training
 
 Open **Training**. Load filters, burn, save and close. Reopen, enter Training, restore, coast, match, dock and hand over the cargo. A correct run delivers 200 kg, leaves 46.04 kg of propellant and earns 600 credits. Fly again starts a fresh mission. The schematic map assumes a pre-aligned, coplanar encounter.
@@ -63,8 +82,8 @@ Read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [the human r
 
 ```sh
 python3 tools/tasks.py ready
-python3 tools/tasks.py status --milestone M3
-python3 tools/check.py --suite dispatch
+python3 tools/tasks.py status --milestone M4
+python3 tools/check.py --suite colonies
 python3 tools/verify.py
 python3 tools/verify.py --rendered
 godot --path . -- --self-test

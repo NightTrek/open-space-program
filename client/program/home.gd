@@ -78,7 +78,9 @@ func present(fleet) -> void:
 	for i in range(list_offset, mini(list_offset + 5, n)):
 		var ship = fleet.ships[i]
 		var y := 185 + (i - list_offset) * 73
-		var copy := "%02d   %s   /   %s" % [i + 1, fleet.plans[i].name, ship.state.phase.capitalize()]
+		var remote = fleet.sorties[i].route
+		var place: String = (remote.state.body if remote.state.phase in ["parking", "surface"] else remote.state.phase) if remote.active() else ship.state.phase
+		var copy := "%02d   %s   /   %s" % [i + 1, fleet.plans[i].name, place.capitalize()]
 		var b := UI.button(self, "Ship%d" % i, Rect2(940, y, 284, 59), "", choose.emit.bind(i))
 		b.clip_text = true
 		b.text = copy
