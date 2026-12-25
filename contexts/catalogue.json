@@ -14,10 +14,14 @@
     "core/parts/catalog.gd": "Browse by function or fuel, inspect immutable specifications and sample a pressure-dependent motor curve."
   },
   "consumes": {
-    "construction": "The conventional yard supplies reference specifications for its matching hardware."
+    "construction": "The conventional yard supplies reference specifications for its matching hardware.",
+    "propellants": "Declare compatible fuels, oxidizers and mixture ratios on each engine."
   },
   "suites": [
     "parts",
-    "blueprints"
+    "blueprints",
+    "propulsion",
+    "propellant_day",
+    "paired_orbit"
   ]
 }

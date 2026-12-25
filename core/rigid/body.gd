@@ -58,6 +58,14 @@ func finish_interval(age_s: float) -> bool:
 	return true
 
 
+# Derived only on request. The snapshot already contains authoritative mass,
+# identity, ignition and throttle state for every store and outlet.
+func propellants() -> Dictionary:
+	if state.is_empty():
+		return {}
+	return Propulsion.Readings.project(_rows, _demand(O.sample(state)))
+
+
 func inspect(id: int, with_history := true) -> Dictionary:
 	if state.is_empty() or not state.analysis.records.has(str(id)):
 		return {}

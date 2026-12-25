@@ -1,0 +1,42 @@
+{
+  "id": "M9-02",
+  "goal": "SIM-02",
+  "needs": [
+    "M7-08"
+  ],
+  "paths": [
+    "client/drafting/builder.gd",
+    "client/drafting/feed_card.gd",
+    "client/drafting/inspector.gd",
+    "client/drafting/overlay.gd",
+    "client/drafting/part_row.gd",
+    "client/drafting/shelf.gd",
+    "client/flightline/mixtures.gd",
+    "client/flightline/report.gd",
+    "client/studios/assets.gd",
+    "client/studios/paired.gd",
+    "core/drafting/review.gd",
+    "core/maneuvers/rehearsal.gd",
+    "core/parts/catalog.gd",
+    "core/parts/factory.gd",
+    "core/parts/paired.gd",
+    "core/propellants/feed.gd",
+    "core/propellants/mixtures.gd",
+    "core/propellants/readings.gd",
+    "core/rigid/body.gd",
+    "core/rigid/propulsion.gd",
+    "docs/proposals/propulsion.md",
+    "tests/paired_burn.gd",
+    "tests/paired_geometry.gd",
+    "tests/paired_orbit.gd",
+    "tests/parts.gd",
+    "tests/propellant_day.gd",
+    "tests/propulsion.gd",
+    "tests/suites/propulsion/paired_burn.json",
+    "tests/suites/propulsion/paired_geometry.json",
+    "tests/suites/propulsion/paired_orbit.json",
+    "tests/suites/propulsion/propellant_day.json",
+    "tests/suites/propulsion/propulsion.json"
+  ],
+  "accept": "Install independent propellant tanks, inspect usable and trapped mass, verify simultaneous depletion and fly two different motor families through staging, orbital insertion, rehearsal and a partial-burn restore."
+}

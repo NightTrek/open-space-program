@@ -80,12 +80,16 @@ func _all(book: Dictionary) -> void:
 		else:
 			require("no_phantom_tank", id, p.tank.is_empty() and Catalog.contents_kg(p).is_empty())
 	for engine in motors:
-		var matched := false
+		# Older motors consume exactly their sealed resource. A separate-feed
+		# motor needs a tank for every constituent, including its oxidizer.
+		var feeds: Array = engine.engine.mixture.keys() if engine.engine.has("feeds") else [engine.propellant]
+		var missing := feeds.duplicate()
 		for tank in tanks:
-			var same: bool = tank.propellant == engine.propellant
+			var same: bool = tank.propellant in feeds
 			require("feed_matrix", tank.id + "/" + engine.id, Catalog.compatible(tank, engine) == same)
-			matched = matched or same
-		require("supply_exists", engine.id, matched)
+			if same:
+				missing.erase(tank.propellant)
+		require("supply_exists", engine.id, missing.is_empty())
 	for tank in tanks:
 		require("consumer_exists", tank.id, motors.any(func(e): return Catalog.compatible(tank, e)))
 
@@ -132,7 +136,7 @@ func _specialty(p: Dictionary) -> void:
 		if s.has(field):
 			require("interior_volume", p.id, s[field] > 0.0 and s[field] <= volume)
 	require("release", p.id, (p.category == "Separation") == s.has("release_ns")
-			and (not s.has("release_ns") or (s.release_ns > 0.0 and not s.crossfeed)))
+			and (not s.has("release_ns") or (s.release_ns > 0.0 and s.crossfeed == (p.family == "Crossfeed release"))))
 	if p.shape == "chute":
 		require("canopy", p.id, s.area_m2 > p.aero.area_m2 and s.cd > 0.0 and s.inflate_s > 0.0)
 	if p.shape == "shield":

@@ -6,6 +6,7 @@ const Catalog = preload("res://core/parts/catalog.gd")
 const Row = preload("res://client/drafting/part_row.gd")
 signal choose(id: String)
 signal inspect_part(id: String)
+signal engine_sets
 var library
 var picked := ""
 var results: Array[Dictionary] = []
@@ -15,6 +16,7 @@ var category := ""
 var propellant := ""
 var _count: Label
 var _detail: Label
+var _set_hint: Label
 var _name: Label
 var _empty: Label
 var _pages: Label
@@ -31,9 +33,10 @@ func _ready() -> void:
 	UI.button(self, "Pinned", Rect2(257, 45, 41, 36), "★", toggle_filter, false, 18).tooltip_text = "Show pinned parts"
 	var fuels := ["All fuels"]
 	for prop in Catalog.PROPELLANTS:
-		fuels.append(str(prop).capitalize())
-	Fields.picker(self, "Category", Rect2(14, 88, 158, 34), ["All categories"] + Catalog.categories(), _filter_category)
-	Fields.picker(self, "Fuel", Rect2(178, 88, 120, 34), fuels, _filter_propellant)
+		var blend: Dictionary = Catalog.PROPELLANTS[prop]
+		fuels.append(blend.get("short", Catalog.species_name(prop)))
+	Fields.picker(self, "Category", Rect2(14, 88, 144, 34), ["All categories"] + Catalog.categories(), _filter_category)
+	Fields.picker(self, "Fuel", Rect2(164, 88, 134, 34), fuels, _filter_propellant)
 	for i in 6:
 		var row := Row.new()
 		row.name = "Part%d" % i
@@ -43,6 +46,9 @@ func _ready() -> void:
 		row.pressed.connect(_pick.bind(i))
 		add_child(row)
 		_rows.append(row)
+	_set_hint = UI.text(self, Rect2(18, 301, 276, 95), "", 14, UI.SUB)
+	_set_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UI.button(self, "ClearFilters", Rect2(14, 404, 284, 36), "Browse all parts", _clear_filters, false, 14)
 	_empty = UI.text(self, Rect2(19, 215, 274, 141), "No matches\n\nTry a different search or clear the fuel and category filters.", 16, UI.SUB)
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UI.button(self, "Prev", Rect2(14, 461, 47, 33), "‹", _page.bind(-1), false, 20)
@@ -51,8 +57,11 @@ func _ready() -> void:
 	_pages.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name = UI.text(self, Rect2(16, 503, 280, 28), "", 16, UI.SEA)
 	_detail = UI.text(self, Rect2(16, 534, 280, 49), "", 14, UI.SUB)
-	UI.button(self, "Details", Rect2(14, 588, 177, 36), "Specifications", _details, false, 15)
-	UI.button(self, "Pin", Rect2(198, 588, 100, 36), "Pin", _pin, false, 15)
+	UI.button(self, "Details", Rect2(14, 588, 81, 36), "Specs", _details, false, 15)
+	var sets := UI.button(self, "Sets", Rect2(101, 588, 124, 36), "Engine sets", engine_sets.emit, false, 15)
+	UI.paint(sets, Color("194842"), UI.SEA)
+	sets.tooltip_text = "Find a rocket motor, a matching fuel tank and a separate oxidizer tank."
+	UI.button(self, "Pin", Rect2(231, 588, 67, 36), "Pin", _pin, false, 15)
 
 
 func present(store) -> void:
@@ -60,10 +69,37 @@ func present(store) -> void:
 	filter_list(true)
 
 
+func _clear_filters() -> void:
+	$Search.clear()
+	$Category.select(0)
+	$Fuel.select(0)
+	category = ""
+	propellant = ""
+	pinned = false
+	filter_list()
+
+
+func show_set(id: String) -> void:
+	var model := Catalog.get_part(id)
+	_clear_filters()
+	$Search.text = str(roundi(model.radius_m * 200.0))
+	$Fuel.select(Catalog.PROPELLANTS.keys().find(model.propellant) + 1)
+	picked = ""
+	_filter_propellant($Fuel.selected)
+
+
+static func _rank(p: Dictionary) -> int:
+	if p.engine:
+		return 2
+	return 1 if Catalog.PROPELLANTS[p.propellant].get("role") == "oxidizer" else 0
+
+
 func filter_list(keep_page := false) -> void:
 	if not library:
 		return
 	results = Catalog.search($Search.text, category, propellant)
+	if Catalog.PROPELLANTS.get(propellant, {}).get("separate", false):
+		results.sort_custom(func(a, b): return _rank(a) < _rank(b))
 	if pinned:
 		results = results.filter(func(p): return p.id in library.favourites)
 	if not keep_page:
@@ -80,6 +116,9 @@ func _render() -> void:
 		var entry: Dictionary = results[start + i] if start + i < total else {}
 		_rows[i].bind(entry, not entry.is_empty() and picked == entry.id, entry.get("id", "") in library.favourites)
 	_empty.visible = total == 0
+	$ClearFilters.visible = total <= 3
+	_set_hint.visible = total > 0 and total <= 3 and Catalog.PROPELLANTS.get(propellant, {}).get("separate", false)
+	_set_hint.text = "Attach both tanks above the engine. Adjust their fills separately. Check Flight estimates for the first cutoff."
 	$Prev.disabled = start == 0
 	$Next.disabled = start + _rows.size() >= total
 	_pages.text = "%d – %d   of   %d" % [start + 1, mini(total, start + _rows.size()), total] if total else "0 parts"
@@ -89,7 +128,15 @@ func _render() -> void:
 	$Details.disabled = selected.is_empty()
 	$Pin.text = "Unpin" if picked in library.favourites else "Pin"
 	_name.text = selected.name if selected else "Browse hardware"
-	if selected:
+	if selected and selected.engine.has("feeds"):
+		_detail.text = "%s\n%.1f kN at deck   ·   %.1f kN in vacuum" % [
+			Catalog.PROPELLANTS[selected.propellant].name, Catalog.performance(selected, Catalog.P0).thrust_n / 1000.0,
+			selected.engine.thrust_n / 1000.0]
+	elif selected and Catalog.PROPELLANTS.get(selected.propellant, {}).has("role"):
+		var blend: Dictionary = Catalog.PROPELLANTS[selected.propellant]
+		_detail.text = "%s   ·   %s\n%s dry   ·   %s full" % [blend.role.capitalize(), blend.name,
+			Row.kg(selected.dry_kg), Row.kg(selected.wet_kg)]
+	elif selected:
 		_detail.text = "%s   ·   %.2f m long\n%s dry   ·   %s loaded" % [selected.material.capitalize(),
 			selected.length_m, Row.kg(selected.dry_kg), Row.kg(selected.wet_kg)]
 	else:

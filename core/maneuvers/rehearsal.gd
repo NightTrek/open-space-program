@@ -70,6 +70,8 @@ static func run(source, craft: Craft, span: float, samples: int, companion: Craf
 			cursor += 1
 	out.orbit = G.orbit(actor.state)
 	out.fuel_kg = actor.state.burned_kg - craft.state.burned_kg
+	out.impulse_ns = actor.state.impulse_ns - craft.state.impulse_ns
+	out.propellants = actor.propellants()
 	out.status = rehearsal.status
 	out.history = rehearsal.snapshot().history
 	out.closest = Encounter.closest(out.points, out.companion)

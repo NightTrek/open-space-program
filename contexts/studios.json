@@ -22,6 +22,7 @@
     "drafting_ui",
     "mount_input",
     "flyline_ui",
-    "hangar_day"
+    "hangar_day",
+    "paired_geometry"
   ]
 }

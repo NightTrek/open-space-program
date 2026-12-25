@@ -19,6 +19,8 @@
   },
   "suites": [
     "sandbox_day",
-    "burn_day"
+    "burn_day",
+    "propellant_day",
+    "paired_orbit"
   ]
 }

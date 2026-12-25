@@ -2,6 +2,7 @@ extends RefCounted
 ## Preflight analysis reuses the same mass, connection, stock and motor data
 ## as a live craft. Full-throttle estimates are separate from trajectory solves.
 const Catalog = preload("res://core/parts/catalog.gd")
+const Propulsion = preload("res://core/rigid/propulsion.gd")
 const Assembly = preload("res://core/rigid/assembly.gd")
 const GRAVITY := 9.375
 
@@ -13,7 +14,7 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 	var result := {"mass_kg": 0.0, "dry_kg": 0.0, "fuel_kg": 0.0, "thrust_n": 0.0, "twr": 0.0,
 		"com_m": Vector3.ZERO, "force_n": Vector3.ZERO, "torque_nm": Vector3.ZERO, "wing_m2": 0.0,
 		"flow_kg_s": 0.0, "dv_mps": 0.0, "burn_s": 0.0, "up_mps2": 0.0, "gear": 0,
-		"engines": 0, "cost_mcr": 0, "stages": [], "tanks": {}, "problems": [], "inertia": []}
+		"engines": 0, "cost_mcr": 0, "stages": [], "tanks": {}, "problems": [], "inertia": [], "propellants": {}}
 	if props.is_empty():
 		result.problems.append("Place the first part to begin.")
 		return result
@@ -44,7 +45,7 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 		order[p.stage].append(p.id)
 	var stages := order.keys()
 	stages.sort()
-	var reserves: Dictionary = result.tanks.duplicate()
+	result.propellants = Propulsion.Readings.project(rows, {})
 	for step in stages:
 		var drops := {}
 		for id in order[step]:
@@ -59,7 +60,7 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 		for id in drops:
 			rows.erase(id)
 			active.erase(id)
-		var stage := _performance(rows, transforms, active, reserves, pressure_pa, density, step)
+		var stage := _performance(rows, transforms, active, pressure_pa, density, step)
 		stage.index = step
 		stage.detached = drops.size()
 		result.stages.append(stage)
@@ -76,7 +77,7 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 	return result
 
 
-static func _performance(rows: Dictionary, transforms: Dictionary, active: Dictionary, reserves: Dictionary,
+static func _performance(rows: Dictionary, transforms: Dictionary, active: Dictionary,
 		pressure_pa: float, density: float, step: int) -> Dictionary:
 	var props := Assembly.properties(rows)
 	var result := {"thrust_n": 0.0, "twr": 0.0, "flow_kg_s": 0.0, "engines": 0, "burn_s": 0.0,
@@ -84,40 +85,45 @@ static func _performance(rows: Dictionary, transforms: Dictionary, active: Dicti
 		"torque_nm": Vector3.ZERO, "force_n": Vector3.ZERO}
 	if props.is_empty():
 		return result
-	var burn := INF
-	var mass_flow := {}
+	# The resolved graph is a working copy. A detached tank cannot continue
+	# feeding the next event, even when its release had open crossfeed.
+	for id in active:
+		rows[id].r.lit = true
+		rows[id].r.spool = 1.0
+	var air := {"pressure": pressure_pa, "rho": density, "mach": 0.0}
+	var groups := Propulsion.demand(rows, {"throttle": 1.0}, air, Catalog)
+	var feeds := Propulsion.Readings.project(rows, groups)
+	result.propellants = feeds
 	for id in active:
 		var row: Dictionary = rows[id]
-		var performance := Catalog.performance(row.d, pressure_pa, 1.0, 0.0, density)
-		if reserves.get(row.pool, 0.0) <= 0.0:
+		var engine: Dictionary = feeds.engines[id]
+		if not engine.missing.is_empty():
 			if row.r.stage == step:
-				result.problems.append("%s #%d needs %s." % [row.d.name, id, row.d.propellant])
+				var names := []
+				for feed in engine.missing:
+					names.append(Catalog.species_name(feed))
+				result.problems.append("%s #%d needs %s." % [row.d.name, id, " and ".join(names)])
 			continue
-		if performance.thrust_n <= 0.0:
+		if engine.thrust_n <= 0.0:
 			result.problems.append("%s #%d cannot run here." % [row.d.name, id])
 			continue
 		var t: Transform3D = transforms[id]
-		var force: Vector3 = (t.basis * row.d.engine.direction) * performance.thrust_n
+		var force: Vector3 = (t.basis * row.d.engine.direction) * engine.thrust_n
 		var arm: Vector3 = t * row.d.engine.point_m - props.at
 		result.torque_nm += arm.cross(force)
 		result.force_n += force
 		result.engines += 1
-		result.flow_kg_s += performance.flow_kg_s
-		result.thrust_n += performance.thrust_n
-		mass_flow[row.pool] = mass_flow.get(row.pool, 0.0) + performance.flow_kg_s
-	for pool in mass_flow:
-		burn = minf(burn, reserves[pool] / mass_flow[pool])
-	if not is_finite(burn):
+		result.flow_kg_s += engine.rated_kg_s
+		result.thrust_n += engine.thrust_n
+	var burn: float = feeds.cutoff_s
+	if burn == 0.0:
 		return result
-	var consumed: float = result.flow_kg_s * burn
+	var consumed: float = Propulsion.fire(groups, props, Vector3.ZERO, burn).used
+	var after := Propulsion.Readings.project(rows, {})
+	for id in active:
+		feeds.engines[id].after_kg = after.engines[id].stock_kg
 	result.twr = result.force_n.y / (props.kg * GRAVITY)
 	result.up_mps2 = result.force_n.y / props.kg - GRAVITY
 	result.burn_s = burn
 	result.dv_mps = result.force_n.length() / result.flow_kg_s * log(props.kg / (props.kg - consumed))
-	for row in rows.values():
-		if row.r.enabled and row.r.fuel_kg > 0.0 and mass_flow.has(row.pool):
-			var used: float = mass_flow[row.pool] * burn / reserves[row.pool]
-			row.r.fuel_kg *= maxf(0.0, 1.0 - used)
-	for pool in mass_flow:
-		reserves[pool] = maxf(0.0, reserves[pool] - burn * mass_flow[pool])
 	return result

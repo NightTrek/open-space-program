@@ -3,14 +3,8 @@ extends RefCounted
 ## then share read-only definitions across both studios and flight instances.
 
 const P0 := 101325.0
-const PROPELLANTS := {
-	"kerolox": {"name": "Kerosene and oxygen", "density_kg_m3": 1025.0, "mixture": {"kerosene": 1.0, "oxygen": 2.6}},
-	"methalox": {"name": "Methane and oxygen", "density_kg_m3": 825.0, "mixture": {"methane": 1.0, "oxygen": 3.5}},
-	"hydrolox": {"name": "Hydrogen and oxygen", "density_kg_m3": 355.0, "mixture": {"hydrogen": 1.0, "oxygen": 5.6}},
-	"mono": {"name": "Storable monopropellant", "density_kg_m3": 1240.0, "mixture": {"mono": 1.0}},
-	"solid": {"name": "Composite grain", "density_kg_m3": 1720.0, "mixture": {"grain": 1.0}},
-	"jet": {"name": "Jet fuel", "density_kg_m3": 795.0, "mixture": {"kerosene": 1.0}},
-}
+const Mixtures := preload("res://core/propellants/mixtures.gd")
+const PROPELLANTS := Mixtures.PROPELLANTS
 const MATERIALS := {
 	# Density kg/m³, representative service temperature K, indicative mcr/kg, finish.
 	"aluminum": [2700.0, 445.0, 180, "dce6e5"],

@@ -1,0 +1,7 @@
+{
+  "suite": "propulsion",
+  "script": "propulsion.gd",
+  "phases": [
+    {"id": "propulsion", "checks": 223}
+  ]
+}

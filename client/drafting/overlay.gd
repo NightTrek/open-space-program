@@ -1,5 +1,7 @@
 extends Control
 ## Reference desk over the scene. The workbench stays put when inspecting parts.
+const FeedCard = preload("res://client/drafting/feed_card.gd")
+const Assets = preload("res://client/studios/assets.gd")
 const Catalog = preload("res://core/parts/catalog.gd")
 const UI = preload("res://client/program/palette.gd")
 const Row = preload("res://client/drafting/part_row.gd")
@@ -60,8 +62,10 @@ func _refresh() -> void:
 	_items.clear()
 	match mode:
 		"Files": _files()
+		"Sets": _sets()
 		"Details": _details()
 		"Analysis": _analysis()
+		"Feeds": _feeds()
 
 
 func _turn(offset: int) -> void:
@@ -106,6 +110,68 @@ func _files() -> void:
 	_arrows(keys.size(), 5)
 
 
+func _sets() -> void:
+	_head.text = "Engine sets"
+	_subtitle.text = "Pick a size to show its motor and both tanks in the catalog."
+	var families := {}
+	for p in Catalog.search("", "Engines"):
+		if p.engine.has("feeds"):
+			if not families.has(p.family):
+				families[p.family] = []
+			families[p.family].append(p)
+	var rows := []
+	for models in families.values():
+		for start in range(0, models.size(), 3):
+			rows.append(models.slice(start, start + 3))
+	for i in mini(3, rows.size() - _first):
+		var models: Array = rows[_first + i]
+		var first: Dictionary = models[0]
+		var blend: Dictionary = Catalog.PROPELLANTS[first.propellant]
+		var inputs: Array = blend.mixture.keys()
+		var y := 167 + i * 145
+		_items.append(UI.panel(self, Rect2(367, y, 530, 135), UI.DARK))
+		_line(first.family, Rect2(386, y + 8, 177, 32), UI.TEXT, false, 19)
+		_line(first.specs.cycle.capitalize(), Rect2(567, y + 10, 308, 26), UI.SUB, true, 14)
+		for j in inputs.size():
+			var name := Catalog.species_name(inputs[j])
+			_line(name, Rect2(386 + j * 135, y + 43, 134, 28), Catalog.species_color(inputs[j]), false, 16)
+		_line(" + ", Rect2(484, y + 43, 33, 28), UI.SUB)
+		_line("1  /  %s  by mass" % str(blend.mixture[inputs[1]]), Rect2(666, y + 43, 209, 28), UI.SUB, true, 14)
+		for j in models.size():
+			var p: Dictionary = models[j]
+			var deck: float = Catalog.performance(p, Catalog.P0).thrust_n / 1000.0
+			var label := "%.2f m   ·   %.1f kN" % [2.0 * p.radius_m, deck]
+			var b := _button(p.id, Rect2(383 + j * 168, y + 81, 162, 40), label, _take.bind("set", p.id))
+			b.tooltip_text = "Show %s and matching tanks. Thrust at deck pressure." % p.name
+			b.accessibility_name = p.name + "   " + label
+			UI.paint(b, Color("194842"), UI.SEA)
+	if rows.size() > 3:
+		_arrows(rows.size(), 3)
+	else:
+		_line("Thrust at deck pressure. Attach each part separately.", Rect2(373, 620, 517, 36), UI.SUB, false, 15)
+
+
+func _motor_fields(p: Dictionary) -> Array:
+	var lower := Catalog.performance(p, Catalog.P0)
+	var upper := Catalog.performance(p, 0.0)
+	var half := Catalog.performance(p, Catalog.P0, 0.5)
+	var blend: Dictionary = Catalog.PROPELLANTS[p.propellant]
+	var fuel: String = blend.mixture.keys()[0]
+	var oxidizer: String = blend.mixture.keys()[1]
+	var rates := Catalog.Mixtures.components(p.propellant, lower.flow_kg_s)
+	return [
+		["Fuel tank", Catalog.species_name(fuel) + "   ·   " + Assets.feed_mark(fuel), Catalog.species_color(fuel)],
+		["Oxidizer tank", Catalog.species_name(oxidizer) + "   ·   " + Assets.feed_mark(oxidizer), Catalog.species_color(oxidizer)],
+		["Fuel to oxidizer by mass", "1  /  %s" % str(blend.mixture[oxidizer])],
+		["Full flow  ·  fuel / oxidizer", "%.2f / %.2f kg/s" % [rates[fuel], rates[oxidizer]]],
+		["Thrust  ·  deck / vacuum", "%.2f / %.2f kN" % [lower.thrust_n * 0.001, upper.thrust_n * 0.001]],
+		["Isp  ·  deck / vacuum", "%.1f / %.1f s" % [lower.exhaust_mps / 9.80665, upper.exhaust_mps / 9.80665]],
+		["Isp  ·  half throttle at deck", "%.1f s" % (half.exhaust_mps / 9.80665)],
+		["Spool time constant", "%.3f s" % p.engine.spool_s],
+		["Gimbal range", "%.1f°" % rad_to_deg(p.engine.gimbal_rad)],
+		["Cycle", p.specs.cycle.capitalize()]]
+
+
 func _details() -> void:
 	var p := record
 	_head.text = p.name
@@ -115,11 +181,18 @@ func _details() -> void:
 		["Size  ·  X  /  Y  /  Z", "%.2f  /  %.2f  /  %.2f m" % [p.size_m.x, p.size_m.y, p.size_m.z]],
 		["Material", p.material.capitalize()], ["Temperature rating", "%.0f K" % p.temperature_k],
 		["Frontal area", "%.3f m²" % p.aero.area_m2], ["Drag coefficient", "%.3f" % p.aero.cd]]
-	if p.propellant:
+	if p.engine.has("feeds"):
+		fields = _motor_fields(p) + fields
+	elif Assets.feed_mark(p.propellant):
+		var species: Dictionary = Catalog.PROPELLANTS[p.propellant]
+		var legend: String = species.name + "   ·   " + Assets.feed_mark(p.propellant)
+		fields = [[species.role.capitalize() + "   /   tank mark", legend, Catalog.species_color(p.propellant)],
+			["Capacity", "%.2f kg" % p.fuel_kg]] + fields
+	elif p.propellant:
 		fields.append(["Propellant", Catalog.PROPELLANTS[p.propellant].name])
 	if not p.tank.is_empty():
 		fields.append(["Internal volume", "%.3f m³" % p.tank.volume_m3])
-	if not p.engine.is_empty():
+	if not p.engine.is_empty() and not p.engine.has("feeds"):
 		var lower := Catalog.performance(p, 101325.0)
 		var upper := Catalog.performance(p, 0.0, 1.0, 0.0, 0.0)
 		fields.append(["Static thrust at deck", "%.2f kN" % (lower.thrust_n * 0.001)])
@@ -131,6 +204,8 @@ func _details() -> void:
 		fields.append(["Aspect ratio", "%.2f" % surface.aspect])
 		fields.append(["Peak lift coefficient", "%.3f" % surface.cl_max])
 	for field in p.specs:
+		if field == "cycle" and p.engine.has("feeds"):
+			continue
 		if p.specs[field] is Dictionary or p.specs[field] is Array:
 			continue
 		fields.append([str(field).capitalize(), str(p.specs[field])])
@@ -138,12 +213,45 @@ func _details() -> void:
 	fields.append(["Materials estimate", "%.2f cr" % (p.cost_mcr * 0.001)])
 	for i in mini(12, fields.size() - _first):
 		var row: Array = fields[_first + i]
-		_value(i, row[0], row[1])
+		_value(i, row[0], row[1], row[2] if row.size() > 2 else UI.TEXT)
 	_arrows(fields.size(), 12)
+
+
+func _change(mode_name: String) -> void:
+	mode = mode_name
+	_first = 0
+	_refresh()
+
+
+func _feeds() -> void:
+	_head.text = "Propellant forecast"
+	_button("Back", Rect2(669, 91, 143, 36), "Flight estimates", _change.bind("Analysis"))
+	var actors := []
+	for stage in record.stages:
+		var feeds: Dictionary = stage.propellants
+		for id in feeds.engines:
+			var motor: Dictionary = feeds.engines[id]
+			if motor.lit:
+				actors.append({"id": id, "stage": stage.index, "motor": motor, "forecast": feeds})
+	if actors.is_empty():
+		_subtitle.text = "No motors fire on this vehicle."
+		_line("Add a motor or enable one in Adjust.", Rect2(367, 236, 531, 35), UI.SUB)
+		return
+	var current: Dictionary = actors[_first]
+	_subtitle.text = "Event %d   /   Full throttle at deck pressure" % current.stage
+	_items.append(UI.panel(self, Rect2(366, 170, 532, 436), UI.DARK))
+	var card := FeedCard.new()
+	card.name = "FeedCard"
+	card.position = Vector2(380, 185)
+	add_child(card)
+	_items.append(card)
+	card.present(current.id, current.motor, current.forecast)
+	_arrows(actors.size(), 1)
 
 
 func _analysis() -> void:
 	_head.text = "Flight estimates"
+	_button("Feeds", Rect2(669, 91, 143, 36), "Propellants", _change.bind("Feeds"))
 	_subtitle.text = "Full thrust at deck pressure   /   fixed geometry"
 	_value(0, "Launch mass", "%.2f kg" % record.mass_kg)
 	_value(1, "Dry mass", "%.2f kg" % record.dry_kg)
