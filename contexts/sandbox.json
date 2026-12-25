@@ -1,0 +1,23 @@
+{
+  "name": "Sandbox",
+  "owns": "Starts the two assembly bays, links their shared library and range, and gives players access to workshop saves.",
+  "terms": {
+    "bench": "The design being edited in the active bay.",
+    "rollout": "Start a flight with the resolved hardware of the current design.",
+    "checkpoint": "A validated, complete workshop save with all its active flights."
+  },
+  "scopes": {
+    "presentation": [
+      "client/sandbox"
+    ]
+  },
+  "api": {},
+  "consumes": {
+    "drafting": "Create and switch designs and retain the other bay's work.",
+    "range": "Start or restore the same physical flightline.",
+    "interface": "Draw shared controls and consistent unit labels."
+  },
+  "suites": [
+    "sandbox_day"
+  ]
+}

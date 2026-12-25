@@ -1,0 +1,17 @@
+{
+  "id": "M6-16",
+  "goal": "QA-04",
+  "needs": [
+    "M6-15"
+  ],
+  "paths": [
+    "tools/desktop.py",
+    "tools/test_desktop.py",
+    "tools/desktop/check_pack.gd",
+    "tools/verify.py",
+    "export_presets.cfg",
+    "docs/desktop.md",
+    "docs/proposals/sandbox-package.md"
+  ],
+  "accept": "Trace the actual entry scene, verify each packed sandbox in an empty project and play through the unpacked Linux game with and without a display."
+}

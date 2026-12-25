@@ -104,7 +104,7 @@ func click(node: Button) -> void:
 
 
 func journey(phase: String) -> void:
-	var app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	var app = preload("res://client/program/main.tscn").instantiate()
 	root.add_child(app)
 	await process_frame
 	await click(app.get_node("Nav/Training"))
@@ -159,7 +159,7 @@ func journey(phase: String) -> void:
 
 
 func pilot(phase: String) -> void:
-	var app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	var app = preload("res://client/program/main.tscn").instantiate()
 	root.add_child(app)
 	await process_frame
 	await click(app.get_node("Nav/Training"))

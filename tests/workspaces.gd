@@ -39,7 +39,7 @@ func _registrations() -> void:
 
 func run() -> void:
 	_registrations()
-	app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	app = preload("res://client/program/main.tscn").instantiate()
 	app.slot = "user://workspace-port.json"
 	root.add_child(app)
 	await process_frame

@@ -1,0 +1,81 @@
+extends RefCounted
+## Native package smoke test. Use real clicks and a private, disposable slot.
+
+
+static func run(app: Control) -> void:
+	var tree := app.get_tree()
+	var path := "user://sandbox-self-test-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	app.slot = path
+	await tree.process_frame
+	var failure := await _journey(app, tree)
+	for suffix in ["", ".bak", ".tmp", ".bak.tmp"]:
+		var file: String = path + ".workshop" + suffix
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(file)
+	if failure:
+		printerr("SELF-TEST FAIL | " + failure)
+		tree.quit(1)
+	else:
+		print("SELF-TEST PASS | sandbox bays, powered ascent, map, flight selection, save and backup")
+		tree.quit()
+
+
+static func _journey(app, tree: SceneTree) -> String:
+	var initial: Dictionary = app.session.library.bench.snapshot()
+	var saved := {}
+	var steps := [
+		["Workshop/Horizontal", "Workshop"], ["Workshop/Vertical", "Workshop"],
+		["Nav/Save", "Workshop"], ["Workshop/Fly", "Range"],
+		["Range/Power/Full", "Range"], ["Range/Power/Stage", "Range"],
+		["Range/Time/Jump", "Range"], ["Range/Map", "Range"],
+		["Nav/Save", "Range"], ["Nav/Workshop", "Workshop"],
+		["Nav/Backup", "Workshop"], ["Nav/Restore", "Range"],
+		["Range/Flights", "Range"], ["Range/Report/Focus0", "Range"],
+		["Nav/Workshop", "Workshop"], ["Workshop/Horizontal", "Workshop"], ["Workshop/Fly", "Range"]]
+	for index in steps.size():
+		var id: String = steps[index][0]
+		var button := app.get_node_or_null(id) as Button
+		if not button or not button.is_visible_in_tree() or button.disabled:
+			return "Unavailable control " + id
+		for down in [true, false]:
+			var event := InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.position = button.get_global_rect().get_center()
+			event.pressed = down
+			tree.root.push_input(event, true)
+			await tree.process_frame
+		if app.page != steps[index][1]:
+			return "Wrong page after " + id
+		match id:
+			"Workshop/Horizontal":
+				if app.session.library.bench.bay != "horizontal" or app.session.library.bench.title != "Swift":
+					return "Aircraft design missing"
+			"Workshop/Vertical":
+				if app.session.library.bench.snapshot() != initial:
+					return "Launcher changed between bays"
+			"Workshop/Fly":
+				if not app.panels.Range.sky.visible or app.panels.Range.chart.visible:
+					return "Rollout opened the previous vehicle's map"
+			"Range/Time/Jump":
+				while app.panels.Range.busy():
+					await tree.physics_frame
+				var model = app.session.line.active()
+				if not model or model.state.thrust_n <= 0.0 or model.state.vertical_mps <= 0.0:
+					return "Powered ascent failed"
+			"Range/Map":
+				if not app.panels.Range.chart.visible:
+					return "Map missing"
+			"Nav/Save":
+				if not FileAccess.file_exists(app.slot + ".workshop") or FileAccess.file_exists(app.slot):
+					return "Wrong checkpoint path"
+				saved = app.session.snapshot()
+			"Nav/Backup":
+				if app.session.line.active() or app.session.library.bench.snapshot() != initial:
+					return "Earlier checkpoint missing"
+			"Nav/Restore":
+				if app.session.snapshot() != saved or app.panels.Range.rate != 0.0:
+					return "Flight did not resume paused"
+			"Range/Report/Focus0":
+				if app.panels.Range.get_node("Report").visible:
+					return "Flight selection failed"
+	return ""

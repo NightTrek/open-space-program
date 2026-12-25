@@ -1,7 +1,7 @@
 extends "res://tests/program.gd"
 # Exercise the combined yard, fleet and economic ledger through the real UI.
 func run() -> void:
-	app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	app = preload("res://client/program/main.tscn").instantiate()
 	app.slot = "user://test-dispatch.json"
 	root.add_child(app)
 	await process_frame

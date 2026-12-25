@@ -3,10 +3,13 @@ import argparse
 import hashlib
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
 import zipfile
+
+from contexts import references
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build"
@@ -67,6 +70,45 @@ def package(tmp, env, target):
     return archive
 
 
+def runtime_files(root):
+    """Trace the configured scene through inherited scripts and static resource references.
+
+    Godot scene selection alone can omit scripts used only via GDScript
+    preloads. Use the same non-executing reader as the domain map. Then
+    import the resulting resource set in a clean Godot project.
+    """
+    # Godot settings start with an unsectioned version header and may
+    # contain multi-line variants that an INI parser cannot read.
+    text = (root / "project.godot").read_text(encoding="utf-8")
+    main = re.search(r'^run/main_scene\s*=\s*"res://([^"\n]+)"', text, re.MULTILINE)
+    if not main:
+        raise ValueError("Expected project.godot to specify a main scene by resource path")
+    files = {"project.godot", "export_presets.cfg"}
+    pending = [main[1]]
+    while pending:
+        name = pending.pop()
+        if name in files:
+            continue
+        path = root / name
+        if (not name.startswith(("client/", "core/")) or "\\" in name
+                or ".." in Path(name).parts or name != Path(name).as_posix()
+                or path.resolve() != path.absolute() or not path.is_file()):
+            raise ValueError(f"Missing or invalid runtime resource: {name}")
+        files.add(name)
+        if path.suffix in {".gd", ".tscn", ".tres"}:
+            pending.extend(references(path.read_text(encoding="utf-8")))
+        if path.suffix == ".gd" and (root / (name + ".uid")).exists():
+            pending.append(name + ".uid")
+    return sorted(files)
+
+
+def stage_runtime(root, destination):
+    for name in runtime_files(root):
+        path = destination / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / name, path)
+
+
 def build(archive, targets):
     OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUT) as work:
@@ -83,11 +125,7 @@ def build(archive, targets):
         run(tmp, env, "--script", str(ROOT / "tools" / "desktop" / "notices.gd"))
         # Import in a disposable copy. No repository cache, tests or editor credentials enter the pack.
         game = tmp / "game"
-        game.mkdir()
-        for filename in ("project.godot", "export_presets.cfg"):
-            shutil.copyfile(ROOT / filename, game / filename)
-        for folder in ("client", "core", "fixtures"):
-            shutil.copytree(ROOT / folder, game / folder, ignore=shutil.ignore_patterns(".*"))
+        stage_runtime(ROOT, game)
         if TARGETS["macos"] in targets:
             # Insert the notices into this temporary template before Godot seals
             # the app. A file added to Resources after signing invalidates it.

@@ -1,24 +1,38 @@
 # 13 · Build a rocket, then fly a research jet
 
-The vertical bay and aircraft bay use a common hardware catalog and the same three-dimensional flight model. This range has its own clock. A three-day coast here will leave paid deliveries, expedition crews and warehouse stocks untouched. The campaign still operates its own fleet through **Shipyard** and **Flight**.
-
-## A first orbit
-
-1. On the Program page, choose **Vertical bay**. A new workshop opens on Spire, a two-stage launcher. For a fresh example later, choose **Library → Spire**. The bright connector labels belong to the selected part. Drag the background to rotate and use the wheel to zoom.
-2. Select the lower Cask tank. Open **Adjust**, set **Fuel fill** to 90 and choose **Apply changes**. Name the vehicle Caldera. Choose **Save design** to file this version. **Flight estimates** lists the starting mass, thrust, first cutoff and ideal velocity change of each event. Close the estimate.
-3. Choose **Roll out**. The range starts paused. Leave the orbital target at 150 km and choose **Guide to orbit**. At the bottom of the screen, choose **Pause**, enter 15 seconds and choose **Advance**. Inspect the climb rate, thrust and falling fuel mass.
-4. Save the flight with **Save** in the top bar. Advance by 205 more seconds. Open **Flights**, select the detached stage, and inspect its trajectory. The primary vehicle is still flying under guidance. Advance another 165 seconds, then select **Primary**.
-5. Check both apsides. The expected result with this example is close to 150 km. Open **Map** to inspect the orbit. Click a point on the prediction and change the camera for the ground track. The prediction assumes a coast under gravity. Throttle, drag or contact can change the result.
-
-![A two-stage rocket with its Cask tank selected in the vertical bay](assets/engineering_design.png)
-
-![Caldera in orbit, with the ascent computer reporting both apsides near 150 km](assets/engineering_orbit.png)
+The vertical and aircraft bays share a hardware catalog, a library and one physical flight range. The game starts directly in the vertical bay. To skip construction and try a working example, choose **Library → Spire** and go to [the launch sequence](#launch-and-fly-to-orbit).
 
 ## Build from a blank bench
 
-Choose **Library → Vertical rocket**. Search `pod` and select the Wayfinder command pod. Choose **Place first part**. Select a Drum tank and use **Below → Attach part**. Attach a Kite engine beneath it. The resulting vehicle has a 7,200 kg launch mass. Try the **Dart** example to add a canopy for the return.
+Choose **New rocket** and type **Caldera** into the name field. Search by name in the catalog. For an ordinary attachment, select the part in the catalog, choose **Below** and press **Attach part**. Each new part becomes the selection. The stage number stays in the field until you change it.
 
-Select the tank again and search `sprit`. Choose **Side → Mirror**. The ghosts show what will move. Choose **Attach** to install the pair. **Adjust** changes all linked parts until **Unlink** is selected. Try a partial fill on one side and compare the centre of mass and thrust moment. Use **Undo** to recover the previous layout.
+| Order | Search | Where it goes | Stage field |
+| --- | --- | --- | --- |
+| 1 | Wayfinder | Select the command pod and choose **Place first part** | 0 |
+| 2 | Veil 400 | Drag this canopy from the catalog to the pod's **Top** connector | 0 |
+| 3 | Drum | Use the left arrow in **Assembly** to select the pod again. Attach the tank below it | 0 |
+| 4 | Kite | Fit this upper engine below Drum | 1 |
+| 5 | Fallow 160 | Fit the separator below Kite | 1 |
+| 6 | Cask | Set the field back to 0 and fit this tank below the separator | 0 |
+| 7 | Towline | Fit the first-stage motor below Cask | 0 |
+
+Leave the tanks full. Select **Fit**, then **Stages**. Event 0 ignites Towline. Event 1 releases the lower assembly and lights Kite. Check **Flight estimates** for a launch mass of 30,278 kg, 25,700 kg of propellant and an initial thrust-to-weight ratio near 1.54. If those values look wrong, check the selected attachment and the event for each engine. Close the estimate and choose **Save design**.
+
+![The reference two-stage vehicle in the vertical bay](assets/sandbox_start.png)
+
+## Launch and fly to orbit
+
+1. Choose **Roll out**. The rocket is on the launch deck with time paused. Keep the 150 km target and choose **Guide to orbit**. The computer uses the same engines and stage events that manual control uses.
+2. Watch liftoff at **1×**. Switch to **5×** or **25×** to accelerate. Return to **1×** before T+133 s to see the first stage separate. The smaller upper engine continues the climb before coasting to the top of the trajectory.
+3. At about T+295 s the upper stage restarts. Look for **Orbit established** around T+360 s. Pause and check the two apsides. With the full tanks above, both should read close to 150 km at about 3,703 m/s. Getting above the atmosphere alone does not ensure the vehicle will stay there.
+4. Choose **Map** or press **M**. Click a point on the prediction. Cycle **Inertial** to see the rotating ground track. The prediction assumes a coast under gravity. Throttle, drag and contact can change the result.
+5. Open **Flights**, follow the separated stage and choose **Primary** to return. Use **Save** and **Restore** to try restarting in flight. You can also pause and **Advance** a number of seconds in one step.
+
+![Aster in orbit with the predicted track, high point and low point](assets/sandbox_orbit.png)
+
+## Try a different design
+
+Try **Library → Dart** for a smaller vehicle. Select the tank and search for `sprit`. Choose **Side → Mirror**. The preview shows what will move. Choose **Attach** to install the pair. **Adjust** changes all linked parts until **Unlink** is selected. Try a partial fill on one side and compare the centre of mass and thrust moment. Use **Undo** to recover the previous layout.
 
 A drag from the catalog to a labelled connector commits the placement. Dropping on a hull uses the local hit point and normal. For a fine adjustment, choose **Surface**, click the hull and change gap or twist before committing. The **Stages** panel controls firing order. The smallest enabled event number fires first. Multiple ignition and separation actions can share an event.
 
@@ -33,11 +47,9 @@ A drag from the catalog to a labelled connector commits the placement. Dropping 
 
 ## Lift off from the runway
 
-Open **Program → Aircraft bay**. Choose **Library → Swift** if the bay already contains a different design. Roll out, enable **Damp**, select **Full** and activate **Stage 0**. Advance by eight seconds. With the default research jet the airspeed should exceed 40 m/s. Set the interval to two seconds, press Enter to leave the field, hold **W** while advancing, then release it. Check vertical speed, retract the landing gear with **G**, and trim the pitch. Use **C** to inspect the bank from outside or fly through the pilot sight.
+Choose **Assembly → Aircraft bay**. Choose **Library → Swift** if the bay already contains a different design. Roll out, enable **Damp**, select **Full** and activate **Stage 0**. Advance by eight seconds. With the default research jet the airspeed should exceed 40 m/s. Set the interval to two seconds, press Enter to leave the field, hold **W** while advancing, then release it. Check vertical speed, retract the landing gear with **G**, and trim the pitch. Use **C** to inspect the bank from outside or fly through the pilot sight.
 
-![Swift selected in the horizontal aircraft bay](assets/engineering_hangar.png)
-
-![Swift climbing above the runway after rotation](assets/engineering_flight.png)
+![Swift selected in the horizontal aircraft bay](assets/sandbox_aircraft.png)
 
 | In Test flights | Action |
 | --- | --- |
@@ -55,9 +67,9 @@ Drag the sliders for persistent trim and press **Centre** to neutralize the axes
 
 ## Save and resume
 
-**Save design** files a blueprint in the current session. **Save** from either bay or Test flights writes the workbench, library, pinned parts, flights, detached bodies and guidance to disk. After restarting, enter a bay and choose **Restore**. To recover the previous valid range checkpoint, open **Library → Load prior save**.
+**Save design** files a blueprint in the current session. **Save** from either bay or the flight range writes the workbench, library, pinned parts, flights, detached bodies and guidance to disk. After restarting, choose **Restore**. To recover the previous valid range checkpoint, choose **Load backup**.
 
-The Program desk and the training scenario each have their own save. Returning to a bay from Program resumes the most recently used design in that orientation. The two buttons inside the workshop reorient the current design instead.
+Changing bays files the active design and resumes the most recent design in the other bay. **Rotate copy** makes an independent version of the active design in the other orientation. Use Ctrl or Command with S to save, O to restore and Shift+O to load the previous checkpoint. The sandbox leaves earlier program and training saves untouched.
 
 ## What the simulation covers
 
@@ -70,8 +82,9 @@ The engineering range currently uses a smooth spherical contact surface. Visible
 ```sh
 python3 tools/check.py --suite mount_input
 python3 tools/check.py --suite guided_flight
-python3 tools/check.py --suite hangar_day
-python3 tools/check.py --suite hangar_day --rendered
+python3 tools/check.py --suite sandbox_day
+python3 tools/check.py --suite sandbox_day --rendered
+godot --headless -- --self-test
 ```
 
-The last journey opens the shipping game in six processes with a shared temporary profile. It edits Caldera, restarts in a powered climb, follows the released stage, checks the achieved orbit, launches Swift and opens both flights again. It finishes by filing a copy, recovering the previous checkpoint and checking the unaffected campaign.
+The sandbox journey opens the shipping game in four processes that share a temporary profile. It builds this design under the name Aster, follows the released stage, checks the achieved orbit, launches Swift and opens both flights again. It finishes by recovering the previous checkpoint. The packaged self-test uses its own temporary file.

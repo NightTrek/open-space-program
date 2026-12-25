@@ -5,7 +5,7 @@ const Fleet = preload("res://core/program/fleet.gd")
 
 
 func run() -> void:
-	app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	app = preload("res://client/program/main.tscn").instantiate()
 	root.add_child(app)
 	await process_frame
 	var f: Fleet = app.world

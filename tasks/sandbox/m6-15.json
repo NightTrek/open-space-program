@@ -1,0 +1,29 @@
+{
+  "id": "M6-15",
+  "goal": "ARCH-03",
+  "needs": [
+    "M6-14"
+  ],
+  "paths": [
+    "client/sandbox/",
+    "contexts/sandbox.json",
+    "project.godot",
+    "docs/proposals/sandbox-start.md",
+    "tests/suites/sandbox/",
+    "tests/sandbox_day.gd",
+    "tests/agency_ui.gd",
+    "tests/bay_flight.gd",
+    "tests/changing_target.gd",
+    "tests/colonies.gd",
+    "tests/dispatch.gd",
+    "tests/funded_flight.gd",
+    "tests/hangar_day.gd",
+    "tests/mission.gd",
+    "tests/program.gd",
+    "tests/structure_ui.gd",
+    "tests/suite.gd",
+    "tests/transfers.gd",
+    "tests/workspaces.gd"
+  ],
+  "accept": "Boot into the workshop. Build from blank, fly to orbit, reload a detached stage, launch a plane and recover the backup across separate processes. Preserve campaign tests as source regressions."
+}
