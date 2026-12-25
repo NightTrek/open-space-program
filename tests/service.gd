@@ -162,7 +162,7 @@ func reservations() -> void:
 	check("advance_deadline", restored.advance(w, 60.0, w.advance), true)
 	check("inclusive", restored.state.runs["trip-1"].status, "loaded")
 	restored.advance(w, 1.0, w.advance)
-	check("missed", restored.state.runs["trip-1"].status, "missed")
+	check("missed_departure", restored.state.runs["trip-1"].status, "missed")
 	check("unreserved_aboard", x.free_cargo_g("flight-1"), 200000)
 	check("nothing_in_orbit", x.port_mass_g("loom"), 0)
 	check("refund", x.state.balance_mcr.loom, funds)
@@ -306,7 +306,7 @@ func month() -> void:
 		b_book = fresh_table
 	check("month", b.clock_s, 30.0 * DAY)
 	check("competing", b_book.state.runs.size(), 62)
-	check("missed", b_book.state.routes["line-1"].missed, 30)
+	check("missed_in_month", b_book.state.routes["line-1"].missed, 30)
 	check("stock", b.exchange.state.lots == a.exchange.state.lots, true)
 	check("jobs", b.exchange.state.jobs == a.exchange.state.jobs, true)
 	check("payments", b.exchange.state.balance_mcr == a.exchange.state.balance_mcr, true)
