@@ -2,31 +2,62 @@
   {
     "id": "M1-01", "goal": "NAV-04", "needs": [],
     "paths": ["core/approach.gd", "tests/approach.gd"],
+    "status": "done",
+    "evidence": {
+      "revision": "e1debd585383f811f3c9eb1ce91da0aef6f4e1fd",
+      "command": "python3 tools/verify.py",
+      "result": "Approach phase passed 52 motion checks including braking distance, a miss and tick comparisons."
+    },
     "accept": "Implement the axial braking and lateral approach step. At 2 m/s and 0.1 m/s² brake in 20 m. Include a missed approach and a tick-rate comparison."
   },
   {
     "id": "M1-02", "goal": "NAV-04", "needs": [],
     "paths": ["core/capture.gd", "tests/capture.gd"],
+    "status": "done",
+    "evidence": {
+      "revision": "e1debd585383f811f3c9eb1ce91da0aef6f4e1fd",
+      "command": "python3 tools/verify.py",
+      "result": "Capture phase passed 66 checks including envelope boundaries, uninterrupted dwell, abort and replay."
+    },
     "accept": "Implement docking eligibility and dwell. Prove every inclusive boundary, one tick outside, abort at tick 239 and no capture without clearance."
   },
   {
     "id": "M1-03", "goal": "UI-01", "needs": [],
     "paths": ["client/approach/", "tests/instruments.gd"],
+    "status": "done",
+    "evidence": {
+      "revision": "e1debd585383f811f3c9eb1ce91da0aef6f4e1fd",
+      "command": "python3 tools/verify.py",
+      "result": "Instruments phase passed 36 checks including signed closure, focus, retreat and large text."
+    },
     "accept": "Draw a read-only closure and braking panel from the fixture. Verify closing sign, retreat action, keyboard focus and redundant non-color warnings."
   },
   {
     "id": "M1-04", "goal": "ENG-03", "needs": [],
     "paths": ["bench/", "tests/bench.gd"],
+    "status": "done",
+    "evidence": {
+      "revision": "e1debd585383f811f3c9eb1ce91da0aef6f4e1fd",
+      "command": "python3 tools/verify.py --rendered",
+      "result": "ENG-03.berth passed. The headless run reported unsupported and a separate Mesa software-rendered smoke run returned sample and percentile data."
+    },
     "accept": "Create a versioned berth workload and camera trace. Emit raw frame samples, renderer, hardware, percentile calculation and explicit unsupported outcome on headless runners."
   },
   {
     "id": "M1-05", "goal": "NAV-04", "needs": ["M1-01","M1-02","M1-03"],
     "paths": ["core/mission.gd", "client/main.gd", "client/checkpoint.gd", "tests/suite.gd", "tools/check.py"],
+    "status": "done",
+    "evidence": {
+      "revision": "e1debd585383f811f3c9eb1ce91da0aef6f4e1fd",
+      "command": "python3 tools/verify.py",
+      "result": "Miss, lock, settled, direct and guided phases passed 59 headless assertions across processes, including saved capture, abort and single payment. The 227 M0 checks passed separately."
+    },
     "accept": "Integrate under a new scenario ID. Preserve old saves. Fly, retreat, reload mid-capture and deliver once via real input across processes. Keep all M0 checks."
   },
   {
     "id": "M1-06", "goal": "ENG-02", "needs": ["M1-04","M1-05"],
     "paths": ["bench/results/", "docs/decisions/"],
+    "note": "The reference PC measurements are still outstanding. Software-rendered smoke tests do not establish physical GPU performance.",
     "accept": "Compare three warm runs on named hardware with the budgets. Publish the evidence and an engine recommendation, including failed gates."
   }
 ]

@@ -24,6 +24,12 @@ jobs:
       - run: python3 tools/verify.py
       - name: Exercise rendered journeys and berth smoke test
         run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 python3 tools/verify.py --rendered
+      - name: Run the production self-test in a fresh program
+        run: |
+          set -euo pipefail
+          HOME="$(mktemp -d)" "$GODOT" --headless -- --self-test 2>&1 | tee reports/checkride.log
+          grep -F 'SELF-TEST PASS' reports/checkride.log
+          ! grep -F 'ERROR:' reports/checkride.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

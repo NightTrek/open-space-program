@@ -15,3 +15,15 @@ The original training examples use a 120 Hz clock, a 0.1 m/s² demonstration thr
 The game previously stopped a training flight after 256 commands or 180,000 ticks and rejected files larger than 4,096 bytes. These limits were introduced to bound replay costs. They have been removed. The trainer batches uninterrupted travel in open space, checks contact at single-tick resolution and can restore long sessions without a prescribed flight length. File parsing still depends on available memory. Repeated entry and long coast commands remain available.
 
 The performance numbers in ENG-02 are evaluation targets. The current benchmark is a rendering workload, not evidence for a new hardware requirement. Record physical machine results separately from software-renderer runs.
+
+## Open design records
+
+Each record describes a working example or an optional aid. No proposed restriction in this table has human approval. Test results are evidence for discussion.
+
+| Change | Record | Human decision |
+| --- | --- | --- |
+| Vehicle dynamics and contact diagnostics | [Flight](proposals/dynamics.md) | Pending |
+| Editable hardware and reference designs | [Shipyard](proposals/hangar.md) | Pending |
+| Camera and rendering assumptions | [Flight art](proposals/scenery.md) | Pending |
+| Fleet clock, controls, archives and verification | [Program](proposals/program.md) | Pending |
+| Optional local task claims | [Agent coordination](proposals/coordination.md) | Pending |

@@ -15,7 +15,9 @@ REPORT = ROOT / "reports" / ("rendered.json" if RENDERED else "checks.json")
 PHASES = {"unit": 202, "depart": 5, "arrive": 9, "receipt": 4, "corrupt": 7,
           "approach": 52, "capture": 66, "instruments": 36, "bench": 1,
           "miss": 16, "lock": 10, "settled": 5, "direct": 13, "guided": 15}
-STANDALONE = {"approach", "capture", "instruments", "bench"}
+PROGRAM = {"assemble": 10, "recover": 9, "fleet": 8}
+PHASES.update({"flight": 153, "yard": 76, "scenery": 30, "fleet_state": 38, **PROGRAM})
+STANDALONE = {"approach", "capture", "instruments", "bench", "flight", "yard", "scenery", "fleet_state"}
 
 
 def run():
@@ -31,7 +33,7 @@ def run():
                 raise ValueError(f"Expected Godot 4.7.2 stable, got {report['engine']}")
             renderer = ["--audio-driver", "Dummy"] if RENDERED else ["--headless"]
             for phase, minimum in PHASES.items():
-                script = phase if phase in STANDALONE else "suite"
+                script = phase if phase in STANDALONE else "program" if phase in PROGRAM else "suite"
                 proc = subprocess.run(
                     [GODOT, *renderer, "--path", str(ROOT), "-s", f"tests/{script}.gd", "--", phase],
                     env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45)
@@ -55,8 +57,14 @@ def run():
                     print(proc.stdout[-1200:])
             if RENDERED:
                 required = {"RENDER.brake", "RENDER.capture", "RENDER.receipt"}
-                if required - {case["id"] for case in report["cases"]}:
-                    raise ValueError("Missing rendered journey evidence")
+                required.update("PROGRAM.render." + name for name in
+                                ("program", "shipyard", "liftoff", "flight", "map", "splashdown", "log"))
+                required.update("ART-01." + test + "." + name for test in ("render", "paint") for name in
+                                ("pad", "launch", "stage", "orbit", "entry", "chute", "splash"))
+                required.update({"PROGRAM.visible_log_578", "PROGRAM.visible_log_779"})
+                missing = sorted(required - {case["id"] for case in report["cases"]})
+                if missing:
+                    raise ValueError(f"Missing rendered journey evidence {missing}")
             bench = subprocess.run(
                 [GODOT, *renderer, "--path", str(ROOT), "-s", "bench/run.gd", "--", "--smoke"],
                 env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45)

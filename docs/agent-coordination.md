@@ -1,0 +1,46 @@
+# Coordinate work across branches
+
+Use the task graph to answer three questions. What can proceed independently? Which revision has evidence? Who else in this local checkout is editing the same files?
+
+## Choose a task
+
+```sh
+python3 tools/tasks.py ready
+python3 tools/tasks.py status --milestone M3
+python3 tools/tasks.py show M3-02
+```
+
+All commands print JSON. Running the script without arguments is equivalent to `ready`. Each worktree reads its own [M1](../tasks/m1.json), [M2](../tasks/m2.json) and [M3](../tasks/m3.json) manifests. The graph checks dependencies across files. The ordinary read commands work in extracted source archives as well.
+
+- **ready** lists tasks with recorded prerequisites and no overlapping local claim. The machine may still lack resources. For example, M1-06 needs measurements on a named reference PC. A software smoke run does not supply that evidence.
+- **show** includes the goal, declared paths, acceptance example, direct dependencies and any recorded evidence. Use `waiting_for` for unmet prerequisites, including transitive ones.
+- **status** shows done, ready, waiting, claims, conflicts, notes and incomplete evidence. A milestone filter narrows the graph view. Claims from every worktree remain visible, including task IDs removed on the current branch.
+
+The three independent M2 tasks cover dynamics, the yard and scenery. Their results feed M2-04. The M3 navigation, cargo and surface tasks share the integrated M2 foundation. M3-04 connects those three results. The reference hardware evaluation has its own track, so the software work can proceed separately.
+
+For compatibility, `python3 tools/tasks.py M1-01 M1-02 M1-03 M1-04 M1-05` simulates the original M1 frontier with exactly those completed IDs. Positional mode ignores recorded evidence and local claims and only reports the milestones named in its input. It never writes completion data.
+
+## Optional local claims
+
+From a feature worktree, choose the ID you inspected. These are example commands for a cargo assignment.
+
+```sh
+python3 tools/tasks.py claim M3-02 --agent cargo --handoff "After the duplicate-receipt test"
+python3 tools/tasks.py show M3-02
+python3 tools/tasks.py status
+python3 tools/tasks.py release M3-02 --agent cargo
+```
+
+The claim records HEAD, branch, worktree location, timestamp, label, handoff note, paths, prerequisites and expected behavior. The label defaults to the worktree directory name. Use the same label to release. A claim coordinates intent. It does not create branches, run a worker, change permissions, or mark work done. A worker can record advance preparations for a waiting task. Check `waiting_for` before integration.
+
+Linked worktrees share `osp-claims.sqlite3` in the directory returned by `git rev-parse --git-common-dir`. SQLite serializes the collision check and write. A second request for the same ID or overlapping declared path reports its local holder. The comparison uses the original claimant's paths even if another branch has renamed the task. This checks literal repository-relative paths and directories. It does not inspect a live diff, resolve aliases, or infer ownership of undeclared files.
+
+Independent clones have separate records. Use the shared issue or coordination log for people and agents in other clones. There is no background process, remote claim service, expiration or automatic takeover. For a stale entry, check with its owner before releasing it using the recorded label. Any linked worktree can release a retired ID. Labels help prevent mistakes and provide no authentication. Keep secrets and personal data out of handoff text. Local status output contains absolute paths.
+
+## Hand off evidence
+
+After exercising a revision, record the result in that task's manifest. Use `"status": "done"` and an `evidence` object containing `revision`, `command` and `result`. For an example, inspect `python3 tools/tasks.py show M1-05`. Describe the observed behavior and platform where relevant. Keep an unverified outcome open and put its outstanding condition in `note`.
+
+A task marked done with an incomplete evidence object appears in `missing_evidence`. The report summarizes the recorded fields. It never executes a manifest's command, validates a claim of success or grants human approval. A local claim can outlive a commit. Release it explicitly at handoff.
+
+Run `python3 tools/test_tasks.py` to exercise the coordination code. The worktree cases use disposable local repositories and run when Git is available. See [the pending review record](proposals/coordination.md) for the distinction between local coordination and a proposed project policy.
