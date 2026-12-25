@@ -50,7 +50,12 @@ func prepare(ship: Craft) -> bool:
 	var r := path.radius_m
 	var rate := h / (r*r)
 	_sweep_bound = _reach * (rate + _spin_bound)
-	_radial_bound = maxf(h * rate / r, s.environment.mu / (r*r))
+	# In the contact window R <= radius <= R + reach. Bound the
+	# inward acceleration mu/radius² - h²/radius³ from above by
+	# taking the largest attraction and the smallest outward term.
+	# Omitting the latter makes low circular passes nearly tick scans.
+	var outer := r + _reach
+	_radial_bound = maxf(0.0, s.environment.mu / (r*r) - h*h / (outer*outer*outer))
 	return true
 
 

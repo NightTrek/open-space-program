@@ -65,12 +65,16 @@ Hull clearance adds the signed lowest deployed hardware offset to
 centre altitude, using the contact solver's local tangent plane. The
 ballistic forecast searches the first possible support crossing using
 the current gear, angular sweep, radial acceleration bounds and physical
-tick resolution. It refines a bracket with weighted false position
-and falls back to bisection when the secant estimate rounds to an
-endpoint. During an analytic free turn it rotates the vehicle.
-For an unsupported free turn it holds the current pose and flags that
-assumption. The forecast stops at a gravity transition. No crossing
-during the current pass does not imply a permanently safe orbit.
+tick resolution. The inward acceleration bound subtracts the smallest
+centrifugal term in the envelope from the largest gravitational term.
+This keeps a low circular pass inexpensive even when the bounding box
+intersects the ground for an entire orbit. The search refines a bracket
+with weighted false position and falls back to bisection when the
+secant estimate rounds to an endpoint. During an analytic free turn
+it rotates the vehicle. For an unsupported free turn the forecast holds
+the current pose and flags that assumption. The forecast stops at a
+gravity transition. No crossing during the current pass does not imply
+a permanently safe orbit.
 
 The survey uses the shared world shading. Terrain relief is visual.
 The actual contact surface is spherical. Drag, lift, future control

@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "descent_root",
-      "checks": 8
+      "checks": 16
     }
   ]
 }
