@@ -64,6 +64,14 @@ func _manipulate(model) -> void:
 	check("model.side", is_zero_approx(model.camera.position.y), true)
 
 
+func _in_frame(model) -> bool:
+	var points: PackedVector3Array = model.actor.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for point in points:
+		if not model.camera.is_position_in_frustum(model.actor.to_global(point)):
+			return false
+	return true
+
+
 func _model(code: String, tag: String) -> void:
 	var before: Dictionary = app.session.library.bench.snapshot()
 	await click("Workshop/Browse/Details")
@@ -87,6 +95,12 @@ func _model(code: String, tag: String) -> void:
 		check(tag + ".hardware_visible", lit, true)
 	if tag == "cryo_sundew":
 		await _manipulate(model)
+	if tag in ["cryo_hydrogen", "cryo_booster"]:
+		# Looking straight up a long body puts its rim much closer than
+		# its centre. Drag to this angle without touching the zoom wheel.
+		await _gesture(model, MOUSE_BUTTON_LEFT, Vector2(0, -150))
+		check(tag + ".end_on", is_equal_approx(model.camera.basis.z.y, -1.0), true)
+		check(tag + ".complete_rim", _in_frame(model), true)
 	await click(OVERLAY + "Outlet")
 	check(tag + ".angle", model.camera.transform != initial, true)
 	if tag == "cryo_sundew":

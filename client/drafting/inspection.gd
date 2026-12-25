@@ -75,7 +75,9 @@ func _look() -> void:
 	var height := _span.y * face + _span.x * slope
 	var depth := _span.x * face + _span.y * slope
 	var extent := maxf(_span.x * size.y / size.x, height)
-	var distance := extent * 0.55 / tan(deg_to_rad(FIT_FOV * 0.5)) + depth * 0.37
+	# Frame the near face of this envelope. Measuring from the centre
+	# crops a long tank's rim when the player looks along its axis.
+	var distance := 0.5 * depth + 0.54 * extent / tan(deg_to_rad(FIT_FOV * 0.5))
 	camera.basis = Basis(Vector3.UP, _angles.x) * Basis(Vector3.RIGHT, -_angles.y)
 	camera.position = _target + camera.basis.z * distance
 	_scene.render_target_update_mode = SubViewport.UPDATE_ONCE

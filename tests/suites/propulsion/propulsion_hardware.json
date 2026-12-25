@@ -8,11 +8,11 @@
     },
     {
       "id": "cryo_vertical",
-      "checks": 35
+      "checks": 37
     },
     {
       "id": "cryo_stores",
-      "checks": 25
+      "checks": 27
     }
   ],
   "rendered": [
