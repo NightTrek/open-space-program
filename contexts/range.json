@@ -1,0 +1,34 @@
+{
+  "name": "Engineering range",
+  "owns": "Runs independent test flights on one clock, issues commands to the focused body and reconciles every part on restore.",
+  "terms": {
+    "rollout": "The transaction that freezes a blueprint and configures a physical body.",
+    "flight": "One rollout and every piece that later separates from it.",
+    "focus": "The body currently receiving player input."
+  },
+  "scopes": {
+    "domain": [
+      "core/flightline"
+    ],
+    "presentation": [
+      "client/flightline",
+      "client/modules/engineering.gd"
+    ]
+  },
+  "api": {
+    "core/flightline/workshop.gd": "Roll out a draft, copy an existing flight for editing and restore a complete workshop session.",
+    "core/flightline/runway.gd": "Select, control, advance or retire a flight and its detached bodies."
+  },
+  "consumes": {
+    "guidance": "Guide the payload even while following a released body.",
+    "drafting": "Start from a frozen blueprint and keep its editable copy separate.",
+    "records": "Store only complete checkpoints with exact numbers."
+  },
+  "suites": [
+    "flightline",
+    "guided_flight",
+    "range_records",
+    "flyline_ui",
+    "hangar_day"
+  ]
+}

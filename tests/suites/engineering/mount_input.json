@@ -1,0 +1,13 @@
+{
+  "suite": "mount_input",
+  "script": "mount_input.gd",
+  "phases": [
+    {
+      "id": "mount_input",
+      "checks": 25
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.pattern_review": "pattern_review.png"
+  }
+}

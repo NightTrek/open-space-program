@@ -1,0 +1,31 @@
+{
+  "id": "M6-13",
+  "goal": "SIM-03",
+  "needs": [
+    "M6-11",
+    "M6-12",
+    "M6-08",
+    "M6-10"
+  ],
+  "paths": [
+    "core/flightline/",
+    "client/flightline/",
+    "contexts/range.json",
+    "docs/proposals/flightline.md",
+    "tests/flightline.gd",
+    "tests/suites/engineering/flightline.json",
+    "tests/guided_flight.gd",
+    "tests/suites/engineering/guided_flight.json",
+    "tests/range_records.gd",
+    "tests/suites/engineering/range_records.json",
+    "tests/flyline_ui.gd",
+    "tests/suites/engineering/flyline_ui.json"
+  ],
+  "accept": "Roll out the edited blueprint. Preserve the controls, guidance, recorded thermal history and every physical part through separation, time changes and reload.",
+  "status": "done",
+  "evidence": {
+    "revision": "13d33133b9f5ba1fbb647bed0079dd497ee774b6",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Flightline, guided flight, range records and the rendered deck passed 234 combined checks. A separated stage, current steering command and guidance resumed after file restoration."
+  }
+}

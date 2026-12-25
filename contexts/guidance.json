@@ -1,0 +1,24 @@
+{
+  "name": "Ascent guidance",
+  "owns": "Owns a launch computer and its decision history, including manual takeover and cutoff.",
+  "terms": {
+    "target": "The requested circular orbit altitude above Vela.",
+    "engagement": "An active control program on the primary body."
+  },
+  "scopes": {
+    "domain": [
+      "core/autopilot"
+    ]
+  },
+  "api": {
+    "core/autopilot/computer.gd": "Engage or cancel guidance, command physical controls and resume the controller at a saved epoch."
+  },
+  "consumes": {
+    "dynamics": "Command the same vehicle and stage mechanism as manual input."
+  },
+  "suites": [
+    "autopilot",
+    "guided_flight",
+    "hangar_day"
+  ]
+}

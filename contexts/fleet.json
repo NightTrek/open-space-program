@@ -28,7 +28,9 @@
   "consumes": {
     "records": "Use exact numeric storage before writing a file.",
     "navigation": "Forward accepted flight plans and reconcile docking.",
-    "service": "Respect the next scheduled event across every time jump."
+    "service": "Respect the next scheduled event across every time jump.",
+    "workspaces": "Discover the packaged pages and connect their typed signals before entering the program.",
+    "range": "Launch an independent engineering session from either bay and return to the same campaign."
   },
   "suites": [
     "program",
@@ -39,6 +41,8 @@
     "mission",
     "dispatch",
     "colonies",
-    "restoration"
+    "restoration",
+    "workspaces",
+    "hangar_day"
   ]
 }

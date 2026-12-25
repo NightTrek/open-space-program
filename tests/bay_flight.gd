@@ -106,7 +106,7 @@ func run() -> void:
 		check("bay.phase", phase, PHASES)
 		quit(1)
 		return
-	app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	app = preload("res://client/program/main.tscn").instantiate()
 	app.slot = "user://test-bay-flight.json"
 	root.add_child(app)
 	await process_frame

@@ -1,0 +1,19 @@
+{
+  "name": "Program workspaces",
+  "owns": "Discovers built-in sections and connects their navigation, progress, storage and messaging ports.",
+  "terms": {
+    "section": "The adapter for a set of related screens.",
+    "route": "The unique page ID or entry action routed to one section."
+  },
+  "scopes": {
+    "presentation": [
+      "client/workspaces"
+    ]
+  },
+  "api": {},
+  "consumes": {},
+  "suites": [
+    "workspaces",
+    "hangar_day"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "suite": "sky",
+  "script": "sky.gd",
+  "phases": [
+    {
+      "id": "sky",
+      "checks": 56
+    }
+  ],
+  "rendered": [
+    "SKY.detail.detail",
+    "SKY.detail.deck",
+    "SKY.detail.ignition",
+    "SKY.detail.climb",
+    "SKY.detail.split",
+    "SKY.detail.orbit",
+    "SKY.detail.dusk",
+    "SKY.detail.return",
+    "SKY.detail.canopy",
+    "SKY.detail.runway",
+    "SKY.detail.bank",
+    "SKY.detail.broadside",
+    "SKY.detail.pilot"
+  ],
+  "screenshots": {
+    "SKY.png.detail": "sky_detail.png",
+    "SKY.png.deck": "sky_deck.png",
+    "SKY.png.ignition": "sky_ignition.png",
+    "SKY.png.climb": "sky_climb.png",
+    "SKY.png.split": "sky_split.png",
+    "SKY.png.orbit": "sky_orbit.png",
+    "SKY.png.dusk": "sky_dusk.png",
+    "SKY.png.return": "sky_return.png",
+    "SKY.png.canopy": "sky_canopy.png",
+    "SKY.png.runway": "sky_runway.png",
+    "SKY.png.bank": "sky_bank.png",
+    "SKY.png.broadside": "sky_broadside.png",
+    "SKY.png.pilot": "sky_pilot.png"
+  }
+}

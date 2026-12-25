@@ -1,0 +1,28 @@
+{
+  "name": "Trajectory projection",
+  "owns": "Estimates a gravity-only future trajectory from the current state and maps it onto a sphere or ground track.",
+  "terms": {
+    "forecast": "Samples computed without mutating the live body.",
+    "pin": "An inspected instant on the projected coast."
+  },
+  "scopes": {
+    "domain": [
+      "core/projection"
+    ],
+    "presentation": [
+      "client/projection"
+    ]
+  },
+  "api": {
+    "core/projection/coast.gd": "Query the ballistic path, orbital events and body-fixed ground positions."
+  },
+  "consumes": {
+    "dynamics": "Consume inertial positions, velocities, environment and body frame."
+  },
+  "suites": [
+    "projection",
+    "projection_ui",
+    "flyline_ui",
+    "hangar_day"
+  ]
+}

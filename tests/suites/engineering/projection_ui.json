@@ -1,0 +1,40 @@
+{
+  "suite": "projection_ui",
+  "script": "projection_ui.gd",
+  "phases": [
+    {
+      "id": "projection_ui",
+      "checks": 44
+    }
+  ],
+  "rendered": [
+    "PROJUI.detail.transfer",
+    "PROJUI.detail.pin",
+    "PROJUI.detail.tilt",
+    "PROJUI.detail.coast",
+    "PROJUI.detail.track",
+    "PROJUI.detail.descent",
+    "PROJUI.detail.hop",
+    "PROJUI.detail.escape",
+    "PROJUI.detail.inclination",
+    "PROJUI.detail.parked",
+    "PROJUI.detail.multiorbit",
+    "PROJUI.detail.dateline",
+    "PROJUI.detail.radial"
+  ],
+  "screenshots": {
+    "PROJUI.png.transfer": "projection_transfer.png",
+    "PROJUI.png.pin": "projection_pin.png",
+    "PROJUI.png.tilt": "projection_tilt.png",
+    "PROJUI.png.coast": "projection_coast.png",
+    "PROJUI.png.track": "projection_track.png",
+    "PROJUI.png.descent": "projection_descent.png",
+    "PROJUI.png.hop": "projection_hop.png",
+    "PROJUI.png.escape": "projection_escape.png",
+    "PROJUI.png.inclination": "projection_inclination.png",
+    "PROJUI.png.parked": "projection_parked.png",
+    "PROJUI.png.multiorbit": "projection_multiorbit.png",
+    "PROJUI.png.dateline": "projection_dateline.png",
+    "PROJUI.png.radial": "projection_radial.png"
+  }
+}

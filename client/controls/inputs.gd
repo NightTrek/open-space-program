@@ -1,0 +1,45 @@
+extends RefCounted
+## Shared input styling. Each page owns parsing and validation.
+const UI = preload("res://client/program/palette.gd")
+
+
+static func field(host: Control, id: String, rect: Rect2, hint: String, initial := "", points := 15) -> LineEdit:
+	var box := LineEdit.new()
+	box.name = id
+	box.position = rect.position
+	box.size = rect.size
+	box.placeholder_text = hint
+	box.text = initial
+	box.add_theme_constant_override("minimum_character_width", 1)
+	box.select_all_on_focus = true
+	box.add_theme_font_size_override("font_size", points)
+	box.add_theme_color_override("font_color", UI.TEXT)
+	box.add_theme_color_override("font_placeholder_color", UI.SUB)
+	for key in ["focus", "normal", "read_only"]:
+		var shape := UI.box(UI.DARK, 7, UI.SEA if key == "focus" else UI.EDGE)
+		shape.content_margin_left = 9
+		shape.content_margin_right = 7
+		box.add_theme_stylebox_override(key, shape)
+	host.add_child(box)
+	return box
+
+
+static func picker(host: Control, id: String, rect: Rect2, labels: Array, target: Callable) -> OptionButton:
+	var box := OptionButton.new()
+	box.name = id
+	box.position = rect.position
+	box.size = rect.size
+	box.fit_to_longest_item = false
+	box.clip_text = true
+	box.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	box.add_theme_font_size_override("font_size", 14)
+	var popup := box.get_popup()
+	popup.add_theme_font_size_override("font_size", 15)
+	popup.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 8, UI.EDGE))
+	for label in labels:
+		box.add_item(label)
+	UI.paint(box, UI.EDGE, UI.TEXT)
+	box.item_selected.connect(target)
+	host.add_child(box)
+	return box

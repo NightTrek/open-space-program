@@ -1,0 +1,36 @@
+# Launch guidance from the vertical stand
+
+**Human review pending.** This optional launch computer pilots the existing rigid craft. It sets actuator commands, asks the host to stage and advances the same flight clock used for manual control. It cannot change a pose, velocity, propellant ledger or orbital element. The example gains, turn law, test values and flight profiles are provisional. They introduce no new launch eligibility or progression rules.
+
+## Try a flight
+
+Assemble the Spire template. Fit a Cask and Towline below the 1.6 m release collar for the first burn. Keep a Drum and Kite on the return stage. The first trigger lights the lower motor, the second releases the spent branch and lights the upper motor. Set 150,000 m as the orbital altitude. After liftoff observe increasing horizontal speed, the fuel depletion event, release, upper-stage burn, alignment and engine cutoff. The spacecraft coasts before restarting to raise periapsis. Check both apsides and angular velocity after the final cutoff.
+
+On the test build an uninterrupted 120 Hz flight reached approximately 149,972 m periapsis and 150,008 m apoapsis at 360.125 s with 2,921 kg of propellant left. These numbers are observations, not injected states. A different first motor or tank fill changes the elapsed time and fuel reserve. The single-stage Dart uses up its propellant during this mission and returns control with an explanation. It continues along its physical trajectory.
+
+## Interfaces and responsibilities
+
+`core/autopilot/guidance.gd` holds pure calculations. It reads a flight measurement and the catalog. It returns moments, accelerations and steering demand. It has no vehicle reference, input binding, save slot, rendering dependency or clock of its own.
+
+`core/autopilot/computer.gd` owns the guidance phase and sample clock. Create one computer per controlled craft. Use `engage(craft, target_m)`, then call `advance(craft, seconds, observer, on_stage)` in place of calling `craft.advance` separately. A positive duration causes the next sample to issue commands. A rejected request leaves physical state unchanged. `active()`, `state.get("target_m")`, `status` and `reason` expose the current intent and outcome. Success of `advance` means the clock advanced, including a coast after a failed attempt. Inspect the flight's actual orbital elements to establish mission success.
+
+- The observer receives an event name and the craft's elapsed seconds. The host can translate that epoch to fleet time. Physical ignition, contact and depletion observations come from the flight itself.
+- The host's `on_stage()` performs one real `craft.stage()` operation, records the detached vehicles at their actual separation time and returns whether staging succeeded. The isolated fallback calls the same method directly and does not retain the detached bodies. Use the host callback for persistent flights.
+- `cancel()` hands over the existing controls. `cancel(craft)` also neutralizes steering and issues a cut. A burning solid grain retains its physical behavior. A subsequent manual command always goes to the ordinary craft.
+- Store `snapshot()` alongside the vehicle. Restore the vehicle first, then call `restore(data, craft)`. The sample tick, cadence, phase, alignment and requested altitude are cross-checked before adoption. An empty program dictionary selects manual flight for an old save. A failed restore leaves the previous controller intact. No flight position is stored redundantly.
+
+## Example controller
+
+The launch plane contains the initial local radius and the eastward runway direction. The default inertial axes place the pad on +Y and east on −Z. At 400 m the computer starts a smooth pitch program, blending it in by 1,500 m. Its characteristic height is 15.5 km times the ratio of target altitude to 150 km raised to 1.2. The angle uses an arctangent with exponent 0.675. These coefficients were tuned for Spire in Vela's default atmosphere. At 56 km the program targets the actual ballistic apoapsis derived from energy and angular momentum. A 0.2% lead and a 12 s response allow for the next powered interval.
+
+Above the atmospheric boundary, once the projected apoapsis reaches 99.1% of the target, the computer aims near the expected restart tangent. It holds 35% power for steering and commands cutoff when the pointing error is below 0.0004 rad and the spin estimate is below 0.0002 rad/s. This prevents a vehicle without reaction wheels from tumbling during coast. A live solid booster keeps burning. The controller estimates time to the apex from radial speed and effective local gravity. The insertion lead is 0.62 times the rocket-equation estimate of remaining full-throttle burn time. The estimated target impulse uses the difference in specific angular momentum divided by a mean burn radius.
+
+During insertion a quartic radius profile approaches the requested radius, zero radial speed and zero radial acceleration. With height still to gain h, current radial speed u and remaining time t, the desired radial acceleration is 12h/t² − 6u/t. The controller adds gravity less centrifugal acceleration before converting this to a thrust direction. Near cutoff the last six seconds of guidance favor rate damping. Within 1.2 s of nominal burn time the controller samples every rigid tick and tapers throttle toward 10%. Final cutoff uses the predicted velocity change over half a tick. The actual solver determines residual rotation, mass, speed and altitude.
+
+The normal steering loop samples near 10 Hz. It estimates thrust authority from nozzle arm, spool, gimbal angle and enabled wheel torque. A damped proportional controller with nominal 3.2 rad/s response also compensates 96% of the external torque estimated from the previous command and measured moment. Commands are normalized by the physical actuator range. Coast timing samples up to one second apart without limiting elapsed simulation time. The clock accumulator preserves both complete and fractional flight ticks.
+
+## Limits of this example and review
+
+The pilot is a starting point for eastbound two-stage stacks with axial thrust, appropriate torque authority and a restartable upper motor. A design with transverse thrust, strong crosswind, uncontrolled spin, a very different thrust curve, poorly sequenced releases or insufficient impulse may miss. It is not a general interplanetary optimizer. A positive target is a request, never a promise. Targets in air cannot maintain a drag-free orbit. Near the atmosphere check the lowest altitude, not just the highest one. Manual control, custom assemblies and free flight remain available.
+
+Run `godot --headless -s tests/autopilot.gd` with the drafting, catalog, vehicle escape and rigid flight modules assembled. It tests full launch, split and uninterrupted time, saves, an independent energy/apsides calculation, the next orbital revolution, fragment momentum and propellant, a substituted first engine, insufficient fuel and manual takeover. The numerical tolerances are scenario measurements. Future alternatives include explicit burn targeting for multiple inclination planes or a user-editable launch program. Remove the optional controller entry point to return to fully manual steering, preserving the vehicle snapshot.

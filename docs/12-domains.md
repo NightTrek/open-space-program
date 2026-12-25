@@ -2,6 +2,12 @@
 
 Open Orbit is a modular game running in one process. A bounded context names the part of the game that decides a question. Construction owns the design on the workbench. Flight owns the mass and motion of the launched vessel. Commerce owns the goods in its hold. A programmer changing how an engine drains a tank can work within flight without taking over shipment payment.
 
+## Follow a sandbox launch
+
+The **sandbox** context handles navigation and file selection. It asks **drafting** to edit the connected craft. Each installed part references an ID in **catalogue**. A rollout transfers an immutable design to **range**, which owns physical time and every separated piece. **Dynamics** resolves mass, forces and motion. **Guidance** issues pilot commands. **Projection** reads the result to forecast the coast. Saving goes through **records**, with a fresh workshop validated before adoption.
+
+For example, to change an engine, first inspect `python3 tools/contexts.py impact core/rigid/propulsion.gd`. Exercise its force and mass accounting with `python3 tools/check.py --suite rigid` and the player journey with `python3 tools/check.py --suite sandbox_day`. The separate program experiments described below remain available for source regressions.
+
 ## Read the map
 
 ```sh

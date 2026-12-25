@@ -1,0 +1,23 @@
+{
+  "name": "Hardware catalogue",
+  "owns": "Owns stable part identifiers, physical specifications and performance curves used by the engineering range.",
+  "terms": {
+    "part": "A reusable specification with no installed state.",
+    "mount": "A connector with a position and normal in its local frame."
+  },
+  "scopes": {
+    "domain": [
+      "core/parts"
+    ]
+  },
+  "api": {
+    "core/parts/catalog.gd": "Browse by function or fuel, inspect immutable specifications and sample a pressure-dependent motor curve."
+  },
+  "consumes": {
+    "construction": "The conventional yard supplies reference specifications for its matching hardware."
+  },
+  "suites": [
+    "parts",
+    "blueprints"
+  ]
+}

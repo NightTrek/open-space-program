@@ -40,14 +40,18 @@ func _ready() -> void:
 	UI.button(self, "Prev", Rect2(940, 560, 136, 42), "←   Previous", move_list.bind(-1))
 	UI.button(self, "Next", Rect2(1088, 560, 136, 42), "Next   →", move_list.bind(1))
 	UI.panel(self, Rect2(28, 654, 1224, 125))
-	UI.text(self, Rect2(49, 674, 189, 33), "Operations", 21)
-	UI.text(self, Rect2(49, 708, 186, 36), "Vela   /   Control room", 15, UI.SUB)
-	var desks := [["Airfield", "Aircraft"], ["Crew", "Crew and rescue"],
+	UI.button(self, "Vertical", Rect2(47, 668, 187, 45), "Vertical bay", navigate.emit.bind("Vertical"), true, 16)
+	UI.button(self, "Horizontal", Rect2(47, 722, 187, 41), "Aircraft bay", navigate.emit.bind("Horizontal"), false, 16)
+	$Vertical.tooltip_text = "Design a new rocket with the complete catalog and fly it on the independent test range"
+	$Horizontal.tooltip_text = "Build and test an aircraft on the coastal runway"
+	var desks := [["Airfield", "Air freight"], ["Crew", "Crew and rescue"],
 		["Services", "Supply services"], ["Research", "Research lab"], ["Relay", "Power and radio"]]
 	for i in desks.size():
 		var pair: Array = desks[i]
 		UI.button(self, pair[0], Rect2(245 + i * 198, 668, 187, 45), pair[1], navigate.emit.bind(pair[0]), i == 0, 16)
-	overview = UI.text(self, Rect2(246, 723, 380, 38), "", 15, UI.SEA)
+	UI.button(self, "Range", Rect2(245, 722, 187, 41), "Test flights", navigate.emit.bind("Range"), false, 16)
+	overview = UI.text(self, Rect2(443, 723, 187, 38), "", 14, UI.SEA)
+	overview.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.button(self, "Campaign", Rect2(641, 722, 187, 41), "Campaign", navigate.emit.bind("Campaign"))
 	UI.button(self, "Training", Rect2(839, 722, 187, 41), "Start training", navigate.emit.bind("Training"))
 	UI.button(self, "Backup", Rect2(1037, 722, 187, 41), "Load previous save", open_backup.emit, false, 15)
@@ -60,7 +64,7 @@ func move_list(direction: int) -> void:
 
 func present(fleet) -> void:
 	world = fleet
-	overview.text = "%d aircraft  •  %d crew  •  %d lines  •  %d papers" % [
+	overview.text = "%d aircraft  •  %d crew\n%d lines  •  %d papers" % [
 		fleet.aircraft.size(), fleet.crew.state.people.size(), fleet.services.state.routes.size(),
 		fleet.research.state.publications.size()]
 	var d: Dictionary = fleet.draft

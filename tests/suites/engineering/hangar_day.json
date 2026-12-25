@@ -1,0 +1,44 @@
+{
+  "suite": "hangar_day",
+  "script": "hangar_day.gd",
+  "phases": [
+    {
+      "id": "works_tower",
+      "checks": 15
+    },
+    {
+      "id": "works_burn",
+      "checks": 7
+    },
+    {
+      "id": "works_coast",
+      "checks": 8
+    },
+    {
+      "id": "works_orbit",
+      "checks": 10
+    },
+    {
+      "id": "works_hangar",
+      "checks": 12
+    },
+    {
+      "id": "works_return",
+      "checks": 15
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.engineering_home": "engineering_home.png",
+    "PROGRAM.render.engineering_design": "engineering_design.png",
+    "PROGRAM.render.engineering_tower": "engineering_tower.png",
+    "PROGRAM.render.engineering_ascent": "engineering_ascent.png",
+    "PROGRAM.render.engineering_log": "engineering_log.png",
+    "PROGRAM.render.engineering_release": "engineering_release.png",
+    "PROGRAM.render.engineering_orbit": "engineering_orbit.png",
+    "PROGRAM.render.engineering_chart": "engineering_chart.png",
+    "PROGRAM.render.engineering_track": "engineering_track.png",
+    "PROGRAM.render.engineering_hangar": "engineering_hangar.png",
+    "PROGRAM.render.engineering_roll": "engineering_roll.png",
+    "PROGRAM.render.engineering_flight": "engineering_flight.png"
+  }
+}

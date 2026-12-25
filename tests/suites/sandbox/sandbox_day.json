@@ -1,0 +1,28 @@
+{
+  "suite": "sandbox_day",
+  "script": "sandbox_day.gd",
+  "phases": [
+    {
+      "id": "sandbox_start",
+      "checks": 74
+    },
+    {
+      "id": "sandbox_launch",
+      "checks": 18
+    },
+    {
+      "id": "sandbox_orbit",
+      "checks": 22
+    },
+    {
+      "id": "sandbox_backup",
+      "checks": 18
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.sandbox_start": "sandbox_start.png",
+    "PROGRAM.render.sandbox_aircraft": "sandbox_aircraft.png",
+    "PROGRAM.render.sandbox_release": "sandbox_release.png",
+    "PROGRAM.render.sandbox_orbit": "sandbox_orbit.png"
+  }
+}

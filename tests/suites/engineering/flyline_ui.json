@@ -1,0 +1,18 @@
+{
+  "suite": "flyline_ui",
+  "script": "flyline_ui.gd",
+  "phases": [
+    {
+      "id": "flyline_ui",
+      "checks": 32
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.range_pad": "range_pad.png",
+    "PROGRAM.render.range_launch": "range_launch.png",
+    "PROGRAM.render.range_path": "range_path.png",
+    "PROGRAM.render.range_booster": "range_booster.png",
+    "PROGRAM.render.range_sensor": "range_sensor.png",
+    "PROGRAM.render.range_jet": "range_jet.png"
+  }
+}

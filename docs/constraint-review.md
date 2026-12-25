@@ -56,3 +56,14 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Domain boundaries and measurement values | [Context map](proposals/domains.md) | Pending |
 | Archive migration and application state | [Fleet restoration](proposals/restoration.md) | Pending |
 | Independent verification and distributed evidence | [Journey declarations](proposals/suites.md) | Pending |
+| Part data, ratings and propellant mixtures | [Catalogue](proposals/catalogue.md) | Pending |
+| Rigid flight, reaction wheels, contact and thermal estimates | [Dynamics](proposals/rigid.md) | Pending |
+| Responsive pattern placement, orientation and design history | [Workshop](proposals/workshop.md) | Pending |
+| Assembly camera, fittings and editing guides | [Studios](proposals/studios.md) | Pending |
+| Steering and cutoff examples | [Guidance](proposals/autopilot.md) | Pending |
+| Atmosphere, cameras and control animation | [Exterior flight](proposals/sky.md) | Pending |
+| Ballistic prediction, spatial and ground views | [Projection](proposals/projection.md) | Pending |
+| Independent test timeline, stage custody and saved records | [Range](proposals/flightline.md) | Pending |
+| Built-in page registration and checkpoint ownership | [Workspaces](proposals/workspaces.md) | Pending |
+| Sandbox entry, bay switching and checkpoints | [Sandbox](proposals/sandbox-start.md) | Pending |
+| Desktop sandbox dependencies and pack inspection | [Sandbox exports](proposals/sandbox-package.md) | Pending |

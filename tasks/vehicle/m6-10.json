@@ -1,0 +1,24 @@
+{
+  "id": "M6-10",
+  "goal": "NAV-02",
+  "needs": [
+    "M6-07"
+  ],
+  "paths": [
+    "core/projection/",
+    "client/projection/",
+    "contexts/projection.json",
+    "docs/proposals/projection.md",
+    "tests/projection.gd",
+    "tests/suites/engineering/projection.json",
+    "tests/projection_ui.gd",
+    "tests/suites/engineering/projection_ui.json"
+  ],
+  "accept": "Project sampled coasts in three dimensions, pin a future event and inspect surface tracks. Include escape, radial and inclined flights.",
+  "status": "done",
+  "evidence": {
+    "revision": "13d33133b9f5ba1fbb647bed0079dd497ee774b6",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "The projection model passed 89 checks and its rendered controls passed 70. Elliptic, open and radial trajectories, pinned points and surface tracks are covered."
+  }
+}

@@ -7,12 +7,16 @@
   "scopes": {
     "presentation": [
       "client/program/palette.gd",
-      "client/program/progress.gd"
+      "client/program/progress.gd",
+      "client/controls"
     ]
   },
   "api": {},
   "consumes": {},
   "suites": [
-    "program"
+    "program",
+    "drafting_ui",
+    "mount_input",
+    "flyline_ui"
   ]
 }

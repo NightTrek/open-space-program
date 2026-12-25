@@ -1,0 +1,209 @@
+extends RefCounted
+## Resolve construction records once. A row is JSON data. Its runtime
+## companion contains only geometry and references to catalogue definitions.
+const F = preload("res://core/rigid/frame.gd")
+const ROUND := ["engine", "booster", "jet", "intake", "tank", "fuselage", "ring",
+	"decoupler", "adapter", "truss", "cone", "fairing", "capsule", "cockpit",
+	"cabin", "shield", "chute", "port", "wheel"]
+
+
+static func resolve(design: Dictionary, library) -> Array:
+	if not design.get("parts") is Array:
+		return []
+	var result := []
+	for part in design.parts:
+		if not part is Dictionary or not part.get("transform") is Transform3D or not part.get("part_id") is String:
+			return []
+		var t: Transform3D = part.transform
+		if not t.is_finite() or not is_equal_approx(t.basis.determinant(), 1.0):
+			return []
+		if not t.basis.is_equal_approx(t.basis.orthonormalized()):
+			return []
+		var d: Dictionary = library.get_part(part.part_id)
+		var fill = part.get("fill", 1.0)
+		if d.is_empty() or not F.number(fill):
+			return []
+		result.append({"id": part.get("id"), "part_id": part.part_id, "parent": part.get("parent"),
+			"port": part.get("port", ""), "mate": part.get("mate", ""),
+			"stage": part.get("stage", 0), "enabled": part.get("enabled", true),
+			"p_m": F.array(t.origin), "q": F.quaternion(t.basis.get_rotation_quaternion()),
+			"fill": float(fill), "fuel_kg": d.fuel_kg * fill, "lit": false,
+			"wheel_nms": F.ZERO.duplicate(), "spool": 0.0, "canopy": 0.0, "released": false})
+	return result
+
+
+static func _valid(r: Variant, library) -> bool:
+	if not r is Dictionary or not r.get("part_id") is String:
+		return false
+	for field in ["id", "parent", "stage"]:
+		if not F.whole(r.get(field)):
+			return false
+	if r.id <= 0 or r.parent < 0 or r.id == r.parent:
+		return false
+	if not r.get("port", "") is String or not r.get("mate", "") is String:
+		return false
+	for field in ["lit", "released", "enabled"]:
+		if not r.get(field) is bool:
+			return false
+	for field in ["spool", "canopy", "fill"]:
+		if not F.number(r.get(field)) or r[field] < 0 or r[field] > 1:
+			return false
+	if not F.valid(r.get("p_m")) or not F.valid(r.get("q"), 4):
+		return false
+	if absf(F.dot(r.q, r.q) + r.q[3] * r.q[3] - 1.0) > 1e-8:
+		return false
+	var d: Dictionary = library.get_part(r.part_id)
+	if d.is_empty() or not F.number(r.get("fuel_kg")) or r.fuel_kg < 0 or r.fuel_kg > d.fuel_kg * r.fill:
+		return false
+	if not F.valid(r.get("wheel_nms")) or F.norm(r.wheel_nms) > d.specs.get("momentum_nms", 0.0) + 1e-10:
+		return false
+	if (r.lit or r.spool > 0) and (d.engine.is_empty() or not r.enabled):
+		return false
+	if r.canopy > 0 and d.shape != "chute":
+		return false
+	if r.released and not d.specs.has("release_ns"):
+		return false
+	return F.vector(r.p_m).is_finite()
+
+
+# Geometric principal moments per kg. Rotation into craft axes includes all
+# three products of inertia. Uniform tank contents share the shell envelope.
+static func unit_tensor(d: Dictionary, q: Array) -> Array:
+	var v: Vector3 = d.size_m
+	var squares := [v.x * v.x, v.y * v.y, v.z * v.z]
+	var diagonal := [(squares[1] + squares[2]) / 12.0, (squares[0] + squares[2]) / 12.0,
+		(squares[0] + squares[1]) / 12.0]
+	var rr: float = d.radius_m * d.radius_m
+	if d.has("inertia_m2"):
+		diagonal = d.inertia_m2
+	elif d.shape == "sphere":
+		diagonal = [0.4 * rr, 0.4 * rr, 0.4 * rr]
+	elif d.shape in ROUND:
+		diagonal = [(3 * rr + squares[1]) / 12.0, 0.5 * rr, (3 * rr + squares[1]) / 12.0]
+	var tensor := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	for k in 3:
+		var axis := [0.0, 0.0, 0.0]
+		axis[k] = 1.0
+		axis = F.rotate(q, axis)
+		for j in 3:
+			tensor[j] += diagonal[k] * axis[j] * axis[j]
+		tensor[3] += diagonal[k] * axis[0] * axis[1]
+		tensor[4] += diagonal[k] * axis[0] * axis[2]
+		tensor[5] += diagonal[k] * axis[1] * axis[2]
+	return tensor
+
+
+static func _profile(row: Dictionary, d: Dictionary) -> Dictionary:
+	var b := F.basis(row.q)
+	var p := F.vector(row.p_m)
+	var contacts := []
+	var size: Vector3 = d.size_m
+	if not d.gear.is_empty():
+		contacts.append(p + b * d.gear.point_m)
+	elif d.shape in ROUND:
+		for side in [-1, 1]:
+			var end: Vector3 = p + b.y * (0.5 * size.y * side)
+			var radius: float = d.specs.get("top_radius_m" if side > 0 else "bottom_radius_m", d.radius_m)
+			for ray in [b.x, -b.x, b.z, -b.z]:
+				contacts.append(end + ray * radius)
+	else:
+		for x in [-1, 1]:
+			for y in [-1, 1]:
+				for z in [-1, 1]:
+					contacts.append(p + b * (Vector3(x, y, z) * size * 0.5))
+	return {"r": row, "d": d, "p": p, "b": b, "unit": unit_tensor(d, row.q),
+		"contacts": contacts, "forward": 1.0, "reverse": 1.0}
+
+
+# Coaxial round parts shield the facing end disk of smaller stack sections.
+# Side-on drag remains. A separation rebuilds the exposure cache.
+static func _exposure(a: Dictionary, rows: Dictionary) -> void:
+	if a.d.shape not in ROUND:
+		return
+	for b in rows.values():
+		if a.r.id == b.r.id or b.d.shape not in ROUND or absf(a.b.y.dot(b.b.y)) < 0.99999:
+			continue
+		var delta: Vector3 = b.p - a.p
+		var along: float = delta.dot(a.b.y)
+		if along == 0.0 or (delta - a.b.y * along).length_squared() > 1e-8:
+			continue
+		var side := "forward" if along > 0 else "reverse"
+		var area: float = a.d.aero.area_m2
+		if area > 0.0:
+			a[side] = minf(a[side], maxf(0.0, 1.0 - b.d.aero.area_m2 / area))
+
+
+static func bind(parts: Array, library) -> Dictionary:
+	var rows := {}
+	var roots := 0
+	for r in parts:
+		if not _valid(r, library) or rows.has(int(r.id)):
+			return {}
+		for key in ["id", "parent", "stage"]:
+			r[key] = int(r[key])
+		roots += int(r.parent == 0)
+		rows[r.id] = _profile(r, library.get_part(r.part_id))
+	if roots != 1:
+		return {}
+	parts.sort_custom(func(a, b): return a.id < b.id)
+	var ordered := {}
+	for row in parts:
+		var a: Dictionary = rows[row.id]
+		var at := a
+		var region := 0
+		var depth := 0
+		while true:
+			if not region and (not at.r.parent or
+					(at.d.specs.has("release_ns") and not at.d.specs.get("crossfeed", false))):
+				region = at.r.id
+			if not at.r.parent:
+				break
+			if not rows.has(at.r.parent) or depth >= rows.size():
+				return {}
+			at = rows[at.r.parent]
+			depth += 1
+		a.depth = depth
+		a.region = row.id if a.d.propellant == "solid" else region
+		a.pool = str(a.region) + "/" + a.d.propellant
+		_exposure(a, rows)
+		ordered[row.id] = a
+	return ordered
+
+
+static func properties(rows: Dictionary) -> Dictionary:
+	var m := 0.0
+	var fuel := 0.0
+	var first := [0.0, 0.0, 0.0]
+	for a in rows.values():
+		var kg: float = a.r.fuel_kg + a.d.dry_kg
+		m += kg
+		fuel += a.r.fuel_kg
+		for i in 3:
+			first[i] += kg * a.r.p_m[i]
+	if m <= 0.0 or not is_finite(m):
+		return {}
+	var center := F.scale(first, 1.0 / m)
+	var tensor := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	for a in rows.values():
+		var kg: float = a.r.fuel_kg + a.d.dry_kg
+		var r := F.add(a.r.p_m, center, -1.0)
+		var rr := F.dot(r, r)
+		for i in 3:
+			tensor[i] += kg * (a.unit[i] + rr - r[i] * r[i])
+		tensor[3] += kg * (a.unit[3] - r[0] * r[1])
+		tensor[4] += kg * (a.unit[4] - r[0] * r[2])
+		tensor[5] += kg * (a.unit[5] - r[1] * r[2])
+	var inv := F.inverse(tensor)
+	if inv.is_empty():
+		return {}
+	return {"kg": m, "fuel": fuel, "center": center, "at": F.vector(center),
+		"tensor": tensor, "inverse": inv}
+
+
+static func children(rows: Dictionary, root: int) -> Array:
+	var ids := [root]
+	for id in ids:
+		for a in rows.values():
+			if a.r.parent == id:
+				ids.append(a.r.id)
+	return ids

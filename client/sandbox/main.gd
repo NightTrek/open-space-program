@@ -1,0 +1,129 @@
+extends Control
+## Free assembly and physical flights. No program, freight or career state is
+## instantiated here. The workshop uses its existing independent save slot.
+const Workshop = preload("res://core/flightline/workshop.gd")
+const Checkpoint = preload("res://client/flightline/checkpoint.gd")
+const Bay = preload("res://client/sandbox/bay.gd")
+const Deck = preload("res://client/flightline/deck.gd")
+const Navigation = preload("res://client/sandbox/navigation.gd")
+const UI = preload("res://client/program/palette.gd")
+
+var session := Workshop.new()
+var slot := "user://program.json"
+var panels := {}
+var page := ""
+var nav := Navigation.new()
+
+
+func _ready() -> void:
+	get_window().title = "Open Orbit  •  Sandbox"
+	var backdrop := ColorRect.new()
+	backdrop.color = UI.DARK
+	backdrop.size = Vector2(1280, 800)
+	add_child(backdrop)
+	nav.name = "Nav"
+	nav.action.connect(_action)
+	add_child(nav)
+	var bay := Bay.new()
+	bay.message.connect(nav.notify)
+	bay.rollout.connect(_launch)
+	bay.resume_range.connect(show_page.bind("Range"))
+	bay.backup.connect(read_save.bind(true))
+	_mount("Workshop", bay)
+	show_page("Workshop")
+	if "--self-test" in OS.get_cmdline_user_args():
+		preload("res://client/sandbox/checkride.gd").run(self)
+
+
+func _mount(id: String, panel: Control) -> void:
+	panel.name = id
+	panel.size = Vector2(1280, 800)
+	panel.hide()
+	panels[id] = panel
+	add_child(panel)
+	move_child(nav, -1)
+
+
+func _launch(design: Dictionary) -> void:
+	if design != session.library.bench.snapshot():
+		nav.notify("The assembly changed. Check the current design.")
+	elif session.rollout():
+		show_page("Range")
+		# Every rollout starts with a clear view of its pad or runway.
+		if panels.Range.chart.visible:
+			panels.Range._map()
+	else:
+		nav.notify(session.reason)
+
+
+func show_page(id: String) -> void:
+	if id == "Range":
+		if not session.line.active():
+			nav.notify("Roll out a design to begin a flight.")
+			return
+		if not panels.has(id):
+			var deck := Deck.new()
+			deck.navigate.connect(show_page)
+			deck.message.connect(nav.notify)
+			_mount(id, deck)
+	elif id != "Workshop":
+		return
+	page = id
+	for key in panels:
+		panels[key].visible = key == page
+	if page == "Workshop":
+		panels.Workshop.present(session.library)
+	else:
+		panels.Range.present(session)
+	_update_bar()
+
+
+func _update_bar() -> void:
+	nav.present(page, session.library.bench.bay, session.line)
+
+
+func _process(_delta: float) -> void:
+	_update_bar()
+
+
+func write_save() -> void:
+	if Checkpoint.write(slot + ".workshop", session):
+		nav.notify("Workshop saved")
+	else:
+		nav.notify("Save failed. Previous file kept.")
+
+
+func read_save(backup := false) -> void:
+	# Validate off to the side. Release held flight controls on the old
+	# session only, so they cannot issue input to a newly loaded aircraft.
+	var candidate := Workshop.new()
+	var path := slot + ".workshop" + (".bak" if backup else "")
+	if not Checkpoint.read(path, candidate):
+		nav.notify("No valid backup. Unchanged." if backup else "No valid save. Try Load backup.")
+		return
+	if panels.has("Range"):
+		panels.Range.pause()
+	session = candidate
+	show_page("Range" if session.line.active() else "Workshop")
+	nav.notify("Backup restored" if backup else "Workshop restored")
+
+
+func _action(id: String) -> void:
+	# Title edits commit on focus release, including a keyboard save.
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit:
+		focus.release_focus()
+	match id:
+		"Workshop", "Range":
+			if page != id:
+				show_page(id)
+		"New":
+			if page == "Workshop":
+				panels.Workshop.new_design()
+		"Rotate":
+			if page == "Workshop":
+				panels.Workshop.rotate_copy()
+		"Save": write_save()
+		"Restore": read_save()
+		"Backup": read_save(true)
+	_update_bar()

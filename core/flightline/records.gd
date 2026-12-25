@@ -1,0 +1,90 @@
+extends RefCounted
+## Reconcile a saved set of bodies against the immutable launch order. Never
+## attach a half-valid payload to the live flight range.
+const Flight = preload("res://core/flightline/flight.gd")
+const Craft = preload("res://core/rigid/craft.gd")
+const Assembly = preload("res://core/rigid/assembly.gd")
+const Plan = preload("res://core/drafting/plan.gd")
+const Catalog = preload("res://core/parts/catalog.gd")
+
+
+static func time_valid(value: Variant) -> bool:
+	return (value is float or value is int) and is_finite(value) and value >= 0.0
+
+
+static func index_valid(value: Variant) -> bool:
+	return time_valid(value) and value < 9223372036854775808.0 and value == int(value)
+
+
+static func read(raw: Variant, epoch: float) -> Flight:
+	if not raw is Dictionary or not raw.get("bodies") is Array or raw.bodies.is_empty() or not raw.get("events") is Array:
+		return null
+	if not time_valid(raw.get("epoch_s")) or raw.epoch_s > epoch:
+		return null
+	var plan := Plan.new()
+	if not plan.restore(raw.get("blueprint")):
+		return null
+	var source := Assembly.resolve(plan.resolved(), Catalog)
+	var original := {}
+	for p in source:
+		original[p.id] = p
+	var bodies := []
+	var claimed := {}
+	for data in raw.bodies:
+		var body := Craft.new()
+		if not body.restore(data):
+			return null
+		var s: Dictionary = body.state
+		if s.name != plan.title or s.bay != plan.bay:
+			return null
+		if not bodies.is_empty() and (s.hz != bodies[0].state.hz or s.environment != bodies[0].state.environment):
+			return null
+		# Tick residuals and the public clock can accumulate different
+		# sub-tick rounding errors. A whole tick of drift is never legal.
+		if absf(s.elapsed_s - (epoch - raw.epoch_s)) >= 1.0 / s.hz:
+			return null
+		for member in s.parts:
+			if not original.has(member.id) or claimed.has(member.id):
+				return null
+			var p: Dictionary = original[member.id]
+			for key in ["part_id", "stage", "enabled", "fill", "p_m", "q"]:
+				if p[key] != member[key]:
+					return null
+			if member.parent != p.parent:
+				if member.parent != 0 or not member.released or bodies.is_empty():
+					return null
+			elif member.parent == 0 and not bodies.is_empty():
+				return null
+			claimed[member.id] = true
+		bodies.append(body)
+	if claimed.size() != original.size():
+		return null
+	var events := []
+	var ids := {}
+	for e in raw.events:
+		if not e is Dictionary or not e.get("kind") is String or not time_valid(e.get("time")):
+			return null
+		if not index_valid(e.get("body")) or e.body >= bodies.size():
+			return null
+		if e.kind.is_empty() or (not events.is_empty() and Flight.precedes(e, events.back())):
+			return null
+		if events.is_empty() and (e.time != 0 or e.body != 0 or e.kind != ("On runway" if plan.bay == "horizontal" else "On pad")):
+			return null
+		var physical = bodies[int(e.body)]
+		if e.time > physical.state.elapsed_s + 1.0 / physical.state.hz:
+			return null
+		if e.kind == "Separated":
+			if e.body == 0 or ids.has(int(e.body)):
+				return null
+			ids[int(e.body)] = true
+		events.append({"body": int(e.body), "time": e.time, "kind": e.kind})
+	if ids.size() + 1 != bodies.size() or events.is_empty():
+		return null
+	var flight := Flight.new()
+	if not flight.pilot.restore(raw.get("pilot", {}), bodies[0]):
+		return null
+	flight.blueprint = plan.snapshot()
+	flight.epoch_s = raw.epoch_s
+	flight.bodies = bodies
+	flight.events = events
+	return flight

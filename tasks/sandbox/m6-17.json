@@ -1,0 +1,22 @@
+{
+  "id": "M6-17",
+  "goal": "QA-02",
+  "needs": [
+    "M6-15",
+    "M6-16"
+  ],
+  "paths": [
+    "README.md",
+    "AGENTS.md",
+    "docs/13-engineering.md",
+    "docs/12-domains.md",
+    "docs/10-verification.md",
+    "docs/constraint-review.md",
+    "docs/legacy-program.md",
+    "docs/assets/sandbox_start.png",
+    "docs/assets/sandbox_aircraft.png",
+    "docs/assets/sandbox_release.png",
+    "docs/assets/sandbox_orbit.png"
+  ],
+  "accept": "Publish a reproducible sandbox flight guide, identify the purpose of the earlier program and verify the assembled input, storage, rendering and legacy suites."
+}

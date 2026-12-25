@@ -67,7 +67,7 @@ func start(survey: bool) -> void:
 
 
 func run() -> void:
-	app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	app = preload("res://client/program/main.tscn").instantiate()
 	app.slot = "user://test-colonies.json"
 	root.add_child(app)
 	await process_frame

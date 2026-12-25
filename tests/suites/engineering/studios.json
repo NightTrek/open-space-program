@@ -1,0 +1,32 @@
+{
+  "suite": "studios",
+  "script": "studios.gd",
+  "phases": [
+    {
+      "id": "studios",
+      "checks": 49
+    }
+  ],
+  "rendered": [
+    "STUDIO.contrast.tower",
+    "STUDIO.detail.tower",
+    "STUDIO.contrast.preview",
+    "STUDIO.detail.preview",
+    "STUDIO.contrast.engine",
+    "STUDIO.detail.engine",
+    "STUDIO.contrast.runway",
+    "STUDIO.detail.runway",
+    "STUDIO.contrast.tail",
+    "STUDIO.detail.tail",
+    "STUDIO.contrast.overhead",
+    "STUDIO.detail.overhead"
+  ],
+  "screenshots": {
+    "STUDIO.capture.tower": "studios_tower.png",
+    "STUDIO.capture.preview": "studios_preview.png",
+    "STUDIO.capture.engine": "studios_engine.png",
+    "STUDIO.capture.runway": "studios_runway.png",
+    "STUDIO.capture.tail": "studios_tail.png",
+    "STUDIO.capture.overhead": "studios_overhead.png"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "M6-07",
+  "goal": "SIM-01",
+  "needs": [
+    "M6-06"
+  ],
+  "paths": [
+    "core/rigid/",
+    "contexts/dynamics.json",
+    "docs/proposals/rigid.md",
+    "tests/rigid.gd",
+    "tests/suites/engineering/rigid.json"
+  ],
+  "accept": "Measure changing inertia, force and torque, contact, heating, impulses, propulsion pools and atmospheric transitions with analytic and physical examples.",
+  "status": "done",
+  "evidence": {
+    "revision": "13d33133b9f5ba1fbb647bed0079dd497ee774b6",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "The rigid-body suite passed all 238 checks both ways, including stage separation, force and moment, aerodynamics, heating and surface contact."
+  }
+}

@@ -1,5 +1,12 @@
 # 10 · Test strategy and release gates
 
+## Sandbox entry and checkpoints
+
+The player launch path begins with the configured project scene. Run `python3 tools/check.py --suite sandbox_day` with and without `--rendered`. Its four processes build from a blank bench, relaunch after saving a design, switch focus to discarded hardware, complete orbital insertion, put an aircraft in the air and recover a damaged checkpoint. The control journey verifies timing and measured apsides. The production `--self-test` clicks through the installed app using a disposable workshop.
+
+Older program and trainer journeys explicitly boot their own source scenes. Their success is independent of the sandbox. The [desktop checker](desktop.md) also tests loading the sandbox scene directly from each packaged game without the source tree.
+
+
 See [journey declarations](proposals/suites.md) for standalone tests, multi-session profiles, sharding, combining reports and image evidence. Use `python3 tools/check.py --list-suites` for current coverage. The historical totals below describe the named milestones. The small tool tests include independent-clone races, untrusted PR input, architecture examples, synthetic task graphs and failures in evidence handling. Run `python3 tools/bench_work.py` separately to measure planner and claim index costs. No timing threshold is enforced by that exercise.
 
 **One command from a clean checkout** runs the current gate. Use python3 tools/verify.py with the standard Godot 4.7.2 stable executable on PATH or set GODOT to its full path. The Python harness requires only the standard library. The verified environment is Linux. A zero exit is required. Inspect reports/checks.json for the Godot results. The task graph, coordination tests and runner tests run first and report separately to the console.
