@@ -1,0 +1,36 @@
+{
+  "name": "Orbital berthing",
+  "owns": "Resolve the relative motion of two working spacecraft, approach guidance and physical contact at installed collars.",
+  "terms": {
+    "collar": "A docking face attached to an enabled part of the assembly.",
+    "chaser": "The spacecraft using its attitude jets to approach another craft.",
+    "receiver": "The spacecraft presenting the opposite face.",
+    "lock": "A joint whose two members share one mass centre until release."
+  },
+  "scopes": {
+    "domain": [
+      "core/berthing"
+    ],
+    "presentation": [
+      "client/berthing"
+    ]
+  },
+  "api": {
+    "core/berthing/pair.gd": "Prepare a rehearsal or connect flying vehicles, command their relative motion, advance and inspect the operation."
+  },
+  "consumes": {
+    "dynamics": "Apply the impulses of installed valves to the inertial state of each physical body.",
+    "drafting": "Build the optional demonstration vehicles from editable plans.",
+    "astrodynamics": "Resolve the common reference at a particular range epoch."
+  },
+  "suites": [
+    "berthing",
+    "coupled_range",
+    "coupled_rotation",
+    "coupled_recovery",
+    "coupled_burns",
+    "berthing_ui",
+    "docking_day",
+    "berthing_frames"
+  ]
+}

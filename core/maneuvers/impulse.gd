@@ -12,7 +12,17 @@ static func anchor(s: Dictionary) -> Dictionary:
 		"center": s.com_m.duplicate(), "q": s.attitude_q.duplicate(), "w": s.angular_rps.duplicate()}
 
 
+static func measure(delta: Array, spent: float, used: float, r: Dictionary) -> void:
+	r.achieved = F.add(r.achieved, delta)
+	# Motor axes are stored as float32 transforms. The sum of their
+	# magnitudes must cover the resultant even at the last rounding bit.
+	r.spent_mps += maxf(spent, F.norm(delta))
+	r.used_kg += used
+
+
 static func evaluate(r: Dictionary, s: Dictionary) -> void:
+	# A legacy save can include an unfinished sample between control
+	# boundaries. New saves already measure every propulsion substep.
 	var a: Dictionary = r.reference
 	if not a:
 		return

@@ -1,0 +1,10 @@
+{
+  "suite": "berthing_frames",
+  "script": "berthing_frames.gd",
+  "phases": [
+    {
+      "id": "berthing_frames",
+      "checks": 33
+    }
+  ]
+}

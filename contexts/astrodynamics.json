@@ -51,6 +51,7 @@
     "cruise_day",
     "navigation_edges",
     "closest_pass",
+    "berthing_frames",
     "orbit_repetition"
   ]
 }

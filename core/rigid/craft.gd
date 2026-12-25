@@ -201,7 +201,7 @@ func _coast(ticks: int, observer: Callable, accounting: Callable) -> int:
 	return span
 
 
-func _step(max_dt: float, observer: Callable, at: float) -> float:
+func _step(max_dt: float, observer: Callable, at: float, measure: Callable) -> float:
 	var s := state
 	var grounded: bool = s.contact_count > 0 or (s.tick == 0 and Support.grounded(s, _rows, _mass))
 	var prior := _mass
@@ -240,12 +240,19 @@ func _step(max_dt: float, observer: Callable, at: float) -> float:
 	var dv := F.rotate(turn[2], F.scale(force, mass_factor))
 	O.translate(s, dv, F.rotate(turn[2], delta), dt)
 	if burn.used > 0.0:
+		var prior_burned: float = s.burned_kg
+		s.burned_kg += burn.used
+		if measure.is_valid():
+			# Only the thrust vector changes velocity. Opposed jets still
+			# spend propellant. Use the actual meter increment so a receipt
+			# and a replay use one rounding history, including previous burns.
+			measure.call(F.rotate(turn[2], F.scale(burn.body, mass_factor)),
+				burn.thrust * mass_factor, s.burned_kg - prior_burned)
 		var angular := F.add(s.angular_rps, turn[1])
 		s.velocity_mps = F.add(s.velocity_mps, F.rotate(turn[2], F.cross(angular, delta)), 0.5)
 	s.attitude_q = turn[0]
 	s.angular_rps = turn[1]
 	s.impulse_ns += burn.thrust * dt
-	s.burned_kg += burn.used
 	Contact.solve(s, _rows, _mass, dt, _reach, trace)
 	if s.analysis.enabled:
 		Analysis.step(s, _rows, trace, air, initial_rates, dt, at + dt, not grounded and s.contact_count > 0)
@@ -282,7 +289,8 @@ func advance(seconds: float, on_event := Callable(), on_translation := Callable(
 ## Controllers schedule exact integer boundaries. Converting a long coast to
 ## seconds and multiplying back can miss an ignition by almost one tick.
 ## The fractional phase is unintegrated time carried into the next call.
-func advance_to_tick(target: int, phase := 0.0, on_event := Callable(), on_translation := Callable()) -> bool:
+func advance_to_tick(target: int, phase := 0.0, on_event := Callable(), on_translation := Callable(),
+		measure := Callable()) -> bool:
 	var s := state
 	if s.is_empty() or not is_finite(phase) or phase < 0.0 or phase >= 1.0:
 		return _reject("Expected a prepared craft and a valid fractional tick.")
@@ -310,7 +318,7 @@ func advance_to_tick(target: int, phase := 0.0, on_event := Callable(), on_trans
 		var left := quantum
 		while left > 0.0:
 			var epoch: float = s.tick * quantum + (quantum - left)
-			left -= _step(left, on_event, epoch)
+			left -= _step(left, on_event, epoch, measure)
 		s.tick += 1
 		whole -= 1
 		if reference:

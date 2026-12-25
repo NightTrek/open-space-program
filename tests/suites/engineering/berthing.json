@@ -1,0 +1,10 @@
+{
+  "suite": "berthing",
+  "script": "berthing.gd",
+  "phases": [
+    {
+      "id": "berthing",
+      "checks": 383
+    }
+  ]
+}

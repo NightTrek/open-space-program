@@ -1,0 +1,9 @@
+{
+  "suite": "coupled_recovery",
+  "script": "coupled_recovery.gd",
+  "phases": [
+    { "id": "coupled_recovery", "checks": 142 },
+    { "id": "coupled_passage", "checks": 232 },
+    { "id": "coupled_escape", "checks": 25 }
+  ]
+}

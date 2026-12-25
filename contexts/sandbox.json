@@ -23,6 +23,7 @@
     "propellant_day",
     "paired_orbit",
     "atlas_day",
-    "cruise_day"
+    "cruise_day",
+    "docking_day"
   ]
 }

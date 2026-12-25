@@ -82,7 +82,7 @@ static func point(craft: Craft, d: Dictionary, left: Array, dt: float) -> void:
 static func _meter(craft: Craft, d: Dictionary, fraction: float, dt: float) -> float:
 	var tau: float = d.spool_s
 	var memory := tau * (1.0 - exp(-dt / tau)) / dt if tau > 0.0 else 0.0
-	var old: float = craft.state.thrust_n / d.thrust_n * memory
+	var old: float = craft.state.thrust_n / d.gross_n * memory
 	if old > fraction:
 		craft.command("cut")
 		old = 0.0
