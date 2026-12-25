@@ -74,6 +74,37 @@ func _profiles() -> void:
 			check(tag + "belt", band, true)
 		a.free()
 		b.free()
+	for p in Catalog.all().values():
+		if p.shape != "thruster":
+			continue
+		var mesh := kits.mesh_for(p)
+		var radius: float = Assets.nozzle_radius(p)
+		check("steering.outlet." + p.id, absf(_mouth(mesh) - radius) < 1e-5, true)
+		check("steering.indexed." + p.id, mesh.surface_get_array_index_len(0) > mesh.surface_get_array_len(0), true)
+		check("steering.extents." + p.id, mesh.get_aabb().size.is_equal_approx(p.size_m), true)
+		check("steering.thrust." + p.id, p.engine.point_m.is_equal_approx(Vector3.DOWN * p.length_m * 0.5), true)
+	# A raised fitting must not stretch the round exit into an ellipse
+	# when the shared recipe is baked to the catalogue dimensions.
+	var distorted := []
+	var shells := []
+	var effects := FlightView.Effects.new()
+	for p in Catalog.all().values():
+		if p.shape not in ["engine", "thruster", "booster"]:
+			continue
+		var mesh := kits.mesh_for(p)
+		var plume := effects.exhaust(p.propellant)
+		var tone: Variant = plume.material_override.get_shader_parameter("fuel_tint")
+		if not tone is Color or tone.a <= 0.0:
+			shells.append(p.id)
+		plume.free()
+		var radii := Vector2.ZERO
+		for point in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if absf(point.y - mesh.get_aabb().position.y) < 1e-5:
+				radii = radii.max(Vector2(point.x, point.z).abs())
+		if radii.distance_to(Vector2.ONE * Assets.nozzle_radius(p)) >= 1e-5:
+			distorted.append(p.id)
+	check("paired.round_exits", distorted, [])
+	check("paired.smooth_plumes", shells, [])
 	check("paired.cycles", engines.keys(), MOUTHS.keys())
 	check("paired.fluids", tanks.keys(), ["ethanol", "propane", "oxygen", "nitrous", "hydrogen", "methane"])
 	check("paired.legacy", Assets.nozzle_radius(Catalog.get_part("kite")), Catalog.get_part("kite").radius_m * 0.94)
@@ -117,6 +148,7 @@ func _halls() -> void:
 	view.zoom(1.11)
 	await process_frame
 	check("paired.hall", visible_parts(), true)
+	check("paired.studio.aa", view.camera.get_viewport().msaa_3d != Viewport.MSAA_DISABLED, true)
 	check("paired.pure", rack == copy, true)
 	var cache: Mesh = view.rig.actors[2].mesh
 	for id in view.rig.actors:
@@ -141,6 +173,26 @@ func _halls() -> void:
 	await process_frame
 	check("paired.horizontal", view.rig.basis_hall.y.is_equal_approx(Vector3.FORWARD), true)
 	check("paired.reused", view.rig.actors[2].mesh == cache, true)
+	# Fractional canvas stretch must sharpen the hardware without moving
+	# mount targets or changing which physical part is picked.
+	var before: Vector2 = view.project(2)
+	view.scale = Vector2(1.5, 1.5)
+	view.resized.emit()
+	check("paired.studio.density", view.camera.get_viewport().size, Vector2i(view.size * 1.5))
+	check("paired.studio.anchor", before.is_equal_approx(view.project(2)), true)
+	check("paired.studio.hit", view.hit_test(before).get("id"), 2)
+	view.scale = Vector2.ONE
+	view.resized.emit()
+	# Window stretch is applied after the control's own transform. Vary
+	# the logical canvas so the check also works on small test displays.
+	var canvas := root.content_scale_size
+	root.content_scale_size = Vector2i(1024, 640)
+	await process_frame
+	check("paired.window.density", view.camera.get_viewport().size, Vector2i(view.size * 1.25))
+	check("paired.window.hit", view.hit_test(before).get("id"), 2)
+	root.content_scale_size = canvas
+	await process_frame
+	check("paired.window.reset", view.camera.get_viewport().size, Vector2i(view.size))
 	check("paired.runway_frame", visible_parts(), true)
 	await _image("nozzles")
 	view.queue_free()
@@ -178,16 +230,39 @@ func _flight() -> void:
 		check("paired.width." + key, absf(jet.transform.basis.x.length() - 1.05 * _mouth(mesh)) < 1e-5, true)
 		check("paired.exit." + key, jet.position.is_equal_approx(craft.transform_of(4) * engine.engine.point_m), true)
 		check("paired.flight_pure." + key, original == craft.snapshot(), true)
+		if key in CRYOGENIC:
+			var gas: Variant = jet.material_override.get_shader_parameter("fuel_tint")
+			check("paired.gas." + key, gas is Color, true)
+			check("paired.expansion." + key, jet.material_override.get_shader_parameter("vacuum"), 1.0)
+			check("paired.power." + key, jet.material_override.get_shader_parameter("heat") > 0.0, true)
 		if key == "highwind_160":
 			await _image("powered")
+		if key == "juniper_160":
+			check("paired.flight.aa", view.camera.get_viewport().msaa_3d != Viewport.MSAA_DISABLED, true)
+			await _image("juniper")
 		if key == "sundew_160":
 			await _image("sundew")
+			var before: Vector2 = view.project(4)
+			view.scale = Vector2(1.5, 1.5)
+			view.resized.emit()
+			check("paired.flight.density", view.camera.get_viewport().size, Vector2i((view.size + FlightView.PAD) * 1.5))
+			check("paired.flight.anchor", before.is_equal_approx(view.project(4)), true)
+			view.cycle_camera()
+			view.cycle_camera()
+			var scale_at_density: Vector3 = view.visor.bezel.scale
+			view.scale = Vector2.ONE
+			view.resized.emit()
+			check("paired.flight.bezel", scale_at_density.is_equal_approx(view.visor.bezel.scale), true)
+			view.cycle_camera()
 		craft.command("cut")
 		view.present(craft)
 		check("paired.cut." + key, not jet.visible, true)
 
 
 func run() -> void:
+	# The dummy display starts at 64x64. Exercise the same desktop canvas
+	# and the same two stretch transforms in both runners.
+	root.size = root.content_scale_size
 	_profiles()
 	if not failures:
 		await _halls()

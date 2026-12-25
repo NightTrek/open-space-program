@@ -1,4 +1,4 @@
-extends "res://client/studios/skin.gd"
+extends "res://client/studios/nozzle.gd"
 ## Powerplants keep open nozzle throats, gimbal yokes and exposed feed
 ## manifolds. Liquid, solid and cryogenic tanks use separate shell patterns.
 
@@ -8,67 +8,104 @@ func build() -> void:
 		"tank": _tank()
 		"sphere": _sphere()
 		"booster": _booster()
-		"engine", "thruster": _engine()
+		"engine": _engine()
+		"thruster": _thruster()
+	_mesh.index()
 
 
-func _bell(height: float, mouth: float, throat: float) -> void:
-	var r := mouth
-	var h := height
-	# Trace the chamber's interior from the dark throat down to the
-	# polished lip and return along the diverging exterior.
-	profile([[h, 0.0], [h, throat * 0.84, INK], [0.83*h, throat * 0.78, INK],
-		[0.57*h, r*0.56, Color("351e17")], [0.24*h, r*0.84, Color("5e3020")],
-		[0.0, r*0.97, Color("793922")], [0.0, r, BRASS], [0.05*h, r, TITANIUM],
-		[0.26*h, r*0.87, NAVY], [0.56*h, r*0.61, DARK], [0.76*h, throat, STEEL],
-		[0.89*h, throat, BRASS], [h, throat*1.31, COPPER]])
-	for row in [[0.08, 0.985], [0.146, 0.943], [0.268, 0.875], [0.34, 0.81],
-			[0.415, 0.75], [0.49, 0.685], [0.566, 0.623]]:
-		var y: float = row[0]*h
-		var radius: float = row[1]*r
-		tube(y - h*0.009, y + h*0.009, radius, radius - r*0.058, STEEL if row[0] < 0.45 else BRASS)
-	for i in 12:
-		var angle := i * TAU / 12
-		var n := radial(angle)
-		var a := n * r * 0.963 + Vector3.UP * h * 0.12
-		var b := n * r * 0.622 + Vector3.UP * h * 0.562
-		var c := n * throat * 1.075 + Vector3.UP * h * 0.758
-		strut(a, b, 0.016*r, BRASS if i % 3 == 0 else STEEL)
-		strut(b, c, 0.016*r, BRASS)
+# Small monopropellant thruster. A valve pack and a short catalyst bed
+# replace the pump machinery of the two-propellant engines.
+func _thruster() -> void:
+	var h := 0.486
+	var r := 0.119
+	_bell(h, 0.93, r, NICKEL, false, 96)
+	# Inlet, thermal standoff and heater jacket.
+	profile([[h, 1.5 * r], [h, 0.254, BRONZE], [0.512, 0.319, NICKEL],
+		[0.522, 0.319, INOX], [0.528, 0.294, OXIDE], [0.665, 0.294, OXIDE],
+		[0.681, 0.335, NICKEL], [0.699, 0.335, INOX], [0.699, 0.203, OXIDE],
+		[0.736, 0.203, NICKEL], [0.757, 0.126, INOX], [0.977, 0.126, OXIDE]], 64)
+	_flange(Vector3.ZERO, 0.507, 0.35, 0.035, NICKEL, 10)
+	_flange(Vector3.ZERO, 0.686, 0.385, 0.047, OXIDE, 10)
+	for i in 11:
+		var y := 0.535 + 0.011 * i
+		ring(y, 0.299, y + 0.007, 0.299, BRONZE, Vector3.ZERO, 48)
+	# Four mounting ears and a machined plate with a through-fitting.
+	profile([[0.936, 0.097], [0.936, 0.617, OXIDE], [0.948, 0.69, NICKEL],
+		[0.97, 0.69, INOX], [0.97, 0.193, NICKEL], [0.98, 0.167, INOX],
+		[1.0, 0.167, OXIDE], [1.0, 0.097, INOX], [0.936, 0.097, CARBON]], 64)
+	for i in 4:
+		var theta := TAU * i / 4
+		var point := radial(theta)
+		var pin := point * 0.854
+		detail(theta, 0.954, 0.706, Vector3(0.292, 0.032, 0.302), NICKEL)
+		drum(0.938, 0.032, 0.146, NICKEL, pin, 32)
+		drum(0.918, 0.059, 0.081, OXIDE, pin, 24)
+		drum(0.906, 0.084, 0.059, INOX, pin, 6)
+		var mount := point * 0.57 + Vector3.UP * 0.94
+		var end := point * 0.286 + Vector3.UP * 0.691
+		_pipe([mount, end], 0.034, INOX)
+		_pipe([mount, mount.lerp(end, 0.25)], 0.06, OXIDE)
+	for side in [-1, 1]:
+		var stem := radial(side * 1.24) * 0.326
+		drum(0.747, 0.182, 0.115, NICKEL, stem, 24)
+		drum(0.765, 0.126, 0.155, CARBON, stem, 32)
+		drum(0.774, 0.094, 0.16, OXIDE, stem, 32)
+		_flange(stem, 0.892, 0.158, 0.031, INOX)
+		_flange(stem, 0.76, 0.148, 0.025, INOX)
+		_pipe([Vector3.UP * 0.923, stem + Vector3.UP * 0.919, stem + Vector3.UP * 0.873], 0.054, NICKEL)
+		_pipe([stem + Vector3.UP * 0.758, stem + Vector3.UP * 0.719, Vector3.UP * 0.714], 0.044, INOX)
+		var bend := radial(side * 0.68) * 0.556
+		for i in 2:
+			var wire := bend + Vector3.BACK * (0.044 * i)
+			_pipe([wire + Vector3.UP * 0.94, wire + Vector3.UP * 0.756,
+				wire * 0.868 + Vector3.UP * 0.683, wire * 0.813 + Vector3.UP * 0.571,
+				wire * 0.397 + Vector3.UP * 0.565], 0.018, BRONZE if i else CARBON, 8)
+			drum(0.908, 0.043, 0.029, INOX, wire, 12)
 
 
 func _engine() -> void:
-	var steering: bool = part.shape == "thruster"
-	var long_skirt: bool = part.family in ["Snowline", "Lumen"]
-	var h := 0.72 if long_skirt else 0.618
-	var core := 0.232 if long_skirt else 0.325
-	_bell(h, 0.94, core)
-	tube(0.934, 1, 1, 0.46, shell)
-	tube(0.918, 0.939, 0.957, 0.752, paint)
-	drum(h, 0.95 - h, 0.369, TITANIUM, Vector3.ZERO, 16)
-	drum(h + 0.023, 0.063, 0.408, COPPER, Vector3.ZERO, 16)
-	drum(0.849, 0.055, 0.48, DARK)
-	for i in 6:
-		var n := radial((i + 0.5) * TAU / 6)
-		var b := n * 0.81 + Vector3.UP * 0.941
-		var a := n * 0.278 + Vector3.UP * (h + 0.077)
-		strut(b, a, 0.083, SHINE)
-		strut(b, b.lerp(a, 0.55), 0.117, NAVY)
-		detail(i * TAU / 6, 0.971, 0.965, Vector3(0.193, 0.049, 0.092), GASKET)
-	if steering:
-		drum(0.737, 0.103, 0.479, HONEY, Vector3.ZERO, 8)
-		return
-	var pumps := 3 if part.family in ["Crown", "Kiln", "Sound"] else 2
-	for i in pumps:
-		var angle := i * TAU / pumps + 0.23
-		var center := radial(angle) * 0.594
-		drum(0.674, 0.248, 0.16, STEEL, center, 16)
-		drum(0.686, 0.053, 0.185, paint, center, 16)
-		drum(0.855, 0.058, 0.189, INK, center, 16)
-		drum(0.704, 0.18, 0.046, HONEY, center * 1.31, 8)
-		var a := radial(angle) * 0.57 + Vector3.UP * 0.71
-		var b := radial(angle + 0.375) * 0.465 + Vector3.UP * 0.56
-		strut(a, b, 0.086, BRASS)
-		strut(b, radial(angle + 0.81) * 0.38 + Vector3.UP * 0.575, 0.082, BRASS)
+	var extended: bool = part.family in ["Snowline", "Lumen"]
+	var staged: bool = part.family in ["Crown", "Kiln", "Sound"]
+	var h := 0.72 if extended else 0.59
+	var throat := 0.148 if extended else 0.211
+	var chamber := 1.5 * throat
+	_bell(h, 0.94, throat, JACKET, extended)
+	_frame(h, chamber)
+	_chamber(h, chamber, not staged)
+	# Keep the registration colours of the original sealed-pack families.
+	# Supply and discharge run to the injector through separate couplings.
+	for i in 2:
+		var theta := (-1.0 if i == 0 else 1.0) + (0.25 if staged else 0.0)
+		var n := radial(theta)
+		var center := n * 0.609
+		var r := 0.183 if i == 0 else 0.148
+		var foot := h - 0.016 + i * 0.042
+		drum(foot, 0.88 - foot, r, NICKEL, center, 24)
+		drum(0.86, 0.103, 0.095, OXIDE, center, 20)
+		_flange(center, 0.956, 0.14, 0.022, INOX, 6)
+		_flange(center, 0.854, r + 0.022, 0.036, OXIDE)
+		_flange(center, foot + 0.04, r + 0.019, 0.03, NICKEL, 8)
+		ring(0.792, r + 0.004, 0.821, r + 0.004, paint, center, 24)
+		arc(0.953, 0.979, 0.967, 0.967, theta, 0.477, paint, 12)
+		var inner := radial(theta * 0.53)
+		var outer := radial(theta * 1.56)
+		_pipe([center + Vector3.UP * 0.761, inner * 0.644 + Vector3.UP * 0.761,
+			inner * 0.594 + Vector3.UP * 0.819, inner * chamber + Vector3.UP * 0.819], 0.053, INOX)
+		_pipe([center + Vector3.UP * foot, center * 1.12 + Vector3.UP * (foot - 0.099),
+			outer * 0.525 + Vector3.UP * (foot - 0.106), outer * 0.488 + Vector3.UP * (h + 0.023),
+			outer * chamber + Vector3.UP * (h + 0.02)], 0.047, NICKEL)
+		for j in 2:
+			var bend := radial(theta * (0.61 + 0.072 * j))
+			_pipe([n * 0.844 + Vector3.UP * 0.943, bend * 0.737 + Vector3.UP * 0.905,
+				bend * 0.755 + Vector3.UP * (foot - 0.034), bend * chamber + Vector3.UP * (h + 0.013)],
+				0.016, BRONZE if j else OXIDE, 8)
+	if staged:
+		var rear := Vector3.FORWARD * 0.603
+		drum(0.626, 0.239, 0.166, OXIDE, rear, 24)
+		_flange(rear, 0.646, 0.197, 0.029, INOX, 8)
+		_pipe([rear + Vector3.UP * 0.649, rear + Vector3.UP * 0.515,
+			rear * 0.6 + Vector3.UP * 0.498, rear * 0.49 + Vector3.UP * 0.62], 0.062, NICKEL)
+		_pipe([rear + Vector3.UP * 0.838, rear + Vector3.UP * 0.906, Vector3.UP * 0.824], 0.061, INOX)
 
 
 func _tank() -> void:

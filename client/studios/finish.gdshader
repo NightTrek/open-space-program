@@ -13,10 +13,10 @@ void vertex() {
 	local_p = VERTEX;
 }
 
-float hash(vec3 p) {
-	p = fract(p * vec3(0.103, 0.097, 0.113));
-	p += dot(p,p.zxy + 31.7);
-	return fract((p.x+p.y)*p.z);
+// Each periodic detail fades before its pitch falls below two pixels.
+// This also keeps small fittings and distant cooling tubes from sparkling.
+float turned(float cycles) {
+	return cos(TAU * cycles) * (1.0 - smoothstep(0.16, 0.49, fwidth(cycles)));
 }
 
 void fragment() {
@@ -25,7 +25,7 @@ void fragment() {
 	float saturation = max(base.r,max(base.g,base.b))-min(base.r,min(base.g,base.b));
 	float glass = (1.0 - smoothstep(0.15,0.30,brightness))*step(0.05,base.b-base.r);
 	float alloy = (1.0-smoothstep(0.53,0.83,brightness)) * (1.0-smoothstep(0.12,0.28,saturation));
-	float dust = hash(floor(local_p * vec3(119.0,230.0,121.0)));
+	float dust = 0.5 + 0.25 * turned(217.0 * local_p.y) + 0.25 * turned(163.0 * (local_p.z + local_p.x));
 	float rim = pow(1.0 - max(0.0, dot(NORMAL,VIEW)), 3.8);
 	vec3 r = reflect(-VIEW,NORMAL);
 	float lights = smoothstep(0.71,0.82,r.x)-smoothstep(0.83,0.91,r.x);
@@ -43,5 +43,58 @@ void fragment() {
 	EMISSION += indoor * copper * vec3(0.115,0.048,0.018);
 	if (base.g > 0.95 && base.b > 0.92 && base.r < 0.72) {
 		EMISSION += base * 0.62;
+	}
+
+	// Alpha is a material tag on opaque propulsion meshes. Bell UVs run
+	// continuously around the jacket and from the throat to the lip.
+	if (COLOR.a < 0.95) {
+		float u = UV.x;
+		float t = UV.y;
+		float grain = turned(t * 233.0 + 0.065 * sin(u * TAU * 8.0));
+		float sheen = 0.85;
+		float metal = 0.74;
+		float rough = 0.35;
+		vec3 finish = base;
+		if (COLOR.a < 0.22) {
+			// A dark throat, heat-tinted inner wall and a burnished rim.
+			float heat = smoothstep(0.02, 0.99, t);
+			finish *= mix(vec3(0.12,0.12,0.16), vec3(1.0,0.97,1.02), heat);
+			finish *= 0.94 + 0.032 * turned(u * 73.0) + 0.024 * grain;
+			rough = 0.69 - 0.14 * heat;
+			sheen = 0.14 * heat;
+			metal = 0.26;
+		} else if (COLOR.a < 0.38) {
+			// Carbon winding on the radiatively cooled extension.
+			float twill = turned(64.0 * u + 91.0 * t) * turned(64.0 * u - 91.0 * t);
+			finish *= 0.91 + 0.038 * grain + 0.115 * twill + 0.05 * turned(t * 42.0);
+			sheen = 0.43;
+			metal = 0.18;
+			rough = 0.56 + 0.037 * twill;
+		} else if (COLOR.a < 0.53) {
+			float ribs = turned(u * 132.0);
+			float weld = turned(t * 27.0);
+			finish *= (0.87 + 0.076 * ribs + 0.033 * grain + 0.025 * weld);
+			finish *= mix(vec3(0.66,0.54,0.44), vec3(1.0), smoothstep(0.0, 0.31, t));
+			rough = 0.39 + 0.06 * ribs - 0.028 * weld;
+		} else if (COLOR.a < 0.68) {
+			finish *= 0.89 + 0.06 * dust;
+		} else {
+			// Insulation blankets. Shallow pressed seams catch grazing light.
+			float folds = turned(9.0 * u + 0.18 * sin(36.0 * t)) + turned(6.0 * t + 0.27 * sin(u * 19.0));
+			finish *= 0.94 + 0.019 * folds;
+			rough = 0.49 - 0.028 * folds;
+			sheen = 0.48;
+			metal = 0.38;
+		}
+		// Broad soft boxes on opposite sides of the workshop. No baked
+		// lighting, noise map, transparency or additional draw pass.
+		float studio = 0.27 * smoothstep(0.40, 0.95, r.y) + 0.51 * lights;
+		studio += 0.50 * (1.0 - smoothstep(0.055, 0.34, abs(r.x + 0.47)));
+		ALBEDO = mix(finish, tint, picked * 0.4) * (1.0 - 0.57 * disabled);
+		METALLIC = metal;
+		ROUGHNESS = rough;
+		SPECULAR = 0.39;
+		EMISSION = sheen * (indoor * studio * vec3(0.38,0.39,0.41) + vec3(0.095) * rim);
+		EMISSION += picked * ink * (0.05 + 0.68 * rim);
 	}
 }
