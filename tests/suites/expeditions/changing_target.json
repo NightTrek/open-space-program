@@ -1,0 +1,14 @@
+{
+  "suite": "changing_target",
+  "script": "changing_target.gd",
+  "order": 53,
+  "phases": [
+    {
+      "id": "changing_target",
+      "checks": 19
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.remote_target": "remote_target.png"
+  }
+}

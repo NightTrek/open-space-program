@@ -1,0 +1,10 @@
+{
+  "suite": "restoration",
+  "script": "restoration.gd",
+  "phases": [
+    {
+      "id": "restoration",
+      "checks": 187
+    }
+  ]
+}

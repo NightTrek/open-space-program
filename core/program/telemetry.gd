@@ -46,7 +46,7 @@ func import_fleet(raw: Variant, modern: bool, candidates: Array, epoch: float, s
 			return false
 		if data.tick * FIELD_TICK > mail.epoch_s + FIELD_TICK:
 			return false
-		if not Schema.same(mail.details, details(data)):
+		if not Values.same(mail.details, details(data)):
 			return false
 		linked += 1
 	for id in state.observations:

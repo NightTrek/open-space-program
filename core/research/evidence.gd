@@ -1,7 +1,7 @@
 extends RefCounted
 ## Assemble the shelf from authoritative receipts. The shelf itself is
 ## transient. A curator copies the immutable source data into the journal.
-const Schema = preload("res://core/relay/schema.gd")
+const Values = preload("res://core/storage/values.gd")
 const Instruments = preload("res://core/research/instruments.gd")
 
 
@@ -20,7 +20,7 @@ static func verified(obs: Dictionary, profile: String) -> bool:
 		return false
 	var detail := Instruments.measure(sensor, profile, obs)
 	return obs.kind == Instruments.SENSORS[sensor].title and not detail.is_empty() \
-		and obs.size_bytes == detail.size_bytes and Schema.same(obs.details, detail)
+		and obs.size_bytes == detail.size_bytes and Values.same(obs.details, detail)
 
 
 static func _field(obs: Dictionary, surveys: Array) -> bool:
@@ -35,16 +35,16 @@ static func _field(obs: Dictionary, surveys: Array) -> bool:
 	# whichever craft happens to be visiting this site today.
 	if not row.get("carrier") is String or row.carrier != obs.tag:
 		return false
-	if not Schema.nonnegative(row.get("epoch_s")) or row.epoch_s != obs.epoch_s:
+	if not Values.nonnegative(row.get("epoch_s")) or row.epoch_s != obs.epoch_s:
 		return false
 	if obs.body != "skein" or obs.kind != "Terrain survey":
 		return false
 	var expected := {"site": "Brine Cut", "method": "Surface altimetry"}
 	for key in ["x", "z", "height_m", "slope_deg"]:
-		if not Schema.number(row.get(key)):
+		if not Values.number(row.get(key)):
 			return false
 		expected[key] = row[key]
-	return Schema.same(obs.details, expected)
+	return Values.same(obs.details, expected)
 
 
 static func _radio(obs: Dictionary, surveys: Array) -> Dictionary:
@@ -114,7 +114,7 @@ static func shelf(network, site: Dictionary, sorties: Array, ships: Array, recor
 		if id.begins_with("core/"):
 			continue
 		var m: Dictionary = observations[id]
-		if id.begins_with("instrument/") and (not recorded.has(id) or not Schema.same(recorded[id], acquisition(m))):
+		if id.begins_with("instrument/") and (not recorded.has(id) or not Values.same(recorded[id], acquisition(m))):
 			continue
 		var source := _radio(m, site.surveys)
 		if not source.is_empty():

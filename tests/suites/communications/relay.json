@@ -1,0 +1,11 @@
+{
+  "suite": "relay",
+  "script": "relay.gd",
+  "order": 35,
+  "phases": [
+    {
+      "id": "relay",
+      "checks": 192
+    }
+  ]
+}

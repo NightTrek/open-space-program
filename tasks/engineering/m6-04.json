@@ -1,0 +1,49 @@
+{
+  "id": "M6-04",
+  "goal": "ARCH-01",
+  "needs": [
+    "M6-01",
+    "M6-02",
+    "M4-10"
+  ],
+  "paths": [
+    "tools/contexts.py",
+    "tools/test_contexts.py",
+    "core/storage/values.gd",
+    "core/program/telemetry.gd",
+    "core/relay/network.gd",
+    "core/relay/schema.gd",
+    "core/research/evidence.gd",
+    "core/research/research.gd",
+    "tests/lab_integration.gd",
+    "tests/research.gd",
+    "tests/values.gd",
+    "tests/suites/program/values.json",
+    "tests/suites/program/restoration.json",
+    "docs/12-domains.md",
+    "docs/proposals/domains.md",
+    "contexts/aviation.json",
+    "contexts/campaign.json",
+    "contexts/commerce.json",
+    "contexts/communications.json",
+    "contexts/construction.json",
+    "contexts/crew.json",
+    "contexts/fleet.json",
+    "contexts/flight.json",
+    "contexts/interface.json",
+    "contexts/navigation.json",
+    "contexts/records.json",
+    "contexts/research.json",
+    "contexts/service.json",
+    "contexts/surface.json",
+    "contexts/training.json",
+    "contexts/voyage.json"
+  ],
+  "accept": "Trace dependencies across all game resources and tests. Extract a shared measurement vocabulary and replay actual instrument and relay journeys. Report architecture findings as advice.",
+  "status": "done",
+  "evidence": {
+    "revision": "9c15162b27f95fd50dc19e6c05ec169868b70925",
+    "command": "python3 tools/contexts.py audit && python3 tools/test_contexts.py && python3 tools/verify.py --phase-timeout 0",
+    "result": "16 contexts, 173 resources and 378 script imports covered with no unassigned resources or suites. Ten advisory-tool tests, 20 numeric examples and 5,935 total headless checks passed."
+  }
+}

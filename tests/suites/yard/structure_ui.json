@@ -1,0 +1,22 @@
+{
+  "suite": "structure_ui",
+  "script": "structure_ui.gd",
+  "order": 24,
+  "phases": [
+    {
+      "id": "structure_ui",
+      "checks": 44
+    }
+  ],
+  "rendered": [
+    "PROGRAM.render.structure_fitting_0",
+    "PROGRAM.render.structure_fitting_1"
+  ],
+  "screenshots": {
+    "PROGRAM.render.structure_asymmetric": "structure_asymmetric.png",
+    "PROGRAM.render.structure_pair": "structure_pair.png",
+    "PROGRAM.render.structure_preview": "structure_preview.png",
+    "PROGRAM.render.structure_ring": "structure_ring.png",
+    "PROGRAM.render.structure_yard": "structure_yard.png"
+  }
+}

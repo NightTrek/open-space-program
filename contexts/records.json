@@ -1,0 +1,21 @@
+{
+  "name": "Numeric storage",
+  "owns": "Preserves exact numeric values in a portable record without reading or writing player files.",
+  "terms": {
+    "wire": "A JSON-compatible representation of exact integers and floating-point values."
+  },
+  "scopes": {
+    "domain": [
+      "core/storage"
+    ]
+  },
+  "api": {
+    "core/storage/wire.gd": "Encode and decode a detached record without loss of numeric precision.",
+    "core/storage/values.gd": "Check finite numbers, compare portable measurements and validate record metadata."
+  },
+  "consumes": {},
+  "suites": [
+    "inheritance",
+    "values"
+  ]
+}

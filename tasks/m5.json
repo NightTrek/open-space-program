@@ -156,14 +156,16 @@
       "M5-04",
       "M5-05",
       "M5-06",
-      "M5-07"
+      "M5-07",
+      "M6-03",
+      "M6-04"
     ],
     "paths": [
       "client/program/",
       "core/program/",
-      "tools/check.py",
       "tests/settled_trade.gd",
-      "docs/proposals/settled-trade.md"
+      "docs/proposals/settled-trade.md",
+      "tests/suites/commerce/settled_trade.json"
     ],
     "accept": "Establish a station, refuel after local production and settle a recurring supply contract. Replay a missed shipment and compare trade, resources and personnel through another season."
   }

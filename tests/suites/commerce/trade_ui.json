@@ -1,0 +1,20 @@
+{
+  "suite": "trade_ui",
+  "script": "trade_ui.gd",
+  "order": 47,
+  "phases": [
+    {
+      "id": "trade_ui",
+      "checks": 65
+    }
+  ],
+  "previews": {
+    "TRADE_UI.render.booked": "exchange-booked.png",
+    "TRADE_UI.render.empty": "exchange-empty.png",
+    "TRADE_UI.render.history": "exchange-history.png",
+    "TRADE_UI.render.market": "exchange-market.png",
+    "TRADE_UI.render.partial": "exchange-partial.png",
+    "TRADE_UI.render.shipments": "exchange-shipments.png",
+    "TRADE_UI.render.workshop": "exchange-workshop.png"
+  }
+}

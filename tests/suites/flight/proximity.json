@@ -1,0 +1,11 @@
+{
+  "suite": "proximity",
+  "script": "proximity.gd",
+  "order": 44,
+  "phases": [
+    {
+      "id": "proximity",
+      "checks": 138
+    }
+  ]
+}

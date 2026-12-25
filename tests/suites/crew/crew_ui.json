@@ -1,0 +1,27 @@
+{
+  "suite": "crew_ui",
+  "script": "crew_ui.gd",
+  "order": 22,
+  "phases": [
+    {
+      "id": "crew_ui",
+      "checks": 36
+    }
+  ],
+  "rendered": [
+    "CREW-UI.controls.rescue",
+    "CREW-UI.controls.returned",
+    "CREW-UI.controls.roster",
+    "CREW-UI.controls.transfer",
+    "CREW-UI.profile.rescue",
+    "CREW-UI.profile.returned",
+    "CREW-UI.profile.roster",
+    "CREW-UI.profile.transfer"
+  ],
+  "screenshots": {
+    "CREW-UI.png.rescue": "crew-rescue.png",
+    "CREW-UI.png.returned": "crew-returned.png",
+    "CREW-UI.png.roster": "crew-roster.png",
+    "CREW-UI.png.transfer": "crew-transfer.png"
+  }
+}

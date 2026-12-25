@@ -1,0 +1,27 @@
+{
+  "id": "M6-01",
+  "goal": "ENG-03",
+  "needs": [
+    "M5-07"
+  ],
+  "paths": [
+    "tools/work/",
+    "tools/tasks.py",
+    "tools/test_tasks.py",
+    "tools/verify.py",
+    "tools/bench_work.py",
+    "tools/pulls.py",
+    "tools/test_pulls.py",
+    ".gitignore",
+    "CONTRIBUTING.md",
+    "docs/proposals/coordination.md",
+    "docs/agent-coordination.md"
+  ],
+  "accept": "Exercise deep and wide graphs, overlapping scopes, old writers, clone races, live worktree claims and untrusted public PR announcements. Record measured planning cost without inferring reviewer throughput.",
+  "status": "done",
+  "evidence": {
+    "revision": "9c15162b27f95fd50dc19e6c05ec169868b70925",
+    "command": "python3 tools/test_tasks.py && python3 tools/test_pulls.py && python3 tools/bench_work.py --tasks 50000 --participants 20000",
+    "result": "27 coordination tests including real clone races. Measured 50,000 tasks with 20,000 simulated reservations, 30,000 dependent tasks and a snapshot of 20,000 PRs. Bulk SQLite reservation used 2.92 CPU seconds in this run. Human review capacity and concurrent writer throughput are separate questions."
+  }
+}

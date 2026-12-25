@@ -1,0 +1,11 @@
+{
+  "suite": "lab_integration",
+  "script": "lab_integration.gd",
+  "order": 20,
+  "phases": [
+    {
+      "id": "lab_integration",
+      "checks": 150
+    }
+  ]
+}

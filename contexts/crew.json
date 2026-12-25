@@ -1,0 +1,28 @@
+{
+  "name": "Personnel",
+  "owns": "Accounts for people, transferable equipment, pilots, rescue and the mass supported by a carrier.",
+  "terms": {
+    "berth": "An occupied passenger station aboard a particular vehicle.",
+    "tether": "A person outside a vehicle still supported by the host system."
+  },
+  "scopes": {
+    "domain": [
+      "core/crew"
+    ],
+    "presentation": [
+      "client/crew"
+    ]
+  },
+  "api": {
+    "core/crew/roster.gd": "Move people and equipment, report custody and determine supported mass.",
+    "core/crew/context.gd": "Build a current view of eligible hosts and locations."
+  },
+  "consumes": {
+    "flight": "Assess the physical conditions for transfer or rescue."
+  },
+  "suites": [
+    "crew",
+    "crew_ui",
+    "rescue_cargo"
+  ]
+}

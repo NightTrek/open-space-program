@@ -128,10 +128,16 @@ This is a fixed-axis training exercise with a relative-motion solver, lateral dy
 
 ## Work on the next milestone
 
+Start with the [domain map](docs/12-domains.md). For example, `python3 tools/contexts.py impact core/relay/power.gd` shows which teams read power data and which tests exercise the handoff. Each feature can have a [separate assignment](docs/agent-coordination.md#plan-work-across-many-teams) and [test declaration](docs/proposals/suites.md). The game runs in one process. Its simulation, archived records and presentation can be developed and checked independently.
+
 Read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [the human review record](docs/constraint-review.md). The [coordination guide](docs/agent-coordination.md) explains the task graph and optional atomic claims across linked Git worktrees. The graph exposes evidence for completed tasks and can be inspected without launching any workers.
 
 ```sh
 python3 tools/tasks.py ready
+python3 tools/tasks.py status --summary
+python3 tools/contexts.py show flight
+python3 tools/contexts.py audit
+python3 tools/check.py --list-suites
 python3 tools/tasks.py status --milestone M4
 python3 tools/check.py --suite colonies
 python3 tools/check.py --suite mission
@@ -157,6 +163,7 @@ See `reports/checks.json`, `reports/rendered.json`, the [rendering workload](ben
 - [09 · Simulation architecture, saves and modding](docs/09-architecture.md)
 - [10 · Test strategy and release gates](docs/10-verification.md)
 - [11 · Parallel development and project governance](docs/11-contributors.md)
+- [12 · Domain ownership, public interfaces and change impact](docs/12-domains.md)
 
 ## License and provenance
 

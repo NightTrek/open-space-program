@@ -1,0 +1,350 @@
+{
+	"approaches": [
+		{}
+	],
+	"clock_error": 0.0,
+	"clock_s": 530.75,
+	"draft": {
+		"cargo_id": "filters",
+		"name": "Kestrel",
+		"parachute_area_m2": 400,
+		"payload_kg": 900,
+		"schema": "yard/1",
+		"stages": [
+			{
+				"area_m2": 8,
+				"dry_kg": 3000,
+				"engine_id": "towline",
+				"exhaust_mps": 3200,
+				"fuel_kg": 20000,
+				"serial": 1,
+				"tank_id": "cask",
+				"thrust_n": 480000
+			},
+			{
+				"area_m2": 4,
+				"dry_kg": 800,
+				"engine_id": "kite",
+				"exhaust_mps": 3500,
+				"fuel_kg": 5700,
+				"serial": 2,
+				"tank_id": "drum",
+				"thrust_n": 105000
+			}
+		]
+	},
+	"exchange": {
+		"clock_s": "@530",
+		"commands": [
+			[
+				"@0",
+				"bind/flight-1",
+				"bind",
+				[
+					"flight-1",
+					"filters",
+					"cairn",
+					"@-1"
+				],
+				"@-1"
+			],
+			[
+				"@0",
+				"move/1",
+				"locate",
+				[
+					"flight-1",
+					""
+				],
+				"@-1"
+			]
+		],
+		"schema": "exchange-g-mcr-s/1",
+		"setup": {
+			"balance_mcr": {
+				"cairn": "@8000000",
+				"carrier": "@0",
+				"loom": "@6000000",
+				"orra": "@6000000",
+				"skein": "@6000000"
+			},
+			"ports": {
+				"cairn": {
+					"capacity_g": {},
+					"energy_j": "@360000",
+					"stock_g": {
+						"feed": "@500000",
+						"filters": "@260000",
+						"relay": "@1400000",
+						"survey": "@500000"
+					}
+				},
+				"loom": {
+					"capacity_g": {},
+					"energy_j": "@0",
+					"stock_g": {}
+				},
+				"orra": {
+					"capacity_g": {},
+					"energy_j": "@0",
+					"stock_g": {}
+				},
+				"skein": {
+					"capacity_g": {},
+					"energy_j": "@180000",
+					"stock_g": {
+						"feed": "@300000"
+					}
+				}
+			},
+			"recipes": {
+				"filters": {
+					"duration_s": "@600",
+					"input_g": {
+						"feed": "@100000"
+					},
+					"output_g": {
+						"filters": "@65000",
+						"waste": "@35000"
+					},
+					"power_w": "@100"
+				},
+				"relay": {
+					"duration_s": "@900",
+					"input_g": {
+						"feed": "@500000"
+					},
+					"output_g": {
+						"relay": "@400000",
+						"waste": "@100000"
+					},
+					"power_w": "@300"
+				},
+				"survey": {
+					"duration_s": "@750",
+					"input_g": {
+						"feed": "@250000"
+					},
+					"output_g": {
+						"survey": "@200000",
+						"waste": "@50000"
+					},
+					"power_w": "@200"
+				}
+			}
+		}
+	},
+	"logbook": [
+		{
+			"event": "Ready on deck",
+			"ship": 0,
+			"time": 0.0
+		},
+		{
+			"event": "Launch",
+			"ship": 0,
+			"time": 0.0
+		},
+		{
+			"event": "Separation",
+			"ship": 0,
+			"time": 133.33333333333334
+		},
+		{
+			"event": "Orbit",
+			"ship": 0,
+			"time": 345.775
+		}
+	],
+	"loom": {
+		"advisory": "Stable orbit · No return propellant",
+		"airspeed_mps": 3651.483716701107,
+		"altitude_m": 200000.00000000023,
+		"angle_rad": 1.826680545910618,
+		"apoapsis_m": 199999.99999999977,
+		"atmospheric_density": 0.0,
+		"bound": true,
+		"burn_remaining_s": 0.0,
+		"burned_kg": 0.0,
+		"chute_fraction": 0.0,
+		"design": {
+			"name": "Loom",
+			"payload_kg": 100000.0,
+			"stages": [],
+			"station_id": "loom"
+		},
+		"drag_n": 0.0,
+		"dropped_kg": 0.0,
+		"dynamic_pressure_pa": 0.0,
+		"elapsed_s": 530.75,
+		"fuel_kg": 0.0,
+		"guided": false,
+		"horizontal_mps": 3651.483716701107,
+		"impact_mps": 0.0,
+		"mass_flow_kg_s": 0.0,
+		"mass_kg": 100000.0,
+		"max_altitude_m": 200000.00000000023,
+		"mode": "manual",
+		"orbital_period_s": 3097.2980931545562,
+		"parachute": false,
+		"partial_tick": 0.0,
+		"peak_pressure_pa": 0.0,
+		"periapsis_m": 200000.0,
+		"phase": "orbit",
+		"pitch_deg": 0.0,
+		"schema": "vela-flight/1",
+		"speed_mps": 3651.483716701107,
+		"stage": 0,
+		"stage_fuel_kg": 0.0,
+		"target_altitude_m": 150000.0,
+		"throttle": 0.0,
+		"thrust_n": 0.0,
+		"tick": 63690,
+		"twr": 0.0,
+		"vertical_mps": 0.0
+	},
+	"maneuvers": [
+		{}
+	],
+	"plans": [
+		{
+			"cargo_id": "filters",
+			"name": "Kestrel",
+			"parachute_area_m2": 400,
+			"payload_kg": 900,
+			"schema": "yard/1",
+			"stages": [
+				{
+					"area_m2": 8,
+					"dry_kg": 3000,
+					"engine_id": "towline",
+					"exhaust_mps": 3200,
+					"fuel_kg": 20000,
+					"serial": 1,
+					"tank_id": "cask",
+					"thrust_n": 480000
+				},
+				{
+					"area_m2": 4,
+					"dry_kg": 800,
+					"engine_id": "kite",
+					"exhaust_mps": 3500,
+					"fuel_kg": 5700,
+					"serial": 2,
+					"tank_id": "drum",
+					"thrust_n": 105000
+				}
+			]
+		}
+	],
+	"schema": "vela-fleet/3",
+	"selected": 0,
+	"ships": [
+		{
+			"advisory": "Stable orbit · Ready for return",
+			"airspeed_mps": 3703.23659522514,
+			"altitude_m": 150020.29184734123,
+			"angle_rad": 0.7530923707184035,
+			"apoapsis_m": 150054.9542142672,
+			"atmospheric_density": 0.0,
+			"bound": true,
+			"burn_remaining_s": 0.0,
+			"burned_kg": 24071.856709470565,
+			"chute_fraction": 0.0,
+			"design": {
+				"cargo_id": "filters",
+				"name": "Kestrel",
+				"parachute_area_m2": 400,
+				"payload_kg": 900,
+				"schema": "yard/1",
+				"stages": [
+					{
+						"area_m2": 8,
+						"dry_kg": 3000,
+						"engine_id": "towline",
+						"exhaust_mps": 3200,
+						"fuel_kg": 20000,
+						"serial": 1,
+						"tank_id": "cask",
+						"thrust_n": 480000
+					},
+					{
+						"area_m2": 4,
+						"dry_kg": 800,
+						"engine_id": "kite",
+						"exhaust_mps": 3500,
+						"fuel_kg": 5700,
+						"serial": 2,
+						"tank_id": "drum",
+						"thrust_n": 105000
+					}
+				]
+			},
+			"drag_n": 0.0,
+			"dropped_kg": 3000.0,
+			"dynamic_pressure_pa": 0.0,
+			"elapsed_s": 530.75,
+			"fuel_kg": 1628.143290529266,
+			"guided": false,
+			"horizontal_mps": 3703.2365936139918,
+			"impact_mps": 0.0,
+			"mass_flow_kg_s": 0.0,
+			"mass_kg": 3328.1432905292686,
+			"max_altitude_m": 150020.29184734123,
+			"mode": "manual",
+			"orbital_period_s": 2969.142331337048,
+			"parachute": false,
+			"partial_tick": 0.0,
+			"peak_pressure_pa": 24504.20523037032,
+			"periapsis_m": 149943.41395616252,
+			"phase": "orbit",
+			"pitch_deg": 89.99817407012311,
+			"schema": "vela-flight/1",
+			"speed_mps": 3703.23659522514,
+			"stage": 1,
+			"stage_fuel_kg": 1628.143290529266,
+			"target_altitude_m": 150000.0,
+			"throttle": 0.0,
+			"thrust_n": 0.0,
+			"tick": 63690,
+			"twr": 0.0,
+			"vertical_mps": 0.10923792746764929
+		}
+	],
+	"site": {
+		"beacons": [],
+		"rovers": [],
+		"schema": "brine-cut/1",
+		"surveys": [],
+		"taken": {}
+	},
+	"sorties": [
+		{
+			"beacon_aboard": true,
+			"freight_below": false,
+			"initial_dry_kg": 0.0,
+			"returned": {},
+			"route": {
+				"clock_s": 0.0,
+				"phase": "idle",
+				"schema": "patched-voyage/1",
+				"status": {
+					"body": "vela",
+					"clock_offset_s": 0.0,
+					"clock_s": 0.0,
+					"home_radius_m": 0.0,
+					"lander": {},
+					"leg": "",
+					"park": {},
+					"phase": "idle",
+					"surface_angle": 0.0
+				}
+			},
+			"rover_aboard": true,
+			"trip": {}
+		}
+	],
+	"targets": [
+		-1
+	]
+}

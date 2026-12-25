@@ -1,0 +1,11 @@
+{
+  "suite": "rescue_cargo",
+  "script": "rescue_cargo.gd",
+  "order": 16,
+  "phases": [
+    {
+      "id": "rescue_cargo",
+      "checks": 25
+    }
+  ]
+}

@@ -1,0 +1,981 @@
+{
+	"$osp_wire": "vela-exact/1",
+	"payload": {
+		"air": {
+			"epochs": [
+				"~d0000000000000000"
+			],
+			"models": [
+				{
+					"advisory": "Secured to the deck",
+					"aileron": "~d0000000000000000",
+					"air_density": "~dc67b693f0493f33f",
+					"airspeed_mps": "~d0000000000000000",
+					"alpha_deg": "~d0000000000000000",
+					"altitude_m": "~dab970b54a1b12340",
+					"anchor_angular_impulse_nms": [
+						"~d0000000000000080",
+						"~d0000000000000080",
+						"~d0000000000000080"
+					],
+					"anchor_impulse_ns": [
+						"~d0000000000000080",
+						"~d0000000000000080",
+						"~d0000000000000080"
+					],
+					"approach_sign": "~d000000000000f03f",
+					"attitude": [
+						"~d0000000000000000",
+						"~d0000000000000000",
+						"~d0000000000000080",
+						"~d000000000000f03f"
+					],
+					"auto_secure": true,
+					"available_thrust_n": "~d35864e2ed195c040",
+					"bank_deg": "~d0000000000000000",
+					"beta_deg": "~d0000000000000000",
+					"brake": "~d000000000000f03f",
+					"burned_kg": "~d0000000000000000",
+					"compression_m": "~dd02135c1782bab3f",
+					"deck_id": "cairn",
+					"decks": [
+						{
+							"center_m": [
+								"~d0000000000000000",
+								"~d0000000000000000",
+								"~d0000000000002040"
+							],
+							"heading_deg": "~d0000000000000000",
+							"id": "cairn",
+							"length_m": "~d0000000000408040",
+							"name": "Cairn",
+							"width_m": "~d0000000000005140"
+						},
+						{
+							"center_m": [
+								"~d0000000000e0b540",
+								"~d0000000000209cc0",
+								"~d0000000000002040"
+							],
+							"heading_deg": "~d0000000000000000",
+							"id": "shoal",
+							"length_m": "~d0000000000408040",
+							"name": "Shoal",
+							"width_m": "~d0000000000005140"
+						},
+						{
+							"center_m": [
+								"~d0000000000f4ba40",
+								"~d0000000000509440",
+								"~d0000000000002040"
+							],
+							"heading_deg": "~d0000000000000000",
+							"id": "alder",
+							"length_m": "~d0000000000408040",
+							"name": "Alder",
+							"width_m": "~d0000000000005140"
+						}
+					],
+					"delivered_kg": "~d0000000000000000",
+					"delivery_deck": "",
+					"departure": "~i0",
+					"departure_sign": "~d000000000000f03f",
+					"design": {
+						"cruise_m": "~d0000000000c06240",
+						"cruise_mps": "~d0000000000004c40",
+						"decks": [
+							{
+								"center_m": [
+									"~d0000000000000000",
+									"~d0000000000000000",
+									"~d0000000000002040"
+								],
+								"heading_deg": "~d0000000000000000",
+								"id": "cairn",
+								"length_m": "~d0000000000408040",
+								"name": "Cairn",
+								"width_m": "~d0000000000005140"
+							},
+							{
+								"center_m": [
+									"~d0000000000e0b540",
+									"~d0000000000209cc0",
+									"~d0000000000002040"
+								],
+								"heading_deg": "~d0000000000000000",
+								"id": "shoal",
+								"length_m": "~d0000000000408040",
+								"name": "Shoal",
+								"width_m": "~d0000000000005140"
+							},
+							{
+								"center_m": [
+									"~d0000000000f4ba40",
+									"~d0000000000509440",
+									"~d0000000000002040"
+								],
+								"heading_deg": "~d0000000000000000",
+								"id": "alder",
+								"length_m": "~d0000000000408040",
+								"name": "Alder",
+								"width_m": "~d0000000000005140"
+							}
+						],
+						"drag_m2": "~d295c8fc2f528ec3f",
+						"dry_kg": "~d000000000040a040",
+						"equipment_kg": "~d0000000000005e40",
+						"exhaust_mps": "~d000000000076e640",
+						"fin_m2": "~d6666666666661240",
+						"float_m2": "~dcdcccccccccc1c40",
+						"fuel_kg": "~d0000000000c07240",
+						"inertia_kgm2": [
+							"~d000000000024c340",
+							"~d00000000006ac840",
+							"~d0000000000c0d240"
+						],
+						"payload_kg": "~d0000000000407f40",
+						"span_m": "~d0000000000003040",
+						"tail_m2": "~dcdcccccccccc1c40",
+						"thrust_n": "~d00000000009ac040",
+						"wind_mps": [
+							"~d0000000000000000",
+							"~d0000000000000000",
+							"~d0000000000000000"
+						],
+						"wing_m2": "~d0000000000004240"
+					},
+					"destination": "~i1",
+					"displaced_m3": "~d0000000000000000",
+					"distance_m": "~d09d8ac216fcfb740",
+					"drag_n": "~d0000000000000000",
+					"dynamic_pressure_pa": "~d0000000000000000",
+					"elapsed_s": "~dbcbbbbbbbb3b1d40",
+					"elevator": "~d0000000000000000",
+					"engine_ok": true,
+					"equipment_kg": "~d0000000000005e40",
+					"flap_setting": "~d0000000000000000",
+					"flaps": "~d0000000000000000",
+					"flight_active": false,
+					"frame": "vela-cairn-local",
+					"fuel_kg": "~d0000000000c07240",
+					"gear": "~d000000000000f03f",
+					"gear_setting": "~d000000000000f03f",
+					"ground_speed_mps": "~d0000000000000000",
+					"guided": false,
+					"heading_deg": "~d0000000000000000",
+					"hold_heading_deg": "~d0000000000000000",
+					"hold_height_m": "~dab970b54a1b12340",
+					"hold_speed_mps": "~d0000000000004c40",
+					"leg": "parked",
+					"lift_n": "~d0000000000000000",
+					"load_g": "~d000000000000f03f",
+					"lost_hardware_kg": "~d0000000000000000",
+					"mach": "~d0000000000000000",
+					"mass_flow_kg_s": "~d0000000000000000",
+					"mass_kg": "~d000000000070a740",
+					"mode": "manual",
+					"normal_n": "~d000000004077db40",
+					"partial_tick": "~d000000000000e03f",
+					"payload_kg": "~d0000000000407f40",
+					"peak_load_g": "~d000000000000f03f",
+					"phase": "secured",
+					"pitch_deg": "~d0000000000000080",
+					"pitch_trim": "~d0000000000000000",
+					"position_m": [
+						"~d3333333333f36bc0",
+						"~d0000000000000000",
+						"~dab970b54a1b12340"
+					],
+					"pressure_pa": "~d62fd470a09b3f840",
+					"previous_attitude": [
+						"~d0000000000000000",
+						"~d0000000000000000",
+						"~d0000000000000080",
+						"~d000000000000f03f"
+					],
+					"previous_position_m": [
+						"~d3333333333f36bc0",
+						"~d0000000000000000",
+						"~dab970b54a1b12340"
+					],
+					"prop_angle_rad": "~d0000000000000000",
+					"rates_rad_s": [
+						"~d0000000000000000",
+						"~d0000000000000000",
+						"~d0000000000000000"
+					],
+					"recovered_kg": "~d0000000000000000",
+					"rpm": "~d0000000000000000",
+					"rudder": "~d0000000000000000",
+					"schema": "vela-aviation/1",
+					"sea_departure": false,
+					"secured": true,
+					"sound_mps": "~dd87e5d6512447540",
+					"stall_count": "~i0",
+					"stall_demo": false,
+					"stall_speed_mps": "~dbcac653e6c483c40",
+					"stalled": false,
+					"stopped": true,
+					"surface": "deck",
+					"temperature_k": "~daf0b383c60017240",
+					"throttle": "~d0000000000000000",
+					"thrust_n": "~d0000000000000000",
+					"tick": "~i877",
+					"touchdown_mps": "~d0000000000000000",
+					"velocity_mps": [
+						"~d0000000000000000",
+						"~d0000000000000000",
+						"~d0000000000000000"
+					],
+					"vertical_mps": "~d0000000000000000",
+					"wind_mps": [
+						"~d0000000000000000",
+						"~d0000000000000000",
+						"~d0000000000000000"
+					]
+				}
+			],
+			"schema": "air-wing/1",
+			"selected": "~i0"
+		},
+		"approaches": [
+			{}
+		],
+		"clock_error": "~d0000000000000000",
+		"clock_s": "~d0000000000401d40",
+		"crew": {
+			"clock_s": "~d0000000000401d40",
+			"closed": {},
+			"gear": {
+				"case": {
+					"bay": "cairn",
+					"holder": "",
+					"kg": "~d0000000000001040",
+					"name": "Sample case"
+				},
+				"kit": {
+					"bay": "cairn",
+					"holder": "",
+					"kg": "~d0000000000002840",
+					"name": "Repair kit"
+				},
+				"line": {
+					"bay": "cairn",
+					"holder": "",
+					"kg": "~d0000000000001840",
+					"name": "Rescue reel"
+				},
+				"meter": {
+					"bay": "cairn",
+					"holder": "",
+					"kg": "~d0000000000000840",
+					"name": "Radiometer"
+				}
+			},
+			"log": [
+				{
+					"action": "board",
+					"detail": "",
+					"item": "",
+					"person": "nara",
+					"seq": "~i1",
+					"source": "cairn",
+					"target": "flight-1",
+					"time": "~d0000000000000000"
+				},
+				{
+					"action": "pilot",
+					"detail": "",
+					"item": "",
+					"person": "nara",
+					"seq": "~i2",
+					"source": "flight-1",
+					"target": "flight-1",
+					"time": "~d0000000000000000"
+				},
+				{
+					"action": "launch",
+					"detail": "",
+					"item": "",
+					"person": "nara",
+					"seq": "~i3",
+					"source": "flight-1",
+					"target": "flight-1",
+					"time": "~d0000000000401d40"
+				}
+			],
+			"monitor": false,
+			"pending": {},
+			"people": {
+				"elio": {
+					"active": false,
+					"bay": "cairn",
+					"bio": "Rebuilt the rescue winch. Teaches sea knots to orbital crews.",
+					"body_kg": "~d0000000000c05340",
+					"call": "Reed",
+					"distress": false,
+					"eva_s": "~d0000000000000000",
+					"flight_s": "~d0000000000000000",
+					"flights": "~i0",
+					"hours": "~i405",
+					"last_port": "cairn",
+					"meter_s": "~d0000000000000000",
+					"name": "Elio Bram",
+					"outside": {},
+					"phase": "base",
+					"pilot": false,
+					"pilot_s": "~d0000000000000000",
+					"rescues": "~i0",
+					"skill": "Recovery",
+					"specialty": "Rescue diver",
+					"suit_kg": "~d0000000000003e40",
+					"supply": {
+						"oxygen_kg": "~d0ad7a3703d0ad73f",
+						"power_j": "~d00000000c07a4041",
+						"scrubber_kg": "~dd9cef753e3a5db3f"
+					},
+					"took_off": false
+				},
+				"mira": {
+					"active": false,
+					"bay": "cairn",
+					"bio": "Charts the cliffs of Skein. Tags each rock where she found it.",
+					"body_kg": "~d0000000000005040",
+					"call": "Lark",
+					"distress": false,
+					"eva_s": "~d0000000000000000",
+					"flight_s": "~d0000000000000000",
+					"flights": "~i0",
+					"hours": "~i318",
+					"last_port": "cairn",
+					"meter_s": "~d0000000000000000",
+					"name": "Mira Sen",
+					"outside": {},
+					"phase": "base",
+					"pilot": false,
+					"pilot_s": "~d0000000000000000",
+					"rescues": "~i0",
+					"skill": "Survey",
+					"specialty": "Field geologist",
+					"suit_kg": "~d0000000000003b40",
+					"supply": {
+						"oxygen_kg": "~d0ad7a3703d0ad73f",
+						"power_j": "~d00000000c07a4041",
+						"scrubber_kg": "~dd9cef753e3a5db3f"
+					},
+					"took_off": false
+				},
+				"nara": {
+					"active": true,
+					"bay": "flight-1",
+					"bio": "Flew mail between platforms. Reads wind in the wakes of supply boats.",
+					"body_kg": "~d0000000000005240",
+					"call": "Tern",
+					"distress": false,
+					"eva_s": "~d0000000000000000",
+					"flight_s": "~d0000000000401d40",
+					"flights": "~i1",
+					"hours": "~i624",
+					"last_port": "",
+					"meter_s": "~d0000000000401d40",
+					"name": "Nara Venn",
+					"outside": {},
+					"phase": "ascent",
+					"pilot": true,
+					"pilot_s": "~d0000000000401d40",
+					"rescues": "~i0",
+					"skill": "Approach",
+					"specialty": "Test pilot",
+					"suit_kg": "~d0000000000003c40",
+					"supply": {
+						"oxygen_kg": "~d0ad7a3703d0ad73f",
+						"power_j": "~d00000000c07a4041",
+						"scrubber_kg": "~dd9cef753e3a5db3f"
+					},
+					"took_off": false
+				},
+				"oren": {
+					"active": false,
+					"bay": "cairn",
+					"bio": "Maintains Loom’s airlocks. Can rebuild a latch with one hand.",
+					"body_kg": "~d0000000000c05440",
+					"call": "Spoke",
+					"distress": false,
+					"eva_s": "~d0000000000000000",
+					"flight_s": "~d0000000000000000",
+					"flights": "~i0",
+					"hours": "~i471",
+					"last_port": "cairn",
+					"meter_s": "~d0000000000000000",
+					"name": "Oren Tala",
+					"outside": {},
+					"phase": "base",
+					"pilot": false,
+					"pilot_s": "~d0000000000000000",
+					"rescues": "~i0",
+					"skill": "Repair",
+					"specialty": "Flight engineer",
+					"suit_kg": "~d0000000000003d40",
+					"supply": {
+						"oxygen_kg": "~d0ad7a3703d0ad73f",
+						"power_j": "~d00000000c07a4041",
+						"scrubber_kg": "~dd9cef753e3a5db3f"
+					},
+					"took_off": false
+				},
+				"suri": {
+					"active": false,
+					"bay": "cairn",
+					"bio": "Trained on a rescue boat. Takes first watch on every new route.",
+					"body_kg": "~d0000000000c05240",
+					"call": "Gull",
+					"distress": false,
+					"eva_s": "~d0000000000000000",
+					"flight_s": "~d0000000000000000",
+					"flights": "~i0",
+					"hours": "~i18",
+					"last_port": "cairn",
+					"meter_s": "~d0000000000000000",
+					"name": "Suri Iden",
+					"outside": {},
+					"phase": "base",
+					"pilot": false,
+					"pilot_s": "~d0000000000000000",
+					"rescues": "~i0",
+					"skill": "Navigation",
+					"specialty": "Pilot trainee",
+					"suit_kg": "~d0000000000003940",
+					"supply": {
+						"oxygen_kg": "~d0ad7a3703d0ad73f",
+						"power_j": "~d00000000c07a4041",
+						"scrubber_kg": "~dd9cef753e3a5db3f"
+					},
+					"took_off": false
+				},
+				"tavi": {
+					"active": false,
+					"bay": "cairn",
+					"bio": "Found lost skiffs off Alder. Maps radio shadows behind Vela.",
+					"body_kg": "~d0000000000c05040",
+					"call": "Wave",
+					"distress": false,
+					"eva_s": "~d0000000000000000",
+					"flight_s": "~d0000000000000000",
+					"flights": "~i0",
+					"hours": "~i292",
+					"last_port": "cairn",
+					"meter_s": "~d0000000000000000",
+					"name": "Tavi Quill",
+					"outside": {},
+					"phase": "base",
+					"pilot": false,
+					"pilot_s": "~d0000000000000000",
+					"rescues": "~i0",
+					"skill": "Signals",
+					"specialty": "Radio officer",
+					"suit_kg": "~d0000000000003a40",
+					"supply": {
+						"oxygen_kg": "~d0ad7a3703d0ad73f",
+						"power_j": "~d00000000c07a4041",
+						"scrubber_kg": "~dd9cef753e3a5db3f"
+					},
+					"took_off": false
+				}
+			},
+			"revision": "~i3",
+			"schema": "vela-crew/1"
+		},
+		"draft": {
+			"cargo_id": "filters",
+			"name": "Kestrel",
+			"parachute_area_m2": "~i400",
+			"payload_kg": "~i900",
+			"schema": "yard/1",
+			"stages": [
+				{
+					"area_m2": "~i8",
+					"dry_kg": "~i3000",
+					"engine_id": "towline",
+					"exhaust_mps": "~i3200",
+					"fuel_kg": "~i20000",
+					"serial": "~i1",
+					"tank_id": "cask",
+					"thrust_n": "~i480000"
+				},
+				{
+					"area_m2": "~i4",
+					"dry_kg": "~i800",
+					"engine_id": "kite",
+					"exhaust_mps": "~i3500",
+					"fuel_kg": "~i5700",
+					"serial": "~i2",
+					"tank_id": "drum",
+					"thrust_n": "~i105000"
+				}
+			]
+		},
+		"exchange": {
+			"clock_s": "@7",
+			"commands": [
+				[
+					"@0",
+					"bind/flight-1",
+					"bind",
+					[
+						"flight-1",
+						"filters",
+						"cairn",
+						"@-1"
+					],
+					"@-1"
+				],
+				[
+					"@0",
+					"bind/air-1",
+					"bind",
+					[
+						"air-1",
+						"survey",
+						"cairn",
+						"@-1"
+					],
+					"@-1"
+				],
+				[
+					"@0",
+					"move/2",
+					"locate",
+					[
+						"flight-1",
+						""
+					],
+					"@-1"
+				]
+			],
+			"schema": "exchange-g-mcr-s/1",
+			"setup": {
+				"balance_mcr": {
+					"alder": "@6000000",
+					"cairn": "@8000000",
+					"carrier": "@0",
+					"loom": "@6000000",
+					"orra": "@6000000",
+					"shoal": "@6000000",
+					"skein": "@6000000",
+					"tender": "@0"
+				},
+				"ports": {
+					"alder": {
+						"capacity_g": {},
+						"energy_j": "@0",
+						"stock_g": {}
+					},
+					"cairn": {
+						"capacity_g": {},
+						"energy_j": "@360000",
+						"stock_g": {
+							"feed": "@500000",
+							"filters": "@260000",
+							"relay": "@1400000",
+							"survey": "@500000"
+						}
+					},
+					"loom": {
+						"capacity_g": {},
+						"energy_j": "@0",
+						"stock_g": {}
+					},
+					"orra": {
+						"capacity_g": {},
+						"energy_j": "@0",
+						"stock_g": {}
+					},
+					"shoal": {
+						"capacity_g": {},
+						"energy_j": "@0",
+						"stock_g": {}
+					},
+					"skein": {
+						"capacity_g": {},
+						"energy_j": "@180000",
+						"stock_g": {
+							"feed": "@300000"
+						}
+					},
+					"tender": {
+						"capacity_g": {},
+						"energy_j": "@0",
+						"stock_g": {}
+					}
+				},
+				"recipes": {
+					"filters": {
+						"duration_s": "@600",
+						"input_g": {
+							"feed": "@100000"
+						},
+						"output_g": {
+							"filters": "@65000",
+							"waste": "@35000"
+						},
+						"power_w": "@100"
+					},
+					"relay": {
+						"duration_s": "@900",
+						"input_g": {
+							"feed": "@500000"
+						},
+						"output_g": {
+							"relay": "@400000",
+							"waste": "@100000"
+						},
+						"power_w": "@300"
+					},
+					"survey": {
+						"duration_s": "@750",
+						"input_g": {
+							"feed": "@250000"
+						},
+						"output_g": {
+							"survey": "@200000",
+							"waste": "@50000"
+						},
+						"power_w": "@200"
+					}
+				}
+			}
+		},
+		"logbook": [
+			{
+				"event": "Ready on deck",
+				"ship": "~i0",
+				"time": "~d0000000000000000"
+			},
+			{
+				"event": "Freight   +100.000 kg",
+				"ship": "~i0",
+				"time": "~d0000000000000000"
+			},
+			{
+				"event": "Launch",
+				"ship": "~i0",
+				"time": "~d0000000000000000"
+			}
+		],
+		"loom": {
+			"advisory": "Stable orbit · No return propellant",
+			"airspeed_mps": "~d9127b7a9f786ac40",
+			"altitude_m": "~d08000000006a0841",
+			"angle_rad": "~d66ed20bf7379e83f",
+			"apoapsis_m": "~df8ffffffff690841",
+			"atmospheric_density": "~d0000000000000000",
+			"bound": true,
+			"burn_remaining_s": "~d0000000000000000",
+			"burned_kg": "~d0000000000000000",
+			"chute_fraction": "~d0000000000000000",
+			"design": {
+				"name": "Loom",
+				"payload_kg": "~d00000000006af840",
+				"stages": [],
+				"station_id": "loom"
+			},
+			"drag_n": "~d0000000000000000",
+			"dropped_kg": "~d0000000000000000",
+			"dynamic_pressure_pa": "~d0000000000000000",
+			"elapsed_s": "~dbcbbbbbbbb3b1d40",
+			"fuel_kg": "~d0000000000000000",
+			"guided": false,
+			"horizontal_mps": "~d9127b7a9f786ac40",
+			"impact_mps": "~d0000000000000000",
+			"mass_flow_kg_s": "~d0000000000000000",
+			"mass_kg": "~d00000000006af840",
+			"max_altitude_m": "~d08000000006a0841",
+			"mode": "manual",
+			"orbital_period_s": "~df67baa9f9832a840",
+			"parachute": false,
+			"partial_tick": "~d000000000000e03f",
+			"peak_pressure_pa": "~d0000000000000000",
+			"periapsis_m": "~d00000000006a0841",
+			"phase": "orbit",
+			"pitch_deg": "~d0000000000000000",
+			"schema": "vela-flight/1",
+			"speed_mps": "~d9127b7a9f786ac40",
+			"stage": "~i0",
+			"stage_fuel_kg": "~d0000000000000000",
+			"target_altitude_m": "~d00000000804f0241",
+			"throttle": "~d0000000000000000",
+			"thrust_n": "~d0000000000000000",
+			"tick": "~i877",
+			"twr": "~d0000000000000000",
+			"vertical_mps": "~d0000000000000000"
+		},
+		"maneuvers": [
+			{}
+		],
+		"network": {
+			"clock_s": "~d0000000000401d40",
+			"commands": {},
+			"hubs": {
+				"cairn": {
+					"radio": {
+						"band": "X",
+						"enabled": true,
+						"pointed": true,
+						"range_m": "~d000000b08ef02b42",
+						"rate_bps": "~d000000000040ff40",
+						"repeater": false
+					},
+					"track": [
+						{
+							"angle_rad": "~d0000000000000000",
+							"arc": {},
+							"end_s": "~d000000000000f0bf",
+							"omega": "~d0000000000000000",
+							"primary": "vela",
+							"radius_m": "~d00000000006a3841",
+							"start_s": "~d0000000000000000"
+						}
+					]
+				},
+				"loom": {
+					"radio": {
+						"band": "X",
+						"enabled": true,
+						"pointed": true,
+						"range_m": "~d000000b08ef02b42",
+						"rate_bps": "~d000000000040ff40",
+						"repeater": true
+					},
+					"track": [
+						{
+							"angle_rad": "~d66ed20bf7379e83f",
+							"arc": {},
+							"end_s": "~d000000000000f0bf",
+							"omega": "~d604acd70499e603f",
+							"primary": "vela",
+							"radius_m": "~d0100000040773b41",
+							"start_s": "~d0000000000401d40"
+						}
+					]
+				}
+			},
+			"in_flight": [],
+			"light_delay": true,
+			"next_id": "~i1",
+			"nodes": {
+				"flight-1": {
+					"capacity_j": "~d000000000094e140",
+					"charge_j": "~d000000009838e140",
+					"consumed_j": "~d0000000000da8640",
+					"curtailed_j": "~d0000000000000000",
+					"generated_j": "~d0000000000000000",
+					"initial_j": "~d000000000094e140",
+					"loads": {
+						"command": {
+							"enabled": true,
+							"priority": "~i0",
+							"watts": "~d0000000000003440"
+						},
+						"life": {
+							"enabled": true,
+							"priority": "~i0",
+							"watts": "~d0000000000003940"
+						},
+						"radio": {
+							"enabled": true,
+							"priority": "~i1",
+							"watts": "~d0000000000804140"
+						},
+						"science": {
+							"enabled": true,
+							"priority": "~i2",
+							"watts": "~d0000000000003440"
+						}
+					},
+					"queue": [],
+					"radio": {
+						"band": "X",
+						"enabled": true,
+						"pointed": true,
+						"range_m": "~d000000b08ef02b42",
+						"rate_bps": "~d000000000040ff40",
+						"repeater": false
+					},
+					"removed_j": "~d0000000000000000",
+					"solar_w": "~d0000000000806640",
+					"track": [
+						{
+							"angle_rad": "~d0000000000000000",
+							"arc": {},
+							"end_s": "~d000000000000f0bf",
+							"omega": "~d0000000000000000",
+							"primary": "vela",
+							"radius_m": "~d5838cf66ae6a3841",
+							"start_s": "~d0000000000401d40"
+						}
+					],
+					"unserved_j": "~d0000000000000000"
+				}
+			},
+			"observations": {},
+			"pending": [],
+			"received": [],
+			"schema": "relay-log/1"
+		},
+		"plans": [
+			{
+				"cargo_id": "filters",
+				"name": "Kestrel",
+				"parachute_area_m2": "~i400",
+				"payload_kg": "~i900",
+				"schema": "yard/1",
+				"stages": [
+					{
+						"area_m2": "~i8",
+						"dry_kg": "~i3000",
+						"engine_id": "towline",
+						"exhaust_mps": "~i3200",
+						"fuel_kg": "~i20000",
+						"serial": "~i1",
+						"tank_id": "cask",
+						"thrust_n": "~i480000"
+					},
+					{
+						"area_m2": "~i4",
+						"dry_kg": "~i800",
+						"engine_id": "kite",
+						"exhaust_mps": "~i3500",
+						"fuel_kg": "~i5700",
+						"serial": "~i2",
+						"tank_id": "drum",
+						"thrust_n": "~i105000"
+					}
+				]
+			}
+		],
+		"research": {
+			"journal": [],
+			"schema": "cairn-lab/1"
+		},
+		"schema": "vela-fleet/5",
+		"selected": "~i0",
+		"services": {
+			"schema": "vela-service/1",
+			"state": {
+				"active": [],
+				"clock_s": "@7",
+				"events": [],
+				"routes": {},
+				"runs": {}
+			}
+		},
+		"ships": [
+			{
+				"advisory": "Guidance · Climbing",
+				"airspeed_mps": "~d7c9c985f48214840",
+				"altitude_m": "~d560b0be7d9cc6540",
+				"angle_rad": "~d0000000000000000",
+				"apoapsis_m": "~d00b05fad73aa7240",
+				"atmospheric_density": "~d7d0c88e54426f33f",
+				"bound": true,
+				"burn_remaining_s": "~d9a99999999815f40",
+				"burned_kg": "~d0000000000219140",
+				"chute_fraction": "~d0000000000000000",
+				"design": {
+					"cargo_id": "filters",
+					"name": "Kestrel",
+					"parachute_area_m2": "~i400",
+					"payload_kg": "~d0000000000408f40",
+					"schema": "yard/1",
+					"stages": [
+						{
+							"area_m2": "~i8",
+							"dry_kg": "~i3000",
+							"engine_id": "towline",
+							"exhaust_mps": "~i3200",
+							"fuel_kg": "~i20000",
+							"serial": "~i1",
+							"tank_id": "cask",
+							"thrust_n": "~i480000"
+						},
+						{
+							"area_m2": "~i4",
+							"dry_kg": "~i800",
+							"engine_id": "kite",
+							"exhaust_mps": "~i3500",
+							"fuel_kg": "~i5700",
+							"serial": "~i2",
+							"tank_id": "drum",
+							"thrust_n": "~i105000"
+						}
+					]
+				},
+				"drag_n": "~daf1ce602f96bb140",
+				"dropped_kg": "~d0000000000000000",
+				"dynamic_pressure_pa": "~ddaa39f43f7c69540",
+				"elapsed_s": "~dbcbbbbbbbb3b1d40",
+				"fuel_kg": "~d00000000f006d840",
+				"guided": true,
+				"horizontal_mps": "~d0000000000000000",
+				"impact_mps": "~d0000000000000000",
+				"mass_flow_kg_s": "~d0000000000c06240",
+				"mass_kg": "~d00000000f0b6dc40",
+				"max_altitude_m": "~d560b0be7d9cc6540",
+				"mode": "launch",
+				"orbital_period_s": "~de9773ba0ccaf8c40",
+				"parachute": false,
+				"partial_tick": "~d000000000000e03f",
+				"peak_pressure_pa": "~d5287781d2eba9540",
+				"periapsis_m": "~d00000000006a38c1",
+				"phase": "ascent",
+				"pitch_deg": "~d0000000000000000",
+				"schema": "vela-flight/1",
+				"speed_mps": "~d7c9c985f48214840",
+				"stage": "~i0",
+				"stage_fuel_kg": "~d00000000f075d240",
+				"target_altitude_m": "~d00000000804f0241",
+				"throttle": "~d000000000000f03f",
+				"thrust_n": "~d00000000004c1d41",
+				"tick": "~i877",
+				"twr": "~d2e21b6b5d0ddfb3f",
+				"vertical_mps": "~d7c9c985f48214840"
+			}
+		],
+		"site": {
+			"beacons": [],
+			"rovers": [],
+			"schema": "brine-cut/1",
+			"surveys": [],
+			"taken": {}
+		},
+		"sorties": [
+			{
+				"beacon_aboard": true,
+				"freight_below": false,
+				"initial_dry_kg": "~d0000000000000000",
+				"returned": {},
+				"route": {
+					"clock_s": "~d0000000000000000",
+					"phase": "idle",
+					"schema": "patched-voyage/1",
+					"status": {
+						"body": "vela",
+						"clock_offset_s": "~d0000000000000000",
+						"clock_s": "~d0000000000000000",
+						"home_radius_m": "~d0000000000000000",
+						"lander": {},
+						"leg": "",
+						"park": {},
+						"phase": "idle",
+						"surface_angle": "~d0000000000000000"
+					}
+				},
+				"rover_aboard": true,
+				"trip": {}
+			}
+		],
+		"targets": [
+			"~i-1"
+		]
+	}
+}

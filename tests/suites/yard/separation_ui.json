@@ -1,0 +1,33 @@
+{
+  "suite": "separation_ui",
+  "script": "separation_ui.gd",
+  "order": 26,
+  "phases": [
+    {
+      "id": "separation_ui",
+      "checks": 28
+    }
+  ],
+  "rendered": [
+    "RELEASE.light.armed",
+    "RELEASE.light.canopy",
+    "RELEASE.light.climb",
+    "RELEASE.light.deck",
+    "RELEASE.light.ocean",
+    "RELEASE.light.split",
+    "RELEASE.warm.armed",
+    "RELEASE.warm.canopy",
+    "RELEASE.warm.climb",
+    "RELEASE.warm.deck",
+    "RELEASE.warm.ocean",
+    "RELEASE.warm.split"
+  ],
+  "screenshots": {
+    "RELEASE.capture.armed": "separation_armed.png",
+    "RELEASE.capture.canopy": "separation_canopy.png",
+    "RELEASE.capture.climb": "separation_climb.png",
+    "RELEASE.capture.deck": "separation_deck.png",
+    "RELEASE.capture.ocean": "separation_ocean.png",
+    "RELEASE.capture.split": "separation_split.png"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "suite": "aviation_ui",
+  "script": "aviation_ui.gd",
+  "order": 70,
+  "phases": [
+    {
+      "id": "air_ui_controls",
+      "checks": 48
+    },
+    {
+      "id": "air_ui_pilot",
+      "checks": 23
+    },
+    {
+      "id": "air_ui_delivery",
+      "checks": 17
+    },
+    {
+      "id": "air_ui_drills",
+      "checks": 16
+    }
+  ],
+  "rendered": [
+    "AIR-UI.rendered.bank",
+    "AIR-UI.rendered.delivery",
+    "AIR-UI.rendered.final",
+    "AIR-UI.rendered.ready",
+    "AIR-UI.rendered.targets",
+    "AIR-UI.rendered.water"
+  ],
+  "screenshots": {
+    "AIR-UI.png.bank": "air-ui-bank.png",
+    "AIR-UI.png.delivery": "air-ui-delivery.png",
+    "AIR-UI.png.final": "air-ui-final.png",
+    "AIR-UI.png.ready": "air-ui-ready.png",
+    "AIR-UI.png.targets": "air-ui-targets.png",
+    "AIR-UI.png.water": "air-ui-water.png"
+  }
+}

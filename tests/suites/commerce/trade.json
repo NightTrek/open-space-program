@@ -1,0 +1,11 @@
+{
+  "suite": "trade",
+  "script": "trade.gd",
+  "order": 46,
+  "phases": [
+    {
+      "id": "trade",
+      "checks": 199
+    }
+  ]
+}

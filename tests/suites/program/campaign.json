@@ -1,0 +1,11 @@
+{
+  "suite": "campaign",
+  "script": "campaign.gd",
+  "order": 27,
+  "phases": [
+    {
+      "id": "campaign",
+      "checks": 388
+    }
+  ]
+}

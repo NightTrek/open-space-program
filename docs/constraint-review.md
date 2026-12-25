@@ -53,3 +53,6 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Independent trajectories and separation impulses | [Recovery](proposals/separation.md) | Pending |
 | Optional funding, offers and procurement | [Budget](proposals/funding.md) | Pending |
 | Hardware costs and campaign evidence | [Flight accounts](proposals/agency.md) | Pending |
+| Domain boundaries and measurement values | [Context map](proposals/domains.md) | Pending |
+| Archive migration and application state | [Fleet restoration](proposals/restoration.md) | Pending |
+| Independent verification and distributed evidence | [Journey declarations](proposals/suites.md) | Pending |

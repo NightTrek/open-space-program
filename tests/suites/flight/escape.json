@@ -1,0 +1,11 @@
+{
+  "suite": "escape",
+  "script": "escape.gd",
+  "order": 39,
+  "phases": [
+    {
+      "id": "escape",
+      "checks": 195
+    }
+  ]
+}

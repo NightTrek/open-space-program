@@ -1,0 +1,11 @@
+{
+  "suite": "yard",
+  "script": "yard.gd",
+  "order": 40,
+  "phases": [
+    {
+      "id": "yard",
+      "checks": 76
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "suite": "research_ui",
+  "script": "research_ui.gd",
+  "order": 19,
+  "phases": [
+    {
+      "id": "research_ui",
+      "checks": 44
+    }
+  ],
+  "previews": {
+    "RESEARCH_UI.blank.visible": "research-blank.png",
+    "RESEARCH_UI.citations.visible": "research-citations.png",
+    "RESEARCH_UI.empty.visible": "research-empty.png",
+    "RESEARCH_UI.forecast.visible": "research-forecast.png",
+    "RESEARCH_UI.history.visible": "research-history.png",
+    "RESEARCH_UI.queued.visible": "research-queued.png",
+    "RESEARCH_UI.sample.visible": "research-sample.png",
+    "RESEARCH_UI.trial.visible": "research-trial.png"
+  }
+}

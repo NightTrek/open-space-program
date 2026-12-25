@@ -1,0 +1,24 @@
+{
+  "suite": "bay_flight",
+  "script": "bay_flight.gd",
+  "order": 79,
+  "phases": [
+    {
+      "id": "bay_build",
+      "checks": 9
+    },
+    {
+      "id": "bay_orbit",
+      "checks": 11
+    },
+    {
+      "id": "bay_return",
+      "checks": 8
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.bay_build": "bay_build.png",
+    "PROGRAM.render.bay_orbit": "bay_orbit.png",
+    "PROGRAM.render.bay_return": "bay_return.png"
+  }
+}

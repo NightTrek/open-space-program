@@ -1,0 +1,11 @@
+{
+  "suite": "shore",
+  "script": "shore.gd",
+  "order": 33,
+  "phases": [
+    {
+      "id": "shore",
+      "checks": 26
+    }
+  ]
+}

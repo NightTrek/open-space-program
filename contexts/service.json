@@ -1,0 +1,30 @@
+{
+  "name": "Line operations",
+  "owns": "Owns recurring transport plans, dispatch decisions, overdue trips and handover to manual control.",
+  "terms": {
+    "line": "Recurring instructions for one available carrier.",
+    "trip": "One attempt to fulfill a departure using actual stock and a real vehicle."
+  },
+  "scopes": {
+    "domain": [
+      "core/service"
+    ],
+    "presentation": [
+      "client/service"
+    ]
+  },
+  "api": {
+    "core/service/schedule.gd": "Schedule and advance departures at fleet event times."
+  },
+  "consumes": {
+    "commerce": "Reservations and delivery receipts come from the exchange.",
+    "aviation": "A scheduled crossing uses an available aircraft.",
+    "flight": "A scheduled freight launch uses a physical vessel."
+  },
+  "suites": [
+    "service",
+    "service_ui",
+    "services",
+    "shore"
+  ]
+}

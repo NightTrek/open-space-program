@@ -1,0 +1,57 @@
+{
+  "suite": "suite",
+  "script": "suite.gd",
+  "order": 0,
+  "phases": [
+    {
+      "id": "unit",
+      "checks": 202
+    },
+    {
+      "id": "depart",
+      "checks": 5
+    },
+    {
+      "id": "arrive",
+      "checks": 9
+    },
+    {
+      "id": "receipt",
+      "checks": 4
+    },
+    {
+      "id": "corrupt",
+      "checks": 7
+    },
+    {
+      "id": "miss",
+      "checks": 16,
+      "order": 9
+    },
+    {
+      "id": "lock",
+      "checks": 10,
+      "order": 10
+    },
+    {
+      "id": "settled",
+      "checks": 5,
+      "order": 11
+    },
+    {
+      "id": "direct",
+      "checks": 13,
+      "order": 12
+    },
+    {
+      "id": "guided",
+      "checks": 15,
+      "order": 13
+    }
+  ],
+  "screenshots": {
+    "RENDER.brake": "brake.png",
+    "RENDER.capture": "capture.png",
+    "RENDER.receipt": "receipt.png"
+  }
+}

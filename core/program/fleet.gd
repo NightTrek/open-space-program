@@ -8,12 +8,15 @@ const Exchange = preload("res://core/trade/exchange.gd")
 const Sortie = preload("res://core/program/sortie.gd")
 const Route = Sortie.Route
 const Expedition = Sortie.Expedition
-const ORIGINAL := "vela-fleet/1"
-const PREVIOUS := "vela-fleet/2"
-const EXPEDITIONS := "vela-fleet/3"
-const AIRLIFT := "vela-fleet/4"
-const OPERATIONS := "vela-fleet/5"
-const SCHEMA := "vela-fleet/6"
+const Record = preload("res://core/persistence/record.gd")
+const Assembler = preload("res://core/persistence/assembler.gd")
+const Migration = Record.Migration
+const ORIGINAL := Migration.VERSIONS[Migration.Era.LAUNCH]
+const PREVIOUS := Migration.VERSIONS[Migration.Era.MARKET]
+const EXPEDITIONS := Migration.VERSIONS[Migration.Era.EXPEDITIONS]
+const AIRLIFT := Migration.VERSIONS[Migration.Era.AIRLIFT]
+const OPERATIONS := Migration.VERSIONS[Migration.Era.OPERATIONS]
+const SCHEMA := Record.SCHEMA
 const Campaign = preload("res://core/campaign/campaign.gd")
 const Manifest = preload("res://core/program/manifest.gd")
 const Research = preload("res://core/research/research.gd")
@@ -652,274 +655,38 @@ func _advance(seconds: float, surface_flown := -1, aircraft_flown := -1) -> void
 func snapshot() -> Dictionary:
 	crew.sync(context())
 	campaign.sync(self)
-	var vehicles := []
-	for ship in ships:
-		vehicles.append(ship.state.duplicate(true))
-	return {"schema": SCHEMA, "clock_s": clock_s, "clock_error": _clock_error, "draft": draft.duplicate(true),
-		"crew": crew.snapshot(), "research": research.snapshot(), "services": services.snapshot(),
-		"campaign": campaign.snapshot(),
-		"air": air.snapshot(), "network": network.snapshot(),
-		"site": site.duplicate(true), "sorties": sorties.map(func(local): return local.snapshot()),
-		"plans": plans.duplicate(true), "selected": selected, "ships": vehicles,
-		"logbook": logbook.duplicate(true), "loom": loom.state.duplicate(true),
-		"targets": targets.duplicate(), "exchange": exchange.snapshot(),
-		"approaches": approaches.map(func(controller): return controller.snapshot()),
-		"maneuvers": maneuvers.map(func(plan): return plan.snapshot())}
-
-
-static func _integer(x: Variant) -> bool:
-	return (x is int or x is float) and is_finite(x) and int(x) == x
-
-
-static func _time(x: Variant) -> bool:
-	return (x is int or x is float) and is_finite(x) and x >= 0.0
+	return Record.write(self)
 
 
 static func _epoch(x: Variant) -> bool:
-	# No world clock can be committed if it would overflow the signed tick
-	# counters of the orbiting lab, market and active vehicles.
-	return _time(x) and x * float(Vehicle.HZ) < 9223372036854775808.0
+	return Record.epoch(x)
 
 
 func restore(data: Variant) -> bool:
-	# Construct all candidate vessels off-line before changing the current fleet.
-	if not data is Dictionary or not data.get("schema") is String or data.schema not in [SCHEMA, OPERATIONS, AIRLIFT, EXPEDITIONS, PREVIOUS, ORIGINAL]:
+	var stage := Assembler.read(data, get_script())
+	if not stage:
 		return false
-	if not Yard.valid(data.get("draft")) or not Vehicle.new().configure(data.draft):
-		return false
-	if not data.get("plans") is Array or not data.get("ships") is Array or not data.get("logbook") is Array:
-		return false
-	if not _integer(data.get("selected")) or not _epoch(data.get("clock_s")):
-		return false
-	var carry = data.get("clock_error", 0.0)
-	# A single IEEE-754 addition can lose less than one unit in its last place.
-	if not (carry is float or carry is int) or not is_finite(carry):
-		return false
-	if absf(carry) > data.clock_s * 2.220446049250313e-16:
-		return false
-	var n: int = data.ships.size()
-	if data.plans.size() != n or data.selected >= n or data.selected < (-1 if n == 0 else 0):
-		return false
-	var legacy: bool = data.schema == ORIGINAL
-	# A broken version tag cannot turn an existing market into a fresh one.
-	if legacy:
-		for field in ["exchange", "loom", "approaches", "targets", "maneuvers"]:
-			if data.has(field):
-				return false
-	var current: bool = data.schema in [OPERATIONS, SCHEMA]
-	if data.schema != SCHEMA and data.has("campaign"):
-		return false
-	var next_crew := Manifest.new()
-	if current:
-		if not next_crew.restore(data.get("crew")):
-			return false
-	elif data.has("crew") or data.has("research") or data.has("services"):
-		return false
-	var modern: bool = data.schema == AIRLIFT or current
-	if not modern and (data.has("air") or data.has("network")):
-		return false
-	var remote: bool = data.schema == EXPEDITIONS or modern
-	if not remote and (data.has("sorties") or data.has("site")):
-		return false
-	var next_sorties := []
-	var next_site := Expedition.new().site_snapshot()
-	if remote:
-		if not data.get("sorties") is Array or data.sorties.size() != n:
-			return false
-		if not Expedition.Schema.valid_site(data.get("site")):
-			return false
-		for observation in data.site.surveys:
-			if observation.tick * Expedition.DT > data.clock_s + Expedition.DT:
-				return false
-		next_site = data.site.duplicate(true)
-	var next_market := Exchange.new()
-	var next_station = station()
-	var next_air := Airwing.new()
-	if legacy:
-		next_market.configure(Airwing.add_ports(Exchange.defaults()))
-		next_station.advance(data.clock_s)
-		next_market.advance_to(floori(data.clock_s))
-	else:
-		if not data.get("loom") is Dictionary or not data.loom.get("design") is Dictionary:
-			return false
-		if not data.loom.design.get("name") is String or data.loom.design.name != "Loom" or not data.loom.design.get("stages") is Array:
-			return false
-		if not data.loom.design.get("station_id") is String or data.loom.design.station_id != "loom":
-			return false
-		if not data.loom.design.stages.is_empty() or not next_station.restore(data.loom):
-			return false
-		if next_station.state.phase in Vehicle.TERMINAL or next_station.state.phase == "pad":
-			return false
-		if absf(next_station.state.elapsed_s - data.clock_s) >= Vehicle.DT:
-			return false
-		var ledger = data.get("exchange")
-		if not modern:
-			ledger = Airwing.upgrade(ledger)
-		if not next_market.restore(ledger) or next_market.state.clock_s != floori(data.clock_s):
-			return false
-		if not next_market.state.ports.has_all(Airwing.DESTINATIONS.keys()):
-			return false
-		if modern and not next_air.restore(data.get("air"), next_market, data.clock_s, next_crew):
-			return false
-		if next_market.state.pods.size() != n + next_air.models.size():
-			return false
-		if next_station.state.mass_kg != 100000.0 + next_market.port_mass_g("loom") * 0.001 + next_crew.supported_kg("loom"):
-			return false
-		for field in ["targets", "maneuvers", "approaches"]:
-			if not data.get(field) is Array or data[field].size() != n:
-				return false
-	var candidates := []
-	var next_plans := []
-	var next_targets := []
-	for i in n:
-		var plan = data.plans[i]
-		if not Yard.valid(plan) or plan.stages.is_empty() or not data.ships[i] is Dictionary:
-			return false
-		var ship := Vehicle.new()
-		var tag := pod_tag(i)
-		if legacy and not next_market.bind(tag, plan.cargo_id).ok:
-			return false
-		if not next_market.state.pods.has(tag) or not data.ships[i].get("design") is Dictionary:
-			return false
-		# The plan identifies the original manifest. A valid refill may
-		# subsequently change both the cargo kind and its mass.
-		var commission := next_market.request("bind/" + tag)
-		if commission.is_empty() or commission[0] != "bind" or commission[1] != [tag, plan.cargo_id, "cairn", -1]:
-			return false
-		if next_market.state.pods[tag].lost:
-			return false
-		var expected: Dictionary = plan.duplicate(true)
-		if not ship.restore(data.ships[i].duplicate(true)):
-			return false
-		var local := Sortie.new()
-		next_crew.match_sortie(local, tag)
-		var cargo := next_market.cargo_g(tag) * 0.001
-		if remote and not local.restore(data.sorties[i], ship, data.clock_s, next_site, cargo):
-			return false
-		next_sorties.append(local)
-		var carried := local.payload_kg(cargo)
-		# A round trip through JSON represents integer quantities as floats.
-		var payload = data.ships[i].design.get("payload_kg")
-		if not _time(payload) or absf(payload - carried) > 1e-8:
-			return false
-		expected.payload_kg = payload
-		if data.ships[i].design != expected:
-			return false
-		# Allow drift below one tick from conversion of the floating world clock.
-		if ship.state.elapsed_s - data.clock_s >= Vehicle.DT:
-			return false
-		var destination := free_port(ship)
-		if legacy and destination != "cairn":
-			if not next_market.locate("migration/" + tag, tag, destination).ok:
-				return false
-		var curs = LOOM if legacy else data.targets[i]
-		var track := Planner.new()
-		if not _integer(curs) or curs < LOOM or curs >= n or curs == i:
-			return false
-		if not legacy and not track.restore(data.maneuvers[i], ship):
-			return false
-		if local.route.active() and track.pending():
-			return false
-		next_plans.append(track)
-		next_targets.append(int(curs))
-		candidates.append(ship)
-	# A deposit yields a single physical sample. After leaving the surface it
-	# remains assigned to the returning lander, including after a splashdown.
-	var samples := {}
-	var parked_rovers := 0
-	var deployed_beacons := 0
-	for line in next_sorties:
-		parked_rovers += int(not line.rover_aboard)
-		deployed_beacons += int(not line.beacon_aboard)
-		for batch in [line.returned, line.trip.state.samples if line.trip else {}]:
-			for id in batch:
-				if samples.has(id):
-					return false
-				samples[id] = batch[id]
-	if samples.size() != next_site.taken.size() or parked_rovers != next_site.rovers.size() or deployed_beacons != next_site.beacons.size():
-		return false
-	var next_pairs := []
-	var attached := {}
-	for i in n:
-		var pair_controller := Pair.new()
-		var cursor: int = next_targets[i]
-		var partner = next_station if cursor == LOOM else candidates[cursor]
-		if not legacy and not pair_controller.restore(data.approaches[i], candidates[i], partner):
-			return false
-		if pair_controller.active:
-			if next_sorties[i].route.active() or (cursor != LOOM and next_sorties[cursor].route.active()):
-				return false
-			if attached.has(i) or attached.has(cursor) or next_plans[i].pending():
-				return false
-			if cursor != LOOM and next_plans[cursor].pending():
-				return false
-			attached[i] = true
-			attached[cursor] = true
-		var destination := "loom" if paired_port(pair_controller, cursor) else free_port(candidates[i])
-		if next_sorties[i].route.active():
-			destination = next_sorties[i].port()
-		if next_market.state.pods[pod_tag(i)].port != destination:
-			return false
-		next_pairs.append(pair_controller)
-	for record in data.logbook:
-		if not record is Dictionary or not _integer(record.get("ship")) or not _time(record.get("time")):
-			return false
-		if record.ship < 0 or record.ship >= n or record.time > data.clock_s or not record.get("event") is String:
-			return false
-	var next_network := Telemetry.new()
-	if not next_network.import_fleet(data.get("network"), modern, candidates, data.clock_s, next_site):
-		return false
-	if not next_network.balanced(next_market):
-		return false
-	# Validate against a separate host with the candidate clocks, hatches,
-	# joints and agreements. No partial roster or timetable escapes on failure.
-	var stage = get_script().new()
-	stage.ships = candidates
-	stage.plans = data.plans.duplicate(true)
-	stage.selected = int(data.selected)
-	stage.approaches = next_pairs
-	stage.targets = next_targets
-	stage.air = next_air
-	stage.clock_s = data.clock_s
-	stage.exchange = next_market
-	stage.sorties = next_sorties
-	stage.site = next_site
-	stage.loom = next_station
-	stage.network = next_network
-	if current:
-		if not next_crew.restore(data.crew, stage.context()):
-			return false
-		if not stage.services.restore(data.get("services"), stage):
-			return false
-		if not stage.research.restore(data.get("research"), next_network, next_site, next_sorties, candidates, data.clock_s):
-			return false
-	else:
-		if not next_crew.sync(stage.context()) or not stage.services.sync(stage):
-			return false
-	if data.schema == SCHEMA and not stage.campaign.restore(data.get("campaign"), {
-			"clock_s": data.clock_s, "ships": candidates, "plans": data.plans,
-			"sorties": next_sorties, "logbook": data.logbook, "exchange": next_market}):
-		return false
+	# All validation and reconciliation happened in isolation. Adoption is
+	# assignment-only, with no callbacks that can observe a partial world.
 	campaign = stage.campaign
-	crew = next_crew
+	crew = stage.crew
 	services = stage.services
 	research = stage.research
-	air = next_air
-	network = next_network
-	site = next_site
-	sorties = next_sorties
-	approaches = next_pairs
+	air = stage.air
+	network = stage.network
+	site = stage.site
+	sorties = stage.sorties
+	approaches = stage.approaches
 	notice = ""
-	loom = next_station
-	exchange = next_market
-	maneuvers = next_plans
-	targets = next_targets
-	ships = candidates
-	plans = data.plans.duplicate(true)
-	draft = data.draft.duplicate(true)
-	clock_s = data.clock_s
-	_clock_error = carry
-	selected = int(data.selected)
-	logbook = data.logbook.duplicate(true)
-	network.refresh(self)
+	loom = stage.loom
+	exchange = stage.exchange
+	maneuvers = stage.maneuvers
+	targets = stage.targets
+	ships = stage.ships
+	plans = stage.plans
+	draft = stage.draft
+	clock_s = stage.clock_s
+	_clock_error = stage._clock_error
+	selected = stage.selected
+	logbook = stage.logbook
 	return true

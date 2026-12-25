@@ -1,0 +1,32 @@
+{
+  "suite": "program",
+  "script": "program.gd",
+  "order": 91,
+  "phases": [
+    {
+      "id": "assemble",
+      "checks": 10
+    },
+    {
+      "id": "recover",
+      "checks": 9
+    },
+    {
+      "id": "fleet",
+      "checks": 8
+    }
+  ],
+  "rendered": [
+    "PROGRAM.visible_log_578",
+    "PROGRAM.visible_log_779"
+  ],
+  "screenshots": {
+    "PROGRAM.render.flight": "flight.png",
+    "PROGRAM.render.liftoff": "liftoff.png",
+    "PROGRAM.render.log": "log.png",
+    "PROGRAM.render.map": "map.png",
+    "PROGRAM.render.program": "program.png",
+    "PROGRAM.render.shipyard": "shipyard.png",
+    "PROGRAM.render.splashdown": "splashdown.png"
+  }
+}

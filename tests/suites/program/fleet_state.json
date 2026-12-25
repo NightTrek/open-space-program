@@ -1,0 +1,11 @@
+{
+  "suite": "fleet_state",
+  "script": "fleet_state.gd",
+  "order": 42,
+  "phases": [
+    {
+      "id": "fleet_state",
+      "checks": 38
+    }
+  ]
+}

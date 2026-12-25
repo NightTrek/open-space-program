@@ -1,0 +1,34 @@
+{
+  "name": "Aviation",
+  "owns": "Owns amphibious aircraft, aerodynamic controls, ground reactions, pilot assists and island arrivals.",
+  "terms": {
+    "airframe": "A physical aircraft whose passengers and freight contribute to inertia.",
+    "airfield": "A shore facility that provides a runway and services its occupants."
+  },
+  "scopes": {
+    "domain": [
+      "core/aviation"
+    ],
+    "presentation": [
+      "client/aviation",
+      "client/air_art",
+      "client/program/airfield.gd",
+      "client/program/island_chart.gd"
+    ]
+  },
+  "api": {
+    "core/aviation/aircraft.gd": "Issue actuator inputs and advance an aircraft at a physical tick.",
+    "core/aviation/pilot.gd": "Delegate flight to the local island pilot."
+  },
+  "consumes": {
+    "flight": "Share atmosphere and gravity conventions."
+  },
+  "suites": [
+    "aviation",
+    "aviation_ui",
+    "air_art",
+    "air_service",
+    "rescue_cargo",
+    "mission"
+  ]
+}

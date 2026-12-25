@@ -1,0 +1,36 @@
+{
+  "suite": "funded_flight",
+  "script": "funded_flight.gd",
+  "order": 55,
+  "phases": [
+    {
+      "id": "grant_build",
+      "checks": 5
+    },
+    {
+      "id": "grant_collect",
+      "checks": 9
+    },
+    {
+      "id": "grant_stage",
+      "checks": 6
+    },
+    {
+      "id": "grant_recover",
+      "checks": 9
+    },
+    {
+      "id": "grant_settle",
+      "checks": 6
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.grant_armed": "grant_armed.png",
+    "PROGRAM.render.grant_build": "grant_build.png",
+    "PROGRAM.render.grant_follow": "grant_follow.png",
+    "PROGRAM.render.grant_jobs": "grant_jobs.png",
+    "PROGRAM.render.grant_journal": "grant_journal.png",
+    "PROGRAM.render.grant_parts": "grant_parts.png",
+    "PROGRAM.render.grant_rebate": "grant_rebate.png"
+  }
+}

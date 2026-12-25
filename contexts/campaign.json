@@ -1,0 +1,30 @@
+{
+  "name": "Program finance",
+  "owns": "Owns optional funding, vehicle purchase, mission awards, recovery credits and balance history.",
+  "terms": {
+    "commission": "An accepted purchase of a resolved design.",
+    "award": "A single payout justified by durable mission evidence."
+  },
+  "scopes": {
+    "domain": [
+      "core/campaign"
+    ],
+    "presentation": [
+      "client/campaign"
+    ]
+  },
+  "api": {
+    "core/campaign/campaign.gd": "Accept funding actions, reconcile evidence and inspect balances."
+  },
+  "consumes": {
+    "construction": "Quote the chosen launch design.",
+    "commerce": "Reconcile shipment proceeds against actual receipts.",
+    "flight": "Use recorded launch and recovery outcomes."
+  },
+  "suites": [
+    "campaign",
+    "campaign_ui",
+    "agency",
+    "funded_flight"
+  ]
+}

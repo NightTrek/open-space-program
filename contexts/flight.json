@@ -1,0 +1,36 @@
+{
+  "name": "Vehicle dynamics",
+  "owns": "Integrates a vessel and its released stages, conserving propellant, dry mass and momentum.",
+  "terms": {
+    "stage": "The next executable propulsion or separation action.",
+    "fragment": "Hardware that follows a separate trajectory after release."
+  },
+  "scopes": {
+    "domain": [
+      "core/flight",
+      "core/separation"
+    ],
+    "presentation": [
+      "client/flight_art",
+      "client/separation"
+    ]
+  },
+  "api": {
+    "core/flight/vehicle.gd": "Apply flight commands, advance a vessel and restore its physical state.",
+    "core/flight/bodies.gd": "Resolve planetary reference frames and physical constants.",
+    "core/flight/conic.gd": "Evaluate two-body flight arcs and orbital elements.",
+    "core/flight/escape.gd": "Evaluate orbital arcs around the parabolic limit.",
+    "core/separation/release.gd": "Resolve installed release hardware and the sequence of events.",
+    "core/separation/split.gd": "Compute release mass and impulse partitions."
+  },
+  "consumes": {
+    "construction": "Launch mass and poses come from installed hardware."
+  },
+  "suites": [
+    "flight",
+    "escape",
+    "scenery",
+    "separation",
+    "separation_ui"
+  ]
+}

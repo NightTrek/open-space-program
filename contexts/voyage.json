@@ -1,0 +1,32 @@
+{
+  "name": "Interbody travel",
+  "owns": "Resolves launch windows, transfer arcs, powered descent and ascent.",
+  "terms": {
+    "route": "A time-indexed sequence of changes of reference body.",
+    "lander": "Independent hardware carrying its own propellant and manifests."
+  },
+  "scopes": {
+    "domain": [
+      "core/routes"
+    ],
+    "presentation": [
+      "client/expeditions",
+      "client/window"
+    ]
+  },
+  "api": {
+    "core/routes/paths.gd": "Body positions, windows and route geometry at an epoch.",
+    "core/routes/route.gd": "Plan and execute a transfer or a powered descent.",
+    "core/routes/lander.gd": "Represent hardware, cargo and descent burn state."
+  },
+  "consumes": {
+    "flight": "Transfer burns change remaining mass and orbital state."
+  },
+  "suites": [
+    "routes",
+    "expedition",
+    "expedition_safety",
+    "colonies",
+    "window"
+  ]
+}
