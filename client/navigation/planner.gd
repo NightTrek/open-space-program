@@ -10,6 +10,7 @@ signal message(text: String)
 signal paused
 
 var fleet
+var advance_clock := Callable()
 var result: Dictionary = {}
 var source_vehicle
 var solution_target
@@ -208,7 +209,15 @@ func fly(finish: bool) -> void:
 		return
 	var jump: float = plan.remaining_s(fleet.active()) if finish else plan.next_offset_s(fleet.active())
 	# An ignition at the current epoch takes effect on the next physics step.
-	fleet.advance(jump if jump > 0 else Flight.DT)
+	var seconds := jump if jump > 0 else Flight.DT
+	if advance_clock.is_valid():
+		advance_clock.call(seconds, advanced)
+	else:
+		fleet.advance(seconds)
+		advanced()
+
+
+func advanced() -> void:
 	paused.emit()
 	epoch = fleet.clock_s
 	result = {}

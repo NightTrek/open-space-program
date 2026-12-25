@@ -1,4 +1,8 @@
 extends Control
+const Airfield = preload("res://client/program/airfield.gd")
+const Pilot = preload("res://client/aviation/cockpit.gd")
+const Relay = preload("res://client/relay/dashboard.gd")
+const Progress = preload("res://client/program/progress.gd")
 const UI = preload("res://client/program/palette.gd")
 const Fleet = preload("res://core/program/fleet.gd")
 const Archive = preload("res://client/program/archive.gd")
@@ -19,6 +23,8 @@ const Trainer = preload("res://client/main.tscn")
 var world := Fleet.new()
 var slot := "user://program.json"
 var page := "Home"
+var progress := Progress.new()
+var air_trade := false
 var rate := 1.0
 var panels := {}
 var buttons := {}
@@ -39,7 +45,10 @@ func _ready() -> void:
 	panels.Routes.navigate.connect(show_page)
 	panels.Routes.message.connect(toast)
 	add_page("Trade", ExchangeView.new())
-	panels.Trade.navigate.connect(show_page)
+	panels.Trade.navigate.connect(func(id: String):
+		if air_trade and id in ["Flight", "Map"]:
+			id = "Air" if id == "Flight" else "Airfield"
+		show_page(id))
 	panels.Trade.message.connect(toast)
 	panels.Home.prepare.connect(prepare)
 	add_page("Yard", Shipyard.new())
@@ -82,6 +91,11 @@ func _ready() -> void:
 	panels.Flight.rate_changed.connect(set_rate)
 	panels.Flight.jump.connect(jump)
 	build_nav()
+	progress.name = "Progress"
+	add_child(progress)
+	progress.visibility_changed.connect(_modal_input)
+	panels.Routes.advance_clock = advance_clock
+	panels.Plan.advance_clock = advance_clock
 	show_page("Home")
 	if "--self-test" in OS.get_cmdline_user_args():
 		preload("res://client/program/checkride.gd").run(self)
@@ -127,6 +141,28 @@ func toast(copy: String) -> void:
 
 
 func show_page(id: String) -> void:
+	if progress.visible:
+		return
+	air_trade = id == "Trade" and (page in ["Airfield", "Air"] or (page == "Trade" and air_trade))
+	if id == "Air" and not world.air.active():
+		id = "Airfield"
+	if id == "Airfield" and not panels.has(id):
+		add_page(id, Airfield.new())
+		panels.Airfield.navigate.connect(show_page)
+		panels.Airfield.message.connect(toast)
+	if id == "Air":
+		if not panels.has(id):
+			add_page(id, Pilot.new())
+			panels.Air.request.connect(air_request)
+			panels.Air.advanced.connect(func(seconds: float): world.advance(seconds, -1, world.air.selected))
+			panels.Air.changed.connect(func(): world.update_air_port(world.air.selected))
+			panels.Air.can_skip = func(): return world.air.secured()
+		bind_plane()
+	if id == "Relay" and not panels.has(id):
+		add_page(id, Relay.new())
+		panels.Relay.navigate.connect(show_page)
+		panels.Relay.message.connect(toast)
+		panels.Relay.jump.connect(jump)
 	if id in ["Flight", "Map", "Log", "Plan", "Port"] and not world.active():
 		toast("Launch a vehicle first")
 		return
@@ -135,6 +171,7 @@ func show_page(id: String) -> void:
 	if id == "Window" and not panels.has("Window"):
 		add_page("Window", Outlook.new())
 		panels.Window.navigate.connect(show_page)
+		panels.Window.advance_clock = advance_clock
 		move_child($Nav, -1)
 	if id == "Surface":
 		if not world.trip():
@@ -155,6 +192,8 @@ func show_page(id: String) -> void:
 			toast(world.notice)
 			return
 		rate = 0.0
+	move_child($Nav, -1)
+	move_child(progress, -1)
 	page = id
 	var active_tab := "Routes" if page == "Window" else "Flight" if page in ["Port", "Surface"] else "Map" if page == "Plan" else page
 	for key in panels:
@@ -186,7 +225,12 @@ func show_page(id: String) -> void:
 		rate = 0.0
 		panels.Plan.present(world)
 	elif page == "Trade":
-		panels.Trade.present(world)
+		panels.Trade.present(world, world.air.tag(world.air.selected) if air_trade else "")
+	elif page == "Airfield":
+		panels.Airfield.present(world)
+	elif page == "Relay":
+		world.network.refresh(world)
+		panels.Relay.present(world)
 	elif page == "Log":
 		panels.Log.present(world)
 	elif page == "Training":
@@ -197,10 +241,40 @@ func show_page(id: String) -> void:
 	update_flight()
 
 
+func bind_plane() -> void:
+	panels.Air.bind_aircraft(world.air.active())
+	panels.Air.set_fleet(world.air.selected, world.aircraft.size())
+
+
+func air_request(action: String) -> void:
+	match action:
+		"desk":
+			show_page("Airfield")
+		"new":
+			if world.create_plane():
+				bind_plane()
+		"prev", "next":
+			var i := world.air.selected + (1 if action == "next" else -1)
+			if i >= 0 and i < world.aircraft.size():
+				world.air.selected = i
+				bind_plane()
+		"deliver", "recover", "jettison":
+			var receipt := world.air_operation(action)
+			var result := "Check cargo and contact in the flight desk"
+			if receipt.ok:
+				result = {"deliver": "Transferred to deck stores", "recover": "Supplies on rescue tender",
+					"jettison": "Lab released   •   Supplies retained"}[action]
+				if receipt.has("paid_mcr"):
+					result = "Delivered   •   %.2f credits received" % (receipt.paid_mcr * 0.001)
+			panels.Air.set_notice(result)
+			panels.Air.refresh()
+
+
 func _field_change() -> void:
 	if not world.trip():
 		return
 	world.update_port(world.selected)
+	world.receive_surveys()
 	var body: Dictionary = world.trip().state
 	var change := "Brine Cut  /  %s  •  %.2f kg samples" % [body.phase.capitalize(), body.sample_kg]
 	world.note(world.selected, change)
@@ -254,11 +328,26 @@ func set_rate(value: float) -> void:
 	update_flight()
 
 
-func jump(seconds: float) -> void:
-	world.advance(seconds)
+func _modal_input() -> void:
+	# Camera drag handlers run before Control hit testing. Suspending their
+	# views prevents a press on Pause from turning the vehicle instead.
+	for panel in panels.values():
+		if panel.visible:
+			panel.process_mode = PROCESS_MODE_DISABLED if progress.visible else PROCESS_MODE_INHERIT
+
+
+func advance_clock(seconds: float, after: Callable) -> void:
 	rate = 0.0
-	update_flight()
-	toast("+%d s   •   Paused" % seconds)
+	progress.begin(world, seconds, after)
+
+
+func jump(seconds: float) -> void:
+	var start := world.clock_s
+	advance_clock(seconds, func():
+		update_flight()
+		if page == "Relay":
+			panels.Relay.present(world)
+		toast("+%d s   •   Paused" % (world.clock_s - start)))
 
 
 func update_flight() -> void:

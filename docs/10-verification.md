@@ -52,8 +52,11 @@ The engineering prototype exercises parts of E2, E4 and E5 plus the trainer. The
 | Path | Observable evidence | Beyond current coverage |
 | --- | --- | --- |
 | Training | Real input in the production scene, restart, missed approach, retreat, tick 239 restore, capture and a single payment | Freely moving two-vessel contact |
-| Shipyard | Live controls, switching parts, stage order, calculations, undo, redo and frozen flight copies | Mirror groups and arbitrary surface attachments |
-| Flight | Two designs, mass and fuel, fractional depletion, pressure, elliptic, parabolic and hyperbolic coasts, radial entry, return, impact and canopy | Independent booster recovery, aircraft, thermal damage |
+| Shipyard | Live controls, switching parts, stage order, calculations, undo, redo frozen flight copies, 3D selection by ray cast and a saved custom build through launch and return | Mirror groups and arbitrary surface attachments |
+| Flight | Two designs, mass and fuel, fractional depletion, pressure, elliptic, parabolic and hyperbolic coasts, radial entry, return, impact and canopy | Independent booster recovery and thermal damage |
+| Airfield | Controlled stall and recovery, sea landing, diversion, deck restraint, fuel use, partial payments and rescue tender custody | Gust coupling to a moving ocean and service wear |
+| Mixed fleet | Five fresh game processes, overlapping rocket and floatplane journeys, interruptible jumps, through-flight restore, later sale and relaunch from water | Long-running delegated services and independent weather forecasts |
+| Power and radio | Eclipse charge, load order, link geometry, interrupted packets, actual survey origin, delayed delivery and save migration | Electrical hardware wiring and physical comms antennas |
 | Program | Three processes sharing a test slot, map, stage log, clock, multi-ship focus, draft copies, malformed archives and backup preservation | Device loss during rename and long campaign migration |
 | Maneuvers | Burn edits, coast and fuel prediction, manual override, restart during a sequence, arrival error and missed encounters | Out-of-plane transfers and multi-body flight |
 | Approach | Rotating-frame guidance, two-body contact, manual recovery, last-tick abort, coupled motion, release and serialized joint poses | Multiple physical fixtures, free attitude control and hull contact away from the port |
@@ -64,6 +67,6 @@ The engineering prototype exercises parts of E2, E4 and E5 plus the trainer. The
 | Shared site | Concurrent traverses, unique cores, interrupted pickup, deposited equipment, damaged archive rejection and preservation of the live program | Salvage and operation of another crew's equipment |
 | Observation window | Thirteen rendered views, coverage, light, shade, terrain detail, restored camera target and live lander separation | Instrument calibration and hardware performance |
 | Rendering | Procedural scenes and actual cockpit journey screenshots, paint on the hull and visible log fields | Reference hardware timing and physical controller feel |
-| Packaged run | `-- --self-test` clicks through launch, maneuvers, a disk-backed restore into a fresh fleet, docking, delivery, recovery, remote transfer, EVA, a saved sample and training | Full campaign completion and cross-platform hardware trials |
+| Packaged run | `-- --self-test` clicks through launch, maneuvers, a disk-backed restore into a fresh fleet, docking, delivery, recovery, remote transfer, EVA, a saved sample, queued radio traffic, a 500 kg island shipment, checkpoint recovery and training | Full campaign completion and cross-platform hardware trials |
 
 The check runner records case IDs and measurements in JSON. The screenshot assertions detect specific missing content. Review the rendered frames for readability, overlap and motion. The wider journey backlog stays open even when every current test passes.

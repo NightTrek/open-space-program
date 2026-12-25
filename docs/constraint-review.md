@@ -39,3 +39,9 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Exterior, cockpit and survey cameras | [Observation window](proposals/window.md) | Pending |
 | Expedition inventory and shared time | [Campaign](proposals/campaign.md) | Pending |
 | Escaping, near-parabolic and radial coasts | [Escape](proposals/escape.md) | Pending |
+| Assembly hall, camera and structural estimates | [Assembly](proposals/bay.md) | Pending |
+| Amphibious flight and physical contact | [Aircraft](proposals/aviation.md) | Pending |
+| Aircraft, coast and deck rendering | [Airfield art](proposals/air-art.md) | Pending |
+| Pilot controls, assistance and drills | [Flight deck](proposals/air-cockpit.md) | Pending |
+| Energy, eclipse and packet delivery | [Radio](proposals/relay.md) | Pending |
+| Mixed fleet, receipts and test scheduling | [Shared program](proposals/mission.md) | Pending |

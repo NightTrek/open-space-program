@@ -26,7 +26,13 @@ static func run(app: Control) -> void:
 		["Routes/Descend", "Routes"], ["Routes/Arrive", "Surface"], ["Surface/Jump", "Surface"],
 		["Surface/Eva", "Surface"], ["Surface/Survey", "Surface"], ["Surface/Sample", "Surface"],
 		["Surface/Beacon", "Surface"], ["Nav/Save", "Surface"], ["Nav/Restore", "Home"],
-		["Nav/Flight", "Surface"], ["Surface/Board", "Surface"], ["Nav/Training", "Training"], ["Training/Pilot", "Training"],
+		["Nav/Flight", "Surface"], ["Surface/Board", "Surface"],
+		["Nav/Home", "Home"], ["Home/Relay", "Relay"], ["Relay/Antenna", "Relay"],
+		["Relay/Observe", "Relay"], ["Nav/Home", "Home"], ["Home/Airfield", "Airfield"],
+		["Airfield/Prepare", "Airfield"], ["Airfield/Book", "Airfield"],
+		["Airfield/Cockpit", "Air"], ["Air/Guide", "Air"], ["Air/Jump", "Air"],
+		["Air/Deliver", "Air"], ["Nav/Save", "Air"], ["Nav/Restore", "Home"],
+		["Nav/Training", "Training"], ["Training/Pilot", "Training"],
 		["Training/Entry", "Training"], ["Training/Trim", "Training"],
 		["Training/Glide", "Training"], ["Training/Brake", "Training"],
 		["Training/Settle", "Training"], ["Training/Tick", "Training"],
@@ -50,6 +56,13 @@ static func run(app: Control) -> void:
 		if app.page != steps[i][1]:
 			failure = "Page after " + id
 			break
+		if id == "Air/Jump":
+			while app.panels.Air.pending_seconds > 0.0:
+				await tree.physics_frame
+			await tree.process_frame
+			if app.world.air_port(0) != "shoal":
+				failure = "Island approach"
+				break
 		if id == "Nav/Save":
 			if not FileAccess.file_exists(path):
 				failure = "Program file missing"
@@ -70,8 +83,14 @@ static func run(app: Control) -> void:
 				break
 	if failure.is_empty() and (not app.world.trip() or app.world.trip().state.phase != "landed"
 			or app.world.trip().state.stowed_kg != 0.8 or app.world.trip().state.beacon.is_empty()
-			or app.world.site.surveys.size() != 1 or app.world.exchange.state.balance_mcr.carrier != 600000):
+			or app.world.site.surveys.size() != 1 or app.world.exchange.state.balance_mcr.carrier != 2100000):
 		failure = "Surface record or escrow lost"
+	if failure.is_empty() and (app.world.aircraft.size() != 1 or app.world.air_port(0) != "shoal"
+			or app.world.exchange.port_mass_g("shoal") != 500000 or app.world.air.active().state.payload_kg != 0.0):
+		failure = "Flight or cargo lost at Shoal"
+	if failure.is_empty() and (app.world.network.state.observations.size() != 2
+			or app.world.network.state.nodes["flight-2"].queue.is_empty()):
+		failure = "Missing observation or radio queue"
 	if failure.is_empty() and app.panels.Training.mission.next_action() != "complete":
 		failure = "Training settlement"
 	for suffix in ["", ".bak", ".tmp", ".bak.tmp", ".freight", ".freight.tmp"]:
@@ -81,5 +100,5 @@ static func run(app: Control) -> void:
 		push_error(failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | launch, burn restore, rendezvous, docking, payment, splashdown, transfer, EVA, sample restore, training")
+		print("SELF-TEST PASS | launch, burn restore, rendezvous, docking, payment, splashdown, transfer, EVA, sample restore, radio, aircraft delivery, training")
 		tree.quit(0)

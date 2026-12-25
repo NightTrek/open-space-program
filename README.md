@@ -2,7 +2,7 @@
 
 [![Flight checks](https://github.com/NightTrek/open-space-program/actions/workflows/check.yml/badge.svg)](https://github.com/NightTrek/open-space-program/actions/workflows/check.yml)
 
-**Open Orbit** is an original space engineering and logistics game in Godot 4. Design a carrier, lift off from an ocean platform on Vela, take over guidance and bring a capsule home. Plan a rendezvous, fly the final approach and transfer a cargo to Loom. Land on Skein, collect cores or ship goods to Orra. Your fleet, orbital lab and warehouses share a clock. The longer-term goal is to support crews, settlements and dependable trade across planets.
+**Open Orbit** is an original space engineering and logistics game in Godot 4. Design a carrier, lift off from an ocean platform on Vela, take over guidance and bring a capsule home. Plan a rendezvous, fly the final approach and transfer a cargo to Loom. Land on Skein, collect cores or ship goods to Orra. Move freight between the islands by floatplane and relay field observations home. Your aircraft, orbital lab and warehouses share a clock. The longer-term goal is to support crews, settlements and dependable trade across planets.
 
 ![Kestrel in a 150 km orbit over Vela, captured from the running game](docs/assets/orbit.png)
 
@@ -12,7 +12,7 @@ For a packaged game, see [desktop preview builds and downloads](docs/desktop.md)
 
 To run the source, install the standard [Godot 4.7.2 stable](https://godotengine.org/download/archive/) build. Launch with `godot --path .` or open `project.godot` in the editor and run the main scene. The desktop sandbox starts with a two-stage Kestrel. No server, editor plugin or external data is needed.
 
-1. Choose **Shipyard**. Select a stage to swap the tank or engine. Compare thrust to weight and ideal velocity change. Undo any changes to try a proven design first. **Petrel** adds a third stage and a heavier payload.
+1. Choose **Shipyard**. In the 3D assembly bay, click a stage to change its tank or engine. Choose **Full bay** to walk around it. Compare the **Mass** and **Loads** overlays. Compare thrust to weight and ideal velocity change. Undo any changes to try a proven design first. **Petrel** adds a third stage and a heavier payload.
 2. Choose **Launch**. Guidance climbs and circularizes at 150 km by default. Change the target in kilometres or take manual control. Drag and scroll around the vehicle to inspect it. Double-click to reset the camera.
 3. Choose **+ 500 seconds** to reach orbit with the example design. The simulator pauses after a jump. **Map** shows the two-body coast and other vessels. Choose **Save**, close the game and use **Restore** to resume from disk.
 4. In **Flight**, choose **Return**, then **+ 4000 seconds**. Watch the descent at a slower rate by selecting **10×** instead. **Log** shows separation times, deployment, contact speed and the mass ledger. Copy any flight back into the yard without modifying the original.
@@ -28,6 +28,26 @@ To run the source, install the standard [Godot 4.7.2 stable](https://godotengine
 | Mouse wheel | Adjust camera or map zoom |
 
 This is a pre-production build. The flight model is a planar point mass with atmospheric drag, finite thrust, automatic and manual staging, vacuum coasts, guided return and progressive canopy inflation. The exterior is rendered in 3D. Dropped stages leave the mass ledger of the active craft and appear visually at separation. They have no independent trajectory yet. The launch sandbox and orbital exchange share a save. The First Freight trainer has a separate checkpoint. See [what is tested](docs/10-verification.md) for the distinction between current evidence and longer-term goals.
+
+## Inside the assembly hall
+
+![Walking around an assembled rocket in Vela's sea-deck hangar](docs/assets/bay-walkaround.png)
+
+Drag to orbit the vehicle, use the wheel to zoom, and right-drag to pan. **Separate** opens up the connections for inspection. Select a component directly on the model, use the lower arrows to change it, then choose **Fit** to see how the whole design changed. **Mass** locates the wet and dry centres. **Loads** estimates the axial force on the selected interface at ignition. See the [illustrated hardware assumptions](docs/proposals/bay.md).
+
+## Fly a delivery between the islands
+
+![A Petrel floatplane banking out from Cairn on the way to Shoal](docs/assets/island_run.png)
+
+1. Choose **Program → Aircraft → Prepare new aircraft**. The first example puts a 500 kg survey shipment on the Cairn deck. Choose **Book shipment**. Shoal reserves 1,500 credits. Use **Manage cargo** to set your own terms.
+2. Select **Open cockpit → Guide**. Fly at normal speed with **Play** or enter 45 seconds and choose **Advance time**. Use **C** for the pilot's seat, chase view or exterior. Save in flight. Open **Program → Aircraft** after a restore to find the same plane.
+3. Advance another 125 seconds in calm conditions. Check the deck name and stop before choosing **Deliver**. For a split payment, open **Trade** from the cockpit, enter 125 kg and deliver. The carrier earns 375 credits. Back in the cockpit, deliver the rest, choose **Return** and advance about 220 seconds.
+4. To fly manually, choose **Manual**, use W/S for pitch, A/D for roll and Q/E for yaw. V diverts to the alternate deck. In **Drills**, try losing power over water and call for recovery after touchdown. The tender takes custody of the lot. The buyer's reservation is released without paying for a delivery. See [the full pilot controls](docs/proposals/air-cockpit.md).
+5. Start another flight, then launch a rocket while the aircraft is still climbing. A long jump advances both and shows the active aircraft. **Pause here** or Escape leaves the fleet at an instant you can inspect and save. Guidance can tie down an aircraft at rest so it can coast with a long interplanetary flight.
+
+## Send a measurement home
+
+Select a spacecraft on **Program**, then open **Power and radio**. Turn its antenna off and record an observation. Advance 60 seconds. Check the queue, switch the antenna back on and follow the route as orbital motion changes visibility. A powered relay can bridge a gap. Solar input, battery storage, load order, radio settings and optional propagation delay are editable. A survey on Skein also creates a radio record. Transmitting data leaves the sample with the field team. See [power and relay assumptions](docs/proposals/relay.md).
 
 ## Deliver 200 kg to Loom
 
@@ -84,6 +104,7 @@ Read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [the human r
 python3 tools/tasks.py ready
 python3 tools/tasks.py status --milestone M4
 python3 tools/check.py --suite colonies
+python3 tools/check.py --suite mission
 python3 tools/verify.py
 python3 tools/verify.py --rendered
 godot --path . -- --self-test

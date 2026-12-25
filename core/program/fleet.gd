@@ -10,9 +10,16 @@ const Route = Sortie.Route
 const Expedition = Sortie.Expedition
 const ORIGINAL := "vela-fleet/1"
 const PREVIOUS := "vela-fleet/2"
-const SCHEMA := "vela-fleet/3"
+const EXPEDITIONS := "vela-fleet/3"
+const SCHEMA := "vela-fleet/4"
+const Airwing = preload("res://core/program/airwing.gd")
+const Telemetry = preload("res://core/program/telemetry.gd")
 const LOOM := -1
 
+var air := Airwing.new()
+var aircraft: Array:
+	get: return air.models
+var network := Telemetry.new()
 var sorties: Array = []
 var site: Dictionary = Expedition.new().site_snapshot()
 var approaches: Array = []
@@ -29,6 +36,58 @@ var selected := -1
 var clock_s := 0.0
 var _clock_error := 0.0
 var logbook: Array = []
+
+
+func _init() -> void:
+	exchange.configure(Airwing.add_ports(Exchange.defaults()))
+	network.refresh(self)
+
+
+func telemetry(kind: String, args: Array) -> Dictionary:
+	if selected < 0:
+		return {"ok": false, "reason": "Select a vessel."}
+	network.refresh(self)
+	return network.submit(pod_tag(selected), kind, args)
+
+
+func receive_surveys() -> void:
+	network.receive_surveys(self)
+
+
+func create_plane(cargo := "survey", origin := "cairn", destination := "") -> bool:
+	return air.create(exchange, clock_s, cargo, origin, destination)
+
+
+func air_port(i: int) -> String:
+	return air.port(i)
+
+
+func update_air_port(i: int) -> void:
+	var tag := Airwing.tag(i)
+	var destination := air.port(i)
+	if destination != exchange.state.pods[tag].port:
+		var result := exchange.locate(_instruction("move/"), tag, destination)
+		if not result.ok:
+			notice = "Aircraft stores • " + result.reason
+
+
+func air_operation(kind: String) -> Dictionary:
+	var i := air.selected
+	if i < 0:
+		return Airwing.error("pod")
+	var plane := air.active()
+	var tag := air.tag(i)
+	match kind:
+		"jettison":
+			return {"ok": plane.command(kind), "reason": plane.reason}
+		"recover":
+			return air.salvage(exchange)
+		"deliver":
+			for sale in air.orders(exchange, i):
+				if sale.destination == air.port(i):
+					return trade("deliver", [sale.id, 0])
+			return trade("unload", [tag, 0])
+	return Airwing.error("command")
 
 
 static func station() -> Vehicle:
@@ -244,16 +303,25 @@ func trade(kind: String, args: Array) -> Dictionary:
 	# rewrite a remote vehicle's inertial mass midway through a transfer.
 	var tag := _trade_tag(kind, args)
 	var i := -1
+	var airborne := tag.begins_with("air-")
 	if exchange.state.pods.has(tag):
-		i = tag.trim_prefix("flight-").to_int() - 1
 		var pod: Dictionary = exchange.state.pods[tag]
-		if i < 0 or i >= ships.size() or tag != pod_tag(i) or pod.lost or pod.port != port(i):
-			return {"ok": false, "reason": "location"}
+		if airborne:
+			i = tag.trim_prefix("air-").to_int() - 1
+			if i < 0 or i >= aircraft.size() or tag != Airwing.tag(i) or pod.lost or pod.port != air_port(i):
+				return Airwing.error("location")
+		else:
+			i = tag.trim_prefix("flight-").to_int() - 1
+			if i < 0 or i >= ships.size() or tag != pod_tag(i) or pod.lost or pod.port != port(i):
+				return Airwing.error("location")
 	var receipt := exchange.submit(_instruction("order/"), kind, args)
 	if not receipt.ok:
 		return receipt
 	if i >= 0:
-		_cargo_changed(i)
+		if airborne:
+			air.handover(i, exchange)
+		else:
+			_cargo_changed(i)
 		# Freight in Loom's warehouse is part of the target's inertial mass.
 		var mass := 100000.0 + exchange.port_mass_g("loom") * 0.001
 		if loom.state.mass_kg != mass:
@@ -350,6 +418,7 @@ func add(design_data: Dictionary) -> bool:
 	plans.append(design_data.duplicate(true))
 	ships.append(craft)
 	selected = ships.size() - 1
+	network.register(pod_tag(selected), craft, route(), clock_s)
 	note(selected, "Ready on deck")
 	return true
 
@@ -420,7 +489,7 @@ func _contests(seconds: float, already_flown: int) -> Dictionary:
 	return moved
 
 
-func advance(seconds: float, surface_flown := -1) -> void:
+func advance(seconds: float, surface_flown := -1, aircraft_flown := -1) -> void:
 	if not is_finite(seconds) or seconds <= 0.0:
 		return
 	# Compensated summation keeps 120 frames at 60 Hz on the same
@@ -436,6 +505,14 @@ func advance(seconds: float, surface_flown := -1) -> void:
 		if remote.active() and not remote.can_advance(ships[i], end):
 			notice = remote.reason
 			return
+	# Install the committed trajectories before crossing any launch windows.
+	network.refresh(self)
+	if not network.advance_to(end):
+		notice = "Power ledger cannot represent the advance."
+		return
+	air.advance(end - clock_s, aircraft_flown)
+	for i in aircraft.size():
+		update_air_port(i)
 	var traversed := _contests(end - clock_s, surface_flown)
 	var attached := {}
 	for i in ships.size():
@@ -490,6 +567,7 @@ func advance(seconds: float, surface_flown := -1) -> void:
 		logbook.append(record)
 	clock_s = end
 	_clock_error = carry
+	network.refresh(self)
 
 
 func snapshot() -> Dictionary:
@@ -497,6 +575,7 @@ func snapshot() -> Dictionary:
 	for ship in ships:
 		vehicles.append(ship.state.duplicate(true))
 	return {"schema": SCHEMA, "clock_s": clock_s, "clock_error": _clock_error, "draft": draft.duplicate(true),
+		"air": air.snapshot(), "network": network.snapshot(),
 		"site": site.duplicate(true), "sorties": sorties.map(func(local): return local.snapshot()),
 		"plans": plans.duplicate(true), "selected": selected, "ships": vehicles,
 		"logbook": logbook.duplicate(true), "loom": loom.state.duplicate(true),
@@ -521,7 +600,7 @@ static func _epoch(x: Variant) -> bool:
 
 func restore(data: Variant) -> bool:
 	# Construct all candidate vessels off-line before changing the current fleet.
-	if not data is Dictionary or not data.get("schema") is String or data.schema not in [SCHEMA, PREVIOUS, ORIGINAL]:
+	if not data is Dictionary or not data.get("schema") is String or data.schema not in [SCHEMA, EXPEDITIONS, PREVIOUS, ORIGINAL]:
 		return false
 	if not Yard.valid(data.get("draft")) or not Vehicle.new().configure(data.draft):
 		return false
@@ -544,7 +623,10 @@ func restore(data: Variant) -> bool:
 		for field in ["exchange", "loom", "approaches", "targets", "maneuvers"]:
 			if data.has(field):
 				return false
-	var remote: bool = data.schema == SCHEMA
+	var modern: bool = data.schema == SCHEMA
+	if not modern and (data.has("air") or data.has("network")):
+		return false
+	var remote: bool = data.schema in [EXPEDITIONS, SCHEMA]
 	if not remote and (data.has("sorties") or data.has("site")):
 		return false
 	var next_sorties := []
@@ -560,7 +642,9 @@ func restore(data: Variant) -> bool:
 		next_site = data.site.duplicate(true)
 	var next_market := Exchange.new()
 	var next_station = station()
+	var next_air := Airwing.new()
 	if legacy:
+		next_market.configure(Airwing.add_ports(Exchange.defaults()))
 		next_station.advance(data.clock_s)
 		next_market.advance_to(floori(data.clock_s))
 	else:
@@ -576,9 +660,16 @@ func restore(data: Variant) -> bool:
 			return false
 		if absf(next_station.state.elapsed_s - data.clock_s) >= Vehicle.DT:
 			return false
-		if not next_market.restore(data.get("exchange")) or next_market.state.clock_s != floori(data.clock_s):
+		var ledger = data.get("exchange")
+		if not modern:
+			ledger = Airwing.upgrade(ledger)
+		if not next_market.restore(ledger) or next_market.state.clock_s != floori(data.clock_s):
 			return false
-		if next_market.state.pods.size() != n:
+		if not next_market.state.ports.has_all(Airwing.DESTINATIONS.keys()):
+			return false
+		if modern and not next_air.restore(data.get("air"), next_market, data.clock_s):
+			return false
+		if next_market.state.pods.size() != n + next_air.models.size():
 			return false
 		if next_station.state.mass_kg != 100000.0 + next_market.port_mass_g("loom") * 0.001:
 			return false
@@ -682,6 +773,11 @@ func restore(data: Variant) -> bool:
 			return false
 		if record.ship < 0 or record.ship >= n or record.time > data.clock_s or not record.get("event") is String:
 			return false
+	var next_network := Telemetry.new()
+	if not next_network.import_fleet(data.get("network"), modern, candidates, data.clock_s, next_site):
+		return false
+	air = next_air
+	network = next_network
 	site = next_site
 	sorties = next_sorties
 	approaches = next_pairs
@@ -697,4 +793,5 @@ func restore(data: Variant) -> bool:
 	_clock_error = carry
 	selected = int(data.selected)
 	logbook = data.logbook.duplicate(true)
+	network.refresh(self)
 	return true

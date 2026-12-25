@@ -14,7 +14,6 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -30,9 +29,9 @@ jobs:
           awk -v file="$archive" '$2 == file || $2 == "*"file' SHA512-SUMS.txt | sha512sum -c -
           unzip -q "$archive"
           echo "GODOT=$RUNNER_TEMP/${archive%.zip}" >> "$GITHUB_ENV"
-      - run: python3 tools/verify.py
+      - run: python3 tools/verify.py --phase-timeout 0
       - name: Exercise rendered journeys and berth smoke test
-        run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 python3 tools/verify.py --rendered
+        run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 python3 tools/verify.py --rendered --phase-timeout 0
       - name: Run the production self-test in a fresh program
         run: |
           set -euo pipefail

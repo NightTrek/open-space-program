@@ -10,7 +10,8 @@ const Units = preload("res://client/trade/units.gd")
 const Receipts = preload("res://client/trade/receipts.gd")
 const Art = preload("res://client/trade/port_art.gd")
 const TABS := ["Shipments", "Market", "Workshop", "History"]
-const PORT_LABELS := {"cairn": "Vela sea decks", "loom": "Orbital lab", "skein": "Surface base", "orra": "Outer port"}
+const PORT_LABELS := {"cairn": "Vela sea decks", "loom": "Orbital lab", "skein": "Surface base", "orra": "Outer port",
+	"shoal": "Reef airstrip", "alder": "Northern airstrip", "tender": "Rescue tender"}
 const ROWS := 8
 const ERROR_TEXT := {
 	"stock": "Insufficient free stock. Check the owner and quantity.",
@@ -150,13 +151,17 @@ func _field(id: String, rect: Rect2, initial: String, hint: String, tabs: String
 	_visible_on[field] = tabs
 
 
-func present(world) -> void:
+func present(world, air_tag := "") -> void:
 	# A restore can replace the state of an existing Exchange instance.
 	var replaced: bool = _exchange != world.exchange or not is_same(_presented_state, world.exchange.state)
 	_world = world
 	_exchange = world.exchange
 	_presented_state = _exchange.state
 	var tag: String = world.pod_tag(world.selected) if world.selected >= 0 else ""
+	if air_tag:
+		tag = air_tag
+	_buttons.GoFlight.text = "Cockpit  →" if air_tag else "Flight  →"
+	_buttons.GoMap.text = "Airfield" if air_tag else "Map"
 	var pod: Dictionary = _exchange.state.pods.get(tag, {})
 	var current: String = pod.get("port", "")
 	var changed := replaced or tag != _tag
@@ -181,6 +186,14 @@ func present(world) -> void:
 		_recipe = _valid("filters", _recipe_book.keys())
 	if changed:
 		_notice = ""
+		if air_tag:
+			var pilot: Dictionary = world.air.active().state
+			var target: String = pilot.decks[pilot.destination].id
+			if current == target:
+				target = pilot.decks[0].id if current != pilot.decks[0].id else pilot.decks[1].id
+			_destination = _valid(target, _exchange.state.ports.keys())
+		elif _tag.begins_with("air-"):
+			_destination = _valid("loom", _exchange.state.ports.keys())
 		_tag = tag
 		_cargo = pod.get("cargo_id", "filters")
 		if _cargo == "empty":
@@ -534,7 +547,7 @@ func _sidebar() -> void:
 	var live: bool = not pod.is_empty() and not pod.lost
 	Art.capsule(self, Vector2(284, 218), UI.SUN if live else UI.SUB)
 	if live:
-		_label(44, 232, 198, _world.design().get("name", _tag), 23)
+		_label(44, 232, 198, "Petrel" if _tag.begins_with("air-") else _world.design().get("name", _tag), 23)
 		var location: String = pod.port.capitalize() if pod.port else "In transit"
 		_label(44, 260, 276, "%s   /   %s" % [_tag, location], 15, UI.SEA)
 		_label(44, 303, 134, pod.cargo_id.capitalize() if grams else "Empty pod", 18)
