@@ -1,22 +1,74 @@
 [
   {
-    "id": "M3-01", "goal": "NAV-02", "needs": ["M2-04"],
-    "paths": ["core/navigation/", "client/navigation/", "tests/navigation.gd", "docs/proposals/navigation.md"],
-    "accept": "Plan a trajectory, inspect its encounter and compare predicted and flown state at the same epoch. Include a changed burn, a missed encounter and a check that previewing a plan leaves the active flight intact."
+    "id": "M3-01",
+    "goal": "NAV-02",
+    "needs": [
+      "M2-04"
+    ],
+    "paths": [
+      "core/navigation/",
+      "client/navigation/",
+      "tests/navigation.gd",
+      "docs/proposals/navigation.md"
+    ],
+    "accept": "Plan a trajectory, inspect its encounter and compare predicted and flown state at the same epoch. Include a changed burn, a missed encounter and a check that previewing a plan leaves the active flight intact.",
+    "status": "done",
+    "evidence": {
+      "revision": "aec2671e8ec7d25cdcc558ca47a797d5eb06af71",
+      "command": "python3 tools/verify.py && python3 tools/verify.py --rendered && godot --headless -- --self-test",
+      "result": "Linux Godot 4.7.2. Passed 116 maneuver and 138 approach checks with prediction, changed burns, missed contact, manual override and restored flight. Plot and encounter used two engine processes. Full runs passed 1,464 headless and 1,517 on Mesa llvmpipe."
+    }
   },
   {
-    "id": "M3-02", "goal": "LOG-01", "needs": ["M2-04"],
-    "paths": ["core/trade/", "client/trade/", "tests/trade.gd", "docs/proposals/trade.md"],
-    "accept": "Move a tracked shipment between stores and a vessel. Check the effect on mass, conserved stock and payment. Replay duplicate commands and restore mid-transfer without granting a second receipt."
+    "id": "M3-02",
+    "goal": "LOG-01",
+    "needs": [
+      "M2-04"
+    ],
+    "paths": [
+      "core/trade/",
+      "client/trade/",
+      "tests/trade.gd",
+      "docs/proposals/trade.md"
+    ],
+    "accept": "Move a tracked shipment between stores and a vessel. Check the effect on mass, conserved stock and payment. Replay duplicate commands and restore mid-transfer without granting a second receipt.",
+    "status": "done",
+    "evidence": {
+      "revision": "aec2671e8ec7d25cdcc558ca47a797d5eb06af71",
+      "command": "python3 tools/verify.py && python3 tools/verify.py --rendered && godot --headless -- --self-test",
+      "result": "Five separate game processes commissioned and launched freight, restored under thruster control, docked, paid 450 cr for 150 kg, restored the joint, paid the remaining 150 cr, recovered a 700 kg pod and verified the receipt. The ledger passed 199 checks. Both production self-tests passed."
+    }
   },
   {
-    "id": "M3-03", "goal": "WORLD-02", "needs": ["M2-04"],
-    "paths": ["core/surface/", "client/surface/", "tests/surface.gd", "docs/proposals/surface.md"],
+    "id": "M3-03",
+    "goal": "WORLD-02",
+    "needs": [
+      "M2-04"
+    ],
+    "paths": [
+      "core/surface/",
+      "client/surface/",
+      "tests/surface.gd",
+      "docs/proposals/surface.md"
+    ],
     "accept": "Use a surface site during an expedition. Demonstrate a landing, a site operation and return to the same persistent surface state after a focus change and reload."
   },
   {
-    "id": "M3-04", "goal": "GAME-04", "needs": ["M3-01", "M3-02", "M3-03"],
-    "paths": ["core/program/", "client/program/", "tests/program.gd", "tests/expedition.gd", "tools/check.py", "docs/proposals/campaign.md"],
+    "id": "M3-04",
+    "goal": "GAME-04",
+    "needs": [
+      "M3-01",
+      "M3-02",
+      "M3-03"
+    ],
+    "paths": [
+      "core/program/",
+      "client/program/",
+      "tests/program.gd",
+      "tests/expedition.gd",
+      "tools/check.py",
+      "docs/proposals/campaign.md"
+    ],
     "accept": "Connect navigation, cargo and surface operations in a campaign journey. Verify departure, a recoverable interruption, arrival and settlement across processes, with consistent time, mass and balances."
   }
 ]
