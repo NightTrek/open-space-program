@@ -33,6 +33,7 @@
     "descent_alignment",
     "descent_survey",
     "descent_arcs",
+    "descent_root",
     "descent_target",
     "descent_controls",
     "descent_pages",

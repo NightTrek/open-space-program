@@ -65,7 +65,9 @@ Hull clearance adds the signed lowest deployed hardware offset to
 centre altitude, using the contact solver's local tangent plane. The
 ballistic forecast searches the first possible support crossing using
 the current gear, angular sweep, radial acceleration bounds and physical
-tick resolution. During an analytic free turn it rotates the vehicle.
+tick resolution. It refines a bracket with weighted false position
+and falls back to bisection when the secant estimate rounds to an
+endpoint. During an analytic free turn it rotates the vehicle.
 For an unsupported free turn it holds the current pose and flags that
 assumption. The forecast stops at a gravity transition. No crossing
 during the current pass does not imply a permanently safe orbit.
@@ -155,6 +157,7 @@ Run the following focused suites using stock Godot 4.7.2.
 ```sh
 python3 tools/check.py --suite surface_math --phase-timeout 0
 python3 tools/check.py --suite descent --phase-timeout 0
+python3 tools/check.py --suite descent_root --phase-timeout 0
 python3 tools/check.py --suite descent_alignment --phase-timeout 0
 python3 tools/check.py --suite descent_survey --phase-timeout 0
 python3 tools/check.py --suite descent_firing --phase-timeout 0

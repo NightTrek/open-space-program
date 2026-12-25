@@ -1,0 +1,10 @@
+{
+  "suite": "descent_root",
+  "script": "descent/contact_root.gd",
+  "phases": [
+    {
+      "id": "descent_root",
+      "checks": 8
+    }
+  ]
+}

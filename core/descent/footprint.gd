@@ -91,21 +91,40 @@ func _windows() -> Array:
 	return [[0.0, minf(horizon, end)]]
 
 
-func _root(left: float, right: float) -> Dictionary:
-	while true:
-		var t := left + (right-left)*0.5
+func _root(left: float, above: float, upper: Dictionary, below: float) -> Dictionary:
+	# Weighted false position keeps the first known crossing in its
+	# bracket. When curvature pins one endpoint, halve its interpolation
+	# weight. If rounding leaves the interval unchanged, bisect instead.
+	var right: float = upper.time_s
+	var side := 0
+	while left < right and below < 0.0:
+		var t := left + (right-left)*above/(above-below)
 		if t <= left or t >= right:
-			return path.at(right)
-		if gap(_ship, path.at(t), _pose(t)) <= 0.0:
+			t = left + (right-left)*0.5
+			if t <= left or t >= right:
+				break
+		var point := path.at(t)
+		var d := gap(_ship, point, _pose(t))
+		if d <= 0.0:
+			upper = point
 			right = t
+			below = d
+			if side < 0:
+				above *= 0.5
+			side = -1
 		else:
 			left = t
-	return {}
+			above = d
+			if side > 0:
+				below *= 0.5
+			side = 1
+	return upper
 
 
 func _first(start: float, end: float) -> Dictionary:
 	var t := start
 	var previous := start
+	var above := 0.0
 	var step: float = 1.0 / _ship.state.hz
 	while t <= end:
 		var p := path.at(t)
@@ -113,7 +132,8 @@ func _first(start: float, end: float) -> Dictionary:
 			break
 		var distance := gap(_ship, p, _pose(t))
 		if distance <= 0.0:
-			return _root(previous, t)
+			return _root(previous, above, p, distance)
+		above = distance
 		if t == end:
 			break
 		# The gap closes no faster than the radial approach plus the
