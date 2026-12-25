@@ -102,6 +102,8 @@ func configure(options: Dictionary = {}) -> bool:
 		"destination": mini(1, d.decks.size() - 1), "deck_id": home.id, "surface": "deck",
 		"departure_sign": 1.0, "approach_sign": 1.0, "sea_departure": false,
 		"mode": "manual", "leg": "parked", "guided": false, "engine_ok": true,
+		"secured": false, "auto_secure": false,
+		"anchor_impulse_ns": [0.0, 0.0, 0.0], "anchor_angular_impulse_nms": [0.0, 0.0, 0.0],
 		"flight_active": false, "stopped": true, "stall_demo": false, "stalled": false,
 		"stall_count": 0, "touchdown_mps": 0.0, "hold_height_m": start[2],
 		"pitch_trim": 0.0, "hold_heading_deg": home.heading_deg, "hold_speed_mps": d.cruise_mps,
@@ -116,7 +118,33 @@ func configure(options: Dictionary = {}) -> bool:
 	return true
 
 
+func _secure(contact: Dictionary) -> void:
+	# The deck rig or rescue tender absorbs momentum at the contact point.
+	# Hold this exact pose under external support, including during unloading.
+	var s := state
+	for i in 3:
+		s.anchor_impulse_ns[i] = -s.mass_kg * s.velocity_mps[i]
+		s.anchor_angular_impulse_nms[i] = -s.design.inertia_kgm2[i] * s.rates_rad_s[i]
+	s.velocity_mps = [0.0, 0.0, 0.0]
+	s.rates_rad_s = [0.0, 0.0, 0.0]
+	s.previous_position_m = s.position_m.duplicate()
+	s.previous_attitude = s.attitude.duplicate()
+	s.throttle = 0.0
+	s.rpm = 0.0
+	s.brake = 1.0
+	s.gear_setting = s.gear
+	s.flap_setting = s.flaps
+	s.stalled = false
+	s.stall_demo = false
+	s.stopped = true
+	s.surface = contact.surface
+	s.deck_id = contact.deck_id
+	s.leg = "parked"
+	s.secured = true
+
+
 func _manual() -> void:
+	state.secured = false
 	state.mode = "manual"
 	state.leg = "manual"
 	state.stall_demo = false
@@ -131,6 +159,7 @@ func _direction() -> void:
 
 
 func _guide() -> void:
+	state.secured = false
 	state.mode = "guide"
 	if state.surface == "air":
 		if state.leg != "recover":
@@ -151,6 +180,17 @@ func command(id: String, value := 0.0) -> bool:
 		return _reject("An initialized aircraft and finite control are required.")
 	var s := state
 	match id:
+		"secure":
+			if not s.secured:
+				var present := Contact.loads(s, Axes.basis(s.attitude))
+				if present.surface == "air":
+					return _reject("Secure the aircraft in contact with a deck or the water.")
+				_secure(present)
+		"release":
+			if s.secured:
+				_manual()
+		"auto_secure":
+			s.auto_secure = value != 0.0
 		"manual":
 			_manual()
 		"guide", "stall_demo":
@@ -247,7 +287,7 @@ func _readouts() -> void:
 	s.elapsed_s = s.tick * DT
 	s.guided = s.mode != "manual"
 	s.altitude_m = s.position_m[2]
-	s.phase = s.leg if s.guided else s.surface
+	s.phase = "secured" if s.secured else (s.leg if s.guided else s.surface)
 	var dest: Dictionary = s.decks[s.destination]
 	var delta := Axes.subtract(dest.center_m, s.position_m)
 	s.distance_m = sqrt(delta[0] * delta[0] + delta[1] * delta[1])
@@ -261,6 +301,8 @@ func _readouts() -> void:
 
 func _advisory() -> String:
 	var s := state
+	if s.secured:
+		return "Secured to the deck" if s.surface == "deck" else "Moored to a rescue tender"
 	if s.stalled:
 		return "Stall · Ease the elevator and lower the nose"
 	if s.surface == "water" and s.mass_kg > s.design.float_m2 * Contact.FLOAT_DEPTH * Contact.RHO:
@@ -341,6 +383,10 @@ func _step(dt: float, observer: Callable) -> float:
 	var aero := Aero.loads(s, flow, s.rates_rad_s, s.position_m[2])
 	var contact := Contact.loads(s, axes)
 	_events(contact, aero, observer)
+	if s.auto_secure and s.mode != "manual" and s.leg == "parked" and contact.surface != "air":
+		_secure(contact)
+		_event(observer, "Secured")
+		return 0.0
 	s.lift_n = aero.lift_n
 	s.drag_n = aero.drag_n
 	s.normal_n = contact.normal_n
@@ -381,21 +427,31 @@ func _step(dt: float, observer: Callable) -> float:
 func advance(seconds: float, on_event: Callable = Callable()) -> void:
 	if state.is_empty() or not is_finite(seconds) or seconds <= 0:
 		return
-	var pending: float = state.partial_tick + seconds * HZ
-	var ticks := floori(pending)
-	if pending > ticks and 1.0 - (pending - ticks) <= maxf(1e-10, 4e-16 * pending):
-		ticks += 1
-	if not is_finite(pending) or ticks < 0 or state.tick + ticks < state.tick:
+	# Keep fractional progress separate from the large integer part. In a
+	# multi-year jump a single floating timestamp could lose the carry.
+	var whole := floorf(seconds)
+	var pending: float = state.partial_tick + (seconds - whole) * HZ
+	var carried := floori(pending)
+	if 1.0 - (pending - carried) <= 1e-10:
+		carried += 1
+	if whole * HZ >= float(0x7fffffffffffffff):
 		reason = "Time jump exceeds the numerical clock."
 		return
-	state.partial_tick = maxf(0.0, pending - ticks)
-	for i in ticks:
+	var ticks := int(whole) * HZ + carried
+	if ticks < 0 or state.tick + ticks < state.tick:
+		reason = "Time jump exceeds the numerical clock."
+		return
+	state.partial_tick = maxf(0.0, pending - carried)
+	var final_tick: int = state.tick + ticks
+	while state.tick < final_tick and not state.secured:
 		state.previous_position_m = state.position_m.duplicate()
 		state.previous_attitude = state.attitude
 		var dt := DT
 		while dt > 0:
 			dt = _step(dt, on_event)
 		state.tick += 1
+	# An externally supported pose has no free degrees of freedom left.
+	state.tick = final_tick
 	_readouts()
 
 
@@ -412,6 +468,12 @@ func restore(data: Variant) -> bool:
 	var reference = get_script().new()
 	if not reference.configure(d):
 		return _reject("Invalid reference aircraft.")
+	# Original v1 snapshots predate the optional mooring equipment.
+	var anchor_fields := ["secured", "auto_secure", "anchor_impulse_ns", "anchor_angular_impulse_nms"]
+	if not anchor_fields.any(func(key): return data.has(key)):
+		data = data.duplicate()
+		for key in anchor_fields:
+			data[key] = reference.state[key]
 	for key in reference.state:
 		var sample: Variant = reference.state[key]
 		if sample is float or sample is int:
@@ -421,7 +483,7 @@ func restore(data: Variant) -> bool:
 			return _reject("Invalid saved aircraft data.")
 	if data.frame != reference.state.frame or data.decks != d.decks:
 		return _reject("The saved deck frame has changed.")
-	for key in ["position_m", "previous_position_m", "velocity_mps", "rates_rad_s", "wind_mps"]:
+	for key in ["position_m", "previous_position_m", "velocity_mps", "rates_rad_s", "wind_mps", "anchor_impulse_ns", "anchor_angular_impulse_nms"]:
 		if not _vector(data[key]):
 			return _reject("Invalid saved vector.")
 	for key in ["attitude", "previous_attitude"]:
@@ -462,6 +524,13 @@ func restore(data: Variant) -> bool:
 	var contact := Contact.loads(previous, Axes.basis(candidate.previous_attitude))
 	if data.surface != contact.surface or data.deck_id != contact.deck_id:
 		return _reject("Saved surface differs from the contact geometry.")
+	if candidate.secured:
+		if contact.surface == "air" or candidate.position_m != previous.position_m or candidate.attitude != candidate.previous_attitude:
+			return _reject("The mooring requires a fixed pose in contact with a deck or sea.")
+		if candidate.velocity_mps != [0.0, 0.0, 0.0] or candidate.rates_rad_s != [0.0, 0.0, 0.0]:
+			return _reject("A secured aircraft cannot drift or spin.")
+		if not candidate.stopped or candidate.leg != "parked" or candidate.throttle != 0 or candidate.brake != 1 or candidate.rpm != 0:
+			return _reject("A secured aircraft must be parked with propulsion off.")
 	reference.state = candidate
 	reference._readouts()
 	for value in candidate.values():

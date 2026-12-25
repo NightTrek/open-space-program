@@ -36,6 +36,8 @@ func _initialize() -> void:
 		diversion()
 	if phase in ["aviation", "air_recovery"]:
 		power_loss()
+	if phase in ["aviation", "air_anchor"]:
+		anchor()
 	if count == 0:
 		check("unknown_phase", phase, "aviation")
 	print("DONE ", count)
@@ -374,3 +376,96 @@ func edge_cases() -> void:
 	var wrong := craft.snapshot()
 	wrong.delivery_deck = "unknown"
 	check("idle.receipt", craft.restore(wrong), false)
+
+
+func anchor() -> void:
+	var model := Aircraft.new()
+	model.configure({"wind_mps": [-2.0, 5.0, 0.0]})
+	check("anchor.new", model.command("secure"), true)
+	if not model.state.get("secured", false):
+		return
+	var initial := model.snapshot()
+	model.advance(0.003)
+	var days := 500 * 86400
+	model.advance(days)
+	check("anchor.clock", model.state.tick, days * 120)
+	check("anchor.partial", model.state.partial_tick, 0.36, 1e-10)
+	check("anchor.no_drift", model.state.position_m == initial.position_m, true)
+	check("anchor.no_turn", model.state.attitude == initial.attitude, true)
+	check("anchor.no_burn", model.state.fuel_kg, initial.fuel_kg)
+	check("anchor.wind", model.state.airspeed_mps, sqrt(29.0), 1e-10)
+	check("anchor.save", model.restore(disk(model.snapshot())), true)
+	check("anchor.saved_on", model.state.secured, true)
+	var fake := model.snapshot()
+	fake.velocity_mps[1] = 0.01
+	check("anchor.corrupt_velocity", model.restore(fake), false)
+	fake = model.snapshot()
+	fake.position_m[2] += 1000.0
+	check("anchor.corrupt_pose", model.restore(fake), false)
+	check("anchor.release", model.command("release"), true)
+	check("anchor.released", model.state.secured, false)
+	model.advance(1.0)
+	check("anchor.unrestrained", model.state.position_m != initial.position_m, true)
+	var drift := model.snapshot()
+	check("anchor.manual", model.command("secure"), true)
+	for i in 3:
+		check("anchor.impulse.%d" % i, model.state.anchor_impulse_ns[i], -drift.mass_kg * drift.velocity_mps[i], 1e-10)
+		check("anchor.turn.%d" % i, model.state.anchor_angular_impulse_nms[i],
+			-drift.design.inertia_kgm2[i] * drift.rates_rad_s[i], 1e-10)
+	check("anchor.same_location", model.state.position_m == drift.position_m, true)
+	check("anchor.guide", model.command("guide"), true)
+	check("anchor.departure", model.state.secured, false)
+	model.advance(25.0)
+	check("anchor.flies_after_skip", model.state.surface, "air")
+	var flight := model.snapshot()
+	check("anchor.no_air_capture", model.command("secure"), false)
+	check("anchor.atomic_reject", model.state == flight, true)
+	fake = flight.duplicate(true)
+	fake.secured = true
+	check("anchor.invalid_air", model.restore(fake), false)
+	for key in ["secured", "auto_secure", "anchor_impulse_ns", "anchor_angular_impulse_nms"]:
+		flight.erase(key)
+	check("anchor.legacy", model.restore(disk(flight)), true)
+	check("anchor.legacy_default", model.state.auto_secure or model.state.secured, false)
+	check("anchor.opt_in", model.command("auto_secure", 1.0), true)
+	var events := []
+	var note := func(event, at): events.append([event, at])
+	model.advance(180.0, note)
+	check("anchor.guided", model.state.secured, true)
+	check("anchor.deck", model.state.deck_id, "shoal")
+	check("anchor.one", events.filter(func(e): return e[0] == "Secured").size(), 1)
+	check("anchor.before_end", events[-1][1] < model.state.elapsed_s, true)
+	check("anchor.cargo", model.command("deliver"), true)
+	check("anchor.cargo_held", model.state.secured, true)
+	check("anchor.persist_assist", model.restore(disk(model.snapshot())) and model.state.auto_secure, true)
+	if model.state.secured:
+		model.advance(days)
+		check("anchor.remains", model.state.deck_id, "shoal")
+	model.command("return")
+	check("anchor.return", model.state.secured, false)
+	model.advance(45.0)
+	model.command("fail")
+	model.advance(100.0)
+	check("anchor.water", model.state.surface, "water")
+	check("anchor.cargo_gone", model.state.payload_kg, 0.0)
+	check("anchor.rescue", model.command("secure"), true)
+	check("anchor.mooring_save", model.restore(disk(model.snapshot())), true)
+	var water := model.snapshot()
+	if model.state.secured:
+		model.advance(days)
+		check("anchor.no_sea_drift", model.state.position_m == water.position_m, true)
+	model.command("restart")
+	model.command("throttle", 0.5)
+	check("anchor.taxi", model.state.secured, false)
+	model.advance(4.0)
+	check("anchor.taxi_motion", model.state.ground_speed_mps > 1, true)
+	model.configure()
+	model.command("auto_secure", 1.0)
+	model.command("guide")
+	model.advance(45.0)
+	model.command("fail")
+	model.advance(53.0)
+	model.command("recover")
+	model.advance(360.0)
+	check("anchor.water_auto", model.state.secured, true)
+	check("anchor.water_auto_mass", model.state.recovered_kg, 500.0)
