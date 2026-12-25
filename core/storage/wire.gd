@@ -31,6 +31,12 @@ class Pass:
 		if value.begins_with("~i"):
 			if digits.length() > 20 or not digits.is_valid_int():
 				return _reject()
+			# Check the signed range before asking Godot to convert. Some
+			# overflowing decimal strings produce a native engine error.
+			var magnitude := digits.trim_prefix("-")
+			var bound := "9223372036854775808" if digits.begins_with("-") else "9223372036854775807"
+			if magnitude.length() > bound.length() or (magnitude.length() == bound.length() and magnitude > bound):
+				return _reject()
 			var n := digits.to_int()
 			return n if str(n) == digits else _reject()
 		if value.begins_with("~d") and digits.length() == 16 and digits[0] not in ["-", "+"]:

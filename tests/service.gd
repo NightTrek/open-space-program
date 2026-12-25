@@ -103,7 +103,8 @@ func lossless() -> void:
 	loop.clear()
 	var failures_to_try := ["~i", "~i+12", "~i-0", "~i9223372036854775808", "~i-9223372036854775809",
 		"~d000000000000f07f", "~d000000000000f87f", "~d00000000000000ffx", "~d-000000000000000",
-		"~dZZZZZZZZZZZZZZZZ", "~x123", "~", 1.0, {"invalid": INF}]
+		"~dZZZZZZZZZZZZZZZZ", "~x123", "~", 1.0, {"invalid": INF},
+		"~i99999999999999999999", "~i-99999999999999999999", "~i+9223372036854775808"]
 	for i in failures_to_try.size():
 		var corrupt := wire.duplicate(true) as Dictionary
 		corrupt.payload = [failures_to_try[i]]
