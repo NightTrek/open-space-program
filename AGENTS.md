@@ -1,0 +1,11 @@
+# Open Orbit contributor contract
+
+Read README.md, docs/01-vision.md, docs/09-architecture.md and the chapter for your requirement. Current shared milestone **M1** is a controllable final approach with a recoverable miss, one lock and one receipt. M0 is the compatibility floor.
+
+1. Run `python3 tools/verify.py` from a clean checkout before editing. Report baseline failures separately. Use the standard Godot 4.7.2 stable executable, set GODOT to its absolute path if needed.
+2. Select a ready item from tasks/m1.json with the coordinator. Record the base commit, task, dependent merges and paths in your claim. One branch and worktree per task. The graph checks scopes but does not reserve tasks.
+3. Stay within that task's write scope. New adjacent Godot .uid files belong to their script. Never edit generated .godot files. If you need a shared interface, propose a small contract change first. No unrelated formatting or refactors.
+4. Add a failing test that exposes the requirement, then implement the minimum complete change. Standalone M1 tests must extend SceneTree and exit nonzero on failure. Run them with `godot --headless -s tests/<name>.gd`. The integrator registers each accepted test in verification. Never loosen a tolerance, regenerate a golden file or skip a failure to get green.
+5. Keep physics in SI, qualify frames and ticks, and use stable IDs. Core logic cannot access real time, the network, display nodes or global player saves. No hidden random seeds. Preserve old scenarios or provide an explicit migration. No imported game assets.
+6. Re-run verification, include commands, check IDs, any seed, first divergence, performance delta and remaining risks in the handoff. Preserve failures in the report. Require independent review for shared contracts, licenses, CI, save data and payment rules.
+7. Respect LICENSE and asset provenance. Never paste secrets into tests. No production credentials, unreviewed binaries, external uploads, remote pushes or release activity as part of an ordinary coding task.

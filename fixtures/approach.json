@@ -1,0 +1,14 @@
+{
+  "schema": "approach/1",
+  "tick": 0,
+  "range_m": 1000.0,
+  "closing_mps": 2.0,
+  "lateral_m": [0.0, 0.0],
+  "lateral_mps": [0.0, 0.0],
+  "axis_error_deg": 0.0,
+  "angular_rate_deg_s": 0.0,
+  "brake_mps2": 0.1,
+  "clearance": true,
+  "dwell_ticks": 0,
+  "locked": false
+}

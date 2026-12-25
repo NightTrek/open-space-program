@@ -1,0 +1,42 @@
+# 10 · Test strategy and release gates
+
+**One command from a clean checkout** runs the current gate. Use python3 tools/verify.py with the standard Godot 4.7.2 stable executable on PATH or set GODOT to its full path. The Python harness requires only the standard library. The verified environment is Linux. A zero exit is required. Inspect reports/checks.json for the Godot results. The task graph and its six Python tests run first and report separately to the console.
+
+## QA-01 · What runs now
+
+The baseline has **202 algorithm and mission checks plus 25 headless UI checks**. These are assertions, including a sweep of 100 orbits. They are not 227 separate user stories. A fresh temporary user directory isolates each suite run. Five Godot processes execute the following phases.
+
+1. **Unit.** Check two burns, time of flight, phase, bad orbits and angular momentum at both ends of a range of transfers. Try wrong commands at every phase, compare resource totals, replay every valid prefix and reject invalid journals.
+2. **Depart.** Start the production scene. Click Restore without a save. Using viewport mouse events, load, launch and save. Verify the prompt and the checkpoint acknowledgement.
+3. **Arrive.** In another process restore, coast, match, dock and deliver. Verify elapsed time, propellant, no early payment, delivered mass, revenue and a successful overwrite.
+4. **Receipt.** Launch again, restore the receipt and begin a clean flight. Verify the stored payout and reset state.
+5. **Corrupt.** Attempt to replace a live flight with malformed data, oversized data and a syntactically valid but illegal command order. Check that the warning appears and the active state survives each attempt.
+
+The harness fails on bad exit status, engine errors, missing completion counts, missing minimum counts, duplicate IDs within a phase and failed assertions. Each case records phase, ID, actual, expected, tolerance and result. A test run also records a timing sample for 31 batches of 1,000 transfer calculations. This is diagnostic only. It cannot certify frame rate, graphics or performance at scale.
+
+A local negative control changed a payment from 600 to 1,200 credits in a disposable copy. INV-02.money.6, UI.payment and the restored receipt failed. Preserve a reason to trust each important gate by periodically introducing a controlled fault in an isolated checkout and verifying the expected failure.
+
+## QA-02 · Evidence required as the game grows
+
+**Numerical tests.** Derive expected results separately from implementation. Use closed-form fixtures for constant acceleration, impulse, energy and momentum. For drag, heating or changing mass, compare against a smaller-step reference and measure convergence. Always check dimensions, sign, zero and nonfinite values. Never compare a function to itself via a second wrapper.
+
+**Stateful tests.** Generate seeded sequences of build, split, rejoin, save, transfer, time jump, cancel and retry operations. After each event validate unique identities, nonnegative inventory, bounded capacity, single crew location and balanced accounting. On failure shrink to a short replay and retain the original seed. Compare focused, sleeping and accelerated execution.
+
+**Integration tests.** Every producer and consumer shares one versioned fixture. Check both rejection and success. Run cross-version restores against committed prior saves. Simulate interrupted writes, invalid levels of detail, out-of-order jobs and two commands competing for the last unit. Each defect gets a regression test at the cheapest layer that exposes it and a journey test when player-visible state crosses modules.
+
+**Rendered tests.** Launch a release build on a graphics runner. Replay timestamped keyboard, controller and pointer input through the platform window. Capture frames at fixed simulation ticks and inspect contrast, occlusion, focus, clipping and collision alignment. Keep approved baselines by renderer. Use masks only for documented nondeterministic regions. A human must approve visual changes and validate physical controller feel. Headless checks do not cover those risks.
+
+## QA-03 · Required journeys beyond M0
+
+- **E1 / M1.** Start 1 km away, close too fast, see a braking warning, retreat and retry. Hold the final approach inside tolerance, save on tick 239 of capture, reload and lock exactly once. Abort on the same tick in a second branch. Check that no money moves before delivery.
+- **E2 / M2.** Build a mirrored carrier, undo an asymmetric change, close and reopen the yard, launch and separate in atmosphere. Switch to a returning booster and then back to the tug. Recover the booster, deliver and verify both branches of the original manifest.
+- **E3 / M2.** Fly an aircraft off the deck, stall, recover, divert and land. Repeat with failed power and a water recovery. Verify lost hardware and recovered cargo separately.
+- **E4 / M3.** Survey Skein, plan a transfer, cross the primary boundary, enter eclipse and restore a delayed command link. Land, walk, drive, sample, rescue and return. Verify that a second expedition sees the first expedition's equipment.
+- **E5 / M4.** Run two competing orders, a missed departure, a partial delivery and expiry. Crash the process before and after each commit, redeliver the same command and compare balances. Repeat under high time acceleration for 30 days.
+- **E6 / release.** Load a previous public campaign without a required content pack, recover without data loss, install the right pack, migrate a copy and continue the flight. Exercise keyboard-only input, large text, reduced movement and a long translated label.
+
+## QA-04 · Merge and release policy
+
+On every proposed change run the offline suite and relevant new cases. On the combined integration commit rerun the full suite from a fresh checkout. Record build ID, engine revision, content set, seed, scenario, input trace, platform and first divergence. Report a blocked hardware test as unrun. Do not retry until green or count a quarantined failure as a pass.
+
+Before release, require an exported build, a clean-install smoke test, every applicable journey, compatibility evidence and the performance captures in ENG-02. Stop on lost saves, duplicated stock, invalid money, irrecoverable control loss, an unexplained simulation divergence or a reproducible crash. A waiver for a cosmetic issue needs impact, owner, expiry and a verified workaround. Publish unresolved limitations with the build.
