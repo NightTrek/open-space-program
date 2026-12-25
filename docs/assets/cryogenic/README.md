@@ -8,6 +8,10 @@ Alder reached a **149.922 × 150.040 km** orbit with 5,615.639 kg of usable mixt
 
 This comparison arranges three instances of the game's inspector side by side for review. Each uses the same mesh that flies. In either bay, open **Specs → Inspect in 3D** to examine [Juniper 320](cryo_juniper.png), [Sundew 225](sundew_2160.png) or [Krill](cryo_thruster.png).
 
+![Hydrogen, oxygen and methane tanks shown to the same scale on 2.25 m mounts](tank_comparison.png)
+
+The tank comparison uses the same orthographic scale in all three views. One full Oxygen 225 balances either 1,000 kg of hydrogen for Sundew or 1,875 kg of methane for Juniper. The taller hydrogen tank carries less mass because of its lower liquid density. The flight below uses the 2.25 m upper stage and a 3.20 m booster, each with its own oxygen supply.
+
 The Sundew screenshot shows the 3,456 × 2,160 game canvas in a 3,840 × 2,160 window. The other sandbox screenshots use the standard 1,280 × 800 window. The resize trial included 1,920 × 1,080 and 2,560 × 1,440 windows, with a return to the original size. The flight projection, pilot bezel, model drag and reset checks stayed aligned.
 
 ## Evidence from the controls
