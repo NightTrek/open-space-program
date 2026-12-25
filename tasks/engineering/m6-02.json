@@ -67,5 +67,11 @@
     "tests/suites/yard/structures.json",
     "tests/suites/yard/yard.json"
   ],
-  "accept": "Preserve phase order and all test evidence through independent registration, exercise negative controls and recombine shards with the same coverage as a single runner."
+  "accept": "Preserve phase order and all test evidence through independent registration, exercise negative controls and recombine shards with the same coverage as a single runner.",
+  "status": "done",
+  "evidence": {
+    "revision": "9c15162b27f95fd50dc19e6c05ec169868b70925",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "27 runner tests and all 103 process phases passed. Two-worker trials recombined 5,728 headless assertions from the earlier 101-phase suite and 185 rendered assertions with 26 image checks from four UI suites."
+  }
 }

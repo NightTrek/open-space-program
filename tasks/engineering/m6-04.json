@@ -39,5 +39,11 @@
     "contexts/training.json",
     "contexts/voyage.json"
   ],
-  "accept": "Trace dependencies across all game resources and tests. Extract a shared measurement vocabulary and replay actual instrument and relay journeys. Report architecture findings as advice."
+  "accept": "Trace dependencies across all game resources and tests. Extract a shared measurement vocabulary and replay actual instrument and relay journeys. Report architecture findings as advice.",
+  "status": "done",
+  "evidence": {
+    "revision": "9c15162b27f95fd50dc19e6c05ec169868b70925",
+    "command": "python3 tools/contexts.py audit && python3 tools/test_contexts.py && python3 tools/verify.py --phase-timeout 0",
+    "result": "16 contexts, 173 resources and 378 script imports covered with no unassigned resources or suites. Ten advisory-tool tests, 20 numeric examples and 5,935 total headless checks passed."
+  }
 }

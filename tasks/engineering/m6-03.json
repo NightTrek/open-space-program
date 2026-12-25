@@ -11,5 +11,11 @@
     "tests/fixtures/restoration/",
     "docs/proposals/restoration.md"
   ],
-  "accept": "Reconstruct v1 through v6 program records in isolation and adopt only after validation. Compare historical writers, rejected partial data and state after another flight."
+  "accept": "Reconstruct v1 through v6 program records in isolation and adopt only after validation. Compare historical writers, rejected partial data and state after another flight.",
+  "status": "done",
+  "evidence": {
+    "revision": "9c15162b27f95fd50dc19e6c05ec169868b70925",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "187 restoration checks passed across v1 through v6, rejected malformed records, atomic activation and re-flown programs. The release self-test also restored a burn and a surface expedition."
+  }
 }
