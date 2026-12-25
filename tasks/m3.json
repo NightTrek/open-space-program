@@ -68,6 +68,8 @@
       "client/expeditions/",
       "tests/expedition.gd",
       "tests/expedition_safety.gd",
+      "tests/changing_target.gd",
+      "client/navigation/planner.gd",
       "tests/colonies.gd",
       "tools/check.py",
       "docs/proposals/campaign.md"

@@ -142,8 +142,8 @@ func show_page(id: String) -> void:
 		else:
 			if not panels.has("Surface"):
 				add_page("Surface", Ground.new())
-				panels.Surface.advanced.connect(func(seconds: float):
-					world.advance(seconds, world.selected))
+				panels.Surface.pilot = func(seconds: float, axes: Vector2, trim: float):
+					return world.pilot_surface(seconds, axes, trim)
 				panels.Surface.changed.connect(_field_change)
 				move_child($Nav, -1)
 			panels.Surface.bind_expedition(world.trip())

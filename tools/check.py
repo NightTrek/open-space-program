@@ -26,7 +26,7 @@ JOURNEYS = {
 STANDALONE = {"approach", "capture", "instruments", "bench"}
 INTEGRATION = {"flight": 155, "escape": 195, "yard": 76, "scenery": 30, "fleet_state": 38,
                "navigation": 116, "proximity": 138, "station": 25, "trade": 199, "trade_ui": 65, "voyages": 124,
-               "routes": 514, "surface": 141, "expedition": 142, "expedition_safety": 48, "window": 59}
+               "routes": 514, "surface": 141, "expedition": 142, "expedition_safety": 66, "changing_target": 19, "window": 59}
 PHASES.update(INTEGRATION)
 SCRIPTS = {name: name for name in STANDALONE | INTEGRATION.keys()}
 for journey, phases in JOURNEYS.items():
@@ -73,6 +73,7 @@ def required_images(suite):
                      "brine_rover", "expedition_log", "revisit", "orra_course", "deep_space", "orra_orbit",
                      "skein_scope", "orra_scope", "orbital_window", "lander_window", "orra_window"),
         "transfers": ("transfer", "stand-off"),
+        "changing_target": ("remote_target",),
         "dispatch": ("shipment", "workshop", "market", "approach", "locked", "partial", "freight_log", "history"),
     }.items():
         evidence.setdefault(module, set()).update("PROGRAM.render." + name for name in names)

@@ -11,6 +11,9 @@ signal paused
 
 var fleet
 var result: Dictionary = {}
+var source_vehicle
+var solution_target
+var issue := ""
 var nodes: Array = []
 var cursor := -1
 var source := -1
@@ -68,9 +71,23 @@ func _ready() -> void:
 
 func present(world) -> void:
 	fleet = world
-	var changed: bool = source != world.selected
+	var changed: bool = source != world.selected or source_vehicle != world.active()
+	source_vehicle = world.active()
+	var problem: String = fleet.forecast_issue()
+	if problem != issue:
+		result = {}
+	issue = problem
+	if solution_target and (issue or solution_target != fleet.target()):
+		# A target's planned departure can change while the world is paused.
+		# Drop a stale generated solution. Preserve any hand-edited sequence.
+		if not fleet.queue().pending():
+			nodes = []
+			cursor = -1
+		result = {}
+		solution_target = null
 	if changed or world.clock_s != epoch:
 		if changed:
+			solution_target = null
 			nodes = []
 			history.clear()
 			cursor = -1
@@ -91,6 +108,8 @@ func cycle_target(delta: int) -> void:
 			all.append(i)
 	var index := posmod(all.find(fleet.targets[source]) + delta, all.size())
 	fleet.select_target(all[index])
+	issue = fleet.forecast_issue()
+	solution_target = null
 	result = {}
 	refresh()
 
@@ -117,6 +136,7 @@ func remember() -> void:
 
 
 func change(action: String) -> void:
+	solution_target = null
 	if action == "undo":
 		if history.is_empty():
 			return
@@ -147,13 +167,14 @@ func change(action: String) -> void:
 
 
 func predict() -> void:
-	result = Forecast.preview(fleet.active(), nodes, fleet.target())
+	result = Forecast.preview(fleet.active(), nodes, fleet.target() if issue.is_empty() else null)
 	refresh()
 
 
 func solve() -> void:
 	result = fleet.rendezvous()
 	if result.ok:
+		solution_target = fleet.target()
 		remember()
 		nodes = result.nodes.duplicate(true)
 		cursor = 0
@@ -208,6 +229,8 @@ func refresh() -> void:
 	$Preview.disabled = nodes.is_empty()
 	$Commit.disabled = nodes.is_empty() or (planned and fleet.queue().nodes == nodes)
 	$Cancel.disabled = not planned
+	$Solve.disabled = not issue.is_empty()
+	$Approach.disabled = not issue.is_empty()
 	$Finish.disabled = not planned
 	$Step.disabled = not planned
 	$PrevTarget.disabled = fleet.ships.size() < 2
@@ -218,6 +241,9 @@ func refresh() -> void:
 	explain.add_theme_color_override("font_color", UI.TEXT)
 	if result.has("reason") and not preview:
 		explain.text = result.reason
+		explain.add_theme_color_override("font_color", UI.SUN)
+	elif issue and not preview:
+		explain.text = issue
 		explain.add_theme_color_override("font_color", UI.SUN)
 	elif planned:
 		explain.text = "Current flight is armed. Advance to each ignition and cutoff, or fly the complete sequence. Manual commands cancel the plan."
@@ -270,7 +296,7 @@ func _draw() -> void:
 	var ship: Dictionary = fleet.active().state
 	var target: Dictionary = fleet.target().state
 	var preview: bool = result.get("ok", false)
-	var far := maxf(ship.altitude_m, target.altitude_m)
+	var far := maxf(ship.altitude_m, target.altitude_m) if not issue else float(ship.altitude_m)
 	if preview:
 		for point in result.path:
 			far = maxf(far, point.altitude_m)
@@ -284,7 +310,8 @@ func _draw() -> void:
 	draw_circle(ORIGIN, radius, Color("133047"))
 	draw_arc(ORIGIN, radius, 0, TAU, 256, Color("4a98b2"), 2, true)
 	draw_arc(ORIGIN, radius * 0.94, PI * 0.8, PI * 1.8, 160, Color("195169"), 7, true)
-	track(target, ratio, UI.SUN.darkened(0.25))
+	if not issue:
+		track(target, ratio, UI.SUN.darkened(0.25))
 	track(ship, ratio, UI.SUB)
 	if preview:
 		var points := PackedVector2Array()
@@ -295,7 +322,8 @@ func _draw() -> void:
 		draw_circle(points[-1], 9, UI.SEA, false, 2.0, true)
 	var vessel := position_at(ship.angle_rad, (ship.altitude_m + Flight.RADIUS) * ratio)
 	var aim := position_at(target.angle_rad, (target.altitude_m + Flight.RADIUS) * ratio)
-	draw_rect(Rect2(aim - Vector2(6,6), Vector2(12,12)), UI.SUN, false, 3.0, true)
+	if not issue:
+		draw_rect(Rect2(aim - Vector2(6,6), Vector2(12,12)), UI.SUN, false, 3.0, true)
 	draw_circle(vessel, 6, UI.TEXT, true, -1.0, true)
 	draw_circle(vessel, 10, UI.SEA, false, 1.8, true)
 	text_at(495, 351, "VELA   /   TRACK", 15, UI.SUB, 222, HORIZONTAL_ALIGNMENT_CENTER)
@@ -303,7 +331,7 @@ func _draw() -> void:
 	text_at(493, 428, "%.1f kg fuel" % ship.fuel_kg, 17, UI.SEA, 226, HORIZONTAL_ALIGNMENT_CENTER)
 	text_at(956, 184, fleet.target_name(), 17, UI.TEXT, 228, HORIZONTAL_ALIGNMENT_CENTER)
 	var rel: Dictionary = fleet.relative()
-	var phase := Forecast.phasing(fleet.active(), fleet.target())
+	var phase := Forecast.phasing(fleet.active(), fleet.target()) if not issue else {"ok": false}
 	row(240, "Separation", UI.distance(rel.distance_m), UI.SUN)
 	row(280, "Relative speed", "%.3f m/s" % rel.relative_mps)
 	row(320, "Closing", "%+.3f m/s" % rel.closing_mps)
@@ -311,7 +339,7 @@ func _draw() -> void:
 	var gap := "—"
 	if phase.ok:
 		gap = UI.clock(phase.wait_s) if phase.wait_defined else "Phasing burn"
-	row(400, "Est. wait", gap)
+	row(400, "Forecast" if issue else "Est. wait", "Own craft" if issue else gap)
 	var forecast: Dictionary = result if preview else {}
 	var plan = fleet.queue()
 	text_at(906, 523, "FORECAST" if preview else "ARMED" if plan.pending() else "BURN ESTIMATES", 15, UI.SEA)

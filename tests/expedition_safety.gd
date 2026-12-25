@@ -47,6 +47,13 @@ func _initialize() -> void:
 	check("other_trade", f.trade("unload", [f.pod_tag(2), 50000]).ok, true)
 	check("unchanged", f.ships[0].state == moving, true)
 	f.selected = 1
+	var altered := Fleet.new()
+	check("tamper_fixture", altered.restore(disk(f.snapshot())), true)
+	altered.ships[1].state.mass_kg += 5.0
+	var prior := altered.snapshot()
+	altered.advance(60.0)
+	check("no_partial_advance", altered.snapshot() == prior, true)
+	check("reported_conflict", not altered.notice.is_empty(), true)
 	var broken := f.snapshot()
 	broken.schema = "vela-fleet/2"
 	reject("wrong_version", f, broken)
@@ -69,6 +76,7 @@ func _initialize() -> void:
 	broken = f.snapshot()
 	broken.sorties[0].freight_below = false
 	reject("switched_pod", f, broken)
+	arrival_order(f)
 	for i in 2:
 		f.selected = i
 		check("field_%d" % i, f.trip().command("eva"), true)
@@ -95,3 +103,28 @@ func _initialize() -> void:
 	reject("duplicate_core", resumed, broken)
 	print("DONE ", count)
 	quit(1 if failed else 0)
+
+func arrival_order(initial: Fleet) -> void:
+	var start := Fleet.new()
+	check("race_init", start.restore(disk(initial.snapshot())), true)
+	for i in 2:
+		start.selected = i
+		check("mode_%d" % i, start.trip().command("rover" if i else "eva"), true)
+		check("goal_%d" % i, start.trip().command("target", 1), true)
+		check("leave_%d" % i, start.trip().command("sample"), true)
+	var split := Fleet.new()
+	check("race_split", split.restore(disk(start.snapshot())), true)
+	var foreground := Fleet.new()
+	check("race_foreground", foreground.restore(disk(start.snapshot())), true)
+	start.advance(42.0)
+	split.advance(10.0)
+	check("race_resume", split.restore(disk(split.snapshot())), true)
+	split.advance(32.0)
+	check("first_on_site", split.sorties[1].trip.state.sample_kg, 1.2)
+	check("faster_takes", start.sorties[1].trip.state.samples, split.sorties[1].trip.state.samples)
+	check("same_walker", start.sorties[0].trip.state.samples, split.sorties[0].trip.state.samples)
+	foreground.selected = 0
+	if foreground.has_method("pilot_surface"):
+		foreground.pilot_surface(42.0, Vector2.ZERO, 0.0)
+	check("active_walker", foreground.sorties[1].trip.state.sample_kg, 1.2)
+	check("race_valid", Fleet.new().restore(disk(start.snapshot())), true)
