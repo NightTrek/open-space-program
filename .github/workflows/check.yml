@@ -1,5 +1,14 @@
 name: Flight checks
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      desktop:
+        description: Export and verify desktop previews
+        required: false
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
@@ -30,8 +39,52 @@ jobs:
           HOME="$(mktemp -d)" "$GODOT" --headless -- --self-test 2>&1 | tee reports/checkride.log
           grep -F 'SELF-TEST PASS' reports/checkride.log
           ! grep -F 'ERROR:' reports/checkride.log
+      - name: Export verified desktop previews
+        if: github.event_name == 'workflow_dispatch' && inputs.desktop
+        run: |
+          set -euo pipefail
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
+          curl --retry 3 -fsSL "$base/Godot_v4.7.2-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          python3 tools/desktop.py "$RUNNER_TEMP/templates.tpz"
+          python3 tools/desktop/check.py
+          (cd build && sha256sum -c SHA256SUMS)
+      - name: Fly the extracted Linux build from a clean directory
+        if: github.event_name == 'workflow_dispatch' && inputs.desktop
+        run: |
+          set -euo pipefail
+          python3 tools/desktop/play.py | tee reports/package-headless.log
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 python3 tools/desktop/play.py --rendered | tee reports/package-rendered.log
+      - name: Attach desktop builds to this run
+        if: github.event_name == 'workflow_dispatch' && inputs.desktop
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Open-Space-Program-${{ github.sha }}
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            build/*.zip
+            build/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: flight-checks
           path: reports/
+  native:
+    name: Native preview on ${{ matrix.os }}
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.desktop
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: Open-Space-Program-${{ github.sha }}
+          path: build
+      - name: Exercise packaged game without the editor
+        run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} tools/desktop/play.py

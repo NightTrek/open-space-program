@@ -27,3 +27,4 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Camera and rendering assumptions | [Flight art](proposals/scenery.md) | Pending |
 | Fleet clock, controls, archives and verification | [Program](proposals/program.md) | Pending |
 | Optional local task claims | [Agent coordination](proposals/coordination.md) | Pending |
+| Optional desktop builds and native checks | [Desktop](proposals/desktop.md) | Pending |
