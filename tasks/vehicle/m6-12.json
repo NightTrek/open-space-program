@@ -1,0 +1,12 @@
+{
+  "id": "M6-12",
+  "goal": "SAVE-01",
+  "needs": [
+    "M6-04"
+  ],
+  "paths": [
+    "client/storage/",
+    "contexts/records.json"
+  ],
+  "accept": "Use a detached file adapter to validate and rotate each independent checkpoint. Keep the prior valid save through invalid writes."
+}

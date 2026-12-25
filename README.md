@@ -6,7 +6,15 @@
 
 ![Kestrel in a 150 km orbit over Vela, captured from the running game](docs/assets/orbit.png)
 
-## First flight
+## Design and test a vehicle
+
+Choose **Vertical bay** to assemble a launcher or **Aircraft bay** to build a jet. Both offer 460 original parts across 19 categories. Drag a part onto a connector, change the fill or the firing order, then **Roll out**. Fly the design manually or ask the launch computer to guide a rocket to orbit.
+
+![Swift in the aircraft bay, with searchable parts and a 3D assembly view](docs/assets/engineering_hangar.png)
+
+The [workshop flight guide](docs/13-engineering.md) covers construction from a blank bench, a guided orbital flight, a jet takeoff and recovery of saved designs. The engineering range integrates six degrees of freedom. Its controls, clock and save are separate from the freight campaign below.
+
+## First campaign flight
 
 For a packaged game, see [desktop preview builds and downloads](docs/desktop.md). Linux and Windows use x86-64. The macOS app includes Intel and Apple Silicon binaries. The previews have no verified publisher signature.
 
@@ -18,7 +26,7 @@ To run the source, install the standard [Godot 4.7.2 stable](https://godotengine
 4. In **Flight**, choose **Return**, then **+ 4000 seconds**. Watch the descent at a slower rate by selecting **10×** instead. **Log** shows separation times, deployment, contact speed and the mass ledger. Copy any flight back into the yard without modifying the original.
 5. Launch a second ship. Choose a vessel on the **Program** page to switch. **Load previous save** recovers the backup of the last valid checkpoint. Training has its own independent checkpoint.
 
-| In flight | Action |
+| In campaign flight | Action |
 | --- | --- |
 | Space | Pause or resume |
 | W / S | Raise or lower throttle |
@@ -27,7 +35,7 @@ To run the source, install the standard [Godot 4.7.2 stable](https://godotengine
 | M | Open the orbit map |
 | Mouse wheel | Adjust camera or map zoom |
 
-This is a pre-production build. The launch vehicle follows a planar trajectory with atmospheric drag, finite thrust, manual or automatic staging, vacuum coasts, guided return and progressive canopy inflation. Released hardware has its own mass, spin and trajectory. The exterior is rendered in 3D. The launch sandbox, funded program and exchange share a save. The First Freight trainer has a separate checkpoint. See [what is tested](docs/10-verification.md) for current evidence and longer-term goals.
+This is a pre-production build. The campaign launch vehicle follows a planar trajectory with atmospheric drag, finite thrust, manual or automatic staging, vacuum coasts, guided return and progressive canopy inflation. Released hardware has its own mass, spin and trajectory. The exterior is rendered in 3D. The launch sandbox, funded program and exchange share a save. The First Freight trainer has a separate checkpoint. See [what is tested](docs/10-verification.md) for current evidence and longer-term goals.
 
 ## Inside the assembly hall
 
@@ -164,6 +172,7 @@ See `reports/checks.json`, `reports/rendered.json`, the [rendering workload](ben
 - [10 · Test strategy and release gates](docs/10-verification.md)
 - [11 · Parallel development and project governance](docs/11-contributors.md)
 - [12 · Domain ownership, public interfaces and change impact](docs/12-domains.md)
+- [13 · Build a rocket, then fly a research jet](docs/13-engineering.md)
 
 ## License and provenance
 

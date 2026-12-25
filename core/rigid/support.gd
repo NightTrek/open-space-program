@@ -1,0 +1,72 @@
+extends RefCounted
+## A player-requested deck restraint or recovery anchor. The command records
+## both restraint impulses instead of ending flight or erasing an impact.
+const F = preload("res://core/rigid/frame.gd")
+const Contact = preload("res://core/rigid/contact.gd")
+
+
+static func grounded(s: Dictionary, rows: Dictionary, mass: Dictionary) -> bool:
+	if not s.environment.surface:
+		return false
+	var radius := F.norm(s.position_m)
+	var normal := F.vector(F.rotate(F.conjugate(s.attitude_q), F.scale(s.position_m, 1.0 / radius)))
+	var lowest := Contact.clearance(rows, mass, normal, s.controls.gear)
+	# Positions are doubles. Local catalogue dimensions are Godot floats.
+	return radius - s.environment.radius_m + lowest <= 1.2e-7 * maxf(1.0, absf(lowest))
+
+
+static func engage(s: Dictionary, mass: Dictionary) -> void:
+	var spin: Array = s.environment.rotation_rps
+	var v := F.cross(spin, s.position_m)
+	var w := F.rotate(F.conjugate(s.attitude_q), spin)
+	s.anchor = {"tick": s.tick, "p": s.position_m, "q": s.attitude_q,
+		"impulse_ns": F.scale(F.add(v, s.velocity_mps, -1.0), mass.kg),
+		"angular_nms": F.apply(mass.tensor, F.add(w, s.angular_rps, -1.0))}
+	s.velocity_mps = v
+	s.angular_rps = w
+	# Keep the arrival impulse in the record. The sustained support
+	# readout is the weight less the radial centripetal requirement.
+	var r := F.norm(s.position_m)
+	s.ground_n = maxf(0.0, mass.kg * (s.environment.mu / (r * r) - F.dot(v, v) / r))
+	s.coast = {}
+	s.secured = true
+
+
+static func release(s: Dictionary) -> void:
+	s.secured = false
+	s.anchor = {}
+
+
+static func coast(s: Dictionary, ticks: int) -> void:
+	s.tick += ticks
+	var a: Dictionary = s.anchor
+	var dt: float = (s.tick - a.tick) / float(s.hz)
+	var spin: Array = s.environment.rotation_rps
+	var q := F.spin(F.IDENTITY, spin, dt)
+	s.position_m = F.rotate(q, a.p)
+	s.attitude_q = F.spin(a.q, F.rotate(F.conjugate(a.q), spin), dt)
+	s.velocity_mps = F.cross(spin, s.position_m)
+	s.angular_rps = F.rotate(F.conjugate(s.attitude_q), spin)
+
+
+static func valid(s: Dictionary, rows: Dictionary, mass: Dictionary) -> bool:
+	if not s.get("secured") is bool or not s.get("secure_on_contact") is bool or not s.get("anchor") is Dictionary:
+		return false
+	if not s.secured:
+		return s.anchor.is_empty()
+	var a: Dictionary = s.anchor
+	if not s.coast.is_empty() or not F.whole(a.get("tick")) or a.tick < 0 or a.tick > s.tick:
+		return false
+	if not F.valid(a.get("q"), 4) or not F.valid(a.get("p")) or not F.valid(a.get("impulse_ns")):
+		return false
+	if not F.valid(a.get("angular_nms")) or not grounded(s, rows, mass):
+		return false
+	var trial := s.duplicate()
+	coast(trial, 0)
+	if F.norm(F.add(trial.position_m, s.position_m, -1.0)) > 1e-5:
+		return false
+	for field in ["velocity_mps", "angular_rps", "attitude_q"]:
+		for i in s[field].size():
+			if absf(s[field][i] - trial[field][i]) > 1e-8:
+				return false
+	return true

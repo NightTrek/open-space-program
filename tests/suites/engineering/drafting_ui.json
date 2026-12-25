@@ -1,0 +1,38 @@
+{
+  "suite": "drafting_ui",
+  "script": "drafting_ui.gd",
+  "phases": [
+    {
+      "id": "drafting_ui",
+      "checks": 27
+    }
+  ],
+  "rendered": [
+    "PROGRAM.tower.legible.0",
+    "PROGRAM.tower.legible.1",
+    "PROGRAM.tower.legible.2",
+    "PROGRAM.part_card.legible.0",
+    "PROGRAM.part_card.legible.1",
+    "PROGRAM.part_card.legible.2",
+    "PROGRAM.attach_pair.legible.0",
+    "PROGRAM.attach_pair.legible.1",
+    "PROGRAM.attach_pair.legible.2",
+    "PROGRAM.sequencing.legible.0",
+    "PROGRAM.sequencing.legible.1",
+    "PROGRAM.sequencing.legible.2",
+    "PROGRAM.performance.legible.0",
+    "PROGRAM.performance.legible.1",
+    "PROGRAM.performance.legible.2",
+    "PROGRAM.hangar.legible.0",
+    "PROGRAM.hangar.legible.1",
+    "PROGRAM.hangar.legible.2"
+  ],
+  "screenshots": {
+    "PROGRAM.render.tower": "tower.png",
+    "PROGRAM.render.part_card": "part_card.png",
+    "PROGRAM.render.attach_pair": "attach_pair.png",
+    "PROGRAM.render.sequencing": "sequencing.png",
+    "PROGRAM.render.performance": "performance.png",
+    "PROGRAM.render.hangar": "hangar.png"
+  }
+}

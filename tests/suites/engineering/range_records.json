@@ -1,0 +1,10 @@
+{
+  "suite": "range_records",
+  "script": "range_records.gd",
+  "phases": [
+    {
+      "id": "range_records",
+      "checks": 66
+    }
+  ]
+}

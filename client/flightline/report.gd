@@ -1,0 +1,181 @@
+extends Control
+const UI = preload("res://client/program/palette.gd")
+const Catalog = preload("res://core/parts/catalog.gd")
+const Readings = preload("res://core/flightline/readings.gd")
+signal choose(index: int, piece: int)
+signal analyze(enabled: bool)
+signal edit
+signal retire
+var _line
+var _tabs := ""
+var _page := 0
+var _focus := 0
+var _choices := []
+var _rows := []
+var _cells := []
+var _history: RichTextLabel
+var _heading: Label
+var _info: Label
+var _label: Label
+var _page_label: Label
+var _confirmation := false
+
+
+func _ready() -> void:
+	size = Vector2(1280, 800)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var curtain := ColorRect.new()
+	curtain.color = Color("030918ac")
+	curtain.size = size
+	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(curtain)
+	UI.panel(self, Rect2(130, 116, 1020, 612), UI.PANEL)
+	_heading = UI.text(self, Rect2(157, 137, 765, 40), "", 25)
+	UI.button(self, "Close", Rect2(1002, 135, 120, 40), "Close   Esc", hide, false, 15)
+	for i in 8:
+		_rows.append(UI.button(self, "Focus%d" % i, Rect2(157, 193 + i * 49, 399, 41),
+			"", _pick.bind(i), false, 15))
+	UI.button(self, "PageUp", Rect2(157, 592, 92, 40), "Previous", _move.bind(-1), false, 14)
+	UI.button(self, "PageDown", Rect2(464, 592, 92, 40), "Next", _move.bind(1), false, 14)
+	_page_label = UI.text(self, Rect2(251, 592, 210, 40), "", 14, UI.SUB)
+	_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UI.panel(self, Rect2(579, 193, 543, 439), UI.DARK)
+	_label = UI.text(self, Rect2(599, 205, 506, 33), "", 18, UI.SEA)
+	_history = RichTextLabel.new()
+	_history.position = Vector2(599, 251)
+	_history.size = Vector2(501, 361)
+	_history.add_theme_font_size_override("normal_font_size", 15)
+	_history.add_theme_constant_override("line_separation", 6)
+	_history.selection_enabled = true
+	add_child(_history)
+	for i in 10:
+		var y := 250 + i * 36
+		_cells.append([UI.text(self, Rect2(599, y, 246, 30), "", 15, UI.SUB),
+			UI.text(self, Rect2(830, y, 272, 30), "", 16, UI.TEXT, true)])
+	_info = UI.text(self, Rect2(157, 646, 445, 60), "", 14, UI.SUB)
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UI.button(self, "Analyze", Rect2(842, 654, 279, 44), "Record sensors", _measure, true, 16)
+	UI.button(self, "Duplicate", Rect2(620, 654, 235, 44), "Copy to assembly bay", edit.emit, true, 16)
+	UI.button(self, "Retire", Rect2(868, 654, 253, 44), "Retire this launch", _retire, false, 15)
+	hide()
+
+
+func present(line, tab: String) -> void:
+	_line = line
+	_tabs = tab
+	_confirmation = false
+	_focus = 0
+	_choices.clear()
+	var s: Dictionary = line.active().state
+	if tab == "flights":
+		for f in line.flights.size():
+			var flight = line.flights[f]
+			for i in flight.bodies.size():
+				var body: Dictionary = flight.bodies[i].state
+				if f == line.selected and i == line.focus:
+					_focus = _choices.size()
+				var part := "Primary" if i == 0 else "Stage %d" % i
+				_choices.append({"label": "%02d  ·  %s  /  %s    •    %s" % [f + 1, body.name, part, body.phase],
+					"flight": f, "body": i})
+	else:
+		for part in s.parts:
+			var title: String = Catalog.get_part(part.part_id).name
+			_choices.append({"label": "#%d    %s" % [part.id, title]})
+	_page = floori(_focus / float(_rows.size())) * _rows.size()
+	refresh()
+	show()
+
+
+func _pick(slot: int) -> void:
+	if _tabs == "flights":
+		var selected: Dictionary = _choices[_page + slot]
+		hide()
+		choose.emit(selected.flight, selected.body)
+	else:
+		_focus = _page + slot
+		refresh()
+
+
+func _move(signum: int) -> void:
+	_page += signum * _rows.size()
+	refresh()
+
+
+func _measure() -> void:
+	analyze.emit(not _line.active().state.analysis.enabled)
+	refresh()
+
+
+func _retire() -> void:
+	if _confirmation:
+		hide()
+		retire.emit()
+	else:
+		_confirmation = true
+		$Retire.text = "Confirm retirement"
+		UI.paint($Retire, UI.RED, UI.DARK)
+		_info.text = "This removes the launch and all its stages from the range. Named designs remain in the library."
+
+
+func refresh() -> void:
+	var history := _tabs == "flights"
+	_heading.text = "Flight history" if history else "Hardware instruments"
+	_history.visible = history
+	$Analyze.visible = not history
+	$Duplicate.visible = history
+	$Retire.visible = history
+	$Retire.text = "Retire this launch"
+	UI.paint($Retire)
+	_confirmation = false
+	for i in _rows.size():
+		var button: Button = _rows[i]
+		var n := i + _page
+		button.visible = n < _choices.size()
+		if button.visible:
+			button.text = _choices[n].label
+			button.tooltip_text = button.text
+			button.clip_text = true
+			UI.paint(button, UI.SEA if _focus == n else UI.EDGE, UI.DARK if _focus == n else UI.TEXT)
+	for pair in _cells:
+		for label in pair:
+			label.visible = not history
+	$PageUp.disabled = _page == 0
+	$PageDown.disabled = _page + _rows.size() >= _choices.size()
+	_page_label.text = "%d – %d   /   %d" % [_page + 1, mini(_page + _rows.size(), _choices.size()),_choices.size()]
+	if history:
+		_log()
+	else:
+		_sensors()
+
+
+func _log() -> void:
+	var flight = _line.current()
+	var events := PackedStringArray()
+	for i in range(flight.events.size() - 1, -1, -1):
+		var event: Dictionary = flight.events[i]
+		var who: String = "Primary" if event.body == 0 else "Stage %d" % event.body
+		events.append("T+ %.3f s     /     %s      %s" % [event.time, who, event.kind])
+	_label.text = "%s     /     Launch %d" % [flight.blueprint.name, _line.selected + 1]
+	_history.text = "\n".join(events)
+	_info.text = "Select a vehicle to follow it. Every stage shares the test range clock. The latest events appear first."
+
+
+func _sensors() -> void:
+	var craft = _line.active()
+	var info := Readings.inspect(craft, _focus)
+	var t: Dictionary = info.measurements
+	_label.text = _choices[_focus].label
+	$Analyze.text = "Stop recording" if craft.state.analysis.enabled else "Record thermal and load data"
+	_info.text = "The sensors record temperature, joint loads and impacts from the time they are switched on."
+	var measurements := [["Propellant", "%.2f kg" % info.fuel_kg], ["Engine spool", "%.1f %%" % (info.spool * 100)],
+		["Temperature", "temperature_k", "K"], ["Maximum temperature", "peak_temperature_k", "K"],
+		["Heat flux", "heat_flux_w_m2", "W/m²"], ["Load", "load_n", "N"],
+		["Maximum load", "peak_load_n", "N"], ["Peak stress", "peak_stress_pa", "Pa"],
+		["Bending moment", "bending_nm", "N·m"], ["Impact impulse", "impact_ns", "N·s"]]
+	for i in measurements.size():
+		var metric: Array = measurements[i]
+		_cells[i][0].text = metric[0]
+		var copy: String = metric[1]
+		if metric.size() > 2:
+			copy = "%.2f %s" % [t[metric[1]],metric[2]] if t.has(metric[1]) else "—"
+		_cells[i][1].text = copy

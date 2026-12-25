@@ -1,0 +1,25 @@
+{
+  "id": "M6-13",
+  "goal": "SIM-03",
+  "needs": [
+    "M6-11",
+    "M6-12",
+    "M6-08",
+    "M6-10"
+  ],
+  "paths": [
+    "core/flightline/",
+    "client/flightline/",
+    "contexts/range.json",
+    "docs/proposals/flightline.md",
+    "tests/flightline.gd",
+    "tests/suites/engineering/flightline.json",
+    "tests/guided_flight.gd",
+    "tests/suites/engineering/guided_flight.json",
+    "tests/range_records.gd",
+    "tests/suites/engineering/range_records.json",
+    "tests/flyline_ui.gd",
+    "tests/suites/engineering/flyline_ui.json"
+  ],
+  "accept": "Roll out the edited blueprint. Preserve the controls, guidance, recorded thermal history and every physical part through separation, time changes and reload."
+}

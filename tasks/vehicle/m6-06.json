@@ -1,0 +1,15 @@
+{
+  "id": "M6-06",
+  "goal": "YARD-01",
+  "needs": [
+    "M6-04"
+  ],
+  "paths": [
+    "core/parts/",
+    "contexts/catalogue.json",
+    "docs/proposals/catalogue.md",
+    "tests/parts.gd",
+    "tests/suites/engineering/parts.json"
+  ],
+  "accept": "Browse and resolve all hardware by stable identifier with physical units, pressure curves and immutable definitions."
+}

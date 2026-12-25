@@ -1,0 +1,10 @@
+{
+  "suite": "projection",
+  "script": "projection.gd",
+  "phases": [
+    {
+      "id": "projection",
+      "checks": 89
+    }
+  ]
+}

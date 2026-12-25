@@ -1,0 +1,15 @@
+{
+  "id": "M6-08",
+  "goal": "SIM-02",
+  "needs": [
+    "M6-07"
+  ],
+  "paths": [
+    "core/autopilot/",
+    "contexts/guidance.json",
+    "docs/proposals/autopilot.md",
+    "tests/autopilot.gd",
+    "tests/suites/engineering/autopilot.json"
+  ],
+  "accept": "Guide the same installed design through stage events and an interrupted ascent. Measure the final orbit and allow a pilot to take over."
+}

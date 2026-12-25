@@ -1,0 +1,182 @@
+extends Control
+## One clipped chart layer. The host supplies projected double-precision
+## samples, including the hidden half of trajectories behind the globe.
+const UI = preload("res://client/program/palette.gd")
+const Titles = preload("res://client/projection/legend.gd")
+const PALE := Color("bdcfe6")
+const SIBLING := Color("b593e8")
+const LABEL_SIZE := Vector2(136,41)
+var chart
+
+
+func _draw() -> void:
+	if not chart or not chart.coast:
+		return
+	draw_set_transform(-position)
+	var clip: Rect2 = chart.PLOT
+	var trace: Dictionary = chart.traces[0]
+	for i in range(chart.traces.size()-1,-1,-1):
+		_route(chart.traces[i],i)
+	var launch := {"lat_rad":0.0,"lon_rad":0.0}
+	if chart.tracking:
+		var launch_pos: Vector2 = chart.project(launch)
+		if clip.grow(-8.0).has_point(launch_pos):
+			draw_rect(Rect2(launch_pos-Vector2(4,4),Vector2(8,8)),UI.SUN,false,1.8,true)
+	for i in range(1,chart.traces.size()):
+		var p: Vector2 = chart.project(chart.traces[i].coast.initial)
+		if clip.grow(-8.0).has_point(p):
+			_diamond(p,SIBLING,5.7)
+	_marks()
+	var here: Vector2 = chart.project(chart.coast.initial)
+	if clip.grow(-8.0).has_point(here):
+		var direction := Vector2.UP
+		if trace.screen.size()>1:
+			var next: Vector2 = trace.screen[1]
+			if chart.pass_index!=0.0:
+				next = chart.project(chart.coast.at(trace.points[1].time_s-trace.points[0].time_s))
+			var delta: Vector2 = next-here
+			if chart.seam(here,next):
+				delta.x += signf(here.x-next.x)*TAU*chart._scale*chart.zoom
+			if not delta.is_zero_approx():
+				direction = delta.normalized()
+		draw_circle(here,13,Color("65f6cd33"))
+		_arrow(here,direction,UI.TEXT,8.3)
+	if not chart.probe.is_empty():
+		var marker: Vector2 = chart.project(chart.probe)
+		if clip.grow(-6.0).has_point(marker):
+			draw_circle(marker,10,Color("ffba6188"))
+			draw_circle(marker,8,UI.DARK)
+			draw_arc(marker,7,0.0,TAU,32,UI.SUN,1.9,true)
+			draw_circle(marker,3,UI.SUN)
+	_scale_bar()
+
+
+func _route(trace: Dictionary, index: int) -> void:
+	var path: Array = trace.points
+	var projected: PackedVector2Array = trace.screen
+	var current := index==0
+	var age := 0.0
+	var segment := PackedVector2Array()
+	var arrows := []
+	var paint := Color.TRANSPARENT
+	for i in range(1,projected.size()):
+		var a := projected[i-1]
+		var b := projected[i]
+		var hidden: bool = chart.hidden_side(path[i])
+		var height: float = 0.5*(path[i-1].altitude_m+path[i].altitude_m)
+		var tint := UI.SUN if chart.coast.atmosphere and height<chart.coast.ATMOSPHERE_M else UI.SEA
+		if not current:
+			tint = SIBLING
+		if hidden:
+			tint = Color(tint,0.48)
+		var gap := (not current and i%3==0) or (hidden and i%2==0)
+		var wrap: bool = chart.seam(a,b)
+		if gap or wrap or tint!=paint:
+			_stroke(segment,paint,current)
+			segment.clear()
+			paint = tint
+		if gap:
+			continue
+		if wrap:
+			var seam := Vector2(signf(a.x-b.x)*TAU*chart._scale*chart.zoom,0.0)
+			_stroke(PackedVector2Array([a,b+seam]),tint,current)
+			a -= seam
+		if a.distance_squared_to(b)<0.00001:
+			continue
+		if segment.is_empty():
+			segment.append(a)
+		segment.append(b)
+		age += a.distance_to(b)
+		if current and not hidden and age>138.0 and chart.PLOT.grow(-7.0).has_point(b):
+			arrows.append([b,(b-a).normalized(),tint])
+			age = 0.0
+	_stroke(segment,paint,current)
+	for arrow in arrows:
+		_arrow(arrow[0],arrow[1],arrow[2],5.0)
+
+
+func _stroke(points: PackedVector2Array, tint: Color, primary: bool) -> void:
+	if points.size()<2:
+		return
+	if primary:
+		draw_polyline(points,Color("031020b0"),4.9,true)
+	draw_polyline(points,tint,2.4 if primary else 1.65,true)
+
+
+func _arrow(at: Vector2, dir: Vector2, tint: Color, radius: float) -> void:
+	var side := dir.orthogonal()
+	var points := PackedVector2Array([at+dir*radius*1.35,
+		at+(-dir+side)*radius,at-dir*radius*0.49,at-(dir+side)*radius])
+	draw_colored_polygon(points,tint)
+	points.append(points[0])
+	draw_polyline(points,UI.DARK,1.1,true)
+
+
+func _diamond(at: Vector2, tint: Color, radius: float) -> void:
+	var points := PackedVector2Array()
+	for q in [Vector2.LEFT,Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
+		points.append(at+q*radius)
+	draw_colored_polygon(points.slice(0,4),UI.DARK)
+	draw_polyline(points,tint,1.8,true)
+
+
+func _marks() -> void:
+	var groups := [[],[]]
+	for key in chart.markers:
+		var point: Dictionary = chart.markers[key]
+		var at: Vector2 = chart.project(point)
+		if not chart.PLOT.grow(-1.0).has_point(at):
+			continue
+		var right := int(at.x > 640.0)
+		if absf(at.x-640.0)<34.0:
+			right = int(key in ["PE","CONTACT","ENTRY"])
+		groups[right].append({"key":key,"at":at,"value":point})
+	for side in 2:
+		var group: Array = groups[side]
+		group.sort_custom(func(a,b): return a.at.y < b.at.y)
+		var lower := 113.0
+		for i in group.size():
+			var label: Dictionary = group[i]
+			var key: String = label.key
+			var point: Vector2 = label.at
+			var tint: Color = Titles.COLORS[key]
+			var top := clampf(point.y-20.0,lower,430.0-(group.size()-i)*47.0)
+			lower = top + 47.0
+			var rect := Rect2(Vector2(859.0 if side else 285.0,top),LABEL_SIZE)
+			var pad := Vector2(rect.position.x if side else rect.end.x,top+20.0)
+			if rect.grow(12.0).has_point(point):
+				rect.position.y = clampf(top+(-53 if top>300 else 53),113,383)
+				pad.y = rect.position.y + 20
+			var bend := Vector2(pad.x+(-9 if side else 9),pad.y)
+			draw_polyline(PackedVector2Array([point,bend,pad]),Color(tint,0.66),1.25,true)
+			_diamond(point,tint,5.5)
+			draw_style_box(UI.box(Color("081927ed"),5,Color(tint,0.42)),rect)
+			var dot := rect.position+Vector2(9,15)
+			draw_string(ThemeDB.fallback_font,dot,Titles.NAMES[key],HORIZONTAL_ALIGNMENT_LEFT,119,12,tint)
+			var info: Dictionary = label.value
+			var copy := Titles.delay(info.time_s)
+			if key in ["AP","PE"]:
+				copy += "  ·  "+Titles.distance(info.altitude_m,false)
+			draw_string(ThemeDB.fallback_font,dot+Vector2(0,17),copy,HORIZONTAL_ALIGNMENT_LEFT,119,12,UI.TEXT)
+
+
+func _scale_bar() -> void:
+	var scale: float = chart.metres_per_pixel
+	if chart.tracking:
+		scale *= cos(chart._origin[1])
+	if not is_finite(scale) or scale<=0:
+		return
+	var unit := pow(10.0,floorf(log(92.0*scale)/log(10.0)))
+	var span := unit
+	for mul in [2,5]:
+		if unit*mul/scale <= 92.0:
+			span = unit*mul
+	var a := Vector2(287,431)
+	var b := a + Vector2(span/scale,0)
+	var label := Titles.distance(span,false)
+	var width := ThemeDB.fallback_font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
+	draw_style_box(UI.box(Color("081927bb"),4),Rect2(a-Vector2(7,10),Vector2(b.x-a.x+width+22.0,19)))
+	var points := PackedVector2Array([a+Vector2.UP*4,a,b,b+Vector2.UP*4])
+	draw_polyline(points,UI.DARK,3.8,true)
+	draw_polyline(points,PALE,1.3,true)
+	draw_string(ThemeDB.fallback_font,b+Vector2(6,3),label,HORIZONTAL_ALIGNMENT_LEFT,80,12,PALE)

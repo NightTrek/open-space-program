@@ -1,12 +1,15 @@
 {
-  "name": "Numeric storage",
-  "owns": "Preserves exact numeric values in a portable record without reading or writing player files.",
+  "name": "Checkpoint storage",
+  "owns": "Preserves portable numeric values and rotates validated saves. Each game domain decides whether a candidate can be adopted.",
   "terms": {
     "wire": "A JSON-compatible representation of exact integers and floating-point values."
   },
   "scopes": {
     "domain": [
       "core/storage"
+    ],
+    "adapter": [
+      "client/storage"
     ]
   },
   "api": {
@@ -16,6 +19,8 @@
   "consumes": {},
   "suites": [
     "inheritance",
-    "values"
+    "values",
+    "range_records",
+    "hangar_day"
   ]
 }

@@ -1,0 +1,10 @@
+{
+  "suite": "drafting",
+  "script": "drafting.gd",
+  "phases": [
+    {
+      "id": "drafting",
+      "checks": 80
+    }
+  ]
+}

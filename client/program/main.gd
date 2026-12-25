@@ -24,6 +24,8 @@ const Port = preload("res://client/navigation/port.gd")
 const Desk = preload("res://client/navigation/planner.gd")
 const MapView = preload("res://client/program/orbit_map.gd")
 const Trainer = preload("res://client/main.tscn")
+const Workspaces = preload("res://client/workspaces/registry.gd")
+var spaces := Workspaces.new()
 
 var world := Fleet.new()
 var slot := "user://program.json"
@@ -101,6 +103,10 @@ func _ready() -> void:
 	progress.visibility_changed.connect(_modal_input)
 	panels.Routes.advance_clock = advance_clock
 	panels.Plan.advance_clock = advance_clock
+	# Include lazy legacy pages so a module cannot accidentally take a name
+	# that has no Control until its first visit.
+	spaces.discover(self, panels.keys() + ["Nav", "Progress", "Airfield", "Air", "Separation",
+		"Campaign", "Crew", "Research", "Services", "Relay", "Window", "Surface"])
 	show_page("Home")
 	if "--self-test" in OS.get_cmdline_user_args():
 		preload("res://client/program/checkride.gd").run(self)
@@ -148,6 +154,12 @@ func toast(copy: String) -> void:
 func show_page(id: String) -> void:
 	if progress.visible:
 		return
+	var section := spaces.lookup(id)
+	if section:
+		id = section.prepare(id, world)
+		if not panels.has(id) or spaces.lookup(id) != section or section.views.get(id) != panels[id]:
+			toast("Workspace could not open this page.")
+			return
 	air_trade = id == "Trade" and (page in ["Airfield", "Air"] or (page == "Trade" and air_trade))
 	if id == "Air" and not world.air.active():
 		id = "Airfield"
@@ -238,7 +250,9 @@ func show_page(id: String) -> void:
 		buttons[key].disabled = key in ["Flight", "Map", "Log", "Plan", "Port"] and not world.active()
 	art.visible = page in ["Home", "Flight"]
 	art.interactive = page == "Flight"
-	if page == "Home":
+	if section:
+		section.present(id)
+	elif page == "Home":
 		panels.Home.present(world)
 		if not world.draft.stages.is_empty():
 			var preview := Fleet.Vehicle.new()
@@ -432,14 +446,22 @@ func update_flight() -> void:
 
 func _physics_process(delta: float) -> void:
 	if Time.get_ticks_msec() >= toast_until:
-		var body: String = world.route().state.body if world.active() else "vela"
-		status.text = "Training has its own checkpoint" if page == "Training" else body.to_upper() + "   /   " + UI.clock(world.clock_s)
+		var section := spaces.lookup(page)
+		if section and section.separate_checkpoint():
+			status.text = section.caption()
+		else:
+			var body: String = world.route().state.body if world.active() else "vela"
+			status.text = "Training has its own checkpoint" if page == "Training" else body.to_upper() + "   /   " + UI.clock(world.clock_s)
 	if page in ["Flight", "Map", "Port"] and rate > 0:
 		world.advance(delta * rate)
 		update_flight()
 
 
 func write_save() -> void:
+	var section := spaces.lookup(page)
+	if section and section.separate_checkpoint():
+		toast(section.checkpoint_label() + " saved" if section.write(slot) else "Save failed • Existing file kept")
+		return
 	if page == "Training":
 		panels.Training.save_game()
 		toast(panels.Training.notice)
@@ -448,6 +470,15 @@ func write_save() -> void:
 
 
 func read_save(backup: bool) -> void:
+	var section := spaces.lookup(page)
+	if section and section.separate_checkpoint():
+		var destination := section.read(slot, backup)
+		if destination.is_empty():
+			toast("No valid %s • Unchanged" % section.checkpoint_label().to_lower())
+		else:
+			show_page(destination)
+			toast(section.checkpoint_label() + " restored   •   Paused")
+		return
 	if page == "Training" and not backup:
 		panels.Training.restore_game()
 		toast(panels.Training.notice)

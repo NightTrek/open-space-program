@@ -1,0 +1,33 @@
+{
+  "name": "Assembly workshop",
+  "owns": "Edits, reviews and files one connected craft graph in either orientation, with independent undo and redo.",
+  "terms": {
+    "blueprint": "A portable design record. It contains installed hardware, poses, fill and stage assignments.",
+    "branch": "One part and its descendants.",
+    "placement": "A proposed edit tied to a specific workbench revision."
+  },
+  "scopes": {
+    "domain": [
+      "core/drafting"
+    ],
+    "presentation": [
+      "client/drafting"
+    ]
+  },
+  "api": {
+    "core/drafting/plan.gd": "Select, preview, attach, reposition and serialize a connected vehicle.",
+    "core/drafting/library.gd": "Work with examples, pin hardware and recall filed designs."
+  },
+  "consumes": {
+    "catalogue": "Look up connectors and installed equipment by ID.",
+    "dynamics": "Estimate mass, propellant and forces using the same assembly resolver that starts the actual flight."
+  },
+  "suites": [
+    "drafting",
+    "placement",
+    "blueprints",
+    "drafting_ui",
+    "mount_input",
+    "hangar_day"
+  ]
+}

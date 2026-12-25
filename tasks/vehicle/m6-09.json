@@ -1,0 +1,20 @@
+{
+  "id": "M6-09",
+  "goal": "YARD-02",
+  "needs": [
+    "M6-06",
+    "M6-07"
+  ],
+  "paths": [
+    "client/studios/",
+    "client/sky/",
+    "contexts/studios.json",
+    "docs/proposals/studios.md",
+    "docs/proposals/sky.md",
+    "tests/studios.gd",
+    "tests/suites/engineering/studios.json",
+    "tests/sky.gd",
+    "tests/suites/engineering/sky.json"
+  ],
+  "accept": "Frame, pick and inspect installed parts, show real control and engine motion, and follow a released body across the transition to orbit."
+}

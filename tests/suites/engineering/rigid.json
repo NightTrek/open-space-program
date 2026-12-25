@@ -1,0 +1,10 @@
+{
+  "suite": "rigid",
+  "script": "rigid.gd",
+  "phases": [
+    {
+      "id": "rigid",
+      "checks": 238
+    }
+  ]
+}

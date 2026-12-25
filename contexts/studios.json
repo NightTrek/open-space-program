@@ -1,0 +1,27 @@
+{
+  "name": "Vehicle visualization",
+  "owns": "Draws the workshop and test flights from the installed graph, camera pose and physical readings.",
+  "terms": {
+    "ghost": "A proposed placement drawn without adding mass.",
+    "pick": "The part or connector under the pointer in the local craft frame."
+  },
+  "scopes": {
+    "presentation": [
+      "client/studios",
+      "client/sky"
+    ]
+  },
+  "api": {},
+  "consumes": {
+    "catalogue": "Use the same fittings and geometry for the workbench, launch pad, aircraft and released hardware.",
+    "dynamics": "Display observed control deflections and jet direction."
+  },
+  "suites": [
+    "studios",
+    "sky",
+    "drafting_ui",
+    "mount_input",
+    "flyline_ui",
+    "hangar_day"
+  ]
+}

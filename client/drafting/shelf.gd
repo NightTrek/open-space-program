@@ -1,0 +1,147 @@
+extends Control
+## Filterable catalog shared between both assembly halls.
+const Fields = preload("res://client/controls/inputs.gd")
+const UI = preload("res://client/program/palette.gd")
+const Catalog = preload("res://core/parts/catalog.gd")
+const Row = preload("res://client/drafting/part_row.gd")
+signal choose(id: String)
+signal inspect_part(id: String)
+var library
+var picked := ""
+var results: Array[Dictionary] = []
+var start := 0
+var pinned := false
+var category := ""
+var propellant := ""
+var _count: Label
+var _detail: Label
+var _name: Label
+var _empty: Label
+var _pages: Label
+var _rows := []
+
+
+func _ready() -> void:
+	UI.panel(self, Rect2(0, 0, 312, 638))
+	UI.text(self, Rect2(15, 9, 176, 29), "Parts catalog", 19)
+	_count = UI.text(self, Rect2(176, 10, 121, 27), "", 14, UI.SEA, true)
+	var search := Fields.field(self, "Search", Rect2(14, 45, 237, 36), "Search name, fuel, type…")
+	search.clear_button_enabled = true
+	search.text_changed.connect(func(_value): filter_list())
+	UI.button(self, "Pinned", Rect2(257, 45, 41, 36), "★", toggle_filter, false, 18).tooltip_text = "Show pinned parts"
+	var fuels := ["All fuels"]
+	for prop in Catalog.PROPELLANTS:
+		fuels.append(str(prop).capitalize())
+	Fields.picker(self, "Category", Rect2(14, 88, 158, 34), ["All categories"] + Catalog.categories(), _filter_category)
+	Fields.picker(self, "Fuel", Rect2(178, 88, 120, 34), fuels, _filter_propellant)
+	for i in 6:
+		var row := Row.new()
+		row.name = "Part%d" % i
+		row.position = Vector2(14, 132 + 54 * i)
+		row.size = Vector2(284, 50)
+		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		row.pressed.connect(_pick.bind(i))
+		add_child(row)
+		_rows.append(row)
+	_empty = UI.text(self, Rect2(19, 215, 274, 141), "No matches\n\nTry a different search or clear the fuel and category filters.", 16, UI.SUB)
+	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UI.button(self, "Prev", Rect2(14, 461, 47, 33), "‹", _page.bind(-1), false, 20)
+	UI.button(self, "Next", Rect2(251, 461, 47, 33), "›", _page.bind(1), false, 20)
+	_pages = UI.text(self, Rect2(61, 460, 190, 33), "", 14, UI.SUB)
+	_pages.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name = UI.text(self, Rect2(16, 503, 280, 28), "", 16, UI.SEA)
+	_detail = UI.text(self, Rect2(16, 534, 280, 49), "", 14, UI.SUB)
+	UI.button(self, "Details", Rect2(14, 588, 177, 36), "Specifications", _details, false, 15)
+	UI.button(self, "Pin", Rect2(198, 588, 100, 36), "Pin", _pin, false, 15)
+
+
+func present(store) -> void:
+	library = store
+	filter_list(true)
+
+
+func filter_list(keep_page := false) -> void:
+	if not library:
+		return
+	results = Catalog.search($Search.text, category, propellant)
+	if pinned:
+		results = results.filter(func(p): return p.id in library.favourites)
+	if not keep_page:
+		start = 0
+	if start >= results.size():
+		start = int(maxi(0, results.size() - 1) / _rows.size()) * _rows.size()
+	_render()
+
+
+func _render() -> void:
+	var total := results.size()
+	_count.text = "%d / %d" % [total, Catalog.all().size()] if total != Catalog.all().size() else "%d parts" % total
+	for i in _rows.size():
+		var entry: Dictionary = results[start + i] if start + i < total else {}
+		_rows[i].bind(entry, not entry.is_empty() and picked == entry.id, entry.get("id", "") in library.favourites)
+	_empty.visible = total == 0
+	$Prev.disabled = start == 0
+	$Next.disabled = start + _rows.size() >= total
+	_pages.text = "%d – %d   of   %d" % [start + 1, mini(total, start + _rows.size()), total] if total else "0 parts"
+	UI.paint($Pinned, UI.SUN if pinned else UI.EDGE, UI.DARK if pinned else UI.SUN)
+	var selected := Catalog.get_part(picked)
+	$Pin.disabled = selected.is_empty()
+	$Details.disabled = selected.is_empty()
+	$Pin.text = "Unpin" if picked in library.favourites else "Pin"
+	_name.text = selected.name if selected else "Browse hardware"
+	if selected:
+		_detail.text = "%s   ·   %.2f m long\n%s dry   ·   %s loaded" % [selected.material.capitalize(),
+			selected.length_m, Row.kg(selected.dry_kg), Row.kg(selected.wet_kg)]
+	else:
+		_detail.text = "Select a part to inspect it.\nDrag it over a mount to attach."
+
+
+func _filter_category(index: int) -> void:
+	category = "" if index == 0 else $Category.get_item_text(index)
+	filter_list()
+
+
+func _filter_propellant(index: int) -> void:
+	propellant = "" if index == 0 else Catalog.PROPELLANTS.keys()[index - 1]
+	filter_list()
+
+
+func _page(direction: int) -> void:
+	var dest := start + _rows.size() * direction
+	if dest >= 0 and dest < results.size():
+		start = dest
+		_render()
+
+
+func _pick(row: int) -> void:
+	if start + row >= results.size():
+		return
+	set_part(results[start + row].id)
+	choose.emit(picked)
+
+
+func set_part(id: String) -> void:
+	picked = id
+	_render()
+
+
+func _details() -> void:
+	inspect_part.emit(picked)
+
+
+func toggle_filter() -> void:
+	pinned = not pinned
+	filter_list()
+
+
+func _pin() -> void:
+	library.toggle_pin(picked)
+	filter_list(true)
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not event is InputEventMouseButton or not event.pressed:
+		return
+	if get_global_rect().has_point(event.position) and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_page(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+		get_viewport().set_input_as_handled()

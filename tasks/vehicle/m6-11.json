@@ -1,0 +1,25 @@
+{
+  "id": "M6-11",
+  "goal": "YARD-03",
+  "needs": [
+    "M6-09"
+  ],
+  "paths": [
+    "core/drafting/",
+    "client/drafting/",
+    "contexts/drafting.json",
+    "client/controls/",
+    "docs/proposals/workshop.md",
+    "tests/drafting.gd",
+    "tests/suites/engineering/drafting.json",
+    "tests/blueprints.gd",
+    "tests/suites/engineering/blueprints.json",
+    "tests/drafting_ui.gd",
+    "tests/suites/engineering/drafting_ui.json",
+    "tests/placement.gd",
+    "tests/suites/engineering/placement.json",
+    "tests/mount_input.gd",
+    "tests/suites/engineering/mount_input.json"
+  ],
+  "accept": "Edit connected branches in both halls. Test actual 3D drag and drop, chamber fill, symmetry, cancellation, reversible edits, stage order, measurements and library isolation."
+}

@@ -1,0 +1,10 @@
+{
+  "suite": "autopilot",
+  "script": "autopilot.gd",
+  "phases": [
+    {
+      "id": "autopilot",
+      "checks": 134
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "suite": "placement",
+  "script": "placement.gd",
+  "phases": [
+    {
+      "id": "placement",
+      "checks": 42
+    }
+  ]
+}

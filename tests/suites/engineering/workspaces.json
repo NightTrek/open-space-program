@@ -1,0 +1,10 @@
+{
+  "suite": "workspaces",
+  "script": "workspaces.gd",
+  "phases": [
+    {
+      "id": "workspaces",
+      "checks": 37
+    }
+  ]
+}

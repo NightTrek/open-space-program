@@ -1,0 +1,30 @@
+{
+  "id": "M6-14",
+  "goal": "ARCH-04",
+  "needs": [
+    "M6-13",
+    "M6-05"
+  ],
+  "paths": [
+    "client/program/",
+    "client/modules/engineering.gd",
+    "client/workspaces/",
+    "contexts/fleet.json",
+    "contexts/interface.json",
+    "contexts/workspaces.json",
+    "project.godot",
+    "docs/proposals/workspaces.md",
+    "docs/13-engineering.md",
+    "docs/assets/engineering_design.png",
+    "docs/assets/engineering_hangar.png",
+    "docs/assets/engineering_orbit.png",
+    "docs/assets/engineering_flight.png",
+    "README.md",
+    "docs/constraint-review.md",
+    "tests/workspaces.gd",
+    "tests/suites/engineering/workspaces.json",
+    "tests/hangar_day.gd",
+    "tests/suites/engineering/hangar_day.json"
+  ],
+  "accept": "Test route discovery and conflicting names. Replay vertical and horizontal assembly, separation, orbital navigation and manual jet flight through six game processes. Exercise packaged game input and save isolation."
+}
