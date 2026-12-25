@@ -123,6 +123,26 @@ func follow(path: Forecast, proposal: Dictionary) -> void:
 	check("restart.velocity", worst_v, 0.0, 0.0001)
 
 
+func crossings(path: Forecast) -> void:
+	# Restart the same stellar coast with different end times. Every
+	# interval reaches the moving sphere, even when both ends are outside.
+	var leg: Dictionary = path.legs[3]
+	var start: float = path.world_s + leg.start_s
+	var hit := Forecast.Patch.next(leg.coast, leg.primary, start, leg.duration_s + 0.0001)
+	check("ingress.body", hit.get("destination"), "orra")
+	var times := {}
+	var difference := 0.0
+	for duration in [0.01, 0.1, 1.0, 60.0, 4600.0, 86400.0, 1600000.0]:
+		var encounter := Forecast.Patch.next(leg.coast, leg.primary, start, leg.duration_s + duration)
+		if not encounter or not hit:
+			check("ingress.detected", false, true)
+			return
+		times[encounter.time_s] = true
+		difference = maxf(difference, F.norm(F.add(encounter.position_m, hit.position_m, -1.0)))
+	check("ingress.epochs", times.size(), 1)
+	check("ingress.position", difference, 0.0)
+
+
 func _initialize() -> void:
 	var library := Library.new()
 	library.example("dart")
@@ -145,6 +165,7 @@ func _initialize() -> void:
 	check("clock", path.world_s, LAUNCH + base.tick / float(base.hz), 1e-8)
 	check("segments", path.legs.map(func(leg): return leg.primary), ["vela", "vela", "star", "star", "orra", "orra"])
 	conservation(path)
+	crossings(path)
 	follow(path, offers.orra)
 	print("DONE ", count)
 	quit(1 if failed else 0)

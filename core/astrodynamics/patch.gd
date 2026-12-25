@@ -76,7 +76,7 @@ static func next(c: Coast, primary: String, epoch_s: float, span_s: float) -> Di
 	var hit := INF
 	var target := ""
 	var parent: String = BODIES[primary].parent
-	if parent and (c.apo_m == null or c.apo_m + c.radius_m > System.sphere(primary)):
+	if parent and (c.apo_m == null or c.apo_m + c.radius_m > System.sphere(primary) + System.uncertainty(primary)):
 		var exit_s := c.crossing_time(System.sphere(primary), true)
 		if exit_s <= end:
 			hit = exit_s
@@ -86,7 +86,8 @@ static func next(c: Coast, primary: String, epoch_s: float, span_s: float) -> Di
 			continue
 		var limit := System.sphere(id)
 		var r: float = BODIES[id].orbit_m
-		if c.peri_m + c.radius_m > r + limit or (c.apo_m != null and c.apo_m + c.radius_m < r - limit):
+		var slack := System.uncertainty(id)
+		if c.peri_m + c.radius_m >= r + limit - slack or (c.apo_m != null and c.apo_m + c.radius_m <= r - limit + slack):
 			continue
 		var enter := _sweep(c, id, epoch_s, minf(end, hit))
 		if enter < hit:
@@ -106,9 +107,28 @@ static func _relative(c: Coast, id: String, epoch_s: float, t: float) -> Diction
 	return {"p": p, "r": F.norm(p), "v": F.norm(v), "slope": F.dot(p, v), "t": t}
 
 
+# At stellar distances subtraction of two positions can invert the last
+# few bits of the separation error. Align each bisection to the coarsest
+# dyadic grid inside the bracket. Independent coast spans then sample
+# the same last bits of time on their way to the ingress root.
+static func _split(a: float, b: float) -> float:
+	var middle := a + (b - a) * 0.5
+	if middle == a or middle == b:
+		return b
+	var step := 2.0 * pow(2.0, floorf(log(b - a) / log(2.0)))
+	while step > 0.0 and is_finite(step):
+		var grid := (floorf(a / step) + 1.0) * step
+		if grid <= a:
+			break
+		if grid < b:
+			return grid
+		step *= 0.5
+	return middle
+
+
 static func _bisect(c: Coast, id: String, epoch_s: float, a: float, b: float, radius: float) -> float:
 	while true:
-		var t := a + (b - a) * 0.5
+		var t := _split(a, b)
 		if t == a or t == b:
 			return b
 		var q := _relative(c, id, epoch_s, t)
@@ -117,6 +137,18 @@ static func _bisect(c: Coast, id: String, epoch_s: float, a: float, b: float, ra
 		else:
 			a = t
 	return b
+
+
+# A tangency can produce a few roundoff samples just inside the sphere.
+# For an endpoint in this band, require enough inward motion to cross
+# it before r·v could vanish. With |d(r·v)/dt| <= bound the remaining
+# drop in squared distance is at least (r·v)² / bound.
+static func _entered(point: Dictionary, radius: float, slack: float, bound: float) -> bool:
+	if point.r > radius:
+		return false
+	if point.r < radius - slack:
+		return true
+	return point.slope < 0.0 and point.slope * point.slope > 4.0 * radius * slack * bound
 
 
 # Bound the separation of two curving paths from their relative chord by
@@ -145,7 +177,19 @@ static func _sweep(c: Coast, id: String, epoch_s: float, end: float) -> float:
 		var separation := signf(drift) * (atan2(-moon[2], moon[1]) - craft)
 		var delay := fposmod(separation - angle, TAU) / absf(drift)
 		return delay if delay <= end else INF
-	var left := _relative(c, id, epoch_s, 0.0)
+	# An open conic can visit the outer radial envelope only once.
+	# Truncate the search at those exact crossings even for a request
+	# extending many centuries beyond the last accessible orbit.
+	var start := 0.0
+	if c.period_s == null:
+		var outer: float = b.orbit_m + limit + slack
+		if F.norm(c.initial.position_m) > outer:
+			start = c.crossing_time(outer, false)
+		end = minf(end, c.crossing_time(outer, true))
+		if start >= end:
+			return INF
+	var exterior := start
+	var left := _relative(c, id, epoch_s, start)
 	var pending := [_relative(c, id, epoch_s, end)]
 	while pending:
 		var right: Dictionary = pending.back()
@@ -159,14 +203,17 @@ static func _sweep(c: Coast, id: String, epoch_s: float, end: float) -> float:
 			# Bound d(r·v)/dt = |v|² + r·a on this interval. If its
 			# integral cannot reverse the sign, the radius is monotone.
 			var speed := minf(left.v, right.v) + acceleration * dt
-			var slope_change := dt * (speed * speed + (maxf(left.r, right.r) + bend) * acceleration)
+			var bound := speed * speed + (maxf(left.r, right.r) + bend) * acceleration
+			var slope_change := dt * bound
 			var inbound: bool = minf(left.slope, right.slope) < -slope_change
 			var outbound: bool = maxf(left.slope, right.slope) > slope_change
-			if inbound and right.r <= limit:
-				return _bisect(c, id, epoch_s, left.t, right.t, limit)
+			if inbound and _entered(right, limit, slack, bound):
+				return _bisect(c, id, epoch_s, exterior, right.t, limit)
 			var t: float = left.t + 0.5 * dt
 			if not inbound and not outbound and t > left.t and t < right.t and speed * dt > slack:
 				pending.append(_relative(c, id, epoch_s, t))
 				continue
 		left = pending.pop_back()
+		if left.r > limit:
+			exterior = left.t
 	return INF

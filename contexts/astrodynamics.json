@@ -48,6 +48,7 @@
     "encounter_flight",
     "burn_track",
     "atlas_day",
-    "cruise_day"
+    "cruise_day",
+    "navigation_edges"
   ]
 }
