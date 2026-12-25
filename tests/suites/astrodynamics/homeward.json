@@ -1,0 +1,5 @@
+{
+  "suite": "homeward",
+  "script": "astrodynamics/homeward.gd",
+  "phases": [{"id": "homeward", "checks": 63}]
+}

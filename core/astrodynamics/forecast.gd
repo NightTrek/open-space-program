@@ -1,0 +1,223 @@
+extends RefCounted
+## A disposable, read-only prediction. Local burn epochs are craft ages.
+## World ephemerides use the range clock at the last integrated tick. The
+## partial tick is pending solver time, never an extra coast or an impulse.
+const Firing = preload("res://core/astrodynamics/firing.gd")
+const Patch = preload("res://core/astrodynamics/patch.gd")
+const G = preload("res://core/maneuvers/geometry.gd")
+const System = Patch.System
+const Coast = Patch.Coast
+const F = System.F
+var reason := ""
+var primary := ""
+var world_s := 0.0
+var elapsed_s := 0.0
+var end_s := 0.0
+var total_delta_mps := 0.0
+var legs := []
+var events := []
+var burns := []
+
+
+func _reset(error := "") -> bool:
+	legs = []
+	events = []
+	burns = []
+	primary = ""
+	end_s = 0.0
+	total_delta_mps = 0.0
+	reason = error
+	return false
+
+
+func build(state: Dictionary, clock_s: float, span_s: float, nodes: Array = [], progress: Dictionary = {}) -> bool:
+	return _plan(state, clock_s, span_s, nodes, progress, [])
+
+
+## Rehearsed commands have a measured duration and do not create an
+## instantaneous velocity jump. Their flight ages follow the solver ticks.
+func rehearse(state: Dictionary, clock_s: float, span_s: float, offer: Dictionary) -> bool:
+	if not offer.get("ok", false) or not offer.get("finite", false) or not offer.get("nodes") is Array \
+			or not offer.get("firings") is Array or not offer.nodes or offer.nodes.size() != offer.firings.size():
+		return _reset("Choose a completed engine rehearsal.")
+	for trace in offer.firings:
+		if not trace is Array or not trace or not trace.front() is Dictionary or not F.number(trace.front().get("epoch_s")):
+			return _reset("Missing the measured firing interval.")
+	return _plan(state, clock_s, span_s, offer.nodes, {}, offer.firings)
+
+
+func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progress: Dictionary, firings: Array) -> bool:
+	_reset()
+	var c := Coast.new()
+	if not is_finite(clock_s + span_s) or span_s < 0.0 or not c.read(state):
+		return _reset("Check the projection interval and current position.")
+	var phase: Variant = state.get("partial_tick", 0.0)
+	if not F.number(phase) or phase < 0.0 or phase >= 1.0 or (phase and not state.has_all(["tick", "hz"])):
+		return _reset("Invalid solver phase.")
+	world_s = clock_s - phase / state.hz if phase else clock_s
+	elapsed_s = c.epoch_s
+	var env := Coast.Orbit.environment(state.environment)
+	primary = System.primary(env)
+	if not primary:
+		primary = "local"
+	for i in nodes.size():
+		var item = nodes[i]
+		if not item is Dictionary or not F.number(item.get("epoch_s")) or not F.valid([
+			item.get("forward_mps"), item.get("outward_mps"), item.get("normal_mps")]):
+			return _reset("Check each burn time and all three components.")
+		if firings:
+			var trace: Dictionary = firings[i].front()
+			if state.has_all(["tick", "hz"]) and trace.epoch_s != ceilf(item.epoch_s * state.hz) / state.hz:
+				return _reset("A burn time changed after the rehearsal.")
+			if trace.has("command") and not trace.command.keys().all(func(k): return trace.command[k] == item.get(k)):
+				return _reset("A burn changed after the rehearsal.")
+	if progress and (not F.number(progress.get("started_s")) or not F.valid(progress.get("target_mps")) \
+			or not F.valid(progress.get("delta_mps")) or not progress.get("id") is String):
+		return _reset("Invalid remaining impulse.")
+	var body := primary
+	var index := 0
+	while true:
+		var trigger := INF
+		if index < nodes.size():
+			trigger = firings[index].front().epoch_s if firings else nodes[index].epoch_s
+		var upcoming := index < nodes.size() and trigger <= elapsed_s + span_s
+		var stop := maxf(end_s, trigger - elapsed_s) if upcoming else span_s
+		var extent := c.horizon(stop - end_s) if stop > end_s else 0.0
+		var transition := {}
+		if body != "local" and extent > 0.0:
+			transition = Patch.next(c, body, world_s + end_s, extent)
+		if transition:
+			extent = transition.time_s
+		var start := end_s
+		end_s += extent
+		var leg := {"primary": body, "coast": c, "start_s": start, "finish_s": end_s, "duration_s": extent}
+		legs.append(leg)
+		_mark_events(leg)
+		if transition:
+			if end_s <= start and legs.size() > 1:
+				return _reset("Gravity transition is below the available clock precision.")
+			var target: String = transition.destination
+			var kind := "ESCAPE" if System.BODIES[body].parent == target else "ENCOUNTER"
+			var row := _sample(leg, c.at(extent), "")
+			row.merge({"kind": kind, "destination": target})
+			events.append(row)
+			body = target
+			env = System.environment(body)
+			c = Patch.arc(transition.position_m, transition.velocity_mps, body, world_s + end_s)
+			if not c:
+				return _reset("Could not continue in the new gravity frame.")
+			continue
+		if not upcoming or extent < stop - start or c.kind == "Grounded" or (c.events.has("CONTACT") and c.span_s <= extent):
+			break
+		var at_burn := c.at(extent)
+		if not at_burn:
+			return _reset("A singular orbit ends before this maneuver.")
+		var mark := G.marker(nodes[index], G.sample(at_burn.position_m, at_burn.velocity_mps, elapsed_s + end_s, elapsed_s))
+		mark.primary = body
+		var dv := G.vector(mark.axes, nodes[index])
+		if progress and progress.started_s >= 0.0 and progress.id == nodes[index].get("id"):
+			dv = F.add(progress.target_mps, progress.delta_mps, -1.0)
+			mark.merge(G.terms(mark.axes, elapsed_s + end_s, dv), true)
+		total_delta_mps += F.norm(dv)
+		burns.append(mark)
+		var event := _sample(leg, at_burn, "")
+		event.merge({"kind": "BURN", "index": index})
+		events.append(event)
+		var p_after: Array = mark.position_m
+		var v_after := F.add(mark.velocity_mps, dv)
+		if firings:
+			var firing := Firing.new()
+			if trigger < elapsed_s + start or not firing.record(firings[index], body, env):
+				return _reset("The rehearsal and the coast disagree on time or primary.")
+			var cutoff_age: float = firings[index].back().epoch_s
+			var finish := minf(span_s, cutoff_age - elapsed_s)
+			var burn := {"primary": body, "coast": firing, "start_s": end_s,
+				"finish_s": finish, "duration_s": minf(firing.span_s, finish - end_s)}
+			legs.append(burn)
+			end_s = finish
+			if cutoff_age > elapsed_s + span_s:
+				break
+			var measured := firing.at(firing.span_s)
+			p_after = measured.position_m
+			v_after = measured.velocity_mps
+			var cutoff := _sample(burn, measured, "")
+			cutoff.merge({"kind": "CUTOFF", "index": index, "time_s": end_s, "epoch_s": world_s + end_s}, true)
+			events.append(cutoff)
+		index += 1
+		c = Coast.new()
+		if not is_finite(total_delta_mps) or not c.read({"position_m": p_after,
+				"velocity_mps": v_after, "environment": env, "elapsed_s": elapsed_s + end_s}):
+			return _reset("The maneuver exceeds the numerical projection.")
+	events.sort_custom(func(a, b): return a.time_s < b.time_s)
+	return true
+
+
+func _mark_events(leg: Dictionary) -> void:
+	var c: Coast = leg.coast
+	for key in c.events:
+		var event: Dictionary = c.events[key]
+		if event.time_s <= leg.duration_s:
+			var row := _sample(leg, event, "")
+			row.kind = key
+			events.append(row)
+
+
+# The displayed altitude and speed always describe the local flight. Only
+# the inertial coordinate arrays are translated to the chosen map frame.
+func _sample(leg: Dictionary, value: Dictionary, frame: String) -> Dictionary:
+	if not value:
+		return {}
+	var row := value.duplicate()
+	row.time_s += leg.start_s
+	row.epoch_s = world_s + row.time_s
+	row.primary = leg.primary
+	row.frame = frame if frame else leg.primary
+	if row.frame != leg.primary:
+		var converted := System.convert(row.position_m, row.velocity_mps, row.primary, row.frame, row.epoch_s)
+		if not converted:
+			return {}
+		# Relative readings can use the native values directly, avoiding
+		# loss of precision through a distant plotting origin.
+		row.local_position_m = row.position_m
+		row.local_velocity_mps = row.velocity_mps
+		row.merge(converted, true)
+	return row
+
+
+func at(seconds: float, frame := "") -> Dictionary:
+	if not is_finite(seconds) or seconds < 0.0 or seconds > end_s:
+		return {}
+	# At a burn or transition choose the outgoing state.
+	for i in range(legs.size() - 1, -1, -1):
+		var leg: Dictionary = legs[i]
+		if seconds >= leg.start_s:
+			var t := minf(leg.duration_s, seconds - leg.start_s)
+			return _sample(leg, leg.coast.at(t), frame)
+	return {}
+
+
+# A local closed orbit draws the selected revolution. In a stellar
+# overview, show the full translation of a long parking orbit instead.
+# Both cases keep the same vertex budget as the time range changes.
+func paths(steps: int, frame := "", cursor_s := 0.0, show_transit := false) -> Array:
+	var result := []
+	for leg in legs:
+		var c: Coast = leg.coast
+		var end: float = leg.duration_s
+		var lap := 0.0
+		var rows := []
+		if show_transit and frame and frame != leg.primary and c.period_s != null and end > c.period_s and steps > 0:
+			for i in range(steps + 1):
+				rows.append(c.at(end * (float(i) / steps)))
+		else:
+			if c.period_s != null and end > c.period_s:
+				lap = clampf(floorf((cursor_s - leg.start_s) / c.period_s), 0.0, ceilf(end / c.period_s) - 1.0)
+				end = minf(end, (lap + 1.0) * c.period_s)
+			rows = c.curve(steps, end, lap) if end > 0.0 else [c.at(0.0)]
+		var points := []
+		for row in rows:
+			var value := _sample(leg, row, frame)
+			if value:
+				points.append(value)
+		result.append({"primary": leg.primary, "points": points, "lap": lap, "leg": result.size()})
+	return result

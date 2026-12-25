@@ -1,0 +1,5 @@
+{
+  "suite": "interplanetary",
+  "script": "astrodynamics/interplanetary.gd",
+  "phases": [{"id": "interplanetary", "checks": 64}]
+}

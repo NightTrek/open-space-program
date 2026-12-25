@@ -41,6 +41,26 @@ extends "res://core/freight/bill.gd"
 var model = load("res://client/rail/model.tscn")
 """)), ["core/rail/train.gd", "core/freight/bill.gd", "client/rail/model.tscn"])
 
+    def test_shader_includes_link_domains_and_ignore_comments(self):
+        text = """
+// #include "ignored.gdshaderinc"
+/* comment
+#include "res://client/ignored.gdshaderinc"
+*/
+   #include "res://client/rock/main.gdshaderinc" // hue
+/* switch */ #include "../rail/palette.gdshaderinc"
+"""
+        source = "client/rail/paint.gdshader"
+        self.assertEqual(list(references(text, source)),
+                         ["client/rock/main.gdshaderinc", "client/rail/palette.gdshaderinc"])
+        self.assertEqual(list(references(text, "client/rail/helper.gd")), [])
+        self.put(source, text)
+        self.put("client/rock/main.gdshaderinc", "// Basalt")
+        self.context("rock", {"presentation": ["client/rock"]})
+        project = Project(self.root)
+        self.assertIn("rock", project.show("rail")["upstream"])
+        self.assertIn("client/rock/main.gdshaderinc", project.paths)
+
     def test_transitive_impact_combines_contracts_and_direct_dependencies(self):
         report = Project(self.root).impact(["core/rail/wheel.gd"])
         self.assertEqual(report["direct"], ["rail"])

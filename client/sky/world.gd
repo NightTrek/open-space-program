@@ -6,7 +6,7 @@ const Effects = preload("res://client/sky/effects.gd")
 const Platform = preload("res://client/flight_art/platform.gd")
 const Strip = preload("res://client/sky/strip.gd")
 const Islands = preload("res://client/sky/archipelago.gd")
-const SUN := Vector3(0.69,0.59,0.42)
+const Surfaces = preload("res://client/worlds/surfaces.gd")
 
 var site := Node3D.new()
 var atmosphere := ShaderMaterial.new()
@@ -25,14 +25,7 @@ var _tide := 0.0
 
 
 func build(camera: Camera3D) -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = 368
-	noise.frequency = 0.014
-	noise.fractal_octaves = 6
-	noise.fractal_gain = 0.54
-	var image := noise.get_seamless_image(512,512)
-	image.generate_mipmaps()
-	_weather = ImageTexture.create_from_image(image)
+	_weather = Surfaces.texture()
 	atmosphere.shader = preload("res://client/sky/vela.gdshader")
 	atmosphere.set_shader_parameter("weather",_weather)
 	_env.background_mode = Environment.BG_SKY
@@ -65,14 +58,17 @@ func _build_deck() -> void:
 	site.add_child(_vapor)
 
 
-func sync(s: Dictionary, frame: Basis, origin: Array, height: float) -> void:
+func sync(s: Dictionary, frame: Basis, origin: Array, height: float, epoch_s: float) -> void:
 	var e: Dictionary = s.environment
 	_altitude = F.norm(origin) - e.radius_m
 	var spin := F.spin(F.IDENTITY,e.rotation_rps,s.elapsed_s)
 	var base := F.rotate(spin,[0.0,e.radius_m,0.0])
 	var shift := frame*F.vector(F.add(base,origin,-1.0))
 	_geographic = (frame * F.basis(spin)).transposed()
-	var sun := frame * SUN.normalized()
+	var home := Surfaces.System.primary(e)
+	var sun := frame * Surfaces.light(home, epoch_s, origin)
+	atmosphere.set_shader_parameter("world", Surfaces.terrain(home))
+	Surfaces.companion(atmosphere, home, frame, origin, epoch_s)
 	var lit := smoothstep(-0.15,0.29,sun.y)
 	var horizon := acos(clampf(e.radius_m/(_altitude + e.radius_m),0,1))
 	_env.ambient_light_energy = 0.225 + 0.16*lit
@@ -87,7 +83,7 @@ func sync(s: Dictionary, frame: Basis, origin: Array, height: float) -> void:
 	atmosphere.set_shader_parameter("air",smoothstep(0,0.68,e.density_kg_m3))
 	atmosphere.set_shader_parameter("has_ground",e.surface)
 	atmosphere.set_shader_parameter("clock",fmod(s.elapsed_s,65536.0))
-	site.visible = e.surface and shift.length() < 29800.0
+	site.visible = home == "vela" and e.surface and shift.length() < 29800.0
 	_tide = 0.0
 	site.transform = Transform3D(_geographic.transposed(),shift)
 	if not site.visible:

@@ -1,0 +1,272 @@
+extends Control
+## Depth-aware traces and a collision-aware label layer. Every marker
+## remains selectable from the event ruler even when text would overlap.
+const UI = preload("res://client/program/palette.gd")
+const Titles = preload("res://client/projection/legend.gd")
+const System = preload("res://core/astrodynamics/system.gd")
+const F = System.F
+const PLAN := Color("ffbf72")
+const PEER := Color("c599ff")
+const BLUE := Color("79c9ff")
+const MAP := Color("89a9c5")
+const SHADOW := Color("04111ee8")
+const CAPTIONS := {"AP": "Apoapsis", "PE": "Periapsis", "AN": "Ascending", "DN": "Descending",
+	"BURN": "Burn", "CUTOFF": "Cutoff", "ESCAPE": "Escape", "ENCOUNTER": "Encounter", "CLOSEST": "Closest",
+	"ENTRY": "Air entry", "EXIT": "Air exit", "CONTACT": "Impact"}
+var plot
+var _labels := []
+var _hits := []
+
+
+func pick(at: Vector2, include_disks := true) -> Variant:
+	for hit in _hits:
+		if hit.rect.has_point(at):
+			return hit.key
+	if not include_disks:
+		return null
+	for i in range(plot.bodies.size() - 1, -1, -1):
+		var body: Dictionary = plot.bodies[i]
+		if at.distance_to(body.at) <= maxf(10.0, body.radius - 6.0):
+			return body.id
+	return null
+
+
+func _inside(p: Vector2, edge := 0.0) -> bool:
+	return Rect2(Vector2.ZERO, size).grow(-edge).has_point(p)
+
+
+func _text(at: Vector2, copy: String, tint: Color, px := 13) -> void:
+	draw_string(ThemeDB.fallback_font, at, copy, HORIZONTAL_ALIGNMENT_LEFT, -1, px, tint)
+
+
+func _badge(p: Vector2, title: String, tint: Color, key: Variant = null, reach := 15.0) -> void:
+	var width := ThemeDB.fallback_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 17
+	var right := 1.0 if p.x >= size.x * 0.5 else -1.0
+	for direction in [right, -right]:
+		for lift in [-27.0, 27.0, 0.0, -55.0, 55.0]:
+			var anchor := p + Vector2(direction * reach, lift)
+			var box := Rect2(anchor - Vector2(width if direction < 0 else 0, 11.5), Vector2(width, 23.0))
+			if not Rect2(Vector2.ZERO, size).grow(-6).encloses(box):
+				continue
+			if _labels.any(func(rect): return rect.grow(3).intersects(box)):
+				continue
+			draw_line(p, anchor, Color(tint, 0.65), 1.0, true)
+			draw_style_box(UI.box(SHADOW, 5, Color(tint, 0.35)), box)
+			_text(box.position + Vector2(8, 16), title, tint)
+			_labels.append(box)
+			if key != null:
+				_hits.append({"key": key, "rect": box})
+			return
+
+
+func _arrow(at: Vector2, dir: Vector2, tint: Color, radius: float) -> void:
+	if dir.length_squared() == 0:
+		dir = Vector2.UP
+	var side := dir.orthogonal()
+	var points := PackedVector2Array([at + dir * radius * 1.44, at + (-dir + side) * radius,
+		at - dir * radius * 0.40, at - (dir + side) * radius])
+	draw_colored_polygon(points, tint)
+	points.append(points[0])
+	draw_polyline(points, UI.DARK, 1.35, true)
+
+
+func _ring(at: Vector2, radius: float, color: Color) -> void:
+	if radius < 5.0 or absf(at.distance_to(size * 0.5) - radius) > size.length() * 0.5:
+		return
+	draw_arc(at, radius, 0.0, TAU, 150, color, 1.15, true)
+
+
+func _worlds() -> void:
+	var active = plot.atlas
+	for body in plot.bodies:
+		var b: Dictionary = System.BODIES[body.id]
+		var selected: bool = body.id == active.target_id
+		var point: Vector2 = body.at
+		var tint := PLAN if selected else BLUE
+		if b.parent == active.focus_id:
+			var r: float = b.orbit_m * plot.scale_px
+			var center: Vector2 = plot.project(F.ZERO)
+			if r >= 6.0 and r < 4.0 * (size.length() + center.length()):
+				var points := PackedVector2Array()
+				for i in 241:
+					var f := TAU * i / 240.0
+					points.append(plot.project([0.0, b.orbit_m * cos(f), -b.orbit_m * sin(f)]))
+				draw_polyline(points, Color(tint, 0.41 if selected else 0.22), 1.25, true)
+		if b.parent and selected:
+			_ring(point, System.sphere(body.id) * plot.scale_px, Color(PLAN, 0.50))
+		if body.id == "vela" and body.radius > 15.0:
+			_ring(point, body.radius + 80000.0 * plot.scale_px, Color(BLUE, 0.43))
+		if not _inside(point, 11):
+			continue
+		if body.radius < 4.0:
+			draw_circle(point, 6.0, Color(tint, 0.19), true, -1.0, true)
+			draw_circle(point, 3.4, tint, true, -1.0, true)
+		if selected:
+			var radius := maxf(9.0, body.radius + 5.0)
+			for i in 4:
+				draw_arc(point, radius, i * PI * 0.5 - 0.28, i * PI * 0.5 + 0.28, 14, PLAN, 1.8, true)
+
+
+func _world_labels() -> void:
+	for body in plot.bodies:
+		if not _inside(body.at, 5):
+			continue
+		var tint := PLAN if body.id == plot.atlas.target_id else MAP
+		if body.radius < 105.0:
+			_badge(body.at, body.id.capitalize(), tint, body.id, maxf(19.0, body.radius + 10.0))
+
+
+func _segment(a: Vector2, b: Vector2, tint: Color, width: float) -> void:
+	if not a.is_finite() or not b.is_finite() or a.distance_squared_to(b) < 0.0001:
+		return
+	if not _inside(a) and not _inside(b) and not Rect2(a, Vector2.ZERO).expand(b).grow(2.0).intersects(Rect2(Vector2.ZERO, size)):
+		return
+	if width > 1.9:
+		draw_line(a, b, Color("020912ac"), width + 2.7, true)
+	draw_line(a, b, tint, width, true)
+
+
+func _path(path: Dictionary) -> void:
+	var points: Array = path.points
+	if points.size() < 2:
+		return
+	var plan: bool = path.role == "plan"
+	var peer: bool = path.role == "peer"
+	var main: bool = plan or (not peer and not plot.atlas.proposed.legs)
+	var base := PLAN if plan else (PEER if peer else UI.SEA)
+	if peer and plot.atlas.target_id != "peer-%d" % path.index:
+		base.a = 0.54
+	var width := 2.45 if main else 1.6
+	var at: Vector2 = plot.project(points[0].position_m)
+	var distance := 0.0
+	for i in range(1, points.size()):
+		var point: Dictionary = points[i]
+		var next: Vector2 = plot.project(point.position_m)
+		var behind: bool = plot.hidden(point.position_m, next)
+		var tint := Color(base, 0.47) if behind else base
+		if point.primary == "vela" and point.altitude_m < 80000.0 and not peer and not plan:
+			tint = UI.RED
+		if not (behind and i % 2 == 0) and not (peer and i % 4 == 0) and not (plan and i % 6 == 0):
+			_segment(at, next, tint, width)
+		if main and not behind and _inside(next, 12):
+			distance += at.distance_to(next)
+			if distance > 147.0 and next.distance_to(at) > 0.1:
+				_arrow(next, (next - at).normalized(), tint, 5.0)
+				distance = 0.0
+		at = next
+
+
+func _trail() -> void:
+	var a := Vector2.INF
+	for row in plot.atlas.trail:
+		var data := System.convert(row.position_m, F.ZERO, plot.atlas.primary, plot.atlas.focus_id, row.epoch_s)
+		if data:
+			var b: Vector2 = plot.project(data.position_m)
+			if a != Vector2.INF:
+				_segment(a, b, Color("bed5e696"), 1.65)
+			a = b
+
+
+func _ships() -> void:
+	var active = plot.atlas
+	var row: Dictionary = active.coast.at(0.0, active.focus_id)
+	if row:
+		var at: Vector2 = plot.project(row.position_m)
+		if _inside(at, 10.0):
+			var dir := Vector2(F.dot(row.velocity_mps, plot.x_axis), -F.dot(row.velocity_mps, plot.y_axis)).normalized()
+			draw_circle(at, 14, Color("78f3cd40"), true, -1.0, true)
+			_arrow(at, dir, UI.TEXT, 9.0)
+			_badge(at, str(active.ship.state.name).left(21) + "   ·   NOW", UI.TEXT, null, 25.0)
+	for i in active.peer_paths.size():
+		var peer = active.peer_paths[i]
+		var other: Dictionary = peer.at(0.0, active.focus_id)
+		if not other:
+			continue
+		var p: Vector2 = plot.project(other.position_m)
+		if _inside(p, 9.0):
+			draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), SHADOW)
+			draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), PEER, false, 1.8)
+			_badge(p, "%02d   %s" % [active.flight_number(i), str(active.peers[i].state.name).left(16)], PEER, i)
+			_hits.append({"rect": Rect2(p - Vector2(8, 8), Vector2(16, 16)), "key": i})
+
+
+func _marks() -> void:
+	var active = plot.atlas
+	for mark in active.marks:
+		var p: Vector2 = plot.project(mark.position_m)
+		if not _inside(p, 8.0):
+			continue
+		var title: String = mark.get("title", CAPTIONS.get(mark.kind, mark.kind))
+		var tint := BLUE
+		if mark.kind in ["AN", "DN"]:
+			tint = PEER
+		elif mark.kind in ["ESCAPE", "ENCOUNTER", "BURN", "CLOSEST"]:
+			tint = PLAN
+		elif mark.kind in ["CONTACT", "ENTRY", "EXIT"]:
+			tint = UI.RED
+		if mark.kind in ["AP", "PE"]:
+			title = "%s   %s" % [mark.kind, Titles.distance(mark.altitude_m, false)]
+		elif mark.get("destination", ""):
+			title = "%s   %s" % [title, mark.destination.capitalize()]
+		var vertices := PackedVector2Array([p + Vector2.UP * 5, p + Vector2.RIGHT * 5, p + Vector2.DOWN * 5,
+			p + Vector2.LEFT * 5, p + Vector2.UP * 5])
+		draw_colored_polygon(vertices.slice(0, 4), SHADOW)
+		draw_polyline(vertices, tint, 1.7, true)
+		_badge(p, title, tint, mark, 26.0)
+	if active.cursor_s <= 0.0:
+		return
+	var probe: Dictionary = active.prediction().at(active.cursor_s, active.focus_id)
+	if probe:
+		var p: Vector2 = plot.project(probe.position_m)
+		if _inside(p):
+			draw_circle(p, 9.0, SHADOW)
+			draw_arc(p, 7.6, 0.0, TAU, 24, PLAN, 2.25, true)
+			draw_circle(p, 3.2, PLAN, true, -1.0, true)
+
+
+func _reference() -> void:
+	var active = plot.atlas
+	var name: String = active.focus_id.capitalize() + "   /   inertial"
+	_text(Vector2(17, 26), name, UI.TEXT, 16)
+	var p := Vector2(17, size.y - 20)
+	var unit := pow(10.0, floorf(log(94.0 / plot.scale_px) / log(10.0)))
+	var span := unit
+	for mul in [2, 5]:
+		if unit * mul * plot.scale_px <= 94.0:
+			span = unit * mul
+	var right := p + Vector2(span * plot.scale_px, 0.0)
+	draw_polyline(PackedVector2Array([p + Vector2.UP * 5, p, right, right + Vector2.UP * 5]), MAP, 1.65, true)
+	_text(right + Vector2(8, 4), Titles.distance(span, false), UI.SUB)
+	var origin := Vector2(size.x - 45, 50)
+	for item in [[[-1, 0, 0], "N", PEER], [[0, 1, 0], "0°", UI.SEA], [[0, 0, -1], "E", BLUE]]:
+		var v := Vector2(F.dot(item[0], plot.x_axis), -F.dot(item[0], plot.y_axis))
+		draw_line(origin, origin + v * 24, item[2], 1.5, true)
+		_text(origin + v * 33 + Vector2(-4, 4), item[1], item[2], 11)
+	draw_circle(origin, 2.5, UI.TEXT)
+	var x := size.x - 20
+	for key in ["Target", "Plan", "Coast"]:
+		if key == "Plan" and not active.proposed.legs:
+			continue
+		if key == "Target" and not active.peers:
+			continue
+		var tint := UI.SEA if key == "Coast" else (PLAN if key == "Plan" else PEER)
+		x -= 55
+		_text(Vector2(x, p.y + 4), "Flights" if key == "Target" else key, tint)
+		draw_line(Vector2(x - 24, p.y), Vector2(x - 6, p.y), tint, 2.0, true)
+		x -= 40
+
+
+func _draw() -> void:
+	if not plot or not plot.atlas.ship or plot.x_axis.is_empty():
+		return
+	_labels = [Rect2(0, 0, 211, 38), Rect2(size.x - 88, 0, 88, 98), Rect2(0, size.y - 39, size.x, 40)]
+	_hits.clear()
+	_worlds()
+	_trail()
+	for path in plot.atlas.rows:
+		_path(path)
+	_ships()
+	_marks()
+	_world_labels()
+	_reference()
+	draw_rect(Rect2(Vector2.ZERO, size), UI.EDGE, false, 1.4)

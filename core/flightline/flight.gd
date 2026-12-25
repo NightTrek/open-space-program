@@ -5,6 +5,8 @@ extends RefCounted
 const Craft = preload("res://core/rigid/craft.gd")
 const Computer = preload("res://core/autopilot/computer.gd")
 const BurnQueue = preload("res://core/maneuvers/queue.gd")
+const BurnTrack = preload("res://core/astrodynamics/burn_track.gd")
+const Reference = preload("res://core/astrodynamics/reference.gd")
 const Plan = preload("res://core/drafting/plan.gd")
 
 var id := 1
@@ -36,8 +38,16 @@ func launch(blueprint_data: Dictionary, epoch: float) -> bool:
 	blueprint = plan.snapshot()
 	epoch_s = epoch
 	bodies.append(craft)
+	bind_flight_path()
 	_record("On runway" if plan.bay == "horizontal" else "On pad", 0.0, 0)
 	return true
+
+
+func bind_flight_path() -> void:
+	var reference := Reference.new(epoch_s)
+	burns.projector = BurnTrack.predict.bind(epoch_s)
+	for craft in bodies:
+		craft.reference = reference
 
 
 static func precedes(a: Dictionary, b: Dictionary) -> bool:

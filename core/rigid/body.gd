@@ -66,6 +66,14 @@ func propellants() -> Dictionary:
 	return Propulsion.Readings.project(_rows, _demand(O.sample(state)))
 
 
+## Lowest support point projected on local up, signed from the current
+## centre of mass in metres. Add it to the centre altitude for deck gap.
+func clearance(normal: Vector3) -> float:
+	if not state or not normal.is_finite() or normal == Vector3.ZERO:
+		return NAN
+	return Contact.clearance(_rows, _mass, normal.normalized(), state.controls.gear)
+
+
 func inspect(id: int, with_history := true) -> Dictionary:
 	if state.is_empty() or not state.analysis.records.has(str(id)):
 		return {}
@@ -157,9 +165,9 @@ func _readouts() -> void:
 		s.phase = "secured"
 	elif s.contact_count or (s.tick == 0 and Support.grounded(s, _rows, _mass)):
 		s.phase = "runway" if s.bay == "horizontal" else "pad"
-	elif s.periapsis_m != null and s.periapsis_m >= O.Flight.ATMOSPHERE_M and s.period_s != null:
+	elif s.periapsis_m != null and s.periapsis_m >= O.boundary(s.environment, _reach) and s.period_s != null:
 		s.phase = "orbit"
-	elif s.altitude_m >= O.Flight.ATMOSPHERE_M and s.thrust_n == 0:
+	elif s.altitude_m >= O.boundary(s.environment, _reach) and s.thrust_n == 0:
 		s.phase = "coast"
 
 
@@ -220,7 +228,7 @@ func _valid() -> bool:
 			return false
 		if not F.valid(a.get("p")) or not F.valid(a.get("v")) or F.norm(a.p) == 0.0:
 			return false
-		var test := O.arc(a.p, a.v, s.environment, s.hz, s.tick - int(a.tick))
+		var test := O.arc(a.p, a.v, s.environment, s.hz, s.tick - int(a.tick), _reach)
 		if test.is_empty() or test[0] != s.tick - a.tick:
 			return false
 		if F.norm(F.add(test[1], s.position_m, -1.0)) > 1e-4 or F.norm(F.add(test[2], s.velocity_mps, -1.0)) > 1e-6:
@@ -257,7 +265,7 @@ func _start(design: Dictionary, initial: Dictionary) -> bool:
 	var s := state
 	if not initial.has("position_m"):
 		var up := F.vector(F.rotate(F.conjugate(s.attitude_q), [0.0, 1.0, 0.0]))
-		var bottom := Contact.clearance(_rows, _mass, up, s.controls.gear)
+		var bottom := clearance(up)
 		s.position_m = [0.0, s.environment.radius_m - bottom, 0.0]
 		if not initial.has("velocity_mps"):
 			s.velocity_mps = F.cross(s.environment.rotation_rps, s.position_m)

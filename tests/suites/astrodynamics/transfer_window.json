@@ -1,0 +1,5 @@
+{
+  "suite": "transfer_window",
+  "script": "astrodynamics/transfer_window.gd",
+  "phases": [{"id": "transfer_window", "checks": 65}]
+}

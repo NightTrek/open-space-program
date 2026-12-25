@@ -2,6 +2,9 @@ extends Control
 ## Independent trajectory inspector. The vehicle remains under its existing
 ## pilot's control in both projections, including while a future point is pinned.
 
+signal system_requested()
+const System = preload("res://core/astrodynamics/system.gd")
+const UI = preload("res://client/program/palette.gd")
 const F = preload("res://core/rigid/frame.gd")
 const Craft = preload("res://core/rigid/craft.gd")
 const Coast = preload("res://core/projection/coast.gd")
@@ -11,8 +14,10 @@ const PLOT := Rect2(272,105,736,341)
 const SCRUB := Rect2(284,507,712,24)
 const CLEAR := Rect2(260,40,760,535)
 const CENTRE := Vector2(640,275.5)
-const SUN := Vector3(0.69,0.59,0.42)
+const Surfaces = preload("res://client/worlds/surfaces.gd")
 
+var primary_name := "Vela"
+var _system: Button
 var coast: Coast
 var traces := []
 var zoom := 1.0
@@ -52,20 +57,16 @@ func _ready() -> void:
 	if size.x < 1 or size.y < 1:
 		size = Vector2(1280,720)
 	_map.shader = preload("res://client/projection/atlas.gdshader")
-	var noise := FastNoiseLite.new()
-	noise.seed = 368
-	noise.frequency = 0.014
-	noise.fractal_octaves = 6
-	noise.fractal_gain = 0.54
-	var image := noise.get_seamless_image(512,512)
-	image.generate_mipmaps()
-	_map.set_shader_parameter("weather",ImageTexture.create_from_image(image))
+	_map.set_shader_parameter("weather", Surfaces.texture())
 	_world.material = _map
 	_plot.chart = self
 	_legend.chart = self
 	for layer in [_world,_plot,_legend]:
 		add_child(layer)
 		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_system = UI.button(self, "System", Rect2(505, 50, 106, 27), "Open atlas", system_requested.emit, true, 14)
+	_system.tooltip_text = "Explore the moving worlds, inspect an encounter or plan a burn"
+	_system.visible = system_requested.has_connections()
 	_plot.position = PLOT.position
 	_plot.size = PLOT.size
 	_plot.clip_contents = true
@@ -129,9 +130,15 @@ func present(craft: Craft, others: Array = []) -> void:
 	_others = others
 	if not is_node_ready():
 		return
+	_system.visible = system_requested.has_connections()
+	var primary := System.primary(craft.state.environment)
+	var current := primary.capitalize() if primary else "Local"
+	change = change or current != primary_name
+	primary_name = current
+	_map.set_shader_parameter("world", Surfaces.terrain(primary))
 	var all := [craft]
 	for other in others:
-		if other is Craft and not other.state.is_empty() and other not in all:
+		if other is Craft and not other.state.is_empty() and other not in all and System.primary(other.state.environment) == primary:
 			all.append(other)
 	var revisions := []
 	for ship in all:
@@ -290,7 +297,8 @@ func _render() -> void:
 	_map.set_shader_parameter("pixels",factor if tracking else factor*coast.radius_m)
 	_map.set_shader_parameter("radius_m",coast.radius_m)
 	_map.set_shader_parameter("to_fixed",F.basis(rotation)*orient)
-	_map.set_shader_parameter("sun",F.basis(rotation)*SUN.normalized())
+	var body := System.primary(_ship.state.environment)
+	_map.set_shader_parameter("sun", F.basis(rotation) * Surfaces.light(body, Surfaces.at(_ship)))
 	_map.set_shader_parameter("tracking",tracking)
 	_map.set_shader_parameter("atmosphere",coast.atmosphere)
 	_map.set_shader_parameter("solid",coast.solid)

@@ -94,7 +94,7 @@ func _visibility_tag() -> String:
 	if physical:
 		return "Finite thrust    /    physical rehearsal"
 	if solution:
-		return "Transfer proposal    /    impulsive estimate"
+		return "Rehearsed transfer    /    measured burns" if trace.get("measured", false) else "Transfer proposal    /    impulsive estimate"
 	if on_deck():
 		return "On deck    /    no free trajectory"
 	if firing() and not dirty:
@@ -322,7 +322,7 @@ func _predict() -> void:
 			warning = "The engine is firing. Add a later burn or disarm to interrupt this one."
 			out = queue.estimate(ship,span_s,160,target)
 		else:
-			out = Queue.Estimate.predict(ship,rows,span_s,160,target,{} if solution else reading.progress)
+			out = queue.project(ship,rows,span_s,160,target,{} if solution else reading.progress,solution)
 	else:
 		out = queue.estimate(ship,span_s,160,target)
 	_accept(out,false)
@@ -453,6 +453,25 @@ func start_work(kind: String) -> void:
 	ui.refresh()
 
 
+func review_transfer(proposal: Dictionary) -> void:
+	# Endpoints are departure and capture. Interplanetary solutions may
+	# also pass through correction burns. Only explicit adoption saves them.
+	if not proposal.get("ok", false) or proposal.get("nodes", []).size() < 2:
+		warning = "Select a complete departure and capture to review."
+		ui.refresh()
+		return
+	_cancel()
+	_recenter = true
+	_finish("solve", proposal.duplicate(true))
+	ui.tab("Target")
+	_show()
+
+
+func dismiss_transfer() -> void:
+	_recenter = true
+	_revise()
+
+
 func _finish(kind: String, result: Dictionary) -> void:
 	if not result.get("ok",false):
 		warning = result.get("reason","Could not finish the forecast.")
@@ -461,7 +480,7 @@ func _finish(kind: String, result: Dictionary) -> void:
 	if kind=="solve":
 		solution = result
 		physical = false
-		var finish: float = solution.nodes.back().epoch_s-reading.now_s
+		var finish: float = solution.get("arrival_s", solution.nodes.back().epoch_s) - reading.now_s
 		if finish>span_s:
 			span_s = finish
 			ui.horizon(span_s)

@@ -7,7 +7,10 @@ const F = Craft.F
 
 static func clone(source: Craft) -> Craft:
 	var copy := Craft.new(source._library)
-	return copy if copy.restore(source.snapshot()) else null
+	if not copy.restore(source.snapshot()):
+		return null
+	copy.reference = source.reference
+	return copy
 
 
 static func read(craft: Craft) -> Dictionary:

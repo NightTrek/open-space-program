@@ -17,7 +17,8 @@
     "core/rigid/orbit.gd": "Sample the local environment and derive orbital measurements from a state vector.",
     "core/rigid/assembly.gd": "Resolve blueprint poses, inertial properties and reachable hardware.",
     "core/rigid/actuators.gd": "Read current control angles and powered outlets without exposing motor records.",
-    "core/rigid/propulsion.gd": "Evaluate enabled drives for assembly estimates and realize their thrust on the physical body."
+    "core/rigid/propulsion.gd": "Evaluate enabled drives for assembly estimates and realize their thrust on the physical body.",
+    "core/rigid/gravity_field.gd": "Provide a flight-specific translation between inertial origins without coupling dynamics to a planetary catalog."
   },
   "consumes": {
     "catalogue": "Fetch dry mass, tank capacity, force curves and aerodynamic sections.",
@@ -34,6 +35,9 @@
     "propulsion",
     "propellant_day",
     "paired_orbit",
-    "paired_burn"
+    "paired_burn",
+    "encounter_flight",
+    "clock_span",
+    "surface_reading"
   ]
 }

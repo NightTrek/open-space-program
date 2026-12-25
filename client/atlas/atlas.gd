@@ -1,0 +1,452 @@
+extends Control
+## A preview owns no authority over the pilot, fleet clock or maneuver
+## journal. The range host alone accepts navigation and clock requests.
+signal back()
+signal advance(seconds: float)
+signal play_requested(enabled: bool)
+signal plan_requested(epoch_s: float, peer)
+signal proposal_requested(proposal: Dictionary)
+
+const Forecast = preload("res://core/astrodynamics/forecast.gd")
+const Relative = preload("res://core/astrodynamics/relative.gd")
+const Elements = preload("res://core/astrodynamics/elements.gd")
+const WindowSolver = preload("res://core/astrodynamics/window.gd")
+const Refinement = preload("res://client/atlas/refinement.gd")
+const Plot = preload("res://client/atlas/plot.gd")
+const Console = preload("res://client/atlas/console.gd")
+const System = Forecast.System
+const Coast = Forecast.Coast
+const F = System.F
+var plot := Plot.new()
+var console := Console.new()
+var ship
+var peers := []
+var _flight_ids := {}
+var peer_paths := []
+var primary := ""
+var focus_id := ""
+var target_id := ""
+var frame_mode := "local"
+var clock_s := 0.0
+var span_s := 0.0
+var end_s := 0.0
+var cursor_s := 0.0
+var pinned := false
+var running := false
+var coast := Forecast.new()
+var proposed := Forecast.new()
+var rows := []
+var marks := []
+var nodes := {}
+var nearest := {}
+var reading := {}
+var solution := {}
+var warning := ""
+var trail := []
+var _stamp := []
+var _jobs := []
+var _manual_span := false
+var _queue
+
+
+func _ready() -> void:
+	size = Vector2(1280, 724)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var background := ColorRect.new()
+	background.color = Color("06121e")
+	background.size = size
+	add_child(background)
+	plot.name = "Plot"
+	plot.position = Vector2(14, 62)
+	plot.size = Vector2(900, 500)
+	plot.atlas = self
+	add_child(plot)
+	console.name = "Console"
+	console.size = size
+	console.atlas = self
+	add_child(console)
+	visibility_changed.connect(_visibility)
+
+
+func _visibility() -> void:
+	if not is_visible_in_tree():
+		_cancel()
+	elif ship:
+		plot.refresh()
+		console.refresh()
+
+
+func _exit_tree() -> void:
+	_cancel()
+	for job in _jobs:
+		job.thread.wait_to_finish()
+	_jobs.clear()
+
+
+func _cancel() -> void:
+	for job in _jobs:
+		job.cancel()
+
+
+func working() -> bool:
+	return _jobs.any(func(job): return not job.cancelled())
+
+
+func _process(_delta: float) -> void:
+	for job in _jobs.duplicate():
+		if job.thread.is_alive():
+			continue
+		var result: Dictionary = job.thread.wait_to_finish()
+		_jobs.erase(job)
+		if job.cancelled() or not is_visible_in_tree():
+			continue
+		if not result.ok:
+			warning = result.reason
+			console.refresh()
+			continue
+		# Retain a manually moved pin. Follow the estimated capture
+		# through to the actual measured cutoff when still selected.
+		if cursor_s == solution.arrival_s - coast.elapsed_s:
+			cursor_s = result.arrival_s - coast.elapsed_s
+			span_s = maxf(span_s, cursor_s)
+		solution = result
+		warning = ""
+		_rebuild(false)
+
+
+func _signature(actor) -> Array:
+	var s: Dictionary = actor.state
+	return [actor, s.tick, s.hz, s.position_m.duplicate(), s.velocity_mps.duplicate(), s.phase,
+		s.environment.duplicate(true), s.thrust_n, s.contact_count]
+
+
+func flight_number(index: int) -> int:
+	return _flight_ids.get(peers[index], index + 1)
+
+
+func present(craft, others: Array, epoch_s: float, burns, playing: bool, flight_ids: Dictionary = {}) -> void:
+	if not craft or craft.state.is_empty():
+		return
+	var initial: bool = ship != craft
+	var old_target = target_peer()
+	var new_peers := []
+	var ids := flight_ids.duplicate()
+	var stamp := [_signature(craft), epoch_s, burns, playing, ids]
+	for other in others:
+		if other and other != craft and other not in new_peers and not other.state.is_empty():
+			new_peers.append(other)
+			stamp.append(_signature(other))
+	var draft: Dictionary = burns.view(craft) if burns else {}
+	stamp.append_array([draft.get("nodes", []), draft.get("progress", {}), draft.get("armed", false)])
+	if stamp == _stamp:
+		return
+	_stamp = stamp
+	_cancel()
+	solution = {}
+	warning = ""
+	ship = craft
+	_queue = burns
+	clock_s = epoch_s
+	running = playing
+	reading = draft
+	var previous := primary
+	primary = System.primary(craft.state.environment)
+	if not primary:
+		primary = "local"
+	var changed: bool = peers != new_peers or ids != _flight_ids
+	_flight_ids = ids
+	peers = new_peers
+	if initial or previous != primary:
+		target_id = "skein" if primary == "vela" else "vela"
+		focus_id = primary
+		frame_mode = "local"
+		trail = []
+		_manual_span = false
+		pinned = false
+		cursor_s = 0.0
+	elif changed and old_target:
+		target_id = "peer-%d" % peers.find(old_target) if old_target in peers else primary
+	if not _manual_span:
+		var arc := Coast.new()
+		if not arc.read(craft.state):
+			return
+		span_s = arc.span_s if arc.span_s > 0.0 and is_finite(arc.span_s) else 3600.0
+		if reading.get("nodes", []):
+			span_s += maxf(0.0, reading.nodes.back().epoch_s - craft.state.elapsed_s)
+	if initial or changed or previous != primary:
+		console.destinations()
+	_observe()
+	_rebuild(initial or previous != primary)
+
+
+func _observe() -> void:
+	var p: Array = ship.state.position_m
+	if trail and trail.back().tick >= ship.state.tick:
+		return
+	var sample := {"tick": ship.state.tick, "position_m": p.duplicate(), "epoch_s": clock_s}
+	if trail.size() >= 2:
+		# Keep sparse points on nearly straight stretches. This only
+		# simplifies the history drawing, never the active trajectory.
+		var a: Array = trail[-2].position_m
+		var d := F.add(p, a, -1.0)
+		var chord := F.add(trail[-1].position_m, a, -1.0)
+		if F.norm(F.cross(d, chord)) <= F.norm(d) * 0.5 and F.dot(d, chord) >= F.dot(chord, chord):
+			trail.pop_back()
+	trail.append(sample)
+
+
+func target_peer():
+	if not target_id.begins_with("peer-"):
+		return null
+	var i := target_id.trim_prefix("peer-").to_int()
+	return peers[i] if i >= 0 and i < peers.size() else null
+
+
+func target():
+	var peer = target_peer()
+	if peer:
+		return peer_paths[peers.find(peer)]
+	return target_id
+
+
+func choose_target(value: Variant) -> void:
+	var id := "peer-%d" % value if value is int else str(value)
+	if id == target_id:
+		return
+	_cancel()
+	target_id = id
+	solution = {}
+	warning = ""
+	_rebuild(false)
+
+
+func _rebuild(reframe: bool) -> void:
+	if not coast.build(ship.state, clock_s, span_s):
+		warning = coast.reason
+		return
+	peer_paths = []
+	for peer in peers:
+		var path := Forecast.new()
+		path.build(peer.state, clock_s, span_s)
+		peer_paths.append(path)
+	proposed = Forecast.new()
+	var plans: Array = solution.get("nodes", reading.get("nodes", []))
+	if solution.get("finite", false):
+		if not proposed.rehearse(ship.state, clock_s, span_s, solution):
+			warning = proposed.reason
+	elif plans and not proposed.build(ship.state, clock_s, span_s, plans, {} if solution else reading.get("progress", {})):
+		warning = proposed.reason
+	end_s = maxf(coast.end_s, proposed.end_s)
+	cursor_s = clampf(cursor_s, 0.0, end_s)
+	var other = target()
+	var pole := []
+	if other is Forecast and other.legs and other.primary == primary:
+		var peer_coast: Coast = other.legs.front().coast
+		if peer_coast.inclination_deg != null:
+			pole = peer_coast.normal
+	elif other is String and System.BODIES.has(other) and System.BODIES[other].parent == primary:
+		pole = Elements.NORTH
+	nodes = Elements.nodes(coast.legs.front().coast, pole) if pole else {}
+	_sample()
+	if reframe:
+		plot.fit(frame_mode)
+	plot.refresh()
+	console.refresh()
+
+
+func prediction() -> Forecast:
+	return proposed if proposed.legs else coast
+
+
+func orbit_snapshot() -> Dictionary:
+	var path := prediction()
+	if cursor_s > path.end_s:
+		path = coast
+	var row := path.at(cursor_s)
+	if not row:
+		return {}
+	var leg: Dictionary = path.legs.back()
+	for i in range(path.legs.size() - 1, -1, -1):
+		if cursor_s >= path.legs[i].start_s:
+			leg = path.legs[i]
+			break
+	var env: Dictionary = ship.state.environment if leg.primary == primary else System.environment(leg.primary)
+	var values: Dictionary
+	if leg.coast.kind == "Grounded" or (leg.coast.kind != "Firing" and cursor_s == leg.start_s):
+		values = Elements.describe(leg.coast, env.mu)
+	else:
+		row.environment = env
+		values = Elements.read(row)
+	values.primary = leg.primary
+	values.firing = leg.coast.kind == "Firing"
+	return values
+
+
+func _sample() -> void:
+	rows.clear()
+	marks.clear()
+	var transit := focus_id == "star"
+	for i in peer_paths.size():
+		var series: Array = peer_paths[i].paths(45 if running else 90, focus_id, cursor_s, transit)
+		for path in series:
+			path.role = "peer"
+			path.index = i
+			rows.append(path)
+	for forecast in [coast, proposed]:
+		if not forecast.legs:
+			continue
+		var series: Array = forecast.paths(72 if running else 216, focus_id, cursor_s, transit)
+		for path in series:
+			path.role = "coast" if forecast == coast else "plan"
+			rows.append(path)
+		if forecast != prediction():
+			continue
+		for event in forecast.events:
+			var mark: Dictionary = forecast.at(event.time_s, focus_id)
+			if mark:
+				mark.kind = event.kind
+				if event.kind == "BURN" and solution:
+					mark.title = "Depart" if event.index == 0 else ("Capture" if event.index + 1 == solution.nodes.size() else "Correct")
+				mark.destination = event.get("destination", "")
+				marks.append(mark)
+		nearest = Relative.closest(forecast, target(), series) if forecast.end_s > 0.0 else {}
+	if nodes:
+		for key in ["ascending", "descending"]:
+			var n: Dictionary = nodes[key]
+			if n and n.time_s <= coast.legs.front().finish_s:
+				var point := coast.at(n.time_s, focus_id)
+				point.kind = "AN" if key == "ascending" else "DN"
+				marks.append(point)
+	if nearest and nearest.interior and not target_id == primary:
+		var pass_by := prediction().at(nearest.time_s, focus_id)
+		if pass_by:
+			pass_by.kind = "CLOSEST"
+			marks.append(pass_by)
+	marks.sort_custom(func(a, b): return a.time_s < b.time_s)
+	console.events()
+
+
+func focus(mode: String) -> void:
+	frame_mode = mode
+	match mode:
+		"system":
+			focus_id = "star"
+		"target":
+			var peer = target_peer()
+			focus_id = System.primary(peer.state.environment) if peer else target_id
+		"moons":
+			focus_id = "vela"
+		_:
+			focus_id = primary
+	_sample()
+	plot.fit(mode)
+	plot.refresh()
+	console.refresh()
+
+
+func inspect(t: float, lock: bool) -> void:
+	var past := cursor_s
+	pinned = lock and end_s > 0.0
+	cursor_s = clampf(t, 0.0, end_s)
+	for path in [coast, proposed]:
+		for leg in path.legs:
+			var period = leg.coast.period_s
+			if period != null and leg.duration_s > period and floorf((cursor_s - leg.start_s) / period) != floorf((past - leg.start_s) / period):
+				_sample()
+				break
+	plot.refresh()
+	console.refresh()
+
+
+func duration(seconds: float) -> void:
+	if not is_finite(seconds) or seconds <= 0.0 or not is_finite(clock_s + seconds):
+		warning = "Enter a positive forecast duration in seconds."
+		console.refresh()
+		return
+	span_s = seconds
+	_manual_span = true
+	warning = ""
+	_rebuild(false)
+
+
+func plan() -> void:
+	if _queue and ship:
+		var when := maxf(ship.state.elapsed_s, coast.elapsed_s + cursor_s)
+		plan_requested.emit(when, target_peer())
+
+
+func jump() -> void:
+	var delay: float = coast.world_s + cursor_s - clock_s
+	if delay > 0.0:
+		advance.emit(delay)
+
+
+func find_window(altitude_m: float, earliest_s: float) -> void:
+	if running:
+		play_requested.emit(false)
+	_cancel()
+	solution = {}
+	warning = ""
+	var offer := WindowSolver.solve(ship.state, clock_s, target_id, altitude_m, earliest_s, reading)
+	if offer.ok:
+		solution = offer
+		var r: float = System.BODIES[target_id].radius_m + altitude_m
+		var period := TAU * sqrt(r * r * r / System.BODIES[target_id].mu)
+		span_s = solution.arrival_s - coast.elapsed_s + period
+		pinned = true
+		cursor_s = solution.arrival_s - coast.elapsed_s
+		focus_id = primary if System.BODIES[target_id].parent == primary else System.BODIES[primary].parent
+		frame_mode = "transfer"
+	else:
+		warning = offer.reason
+	_rebuild(offer.ok)
+
+
+func refine() -> void:
+	if working():
+		_cancel()
+		warning = "Rehearsal cancelled."
+	elif solution:
+		var job := Refinement.new()
+		if job.start(ship, clock_s, solution):
+			_jobs.append(job)
+			warning = ""
+		else:
+			warning = "Could not start the rehearsal."
+	console.refresh()
+
+
+func review() -> void:
+	if solution and not working():
+		proposal_requested.emit(solution.duplicate(true))
+
+
+func keyboard(event: InputEventKey) -> void:
+	if not event.pressed or event.echo or not is_visible_in_tree():
+		return
+	var field := get_viewport().gui_get_focus_owner()
+	if field is LineEdit:
+		if event.keycode == KEY_ESCAPE:
+			console.revert(field)
+			field.release_focus()
+			get_viewport().set_input_as_handled()
+		return
+	match event.keycode:
+		KEY_ESCAPE, KEY_M:
+			back.emit()
+		KEY_N:
+			plan()
+		KEY_SPACE:
+			play_requested.emit(not running)
+		KEY_F:
+			focus(frame_mode)
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+func clear_offer() -> void:
+	_cancel()
+	solution = {}
+	warning = ""
+	_rebuild(false)

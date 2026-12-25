@@ -70,9 +70,11 @@ func _events() -> void:
 		var p: Vector2 = plot.project(row.position_m)
 		draw_circle(p,5,UI.DARK)
 		draw_circle(p,3.55,hue)
-		var altitude: float = F.norm(row.position_m)-plot.coast.radius_m
+		var altitude: float = row.get("altitude_m", F.norm(row.position_m) - plot.coast.radius_m)
 		var name: String = row.kind.split("/")[0].strip_edges().replace("Maneuver complete","Cutoff")
-		_card(p,name+"   "+Titles.delay(row.time_s),Titles.distance(altitude),hue)
+		var primary: String = row.get("primary", "")
+		var local := (primary.capitalize() + "  " if primary and primary != row.get("frame") else "")
+		_card(p,name+"   "+Titles.delay(row.time_s),local + Titles.distance(altitude),hue)
 	var meet: Dictionary = plot.result.get("closest",{})
 	if meet:
 		var a: Vector2 = plot.project(meet.position_m)
@@ -174,5 +176,5 @@ func _draw() -> void:
 	if plot.peer_pos:
 		_key(Vector2(699,23),PEER,"Companion",true)
 	_label(Vector2(16,size.y-11),"Pick path to add    ·    Drag to orbit    ·    Right-drag to pan    ·    Wheel to zoom",13,UI.SUB)
-	_label(Vector2(size.x-276,size.y-11),"Vela    /    "+plot.camera_name()+" view",13,UI.TEXT,260,true)
+	_label(Vector2(size.x-276,size.y-11),plot.primary_name+"    /    "+plot.camera_name()+" view",13,UI.TEXT,260,true)
 	draw_rect(Rect2(Vector2.ZERO,size),UI.EDGE,false,1)

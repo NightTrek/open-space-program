@@ -45,6 +45,26 @@ class DesktopFiles(unittest.TestCase):
         for name in ("client/new/flight.save", "client/new/.editor-cache", "fixtures/test.json"):
             self.assertNotIn(name, manifest)
 
+    def test_shader_library_is_traced_across_multiple_files(self):
+        self.put("client/window.gd", 'const M = preload("res://client/new/surface.gdshader")')
+        self.put("client/new/surface.gdshader", 'shader_type sky;\n#include "res://client/rock/main.gdshaderinc"')
+        self.put("client/rock/main.gdshaderinc", '#include "colour.gdshaderinc"')
+        with self.assertRaisesRegex(ValueError, "client/rock/colour.gdshaderinc"):
+            runtime_files(self.root)
+        self.put("client/rock/colour.gdshaderinc", '// #include "discard.gdshaderinc"')
+        self.put("client/rock/colour.gdshaderinc.uid", "uid://rainbow")
+        stage_runtime(self.root, self.copy)
+        for dependency in ["main.gdshaderinc", "colour.gdshaderinc", "colour.gdshaderinc.uid"]:
+            self.assertTrue((self.copy / "client/rock" / dependency).is_file())
+
+    def test_shader_uses_the_same_runtime_tree_as_scripts(self):
+        self.put("client/window.gd", 'const M = preload("res://client/demo.gdshader")')
+        for path in ["../../outside", "/outside", "res://tests/private.gdshaderinc"]:
+            with self.subTest(path=path):
+                self.put("client/demo.gdshader", f'#include "{path}"')
+                with self.assertRaises(ValueError):
+                    runtime_files(self.root)
+
     def test_unavailable_dependency_reports_the_resource(self):
         self.put("client/new/main.gd", 'extends "res://client/lost.gd"')
         with self.assertRaisesRegex(ValueError, "client/lost.gd"):

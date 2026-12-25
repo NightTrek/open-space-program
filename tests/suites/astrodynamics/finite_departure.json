@@ -1,0 +1,5 @@
+{
+  "suite": "finite_departure",
+  "script": "astrodynamics/finite_departure.gd",
+  "phases": [{"id": "finite_departure", "checks": 49}]
+}
