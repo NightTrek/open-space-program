@@ -11,5 +11,11 @@
     "tests/autopilot.gd",
     "tests/suites/engineering/autopilot.json"
   ],
-  "accept": "Guide the same installed design through stage events and an interrupted ascent. Measure the final orbit and allow a pilot to take over."
+  "accept": "Guide the same installed design through stage events and an interrupted ascent. Measure the final orbit and allow a pilot to take over.",
+  "status": "done",
+  "evidence": {
+    "revision": "13d33133b9f5ba1fbb647bed0079dd497ee774b6",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "All 134 pilot and 44 guided flight checks passed in both modes. Physical thrust, interrupted guidance and the measured orbit are covered."
+  }
 }

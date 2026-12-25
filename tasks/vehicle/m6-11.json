@@ -21,5 +21,11 @@
     "tests/mount_input.gd",
     "tests/suites/engineering/mount_input.json"
   ],
-  "accept": "Edit connected branches in both halls. Test actual 3D drag and drop, chamber fill, symmetry, cancellation, reversible edits, stage order, measurements and library isolation."
+  "accept": "Edit connected branches in both halls. Test actual 3D drag and drop, chamber fill, symmetry, cancellation, reversible edits, stage order, measurements and library isolation.",
+  "status": "done",
+  "evidence": {
+    "revision": "13d33133b9f5ba1fbb647bed0079dd497ee774b6",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "All five bench and input suites passed, including 26 rendered connector and drag checks, 42 placement checks and undo after interrupted creation."
+  }
 }

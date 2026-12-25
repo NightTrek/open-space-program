@@ -8,5 +8,11 @@
     "client/storage/",
     "contexts/records.json"
   ],
-  "accept": "Use a detached file adapter to validate and rotate each independent checkpoint. Keep the prior valid save through invalid writes."
+  "accept": "Use a detached file adapter to validate and rotate each independent checkpoint. Keep the prior valid save through invalid writes.",
+  "status": "done",
+  "evidence": {
+    "revision": "13d33133b9f5ba1fbb647bed0079dd497ee774b6",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "The two file adapters passed the workspaces and six-process flight journeys. Loading the engineering workshop preserved the independent program checkpoint."
+  }
 }
