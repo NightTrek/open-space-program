@@ -53,7 +53,7 @@ The engineering prototype exercises parts of E2, E4 and E5 plus the trainer. The
 | --- | --- | --- |
 | Training | Real input in the production scene, restart, missed approach, retreat, tick 239 restore, capture and a single payment | Freely moving two-vessel contact |
 | Shipyard | Live controls, switching parts, stage order, calculations, undo, redo and frozen flight copies | Mirror groups and arbitrary surface attachments |
-| Flight | Two designs, mass and fuel, fractional depletion, pressure, analytic orbit, return, impact and canopy | Independent booster recovery, aircraft, thermal damage |
+| Flight | Two designs, mass and fuel, fractional depletion, pressure, elliptic, parabolic and hyperbolic coasts, radial entry, return, impact and canopy | Independent booster recovery, aircraft, thermal damage |
 | Program | Three processes sharing a test slot, map, stage log, clock, multi-ship focus, draft copies, malformed archives and backup preservation | Device loss during rename and long campaign migration |
 | Maneuvers | Burn edits, coast and fuel prediction, manual override, restart during a sequence, arrival error and missed encounters | Out-of-plane transfers and multi-body flight |
 | Approach | Rotating-frame guidance, two-body contact, manual recovery, last-tick abort, coupled motion, release and serialized joint poses | Multiple physical fixtures, free attitude control and hull contact away from the port |

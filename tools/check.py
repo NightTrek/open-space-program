@@ -24,7 +24,7 @@ JOURNEYS = {
     "dispatch": {"manifest": 13, "transit": 5, "berth": 8, "unload": 12, "return_trip": 13},
 }
 STANDALONE = {"approach", "capture", "instruments", "bench"}
-INTEGRATION = {"flight": 155, "yard": 76, "scenery": 30, "fleet_state": 38,
+INTEGRATION = {"flight": 155, "escape": 195, "yard": 76, "scenery": 30, "fleet_state": 38,
                "navigation": 116, "proximity": 138, "station": 25, "trade": 199, "trade_ui": 65, "voyages": 124,
                "routes": 514, "surface": 141, "expedition": 142, "expedition_safety": 48, "window": 59}
 PHASES.update(INTEGRATION)

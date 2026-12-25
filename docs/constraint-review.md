@@ -38,3 +38,4 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Landing, ground travel and sampling | [Surface](proposals/surface.md) | Pending |
 | Exterior, cockpit and survey cameras | [Observation window](proposals/window.md) | Pending |
 | Expedition inventory and shared time | [Campaign](proposals/campaign.md) | Pending |
+| Escaping, near-parabolic and radial coasts | [Escape](proposals/escape.md) | Pending |
