@@ -13,7 +13,8 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 1. The **Vertical bay** opens on Spire. Choose **New rocket** for a blank design or **Roll out** to take Spire to the launch deck.
 2. Keep the 150 km target and press **Guide to orbit**. The computer uses the same engines and propellant as manual flight. Watch ignition and separation at **1×** or accelerate with **5×** and **25×**. You can also pause and **Advance** by a chosen number of seconds.
 3. When guidance reports **Orbit established**, press **M**. Check the high and low points of the orbit. Open **Flights** to switch to the released stage.
-4. Choose **Assembly → Aircraft bay** to try Swift while the rocket remains in orbit. **Save** records every vehicle and design. **Restore** loads your last checkpoint. **Load backup** opens the preceding valid checkpoint.
+4. Press **N** to plan a burn. Drag a handle to change the velocity, rehearse on a copy of the ship and compare the fuel estimate with the [actual result](docs/14-maneuvers.md).
+5. Choose **Assembly → Aircraft bay** to try Swift while the rocket remains in orbit. **Save** records every vehicle and design. **Restore** loads your last checkpoint. **Load backup** opens the preceding valid checkpoint.
 
 ![Aster above the atmosphere after staging, pictured in the running sandbox](docs/assets/sandbox_release.png)
 
@@ -40,6 +41,7 @@ python3 tools/check.py --list-suites
 python3 tools/tasks.py status --milestone M6
 python3 tools/check.py --suite sandbox_day
 python3 tools/check.py --suite mount_input
+python3 tools/check.py --suite burn_day
 python3 tools/verify.py
 python3 tools/verify.py --rendered
 godot --path . -- --self-test
@@ -51,7 +53,7 @@ See `reports/checks.json`, `reports/rendered.json`, the [rendering workload](ben
 
 ## Design and engineering references
 
-The original design chapters describe the longer-term vision. Chapter 13 covers the playable sandbox.
+The original design chapters describe the longer-term vision. Chapters 13 and 14 cover the playable sandbox.
 
 - [01 · The game and its first playable mission](docs/01-vision.md)
 - [02 · Shipyard, staging and launch readiness](docs/02-yard.md)
@@ -66,6 +68,7 @@ The original design chapters describe the longer-term vision. Chapter 13 covers 
 - [11 · Parallel development and project governance](docs/11-contributors.md)
 - [12 · Domain ownership, public interfaces and change impact](docs/12-domains.md)
 - [13 · Build a rocket, then fly a research jet](docs/13-engineering.md)
+- [14 · Plan a burn, rehearse it and check the result](docs/14-maneuvers.md)
 
 ## License and provenance
 

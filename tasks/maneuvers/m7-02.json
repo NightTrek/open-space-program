@@ -1,0 +1,15 @@
+{
+  "id": "M7-02",
+  "goal": "NAV-02",
+  "needs": [
+    "M6-07",
+    "M6-10"
+  ],
+  "paths": [
+    "core/maneuvers/",
+    "tests/maneuvers.gd",
+    "tests/suites/engineering/maneuvers.json",
+    "docs/proposals/maneuvers.md"
+  ],
+  "accept": "Rehearse finite burns, apply them in the physical solver and report encounter timing, fuel consumption and miss distance. Preserve progress during a partially fired burn."
+}

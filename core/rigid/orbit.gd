@@ -46,8 +46,10 @@ static func elements(p: Array, v: Array, env: Dictionary) -> Dictionary:
 	var vv := F.dot(v, v)
 	var vr := F.dot(p, v) / r if r > 0.0 else 0.0
 	var h := F.cross(p, v)
+	var h_squared := F.dot(h, h)
+	var h_length := sqrt(h_squared)
 	var out := {"altitude_m": r - env.radius_m, "speed_mps": sqrt(vv),
-		"vertical_mps": vr, "horizontal_mps": F.norm(h) / r if r > 0.0 else 0.0,
+		"vertical_mps": vr, "horizontal_mps": h_length / r if r > 0.0 else 0.0,
 		"apoapsis_m": null, "periapsis_m": null, "period_s": null, "eccentricity": null,
 		"inclination_deg": null, "specific_energy": 0.5 * vv}
 	if mu == 0.0 or r == 0.0:
@@ -56,11 +58,11 @@ static func elements(p: Array, v: Array, env: Dictionary) -> Dictionary:
 	var energy: float = 0.5 * vv - mu / r
 	out.eccentricity = eccentricity
 	out.specific_energy = energy
-	var semilatus := F.dot(h, h) / mu
+	var semilatus := h_squared / mu
 	out.periapsis_m = semilatus / (1.0 + eccentricity) - env.radius_m
-	if F.norm(h) > 0.0:
+	if h_length > 0.0:
 		# Launch down the -Z runway at +Y gives angular momentum along -X.
-		out.inclination_deg = rad_to_deg(acos(clampf(-h[0] / F.norm(h), -1.0, 1.0)))
+		out.inclination_deg = rad_to_deg(acos(clampf(-h[0] / h_length, -1.0, 1.0)))
 	if energy < 0.0:
 		var a := -mu / (2.0 * energy)
 		out.apoapsis_m = a * (1.0 + eccentricity) - env.radius_m

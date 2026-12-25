@@ -1,0 +1,10 @@
+{
+  "suite": "maneuvers",
+  "script": "maneuvers.gd",
+  "phases": [
+    {
+      "id": "maneuvers",
+      "checks": 192
+    }
+  ]
+}

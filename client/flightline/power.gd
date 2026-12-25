@@ -49,7 +49,6 @@ func _ready() -> void:
 		_button(key, 14 + i % 2 * 108, 359 + floori(i / 2.0) * 44, 101, key)
 	$Secure.tooltip_text = "Tie down at rest when propulsion is off. In flight, arm capture on contact."
 	$Damp.tooltip_text = "Use available torque to damp angular motion"
-	$Guide.tooltip_text = "Launch and attempt a circular orbit at the specified altitude using the fitted engines"
 	$Stage.tooltip_text = "Activate the next group of enabled engines and release collars"
 
 
@@ -87,14 +86,22 @@ func present(line) -> void:
 	_state = {"controls": s.controls.duplicate(), "secured": s.secured,
 		"contact_count": s.contact_count, "phase": s.phase, "secure_on_contact": s.secure_on_contact}
 	var pilot = line.computer()
-	_guiding = pilot != null and pilot.active()
+	var burns = line.burns()
+	var armed: bool = burns != null and burns.active()
+	_guiding = armed or (pilot != null and pilot.active())
 	_flight.text = pilot.status if pilot else "Detached stage"
+	if armed:
+		_flight.text = "Burn   /   " + burns.status
+	elif burns and burns.status not in ["Manual", "Draft"] and not _guiding:
+		_flight.text = burns.status
 	_flight.tooltip_text = _flight.text
 	$Target.editable = pilot != null and not _guiding
-	if _guiding:
+	if pilot and pilot.active():
 		$Target.text = String.num(pilot.state.target_m / 1000.0)
 	$Guide.disabled = pilot == null
 	$Guide.text = "Take manual control" if _guiding else "Guide to orbit"
+	$Guide.tooltip_text = "Stop guidance and take manual control" if _guiding else \
+		"Launch and attempt a circular orbit at the specified altitude using the fitted engines"
 	UI.paint($Guide, UI.SUN if _guiding else UI.SEA, UI.DARK)
 	_throttle.value = s.controls.throttle
 	_percent.text = "%d %%" % roundi(_throttle.value * 100)

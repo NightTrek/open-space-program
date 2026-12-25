@@ -3,7 +3,11 @@ extends RefCounted
 ## blueprint it launched with. Every release adds a separately integrated body.
 const Flight = preload("res://core/flightline/flight.gd")
 const Records = preload("res://core/flightline/records.gd")
-const VERSION := "flightline/1"
+const Craft = preload("res://core/rigid/craft.gd")
+const BurnQueue = preload("res://core/maneuvers/queue.gd")
+const LEGACY := "flightline/1"
+const VERSION := "flightline/2"
+var serial := 0
 var flights := []
 var selected := -1
 var focus := 0
@@ -65,10 +69,32 @@ func computer():
 	return current().pilot if selected >= 0 and focus == 0 else null
 
 
+func burns() -> BurnQueue:
+	return current().burns if selected >= 0 and focus == 0 else null
+
+
+func companions() -> Array[Craft]:
+	var primaries: Array[Craft] = []
+	for flight in flights:
+		primaries.append(flight.bodies[0])
+	return primaries
+
+
+func burn(action: String, args: Dictionary = {}) -> bool:
+	if not burns():
+		return _reject("Select the primary vehicle to plan a maneuver.")
+	reason = ""
+	return current().burn(action, args) or _reject(current().reason)
+
+
 func launch(blueprint_data: Dictionary) -> bool:
+	if serial == 0x7fffffffffffffff:
+		return _reject("The launch counter cannot represent another flight.")
 	var flight := Flight.new()
 	if not flight.launch(blueprint_data, clock_s):
 		return _reject(flight.reason)
+	serial += 1
+	flight.id = serial
 	flights.append(flight)
 	return select(flights.size() - 1)
 
@@ -88,29 +114,49 @@ func command(id: String, value := 0.0) -> bool:
 
 
 func advance(seconds: float) -> bool:
-	if not is_finite(seconds) or seconds < 0 or not is_finite(clock_s + seconds):
+	return _step(seconds, clock_s + seconds, false)
+
+
+func advance_to(epoch_s: float) -> bool:
+	return _step(epoch_s - clock_s, epoch_s, true)
+
+
+func _step(seconds: float, finish: float, absolute: bool) -> bool:
+	if not is_finite(seconds) or seconds < 0 or not is_finite(finish):
 		return _reject("Check the elapsed time.")
-	if seconds == 0:
+	if seconds == 0 and not absolute:
+		reason = ""
 		return true
 	for flight in flights:
+		if flight.pilot.active() and flight.burns.active():
+			return _reject("Conflicting flight controls. Choose manual control to reset both.")
 		for body in flight.bodies:
-			if body.state.tick + seconds * body.state.hz >= 9223372036854775808.0:
+			if absf(body.state.elapsed_s - (clock_s - flight.epoch_s)) >= 1.0 / body.state.hz:
+				return _reject("Flight and range clocks disagree.")
+			var end_tick: float = (finish - flight.epoch_s) * body.state.hz if absolute \
+				else body.state.tick + seconds * body.state.hz
+			if end_tick >= 9223372036854775808.0:
 				return _reject("The flight clock cannot represent that instant.")
 	for flight in flights:
-		if not flight.advance(seconds):
+		if not flight.advance(seconds, finish - flight.epoch_s if absolute else -1.0):
 			return _reject(flight.reason)
-	clock_s += seconds
+	clock_s = finish
 	reason = ""
 	return true
 
 
 func snapshot() -> Dictionary:
-	return {"schema": VERSION, "clock_s": clock_s, "selected": selected, "focus": focus,
+	return {"schema": VERSION, "serial": serial, "clock_s": clock_s, "selected": selected, "focus": focus,
 		"flights": flights.map(func(flight): return flight.snapshot())}
 
 
 func restore(raw: Variant) -> bool:
-	if not raw is Dictionary or raw.get("schema") != VERSION or not Records.time_valid(raw.get("clock_s")) or not raw.get("flights") is Array:
+	if not raw is Dictionary or raw.get("schema") not in [VERSION, LEGACY]:
+		return false
+	var legacy: bool = raw.schema == LEGACY
+	if not Records.time_valid(raw.get("clock_s")) or not raw.get("flights") is Array:
+		return false
+	if (legacy and raw.has("serial")) or (not legacy and not Records.index_valid(raw.get("serial"))):
 		return false
 	if not Records.index_valid(raw.get("focus")):
 		return false
@@ -120,14 +166,22 @@ func restore(raw: Variant) -> bool:
 	elif not Records.index_valid(raw.get("selected")) or raw.selected >= raw.flights.size():
 		return false
 	var loaded := []
+	var last_id := 0
+	var counter := int(raw.flights.size() if legacy else raw.serial)
 	for entry in raw.flights:
-		var restored := Records.read(entry, raw.clock_s)
+		var restored := Records.read(entry, raw.clock_s, loaded.size() + 1 if legacy else 0)
 		if not restored:
 			return _reject("Flight history does not match the assembled vehicles.")
+		if restored.id <= last_id or restored.id > counter:
+			return _reject("Launch numbers disagree with the range history.")
+		if not loaded.is_empty() and restored.epoch_s < loaded.back().epoch_s:
+			return _reject("Launch times disagree with the range history.")
+		last_id = restored.id
 		loaded.append(restored)
 	if not loaded.is_empty() and raw.focus >= loaded[int(raw.selected)].bodies.size():
 		return false
 	flights = loaded
+	serial = counter
 	selected = int(raw.selected)
 	focus = int(raw.focus)
 	clock_s = float(raw.clock_s)

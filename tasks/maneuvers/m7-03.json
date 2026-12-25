@@ -1,0 +1,15 @@
+{
+  "id": "M7-03",
+  "goal": "NAV-02",
+  "needs": [
+    "M7-02",
+    "M6-13"
+  ],
+  "paths": [
+    "client/maneuvers/",
+    "tests/maneuver_ui.gd",
+    "tests/suites/engineering/maneuver_ui.json",
+    "docs/proposals/burn-desk.md"
+  ],
+  "accept": "Enter and undo maneuver components, select a real companion, inspect the residual vector and use rehearsal to compare with the current coast."
+}

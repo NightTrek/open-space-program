@@ -1,0 +1,10 @@
+{
+  "suite": "solver_performance",
+  "script": "solver_performance.gd",
+  "phases": [
+    {
+      "id": "solver_performance",
+      "checks": 397
+    }
+  ]
+}

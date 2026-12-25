@@ -22,13 +22,16 @@
   "consumes": {
     "guidance": "Guide the payload even while following a released body.",
     "drafting": "Start from a frozen blueprint and keep its editable copy separate.",
-    "records": "Store only complete checkpoints with exact numbers."
+    "records": "Store only complete checkpoints with exact numbers.",
+    "maneuvers": "Give the active primary one burn queue and reject simultaneous automatic steering."
   },
   "suites": [
     "flightline",
     "guided_flight",
     "range_records",
     "flyline_ui",
-    "hangar_day"
+    "hangar_day",
+    "guided_burns",
+    "burn_day"
   ]
 }

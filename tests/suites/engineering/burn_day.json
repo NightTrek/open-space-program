@@ -1,0 +1,62 @@
+{
+  "suite": "burn_day",
+  "script": "burn_day.gd",
+  "phases": [
+    {
+      "id": "burn_depart",
+      "checks": 25
+    },
+    {
+      "id": "burn_stage",
+      "checks": 10
+    },
+    {
+      "id": "burn_orbit",
+      "checks": 8
+    },
+    {
+      "id": "burn_plan",
+      "checks": 22
+    },
+    {
+      "id": "burn_ignition",
+      "checks": 17
+    },
+    {
+      "id": "burn_finish",
+      "checks": 17
+    },
+    {
+      "id": "burn_company",
+      "checks": 20
+    }
+  ],
+  "rendered": [
+    "BURN_DAY.burn_range.legible.0",
+    "BURN_DAY.burn_range.legible.1",
+    "BURN_DAY.burn_range.legible.2",
+    "BURN_DAY.burn_forecast.legible.0",
+    "BURN_DAY.burn_forecast.legible.1",
+    "BURN_DAY.burn_forecast.legible.2",
+    "BURN_DAY.burn_simulation.legible.0",
+    "BURN_DAY.burn_simulation.legible.1",
+    "BURN_DAY.burn_simulation.legible.2",
+    "BURN_DAY.burn_live.legible.0",
+    "BURN_DAY.burn_live.legible.1",
+    "BURN_DAY.burn_live.legible.2",
+    "BURN_DAY.burn_receipt.legible.0",
+    "BURN_DAY.burn_receipt.legible.1",
+    "BURN_DAY.burn_receipt.legible.2",
+    "BURN_DAY.burn_companion.legible.0",
+    "BURN_DAY.burn_companion.legible.1",
+    "BURN_DAY.burn_companion.legible.2"
+  ],
+  "screenshots": {
+    "BURN_DAY.render.burn_range": "burn_range.png",
+    "BURN_DAY.render.burn_forecast": "burn_forecast.png",
+    "BURN_DAY.render.burn_simulation": "burn_simulation.png",
+    "BURN_DAY.render.burn_live": "burn_live.png",
+    "BURN_DAY.render.burn_receipt": "burn_receipt.png",
+    "BURN_DAY.render.burn_companion": "burn_companion.png"
+  }
+}

@@ -3,7 +3,8 @@ extends RefCounted
 ## A bench revision becomes a flight only after a physical assembly resolves.
 const Library = preload("res://core/drafting/library.gd")
 const Runway = preload("res://core/flightline/runway.gd")
-const VERSION := "vela-workshop/1"
+const LEGACY := "vela-workshop/1"
+const VERSION := "vela-workshop/2"
 var library := Library.new()
 var line := Runway.new()
 var reason := ""
@@ -36,7 +37,10 @@ func snapshot() -> Dictionary:
 
 
 func restore(raw: Variant) -> bool:
-	if not raw is Dictionary or raw.get("schema") != VERSION:
+	if not raw is Dictionary or raw.get("schema") not in [LEGACY, VERSION]:
+		return false
+	var expected := Runway.LEGACY if raw.schema == LEGACY else Runway.VERSION
+	if not raw.get("line") is Dictionary or raw.line.get("schema") != expected:
 		return false
 	var designs := Library.new()
 	var range_state := Runway.new()

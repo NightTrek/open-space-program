@@ -2,6 +2,7 @@ extends RefCounted
 ## Resolve construction records once. A row is JSON data. Its runtime
 ## companion contains only geometry and references to catalogue definitions.
 const F = preload("res://core/rigid/frame.gd")
+const Layout := preload("res://core/rigid/layout.gd")
 const ROUND := ["engine", "booster", "jet", "intake", "tank", "fuselage", "ring",
 	"decoupler", "adapter", "truss", "cone", "fairing", "capsule", "cockpit",
 	"cabin", "shield", "chute", "port", "wheel"]
@@ -171,33 +172,10 @@ static func bind(parts: Array, library) -> Dictionary:
 
 
 static func properties(rows: Dictionary) -> Dictionary:
-	var m := 0.0
-	var fuel := 0.0
-	var first := [0.0, 0.0, 0.0]
+	var parts: Array[Layout.Inertia] = []
 	for a in rows.values():
-		var kg: float = a.r.fuel_kg + a.d.dry_kg
-		m += kg
-		fuel += a.r.fuel_kg
-		for i in 3:
-			first[i] += kg * a.r.p_m[i]
-	if m <= 0.0 or not is_finite(m):
-		return {}
-	var center := F.scale(first, 1.0 / m)
-	var tensor := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-	for a in rows.values():
-		var kg: float = a.r.fuel_kg + a.d.dry_kg
-		var r := F.add(a.r.p_m, center, -1.0)
-		var rr := F.dot(r, r)
-		for i in 3:
-			tensor[i] += kg * (a.unit[i] + rr - r[i] * r[i])
-		tensor[3] += kg * (a.unit[3] - r[0] * r[1])
-		tensor[4] += kg * (a.unit[4] - r[0] * r[2])
-		tensor[5] += kg * (a.unit[5] - r[1] * r[2])
-	var inv := F.inverse(tensor)
-	if inv.is_empty():
-		return {}
-	return {"kg": m, "fuel": fuel, "center": center, "at": F.vector(center),
-		"tensor": tensor, "inverse": inv}
+		parts.append(Layout.Inertia.new(a))
+	return Layout.measure(parts)
 
 
 static func children(rows: Dictionary, root: int) -> Array:

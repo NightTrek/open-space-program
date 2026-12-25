@@ -23,6 +23,7 @@
     "projection",
     "projection_ui",
     "flyline_ui",
-    "hangar_day"
+    "hangar_day",
+    "maneuver_ui"
   ]
 }

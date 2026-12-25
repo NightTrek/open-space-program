@@ -1,0 +1,32 @@
+{
+  "name": "Maneuver planning",
+  "owns": "Plans finite orbital maneuvers and rehearses projected encounters using detached physical vehicles.",
+  "terms": {
+    "node": "A named, scheduled velocity change in the local forward, outward and normal axes.",
+    "rehearsal": "An isolated run of the real controls and propulsion model.",
+    "intercept": "A timed solution that matches a target trajectory to a reported residual displacement and speed."
+  },
+  "scopes": {
+    "domain": [
+      "core/maneuvers"
+    ],
+    "presentation": [
+      "client/maneuvers"
+    ]
+  },
+  "api": {
+    "core/maneuvers/queue.gd": "Submit, undo, arm, cancel, rehearse and restore scheduled orbital burns for a vehicle.",
+    "core/maneuvers/geometry.gd": "Project velocity changes onto stable local forward, radial and normal axes.",
+    "core/maneuvers/lambert.gd": "Solve a two-point transfer for a selected duration in a gravitational frame."
+  },
+  "consumes": {
+    "dynamics": "Follow the actual rigid body and pay for each actuator command with its own energy or fuel.",
+    "projection": "Show the unpowered baseline next to the rehearsal."
+  },
+  "suites": [
+    "maneuvers",
+    "maneuver_ui",
+    "guided_burns",
+    "burn_day"
+  ]
+}

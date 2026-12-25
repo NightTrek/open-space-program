@@ -1,0 +1,18 @@
+{
+  "id": "M7-04",
+  "goal": "SIM-03",
+  "needs": [
+    "M7-02",
+    "M7-06",
+    "M6-12",
+    "M6-14"
+  ],
+  "paths": [
+    "core/flightline/",
+    "core/rigid/body.gd",
+    "tests/guided_burns.gd",
+    "tests/suites/engineering/guided_burns.json",
+    "docs/proposals/guided-burns.md"
+  ],
+  "accept": "Restore a live engine burn at a fractional tick while a second vehicle takes off. Round-trip old saves and reject conflicting pilots, invalid restored states and changed burn identities."
+}

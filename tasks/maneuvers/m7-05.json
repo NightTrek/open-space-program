@@ -1,0 +1,17 @@
+{
+  "id": "M7-05",
+  "goal": "NAV-02",
+  "needs": [
+    "M7-03",
+    "M7-04",
+    "M6-14"
+  ],
+  "paths": [
+    "client/flightline/",
+    "client/modules/engineering.gd",
+    "tests/burn_day.gd",
+    "tests/suites/engineering/burn_day.json",
+    "docs/proposals/burn-day.md"
+  ],
+  "accept": "Drive a desktop journey to orbit with the real controls. Save while firing, reopen, change the vehicle being followed and compare the completed planned burn with its rehearsal."
+}

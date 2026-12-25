@@ -4,6 +4,7 @@ const Catalog = preload("res://core/parts/catalog.gd")
 const F = preload("res://core/rigid/frame.gd")
 const O = preload("res://core/rigid/orbit.gd")
 const Assembly = preload("res://core/rigid/assembly.gd")
+const Layout = preload("res://core/rigid/layout.gd")
 const Propulsion = preload("res://core/rigid/propulsion.gd")
 const Airframe = preload("res://core/rigid/airframe.gd")
 const Contact = preload("res://core/rigid/contact.gd")
@@ -21,6 +22,7 @@ var reason := ""
 var _library
 var _rows := {}
 var _mass := {}
+var _layout: Layout
 var _reach := 0.0
 
 
@@ -31,6 +33,29 @@ func _init(library = Catalog) -> void:
 func _reject(message: String) -> bool:
 	reason = message
 	return false
+
+
+## Reconcile a requested absolute age after integrating all of its whole
+## ticks. The phase represents time waiting for the next physical step.
+## This cannot move the solver to another tick or change any forces.
+func finish_interval(age_s: float) -> bool:
+	if state.is_empty() or not is_finite(age_s) or age_s < 0.0:
+		return _reject("Choose a finite nonnegative flight age.")
+	var span: float = age_s * state.hz
+	if not is_finite(span) or span >= 9223372036854775808.0:
+		return _reject("This age exceeds the integer tick representation.")
+	var tick := floori(span)
+	var phase := span - tick
+	# Use the same near-boundary convention as Craft.advance.
+	if 1.0 - phase <= 1e-10:
+		tick += 1
+		phase = 0.0
+	if tick != state.tick:
+		return _reject("The physical vehicle has not reached that tick.")
+	state.partial_tick = phase
+	state.elapsed_s = (tick + phase) / float(state.hz)
+	reason = ""
+	return true
 
 
 func inspect(id: int, with_history := true) -> Dictionary:
@@ -49,7 +74,8 @@ func transform_of(id: int) -> Transform3D:
 
 func _rebuild() -> bool:
 	_rows = Assembly.bind(state.parts, _library)
-	_mass = Assembly.properties(_rows)
+	_layout = Layout.new(_rows)
+	_mass = _layout.properties()
 	if _mass.is_empty():
 		return _reject("The craft needs a connected graph with positive mass and nonsingular inertia.")
 	var span := 0.0
@@ -64,6 +90,7 @@ func _adopt(craft) -> bool:
 	state = craft.state
 	_rows = craft._rows
 	_mass = craft._mass
+	_layout = craft._layout
 	_reach = craft._reach
 	reason = ""
 	return true
@@ -72,7 +99,7 @@ func _adopt(craft) -> bool:
 func _stage_id() -> int:
 	var found := false
 	var next := -1
-	for a in _rows.values():
+	for a in _layout.staged.values():
 		if not a.r.enabled:
 			continue
 		var motor: bool = not a.d.engine.is_empty() and not a.r.lit
@@ -96,11 +123,11 @@ func _readouts() -> void:
 	s.merge(O.elements(s.position_m, s.velocity_mps, s.environment), true)
 	var air := O.sample(s)
 	var axes := Airframe.axes(s.controls, s.angular_rps)
-	var wheel := Wheels.drive(_rows, axes, 0.0)
+	var wheel := Wheels.drive(_layout.wheels, axes, 0.0)
 	s.wheel_nms = wheel.before
 	s.wheel_saturated = wheel.saturated
-	var loads := Airframe.evaluate(_rows, _mass, s, air, axes, 0.0)
-	var groups := Propulsion.demand(_rows, s.controls, air, _library)
+	var loads := Airframe.forces(_layout.members, _mass, s, air, axes, 0.0)
+	var groups := _demand(air)
 	var burn := Propulsion.fire(groups, _mass, axes, 0.0)
 	s.airspeed_mps = air.speed
 	s.pressure_pa = air.pressure
@@ -194,7 +221,7 @@ func _valid() -> bool:
 		if a.has("q") or a.has("w"):
 			if not F.valid(a.get("q"), 4) or not F.valid(a.get("w")):
 				return false
-			var h: Array = Wheels.drive(_rows, Vector3.ZERO, 0.0).before
+			var h: Array = Wheels.drive(_layout.wheels, Vector3.ZERO, 0.0).before
 			var pose := F.free_turn(a.q, a.w, _mass.tensor, h, test[0] / float(s.hz))
 			if pose:
 				for i in 4:
@@ -265,8 +292,14 @@ func restore(data: Variant) -> bool:
 	return _adopt(candidate)
 
 
+func _demand(air: Dictionary) -> Dictionary:
+	return Propulsion.demand(_layout.feed, state.controls, air, _library) if _layout.has_lit_motor() else {}
+
+
 func _can_burn() -> bool:
-	var groups := Propulsion.demand(_rows, state.controls, O.sample(state), _library)
+	if not _layout.has_lit_motor():
+		return false
+	var groups := Propulsion.demand(_layout.feed, state.controls, O.sample(state), _library)
 	for g in groups.values():
 		if g.stock > 0.0 and not g.motors.is_empty():
 			return true

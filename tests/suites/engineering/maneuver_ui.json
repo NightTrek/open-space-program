@@ -1,0 +1,32 @@
+{
+  "suite": "maneuver_ui",
+  "script": "maneuver_ui.gd",
+  "phases": [
+    {
+      "id": "maneuver_ui",
+      "checks": 83
+    },
+    {
+      "id": "maneuver_pair",
+      "checks": 21
+    }
+  ],
+  "rendered": [
+    "BURNUI.detail.start",
+    "BURNUI.detail.axes",
+    "BURNUI.detail.queued",
+    "BURNUI.detail.plane",
+    "BURNUI.detail.simulation",
+    "BURNUI.detail.flown",
+    "BURNUI.detail.transfer"
+  ],
+  "screenshots": {
+    "BURNUI.png.start": "maneuver_start.png",
+    "BURNUI.png.axes": "maneuver_axes.png",
+    "BURNUI.png.queued": "maneuver_queued.png",
+    "BURNUI.png.plane": "maneuver_plane.png",
+    "BURNUI.png.simulation": "maneuver_simulation.png",
+    "BURNUI.png.flown": "maneuver_flown.png",
+    "BURNUI.png.transfer": "maneuver_transfer.png"
+  }
+}

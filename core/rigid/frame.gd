@@ -68,8 +68,21 @@ static func basis(q: Array) -> Basis:
 
 
 static func rotate(q: Array, a: Array) -> Array:
-	var t := scale(cross(q, a), 2.0)
-	return add(add(a, t, q[3]), cross(q, t))
+	# t = 2 q.xyz × a. Evaluate the same two cross products in doubles
+	# without allocating intermediate arrays in the midpoint iteration.
+	var x: float = q[0]
+	var y: float = q[1]
+	var z: float = q[2]
+	var w: float = q[3]
+	var ax: float = a[0]
+	var ay: float = a[1]
+	var az: float = a[2]
+	var tx := (y * az - z * ay) * 2.0
+	var ty := (z * ax - x * az) * 2.0
+	var tz := (x * ay - y * ax) * 2.0
+	return [ax + w * tx + (y * tz - z * ty),
+		ay + w * ty + (z * tx - x * tz),
+		az + w * tz + (x * ty - y * tx)]
 
 
 static func spin(q: Array, w: Array, dt: float) -> Array:
@@ -77,11 +90,19 @@ static func spin(q: Array, w: Array, dt: float) -> Array:
 	if omega == 0.0:
 		return q
 	var h := 0.5 * dt * omega
-	var b := scale(w, sin(h) / omega)
+	var k := sin(h) / omega
+	var bx: float = w[0] * k
+	var by: float = w[1] * k
+	var bz: float = w[2] * k
 	var d := cos(h)
-	var r := add(add(scale(q, d), b, q[3]), cross(q, b))
-	r.append(q[3] * d - dot(q, b))
-	return unit(r)
+	var x: float = q[0]
+	var y: float = q[1]
+	var z: float = q[2]
+	var s: float = q[3]
+	return unit([x * d + s * bx + (y * bz - z * by),
+		y * d + s * by + (z * bx - x * bz),
+		z * d + s * bz + (x * by - y * bx),
+		s * d - (x * bx + y * by + z * bz)])
 
 
 # Symmetric tensor order xx, yy, zz, xy, xz, yz.

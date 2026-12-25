@@ -5,6 +5,39 @@ const Structure = preload("res://core/rigid/structure.gd")
 const F = preload("res://core/rigid/frame.gd")
 
 
+class Motion:
+	var v: Vector3
+	var w: Vector3
+
+
+class Axis:
+	var n: Vector3
+	var delta: Vector3
+	var turn: Vector3
+	var lever: Vector3
+	var inverse: float
+	var lambda := 0.0
+
+	func _init(r: Vector3, direction: Vector3, mass: Dictionary) -> void:
+		n = direction
+		delta = n / mass.kg
+		lever = r.cross(n)
+		turn = F.vector(F.apply(mass.inverse, F.array(lever)))
+		inverse = 1.0 / mass.kg + lever.dot(turn)
+
+
+class Constraint:
+	var normal: Axis
+	var along: Axis
+	var across: Axis
+	var gamma := 0.0
+	var speed: float
+	var along_mu := 0.65
+	var side_mu := 0.65
+	var part: int
+	var point: Vector3
+
+
 static func clearance(rows: Dictionary, mass: Dictionary, normal: Vector3, gear: float) -> float:
 	var lowest := INF
 	for a in rows.values():
@@ -15,24 +48,19 @@ static func clearance(rows: Dictionary, mass: Dictionary, normal: Vector3, gear:
 	return lowest
 
 
-static func _axis(r: Vector3, n: Vector3, mass: Dictionary) -> Dictionary:
-	var lever := r.cross(n)
-	var turn := F.vector(F.apply(mass.inverse, F.array(lever)))
-	return {"n": n, "delta": n / mass.kg, "turn": turn, "lever": lever,
-		"inverse": 1.0 / mass.kg + lever.dot(turn), "lambda": 0.0}
-
-
 static func _constraint(row: Dictionary, r: Vector3, n: Vector3, gap: float,
-		mass: Dictionary, controls: Dictionary, dt: float) -> Dictionary:
+		mass: Dictionary, controls: Dictionary, dt: float) -> Constraint:
 	var gear: Dictionary = row.d.gear
 	var forward: Vector3 = row.b.y if not gear.is_empty() else Vector3.UP
 	var tangent := n.cross(forward)
 	if tangent.length_squared() < 1e-10:
 		tangent = n.cross(Vector3.RIGHT if absf(n.x) < 0.9 else Vector3.BACK)
 	tangent = tangent.normalized()
-	var c := {"normal": _axis(r, n, mass), "along": _axis(r, tangent.cross(n), mass),
-		"across": _axis(r, tangent, mass), "gamma": 0.0, "speed": -gap / dt,
-		"along_mu": 0.65, "side_mu": 0.65}
+	var c := Constraint.new()
+	c.normal = Axis.new(r, n, mass)
+	c.along = Axis.new(r, tangent.cross(n), mass)
+	c.across = Axis.new(r, tangent, mass)
+	c.speed = -gap / dt
 	if not gear.is_empty():
 		var stiffness: float = gear.spring_n_m
 		var b: float = gear.damper_ns_m + dt * stiffness
@@ -44,7 +72,7 @@ static func _constraint(row: Dictionary, r: Vector3, n: Vector3, gap: float,
 	return c
 
 
-static func _impulse(motion: Dictionary, row: Dictionary, target: float, lower: float, upper: float,
+static func _impulse(motion: Motion, row: Axis, target: float, lower: float, upper: float,
 		compliance := 0.0) -> void:
 	var current: float = row.n.dot(motion.v) + row.lever.dot(motion.w)
 	var step: float = (target - current - compliance * row.lambda) / (row.inverse + compliance)
@@ -58,24 +86,33 @@ static func solve(s: Dictionary, rows: Dictionary, mass: Dictionary, dt: float, 
 	var supported: bool = s.contact_count > 0
 	s.ground_n = 0.0
 	s.contact_count = 0
-	var h: float = F.norm(s.position_m) - s.environment.radius_m
+	var radius := F.norm(s.position_m)
+	var h: float = radius - s.environment.radius_m
 	if h > reach or not s.environment.surface:
 		return
-	var radial := F.scale(s.position_m, 1.0 / F.norm(s.position_m))
+	var radial := F.scale(s.position_m, 1.0 / radius)
 	var inverse := F.conjugate(s.attitude_q)
 	var up := F.vector(F.rotate(inverse, radial)).normalized()
 	var spin := F.cross(s.environment.rotation_rps, s.position_m)
 	var v := F.vector(F.rotate(inverse, F.add(s.velocity_mps, spin, -1.0)))
 	var w := F.vector(F.add(s.angular_rps, F.rotate(inverse, s.environment.rotation_rps), -1.0))
-	var motion := {"v": v, "w": w}
-	var contacts := []
+	var motion := Motion.new()
+	motion.v = v
+	motion.w = w
+	var contacts: Array[Constraint] = []
 	var speed := 0.0
+	var center: Vector3 = mass.at
+	var lowest := INF
 	for a in rows.values():
 		if not a.d.gear.is_empty() and s.controls.gear == 0.0:
 			continue
-		for point in a.contacts:
-			var r: Vector3 = point - mass.at
+		var travel: float = a.d.gear.get("stroke_m", 0.0)
+		for point: Vector3 in a.contacts:
+			var r := point - center
 			var gap := h + up.dot(r)
+			# The impulse loop changes motion only. Its final penetration
+			# correction uses this same pre-impulse clearance and travel.
+			lowest = minf(lowest, gap + travel)
 			if gap > 0.0:
 				continue
 			speed = maxf(speed, -up.dot(v + w.cross(r)))
@@ -128,12 +165,5 @@ static func solve(s: Dictionary, rows: Dictionary, mass: Dictionary, dt: float, 
 			# Include its half-kick in the drift as for gravity and thrust.
 			s.position_m = F.add(s.position_m, dv, dt * 0.5)
 		s.angular_rps = F.add(s.angular_rps, F.array(motion.w - w))
-	var gap := INF
-	for a in rows.values():
-		if not a.d.gear.is_empty() and s.controls.gear == 0.0:
-			continue
-		var travel: float = a.d.gear.get("stroke_m", 0.0)
-		for point in a.contacts:
-			gap = minf(gap, h + up.dot(point - mass.at) + travel)
-	if gap < 0.0:
-		s.position_m = F.add(s.position_m, radial, -gap)
+	if lowest < 0.0:
+		s.position_m = F.add(s.position_m, radial, -lowest)
