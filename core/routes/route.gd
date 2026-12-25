@@ -316,13 +316,24 @@ func _clear() -> void:
 	_expected = []
 
 
-func advance_to(ship: Vehicle, epoch_s: float) -> bool:
+# Check all committed carriers before letting any shared clock advance.
+func can_advance(ship: Vehicle, epoch_s: float) -> bool:
 	reason = ""
 	if not active() or not ship or not _time(epoch_s) or epoch_s < state.clock_s:
 		return _reject("Advance a live route to a nondecreasing campaign time.")
 	var moving: bool = state.phase in BUSY
 	if moving and not _expected.is_empty() and _expected != _signature(ship.state):
 		return _reject("Carrier changed during a committed leg. Restore a matching branch.")
+	var ticks: float = (epoch_s + state.clock_offset_s) * Vehicle.HZ
+	if not _time(ticks) or ticks >= 9223372036854775808.0:
+		return _reject("Carrier clock outside the tick representation.")
+	return true
+
+
+func advance_to(ship: Vehicle, epoch_s: float) -> bool:
+	if not can_advance(ship, epoch_s):
+		return false
+	var moving: bool = state.phase in BUSY
 	var physical := _physical(epoch_s) if moving else ship.state.duplicate(true)
 	var p := carrier_position(epoch_s, "vela")
 	if physical.is_empty() or p.is_empty() or not _sync(physical, p, epoch_s + state.clock_offset_s):
