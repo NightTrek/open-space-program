@@ -1,0 +1,15 @@
+{
+  "id": "M11-01",
+  "goal": "NAV-04",
+  "needs": [
+    "M9-06"
+  ],
+  "paths": [
+    "core/berthing",
+    "contexts/berthing.json",
+    "docs/proposals/berthing.md",
+    "tests/berthing.gd",
+    "tests/suites/engineering/berthing.json"
+  ],
+  "accept": "Measure thrust, moving collar geometry, swept impact, rebound and latch with installed hardware, conserving pair momentum and accounting for dissipated energy."
+}

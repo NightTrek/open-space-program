@@ -1,0 +1,27 @@
+{
+  "id": "M11-02",
+  "goal": "NAV-04",
+  "needs": [
+    "M11-01"
+  ],
+  "paths": [
+    "core/flightline",
+    "core/maneuvers",
+    "core/rigid/craft.gd",
+    "contexts/astrodynamics.json",
+    "contexts/dynamics.json",
+    "contexts/maneuvers.json",
+    "contexts/range.json",
+    "docs/proposals/coupled-range.md",
+    "docs/proposals/maneuvers.md",
+    "tests/coupled_range.gd",
+    "tests/coupled_rotation.gd",
+    "tests/coupled_recovery.gd",
+    "tests/coupled_burns.gd",
+    "tests/suites/engineering/coupled_range.json",
+    "tests/suites/engineering/coupled_rotation.json",
+    "tests/suites/engineering/coupled_recovery.json",
+    "tests/suites/engineering/coupled_burns.json"
+  ],
+  "accept": "Advance distinct launches once per range slice through transfers, powered flight, capture, release and gravity changes. Restore working joints and reject damaged ownership or state."
+}

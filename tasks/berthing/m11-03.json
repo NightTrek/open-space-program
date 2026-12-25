@@ -1,0 +1,33 @@
+{
+  "id": "M11-03",
+  "goal": "QA-04",
+  "needs": [
+    "M11-02"
+  ],
+  "paths": [
+    "client/berthing",
+    "client/flightline/deck.gd",
+    "client/flightline/report.gd",
+    "client/flightline/pairing.gd",
+    "client/flightline/docking.gd",
+    "client/flightline/partners.gd",
+    "client/sandbox/checkride.gd",
+    "contexts/sandbox.json",
+    "docs/proposals/berthing-ui.md",
+    "docs/proposals/docking-day.md",
+    "docs/constraint-review.md",
+    "docs/12-domains.md",
+    "docs/17-docking.md",
+    "docs/assets/docking_pairing.png",
+    "docs/assets/docking_locked.png",
+    "README.md",
+    "project.godot",
+    "tests/berthing_ui.gd",
+    "tests/berthing_frames.gd",
+    "tests/docking_day.gd",
+    "tests/suites/engineering/berthing_ui.json",
+    "tests/suites/engineering/berthing_frames.json",
+    "tests/suites/engineering/docking_day.json"
+  ],
+  "accept": "Use the production controls to inspect a rehearsal, approach, capture from either side, reload, release and rejoin. Check collars across asynchronous frame crossings and exercise the exported desktop scene."
+}
