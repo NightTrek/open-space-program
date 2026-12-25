@@ -446,7 +446,9 @@ func _vacuum_coast(ticks: int) -> int:
 	state.horizontal_mps = momentum / r1
 	state.angle_rad += signf(momentum) * turn
 	var highest: float = elements.apo if e1 - e0 >= fposmod(PI - e0, TAU) else state.altitude_m
-	state.max_altitude_m = maxf(state.max_altitude_m, highest)
+	# The conic extremum and endpoint use different operations and can
+	# round in opposite directions on a circular orbit.
+	state.max_altitude_m = maxf(state.max_altitude_m, maxf(highest, state.altitude_m))
 	if state.mode == "retrograde":
 		state.pitch_deg = _retrograde()
 	return ticks

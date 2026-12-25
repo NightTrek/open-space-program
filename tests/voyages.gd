@@ -25,6 +25,7 @@ func _initialize() -> void:
 	load_and_fly(f)
 	check_clock()
 	check_custody()
+	check_vacuum_history()
 	print("DONE ", count)
 	quit(1 if failed else 0)
 
@@ -221,3 +222,23 @@ func check_custody() -> void:
 	station.loom.vertical_mps = 0.0
 	station.loom.phase = "landed"
 	check("station_stopped", Fleet.new().restore(disk(station)), false)
+
+
+func check_vacuum_history() -> void:
+	# A flight launched after a different number of dispatch frames can shift
+	# the last bit of the computed circular apogee on an interplanetary coast.
+	var consistent := true
+	var loadable := true
+	for frames in range(1, 25):
+		var f := Fleet.new()
+		for i in frames:
+			f.advance(1.0 / 60.0)
+		f.advance(500.0)
+		f.advance(500.0)
+		f.advance(6367268.68431384 - f.clock_s)
+		if f.loom.state.max_altitude_m < f.loom.state.altitude_m:
+			consistent = false
+		if not Fleet.new().restore(disk(f.snapshot())):
+			loadable = false
+	check("station_coast_extrema", consistent, true)
+	check("station_coast_reload", loadable, true)
