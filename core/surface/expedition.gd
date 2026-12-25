@@ -26,10 +26,10 @@ func _init() -> void:
 	_schema = state.duplicate(true)
 
 
-func configure(dry_kg := 600.0, fuel_kg := 300.0, site := {}) -> bool:
+func configure(dry_kg := 600.0, fuel_kg := 300.0, site := {}, has_rover := true, has_beacon := true) -> bool:
 	if not is_finite(dry_kg) or not is_finite(fuel_kg) or fuel_kg < 0:
 		return false
-	if dry_kg < Schema.HARDWARE_KG or not is_finite(dry_kg + fuel_kg):
+	if dry_kg < Schema.kit_mass(has_rover, has_beacon) or not is_finite(dry_kg + fuel_kg):
 		return false
 	if site.is_empty():
 		site = {"schema": Terrain.ID, "taken": {}, "surveys": [], "beacons": [], "rovers": []}
@@ -42,6 +42,7 @@ func configure(dry_kg := 600.0, fuel_kg := 300.0, site := {}) -> bool:
 		"x": 0.0, "z": 0.0, "y": HANDOFF_M, "vx": 0.0, "vz": 0.0, "vertical_mps": -5.0,
 		"impact_mps": 0.0, "guided": true, "throttle": 0.0, "applied": 0.0,
 		"px": 0.0, "pz": 0.0, "p_vx": 0.0, "p_vz": 0.0, "yaw": 0.0,
+		"has_rover": has_rover, "has_beacon": has_beacon,
 		"rover_deployed": false, "rx": 0.0, "rz": 0.0, "rover_yaw": 0.0,
 		"walk_m": 0.0, "drive_m": 0.0, "route": "", "target": 0,
 		"samples": {}, "sample_kg": 0.0, "stowed_kg": 0.0, "beacon": {},
@@ -63,6 +64,11 @@ func site_snapshot() -> Dictionary:
 
 
 func restore(data: Variant) -> bool:
+	if data is Dictionary and not data.has("has_rover") and not data.has("has_beacon"):
+		# Standalone skein/1 field snapshots always began with both items.
+		data = data.duplicate(true)
+		data.has_rover = true
+		data.has_beacon = true
 	if not Schema.valid(data, _schema, terrain):
 		return false
 	state = data.duplicate(true)
@@ -144,6 +150,8 @@ func command(id: String, value := 0.0) -> bool:
 			var door := hatch() if state.phase == "landed" else rover_position() + Vector2(1.25, 0)
 			_swap("eva", door)
 		"board", "rover", "sample", "go":
+			if id == "rover" and not state.has_rover:
+				return false
 			if id == "rover" and state.phase == "landed":
 				_swap("eva", hatch())
 			if not outside() or (id == "rover" and state.phase == "rover"):
@@ -163,7 +171,7 @@ func command(id: String, value := 0.0) -> bool:
 			if state.route in ["go", "sample"]:
 				state.route = ""
 		"beacon":
-			if not outside() or not state.beacon.is_empty():
+			if not outside() or not state.has_beacon or not state.beacon.is_empty():
 				return false
 			state.beacon = {"x": state.px - 1.0, "z": state.pz, "tick": state.tick}
 		"survey":
@@ -213,9 +221,11 @@ func _arrive() -> bool:
 			state.rz = car.y
 		"sample":
 			var deposit := target()
-			state.samples[deposit.id] = deposit.kg
-			state.site.taken[deposit.id] = deposit.kg
-			state.sample_kg += deposit.kg
+			# Another expedition may have reached the same outcrop in transit.
+			if not state.site.taken.has(deposit.id):
+				state.samples[deposit.id] = deposit.kg
+				state.site.taken[deposit.id] = deposit.kg
+				state.sample_kg += deposit.kg
 	state.route = ""
 	state.p_vx = 0.0
 	state.p_vz = 0.0

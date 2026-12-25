@@ -9,6 +9,10 @@ const BEACON_KG := 5.0
 const HARDWARE_KG := PILOT_KG + ROVER_KG + BEACON_KG
 
 
+static func kit_mass(rover: bool, beacon: bool) -> float:
+	return PILOT_KG + (ROVER_KG if rover else 0.0) + (BEACON_KG if beacon else 0.0)
+
+
 static func _number(x: Variant) -> bool:
 	return (x is int or x is float) and is_finite(x)
 
@@ -76,7 +80,7 @@ static func valid(s: Variant, shape: Dictionary, terrain: Terrain) -> bool:
 		return false
 	if s.remainder_s < 0 or s.remainder_s >= 1.0 / HZ or absf(s.elapsed_s - (s.tick * (1.0 / HZ) + s.remainder_s)) > 1e-8:
 		return false
-	if not _location(s) or s.dry_kg < HARDWARE_KG or not is_finite(s.dry_kg + s.start_fuel_kg):
+	if not _location(s) or s.dry_kg < kit_mass(s.has_rover, s.has_beacon) or not is_finite(s.dry_kg + s.start_fuel_kg):
 		return false
 	if not Vector3(s.px, s.y, s.pz).is_finite() or not Vector2(s.rx, s.rz).is_finite():
 		return false
@@ -85,6 +89,8 @@ static func valid(s: Variant, shape: Dictionary, terrain: Terrain) -> bool:
 	if s.fuel_kg < 0 or s.spent_kg < 0 or absf(s.start_fuel_kg - s.fuel_kg - s.spent_kg) > 1e-8:
 		return false
 	if s.throttle < 0 or s.throttle > 1 or s.applied < 0 or s.applied > 1.000001:
+		return false
+	if (s.rover_deployed and not s.has_rover) or (not s.beacon.is_empty() and not s.has_beacon):
 		return false
 	if not s.beacon.is_empty() and (not _beacon(s.beacon) or s.beacon.tick > s.tick):
 		return false

@@ -191,7 +191,8 @@ func _layout() -> void:
 	_buttons.Eva.text = "Leave rover" if s.phase == "rover" else "Step outside"
 	_buttons.Go.text = "Stop" if s.route else "Go to site"
 	_buttons.Sample.disabled = trip.target().id in s.site.taken
-	_buttons.Beacon.disabled = not s.beacon.is_empty()
+	_buttons.Rover.disabled = not s.has_rover
+	_buttons.Beacon.disabled = not s.has_beacon or not s.beacon.is_empty()
 	_buttons.Ascent.disabled = s.fuel_kg <= 0.0
 	_buttons.Next.disabled = s.phase == "departed"
 	for id in _buttons:

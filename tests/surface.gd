@@ -58,6 +58,7 @@ func run() -> void:
 	check("no_duplicate", next.command("sample"), false)
 	physics()
 	validation(save)
+	teams()
 	await pilot()
 	print("DONE ", count)
 	quit(1 if failed else 0)
@@ -305,3 +306,27 @@ func pilot() -> void:
 			patch._process(1.0 / 60.0)
 	check("grid_ready", patch._drawing == Vector2(16.0, 0.0), true)
 	check("no_lod_impulse", next.state.y, prior_height)
+
+
+func teams() -> void:
+	var a := Expedition.new()
+	var b := Expedition.new()
+	b.state.site = a.state.site
+	for party in [a, b]:
+		party.advance(30.0)
+		party.command("eva")
+		party.command("target", 1)
+		party.command("sample")
+	a.advance(45.0)
+	b.advance(45.0)
+	check("one_core", a.state.sample_kg + b.state.sample_kg, 1.2)
+	check("route_cancelled", b.state.route, "")
+	check("record", b.state.site.taken.size(), 1)
+	var lighter := Expedition.new()
+	check("without_field_gear", lighter.configure(530.0, 300.0, {}, false, false), true)
+	lighter.advance(30.0)
+	check("no_spare_vehicle", lighter.command("rover"), false)
+	check("still_aboard", lighter.state.phase, "landed")
+	check("on_foot", lighter.command("eva"), true)
+	check("no_spare_beacon", lighter.command("beacon"), false)
+	check("light_save", Expedition.new().restore(lighter.snapshot()), true)
