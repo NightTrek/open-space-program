@@ -5,6 +5,7 @@ const F = preload("res://core/rigid/frame.gd")
 const O = preload("res://core/rigid/orbit.gd")
 const Assembly = preload("res://core/rigid/assembly.gd")
 const Layout = preload("res://core/rigid/layout.gd")
+const Budget := preload("res://core/propellants/budget.gd")
 const Propulsion = preload("res://core/rigid/propulsion.gd")
 const Airframe = preload("res://core/rigid/airframe.gd")
 const Contact = preload("res://core/rigid/contact.gd")
@@ -58,12 +59,33 @@ func finish_interval(age_s: float) -> bool:
 	return true
 
 
+# The stage estimate calls the live demand and debit code only on shadow
+# rows, with fully open valves and no atmospheric or steering losses.
+static func _vacuum_interval(rows: Dictionary, library) -> Dictionary:
+	var air := {"pressure": 0.0, "rho": 0.0, "mach": 0.0}
+	var groups := Propulsion.demand(rows, {"throttle": 1.0}, air, library)
+	var seconds := Propulsion.Feed.first_cutoff(groups)
+	if seconds <= 0.0:
+		return {}
+	var burn := Propulsion.fire(groups, {"at": Vector3.ZERO}, Vector3.ZERO, seconds)
+	if burn.used <= 0.0:
+		return {}
+	burn.seconds = seconds
+	return burn
+
+
+static func vacuum_budget(rows: Dictionary, events: Array, library = Catalog) -> Dictionary:
+	return Budget.project(rows, events, _vacuum_interval.bind(library))
+
+
 # Derived only on request. The snapshot already contains authoritative mass,
 # identity, ignition and throttle state for every store and outlet.
 func propellants() -> Dictionary:
 	if state.is_empty():
 		return {}
-	return Propulsion.Readings.project(_rows, _demand(O.sample(state)))
+	var out := Propulsion.Readings.project(_rows, _demand(O.sample(state)))
+	out.vacuum = vacuum_budget(_rows, Budget.sequence(_rows, Assembly.children), _library)
+	return out
 
 
 func inspect(id: int, with_history := true) -> Dictionary:

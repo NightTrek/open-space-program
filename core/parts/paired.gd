@@ -4,7 +4,7 @@ const F := preload("res://core/parts/factory.gd")
 const COLORS := {"ethanol": "ffbf70", "propane": "91ebbc", "oxygen": "6dc3ff", "nitrous": "c1a0ff",
 	"hydrogen": "5de8eb", "methane": "f59eb3"}
 const ALIASES := {"ethanol": "etoh alcohol", "oxygen": "lox", "propane": "c3h8", "nitrous": "n2o",
-	"hydrogen": "lh2 cryogenic", "methane": "ch4 lch4 cryogenic"}
+	"hydrogen": "lh2 lh₂ cryogenic", "methane": "ch4 ch₄ lch4 lch₄ cryogenic"}
 
 
 static func populate(book: F) -> void:

@@ -247,6 +247,14 @@ func _search(book: Dictionary) -> void:
 	# Both sealed packs and independent cryogenic feeds have hydrogen engines.
 	check("components", Catalog.search("hydrogen engine", "Engines"),
 		Catalog.search("", "Engines", "hydrolox") + Catalog.search("", "Engines", "hydrogen_oxygen"))
+	for sample in [
+		["lh2 lox 2.25 m", ["sundew_225"]], ["LCH4 3.2m", ["juniper_320"]],
+		["CH₄ 3.20m", ["juniper_320"]], ["hydrogen 480", ["sundew_480"]],
+		["LOX 4.80m", ["sundew_480", "juniper_480"]]
+	]:
+		check("size." + sample[0], Catalog.search(sample[0], "Engines").map(func(p): return p.id), sample[1])
+	check("size.methane_tank", Catalog.search("ch4 3.20m tank").map(func(p): return p.id), ["methane_320"])
+	check("size.different_feed", Catalog.search("lh2 2.25m", "", "hydrolox").is_empty(), true)
 	check("ordered", Catalog.search("kerosene tank").map(func(p): return p.id),
 			Catalog.search("tank kerosene").map(func(p): return p.id))
 	check("function", Catalog.search("yaw", "Control").all(func(p): return p.surfaces[0].control == "yaw"), true)

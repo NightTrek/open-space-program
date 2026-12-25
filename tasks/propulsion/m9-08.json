@@ -14,6 +14,14 @@
     "core/rigid/body.gd",
     "client/drafting",
     "client/studios/paired.gd",
+    "client/studios/nozzle.gd",
+    "client/studios/drive.gd",
+    "client/studios/view.gd",
+    "client/studios/finish.gdshader",
+    "client/sky/view.gd",
+    "client/sky/actor.gd",
+    "client/sky/effects.gd",
+    "client/sky/exhaust.gdshader",
     "client/flightline/mixtures.gd",
     "tests/cryogenic.gd",
     "tests/paired_geometry.gd",
@@ -22,7 +30,10 @@
     "docs/proposals/cryogenic-stages.md",
     "contexts/propellants.json",
     "contexts/catalogue.json",
-    "contexts/dynamics.json"
+    "contexts/dynamics.json",
+    "contexts/drafting.json",
+    "contexts/studios.json",
+    "docs/assets/cryogenic"
   ],
   "accept": "Assemble the Sundew and Juniper example from a blank rocket, inspect compatible tanks and stage budgets, launch via production controls, restore a finite burn and check remaining usable propellant against measured consumption."
 }

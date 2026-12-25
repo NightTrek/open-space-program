@@ -64,6 +64,8 @@ static func _tags(p: Dictionary) -> String:
 		var blend: Dictionary = PROPELLANTS[p.propellant]
 		words.append(blend.name)
 		if blend.has("role") or blend.get("separate", false):
+			var diameter: float = 2.0 * p.radius_m
+			words.append("%.2fm %sm" % [diameter, String.num(diameter, 2)])
 			words.append("separate dual split feed")
 			words.append(blend.get("short", ""))
 			for species in blend.mixture:

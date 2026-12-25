@@ -14,7 +14,8 @@
   "api": {
     "core/propellants/mixtures.gd": "Define the available propellants and evaluate instantaneous and integrated flow.",
     "core/propellants/feed.gd": "Join each compatible motor to the installed supplies and measure or debit the simultaneous draw.",
-    "core/propellants/readings.gd": "Return a detached view of tank contents, limiting feeds and flow rates for physical instruments."
+    "core/propellants/readings.gd": "Return a detached view of tank contents, limiting feeds and flow rates for physical instruments.",
+    "core/propellants/budget.gd": "Project ordered events on detached stores, vector velocity change and residual mass using the supplied physical debit."
   },
   "consumes": {},
   "suites": [
