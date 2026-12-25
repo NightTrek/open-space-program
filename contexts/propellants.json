@@ -22,6 +22,7 @@
     "propellant_day",
     "paired_orbit",
     "paired_burn",
-    "paired_geometry"
+    "paired_geometry",
+    "cryogenic"
   ]
 }

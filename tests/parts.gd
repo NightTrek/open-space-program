@@ -244,7 +244,9 @@ func _search(book: Dictionary) -> void:
 	var found := Catalog.search("  swIFT FAN  ", "jEtS", "JET")
 	check("mixed_case", found.map(func(p): return p.id), ["swift_engine"])
 	check("wrong_mix", Catalog.search("swift fan", "", "hydrolox").is_empty(), true)
-	check("components", Catalog.search("hydrogen engine", "Engines"), Catalog.search("", "Engines", "hydrolox"))
+	# Both sealed packs and independent cryogenic feeds have hydrogen engines.
+	check("components", Catalog.search("hydrogen engine", "Engines"),
+		Catalog.search("", "Engines", "hydrolox") + Catalog.search("", "Engines", "hydrogen_oxygen"))
 	check("ordered", Catalog.search("kerosene tank").map(func(p): return p.id),
 			Catalog.search("tank kerosene").map(func(p): return p.id))
 	check("function", Catalog.search("yaw", "Control").all(func(p): return p.surfaces[0].control == "yaw"), true)

@@ -73,3 +73,4 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Guidance handover, checkpoint compatibility and launch identity | [Guided burns](proposals/guided-burns.md) | Pending |
 | Real-time playback and travel to scheduled burns | [Range controls](proposals/burn-day.md) | Pending |
 | Separate propellants, engine response and tank routing | [Propulsion](proposals/propulsion.md) | Pending |
+| Hydrogen and methane stage examples | [Cryogenic stages](proposals/cryogenic-stages.md) | Pending |

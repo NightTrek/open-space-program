@@ -4,8 +4,9 @@ extends "res://tests/studios.gd"
 const Craft := preload("res://core/rigid/craft.gd")
 const Plan := preload("res://core/drafting/plan.gd")
 const FlightView := preload("res://client/sky/view.gd")
-const MOUTHS := {"Bellvine": 0.68, "Cinderleaf": 0.82, "Highwind": 0.95}
+const MOUTHS := {"Bellvine": 0.68, "Cinderleaf": 0.82, "Highwind": 0.95, "Sundew": 0.985, "Juniper": 0.779}
 const MOTORS := ["bellvine_160", "cinderleaf_160", "highwind_160"]
+const CRYOGENIC := ["sundew_160", "juniper_160"]
 const STORES := ["ethanol_125", "propane_125", "oxygen_125", "nitrous_125"]
 
 
@@ -60,7 +61,8 @@ func _profiles() -> void:
 				check(tag + species, _tinted(colors, Catalog.species_color(species)), true)
 		else:
 			tanks[p.propellant] = true
-			var legend := {"ethanol": "ETH", "propane": "PRO", "oxygen": "LOX", "nitrous": "N2O"}
+			var legend := {"ethanol": "ETH", "propane": "PRO", "oxygen": "LOX", "nitrous": "N2O",
+				"hydrogen": "LH2", "methane": "CH4"}
 			check(tag + "mark", Assets.feed_mark(p.propellant), legend[p.propellant])
 			check(tag + "paint", _tinted(colors, Catalog.species_color(p.propellant)), true)
 			var band := false
@@ -73,7 +75,7 @@ func _profiles() -> void:
 		a.free()
 		b.free()
 	check("paired.cycles", engines.keys(), MOUTHS.keys())
-	check("paired.fluids", tanks.keys(), ["ethanol", "propane", "oxygen", "nitrous"])
+	check("paired.fluids", tanks.keys(), ["ethanol", "propane", "oxygen", "nitrous", "hydrogen", "methane"])
 	check("paired.legacy", Assets.nozzle_radius(Catalog.get_part("kite")), Catalog.get_part("kite").radius_m * 0.94)
 
 
@@ -127,6 +129,13 @@ func _halls() -> void:
 	await process_frame
 	check("paired.storefront", visible_parts(), true)
 	await _image("stripes")
+	view.present(_rack(["hydrogen_160", "sundew_160", "juniper_160", "methane_160"], "vertical", 1.83), 0, [], {"axes": false})
+	view.frame_all()
+	view.orbit(32.0, -4.0)
+	view.zoom(1.11)
+	await process_frame
+	check("paired.cryogenic", visible_parts(), true)
+	await _image("cryogenic")
 	view.present(_rack(MOTORS, "horizontal", 1.89), 0, [], {"axes": false})
 	view.orbit(288.0, 7.0)
 	await process_frame
@@ -143,7 +152,7 @@ func _flight() -> void:
 	view.size = Vector2(1280, 720)
 	view.position = Vector2(0, 40)
 	root.add_child(view)
-	for key in MOTORS:
+	for key in MOTORS + CRYOGENIC:
 		var plan := Plan.new()
 		var engine := Catalog.get_part(key)
 		var inputs: Array = engine.engine.feeds.keys()
@@ -171,6 +180,8 @@ func _flight() -> void:
 		check("paired.flight_pure." + key, original == craft.snapshot(), true)
 		if key == "highwind_160":
 			await _image("powered")
+		if key == "sundew_160":
+			await _image("sundew")
 		craft.command("cut")
 		view.present(craft)
 		check("paired.cut." + key, not jet.visible, true)

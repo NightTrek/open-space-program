@@ -22,6 +22,7 @@
     "blueprints",
     "propulsion",
     "propellant_day",
-    "paired_orbit"
+    "paired_orbit",
+    "cryogenic"
   ]
 }

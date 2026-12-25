@@ -1,0 +1,28 @@
+{
+  "id": "M9-08",
+  "goal": "SIM-02",
+  "needs": [
+    "M9-02",
+    "M9-05"
+  ],
+  "paths": [
+    "core/propellants",
+    "core/parts/cryogenic.gd",
+    "core/parts/catalog.gd",
+    "core/parts/paired.gd",
+    "core/drafting/review.gd",
+    "core/rigid/body.gd",
+    "client/drafting",
+    "client/studios/paired.gd",
+    "client/flightline/mixtures.gd",
+    "tests/cryogenic.gd",
+    "tests/paired_geometry.gd",
+    "tests/parts.gd",
+    "tests/suites/propulsion",
+    "docs/proposals/cryogenic-stages.md",
+    "contexts/propellants.json",
+    "contexts/catalogue.json",
+    "contexts/dynamics.json"
+  ],
+  "accept": "Assemble the Sundew and Juniper example from a blank rocket, inspect compatible tanks and stage budgets, launch via production controls, restore a finite burn and check remaining usable propellant against measured consumption."
+}

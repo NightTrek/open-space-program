@@ -12,6 +12,7 @@ const Foils = preload("res://core/parts/foils.gd")
 const Modules = preload("res://core/parts/modules.gd")
 const Equipment = preload("res://core/parts/equipment.gd")
 const Paired = preload("res://core/parts/paired.gd")
+const Cryogenic = preload("res://core/parts/cryogenic.gd")
 const Mixtures = Factory.Mixtures
 const PROPELLANTS := Factory.PROPELLANTS
 const P0 := Factory.P0
@@ -41,6 +42,7 @@ static func all() -> Dictionary:
 		Modules.populate(book)
 		Equipment.populate(book)
 		Paired.populate(book)
+		Cryogenic.populate(book)
 		for p in book.parts.values():
 			p.tags = _tags(p)
 		_freeze(book.parts)
@@ -66,11 +68,13 @@ static func _tags(p: Dictionary) -> String:
 			words.append(blend.get("short", ""))
 			for species in blend.mixture:
 				words.append(PROPELLANTS[species].role)
-				words.append({"ethanol": "etoh alcohol", "oxygen": "lox", "propane": "c3h8", "nitrous": "n2o"}[species])
+				words.append(Paired.ALIASES.get(species, ""))
 	if p.fuel_kg > 0.0:
 		words.append(PROPELLANTS[p.propellant].get("role", "fuel") + " tank")
 	if p.engine:
 		words.append_array([p.engine.kind, "motor engine", p.specs.get("cycle", "")])
+		if p.specs.has("service"):
+			words.append(p.specs.service)
 		if p.engine.kind == "rocket" and p.propellant != "mono":
 			words.append("liquid")
 	if p.surfaces:

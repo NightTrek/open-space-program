@@ -7,8 +7,11 @@ const STYLES := {
 	"pressure fed": [0.68, 0.453, 0.268, Color("275464"), 6],
 	"electric pump": [0.82, 0.559, 0.236, Color("536273"), 8],
 	"staged combustion": [0.95, 0.678, 0.186, Color("242e41"), 12],
+	"closed expander": [0.985, 0.719, 0.162, Color("313f57"), 14],
+	"split flow": [0.779, 0.512, 0.265, Color("643f4b"), 10],
 }
-const MARKS := {"ethanol": "ETH", "propane": "PRO", "oxygen": "LOX", "nitrous": "N2O"}
+const MARKS := {"ethanol": "ETH", "propane": "PRO", "oxygen": "LOX", "nitrous": "N2O",
+	"hydrogen": "LH2", "methane": "CH4"}
 var _aspect: float
 
 
@@ -39,6 +42,8 @@ func _motor() -> void:
 	var inputs: Array = part.engine.feeds.keys()
 	_skirt(mouth(part), h, style[2], style[3], style[4])
 	_mount(h, style[2], style[4])
+	if cycle == "closed expander":
+		_extension(h)
 	for i in inputs.size():
 		var ink := Catalog.species_color(inputs[i])
 		var signum := 1.0 if i else -1.0
@@ -47,6 +52,8 @@ func _motor() -> void:
 			"pressure fed": _bottle(angle, ink)
 			"electric pump": _electric(angle, ink)
 			"staged combustion": _turbine(angle, ink)
+			"closed expander": _expander(angle, ink)
+			"split flow": _fork(angle, ink)
 		# The opposite faces carry both marks even when viewed aft.
 		for offset in [0.0, PI]:
 			arc(0.947, 0.983, 0.999, 0.999, offset + signum * 0.527, 0.97, ink, 8)
@@ -181,6 +188,49 @@ func _turbine(angle: float, tint: Color) -> void:
 		inside * 0.343 + Vector3.UP * 0.697], 0.053, tint)
 
 
+# The long Sundew nozzle ends in overlapping pale extension panels.
+func _extension(h: float) -> void:
+	for i in 16:
+		var angle := TAU * i / 16.0
+		arc(h * 0.076, h * 0.228, 0.978, 0.91, angle, 0.373, ICE if i % 2 else SHINE, 2)
+		arc(h * 0.104, h * 0.123, 0.973, 0.965, angle, 0.214, NAVY, 2)
+	ring(h * 0.224, 0.916, h * 0.239, 0.916, HONEY)
+	ring(h * 0.066, 0.98, h * 0.078, 0.98, COPPER)
+
+
+func _expander(angle: float, tint: Color) -> void:
+	var n := radial(angle)
+	var center := n * 0.668
+	drum(0.714, 0.192, 0.145, BRASS, center, 12)
+	drum(0.765, 0.086, 0.174, NAVY, center, 12)
+	ring(0.779, 0.18, 0.837, 0.18, tint, center, 12)
+	for side in [-1, 1]:
+		var end := radial(angle + side * 0.42)
+		var elbow := radial(angle + side * 0.21)
+		_pipe([center + Vector3.UP * 0.75, elbow * 0.719 + Vector3.UP * 0.693,
+			end * 0.709 + Vector3.UP * 0.636, end * 0.534 + Vector3.UP * 0.553,
+			end * 0.304 + Vector3.UP * 0.513], 0.042, tint if side == 1 else SHINE)
+		strut(elbow * 0.905 + Vector3.UP * 0.935, end * 0.529 + Vector3.UP * 0.556, 0.038, TITANIUM)
+
+
+# Juniper uses a pair of fluted housings on each side of its shorter frame.
+func _fork(angle: float, tint: Color) -> void:
+	var joint := radial(angle) * 0.628 + Vector3.UP * 0.576
+	for side in [-1, 1]:
+		var theta: float = angle + side * 0.245
+		var center := radial(theta) * 0.665
+		drum(0.623, 0.283, 0.128, TITANIUM, center, 12)
+		ring(0.652, 0.133, 0.802, 0.133, NAVY, center, 12)
+		ring(0.767, 0.139, 0.813, 0.139, tint, center, 12)
+		for i in [-1, 0, 1]:
+			var axis := radial(theta + i * 0.66)
+			var a := center + axis * 0.132 + Vector3.UP * 0.657
+			strut(a, a + Vector3.UP * 0.093, 0.018, SHINE)
+		_pipe([center + Vector3.UP * 0.64, joint, radial(angle) * 0.342 + Vector3.UP * 0.546], 0.065, BRASS)
+	detail(angle, 0.867, 0.714, Vector3(0.48, 0.068, 0.173), GASKET)
+	detail(angle, 0.868, 0.806, Vector3(0.33, 0.049, 0.022), tint)
+
+
 # Artwork in a 4 by 6 stencil grid. Bend each stroke around the cylinder
 # so the codes stay legible in side views, with no textures or label nodes.
 const GLYPHS := {
@@ -194,6 +244,8 @@ const GLYPHS := {
 	"X": [[0, 0, 4, 6], [0, 6, 4, 0]],
 	"N": [[0, 0, 0, 6, 4, 0, 4, 6]],
 	"2": [[0, 5, 1, 6, 3, 6, 4, 5, 4, 4, 0, 1, 0, 0, 4, 0]],
+	"C": [[4, 5, 3, 6, 1, 6, 0, 5, 0, 1, 1, 0, 3, 0, 4, 1]],
+	"4": [[3, 0, 3, 6, 0, 2, 4, 2]],
 }
 
 
@@ -245,7 +297,9 @@ func _tank() -> void:
 		for side in [-1, 1]:
 			var y: float = 0.5 + side * gap * 1.42
 			ring(y - gap * 0.113, 0.973, y + gap * 0.113, 0.973, trim, Vector3.ZERO, 32)
-	if size_m.y > size_m.x:
+	if part.tank.insulation_m > 0.0:
+		_blanket(end, gap * (1.72 if oxidizer else 1.27))
+	elif size_m.y > size_m.x:
 		for h in [0.22, 0.78]:
 			ring(h - _aspect * 0.011, 0.972, h + _aspect * 0.011, 0.972, TITANIUM, Vector3.ZERO, 32)
 	for i in 4:
@@ -260,3 +314,25 @@ func _tank() -> void:
 		for y in [end * 0.45, 1.0 - end * 0.45]:
 			detail(theta, y, 0.98, Vector3(0.16, end * 0.735, 0.041), GASKET)
 			detail(theta, y, 1.004, Vector3(0.091, end * 0.341, 0.016), HONEY)
+
+
+# Overlapping foil panels stop short of the painted belt. A darker shell
+# distinguishes the methane vessel from hydrogen even in monochrome.
+func _blanket(end: float, edge: float) -> void:
+	var colors: Array = {
+		"methane": [Color("35435b"), Color("40536a")],
+		"hydrogen": [Color("d4b481"), Color("f0d7a3")],
+		"oxygen": [Color("b1c8d8"), Color("c7ddea")],
+	}[part.propellant]
+	for span in [[end, 0.5 - edge], [0.5 + edge, 1.0 - end]]:
+		var lo: float = span[0]
+		var hi: float = span[1]
+		for i in 16:
+			var angle := TAU * i / 16.0
+			arc(lo, hi, 0.976, 0.976, angle, 0.375, colors[i % 2], 2)
+		for h in [lo, hi]:
+			ring(h - _aspect * 0.009, 0.981, h + _aspect * 0.009, 0.981, NAVY)
+		if part.propellant == "hydrogen":
+			for j in [0.335, 0.665]:
+				var y := lerpf(lo, hi, j)
+				ring(y - _aspect * 0.012, 0.979, y + _aspect * 0.012, 0.979, BRASS)
