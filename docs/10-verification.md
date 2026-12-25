@@ -44,3 +44,18 @@ A local negative control changed a payment from 600 to 1,200 credits in a dispos
 On every proposed change run the offline suite and relevant new cases. On the combined integration commit rerun the full suite from a fresh checkout. Record build ID, engine revision, content set, seed, scenario, input trace, platform and first divergence. Report a blocked hardware test as unrun. Do not retry until green or count a quarantined failure as a pass.
 
 Before release, require an exported build, a clean-install smoke test, every applicable journey, compatibility evidence and the performance captures in ENG-02. Stop on lost saves, duplicated stock, invalid money, irrecoverable control loss, an unexplained simulation divergence or a reproducible crash. A waiver for a cosmetic issue needs impact, owner, expiry and a verified workaround. Publish unresolved limitations with the build.
+
+## Current execution evidence
+
+The engineering prototype exercises part of E2 plus the trainer. The journeys above describe intended coverage. They do not certify a whole milestone, release or hardware target.
+
+| Path | Observable evidence | Beyond current coverage |
+| --- | --- | --- |
+| Training | Real input in the production scene, restart, missed approach, retreat, tick 239 restore, capture and a single payment | Freely moving two-vessel contact |
+| Shipyard | Live controls, switching parts, stage order, calculations, undo, redo and frozen flight copies | Mirror groups and arbitrary surface attachments |
+| Flight | Two designs, mass and fuel, fractional depletion, pressure, analytic orbit, return, impact and canopy | Independent booster recovery, aircraft, thermal damage |
+| Program | Three processes sharing a test slot, map, stage log, clock, multi-ship focus, draft copies, malformed archives and backup preservation | Device loss during rename and long campaign migration |
+| Rendering | Procedural scenes and actual cockpit journey screenshots, paint on the hull and visible log fields | Reference hardware timing and physical controller feel |
+| Packaged run | `-- --self-test` clicks through launch, a disk-backed restore into a fresh fleet, recovery and settlement in training | Full campaign completion and cross-platform hardware trials |
+
+The check runner records case IDs and measurements in JSON. The screenshot assertions detect specific missing content. Review the rendered frames for readability, overlap and motion. The wider journey backlog stays open even when every current test passes.

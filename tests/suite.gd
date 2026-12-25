@@ -104,9 +104,11 @@ func click(node: Button) -> void:
 
 
 func journey(phase: String) -> void:
-	var view = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
-	root.add_child(view)
+	var app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	root.add_child(app)
 	await process_frame
+	await click(app.get_node("Nav/Training"))
+	var view = app.get_node("Training")
 	var save: Button = view.get_node("Save")
 	var restore_button: Button = view.get_node("Restore")
 	var button: Button = view.get_node("Advance")
@@ -157,9 +159,11 @@ func journey(phase: String) -> void:
 
 
 func pilot(phase: String) -> void:
-	var view = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
-	root.add_child(view)
+	var app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	root.add_child(app)
 	await process_frame
+	await click(app.get_node("Nav/Training"))
+	var view = app.get_node("Training")
 	view.slot = "user://test-pilot.json"
 	var save: Button = view.get_node("Save")
 	var restore_button: Button = view.get_node("Restore")

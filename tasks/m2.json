@@ -1,0 +1,22 @@
+[
+  {
+    "id": "M2-01", "goal": "SIM-02", "needs": ["M1-05"],
+    "paths": ["core/flight/", "tests/flight.gd", "docs/proposals/dynamics.md"],
+    "accept": "Fly the two-stage and three-stage designs from the deck. Verify changing mass, thrust, aerodynamic forces, separation, orbit and recovery against independent physical checks."
+  },
+  {
+    "id": "M2-02", "goal": "YARD-03", "needs": ["M1-05"],
+    "paths": ["core/yard/", "client/yard/", "tests/yard.gd", "docs/proposals/hangar.md"],
+    "accept": "Assemble and reorder stages through the real controls. Check wet mass, propellant, stage delta-v, thrust-to-weight, undo, redo and isolation of a launched copy from later edits."
+  },
+  {
+    "id": "M2-03", "goal": "ART-01", "needs": ["M1-04"],
+    "paths": ["client/flight_art/", "tests/scenery.gd", "docs/proposals/scenery.md"],
+    "accept": "Render the vehicle, ocean deck, ascent and changing conditions from flight snapshots. Check visual continuity across staging and verify the display leaves simulation state unchanged."
+  },
+  {
+    "id": "M2-04", "goal": "QA-03", "needs": ["M2-01", "M2-02", "M2-03"],
+    "paths": ["core/program/", "client/program/", "tests/program.gd", "tests/suite.gd", "project.godot", "tools/check.py", "docs/proposals/program.md"],
+    "accept": "Connect the program, yard, flight and map. Exercise a build, save, restore, ascent, staging and recovery through player controls. Preserve earlier training journeys and verify the integrated revision."
+  }
+]

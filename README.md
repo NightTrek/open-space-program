@@ -1,21 +1,35 @@
 # Open Space Program
 
-Build a ship, fly a route, keep a community supplied. Open Orbit is the working title for this original space engineering game. This repository contains the design, a runnable **M0** orbital logistics exercise and a playable **M1** docking trainer. It is pre-production software.
+[![Flight checks](https://github.com/NightTrek/open-space-program/actions/workflows/check.yml/badge.svg)](https://github.com/NightTrek/open-space-program/actions/workflows/check.yml)
 
-## Run First Freight
+**Open Orbit** is an original space engineering and logistics game in Godot 4. Design a carrier, lift off from an ocean platform on Vela, take over guidance and bring a capsule home. Keep a fleet in a shared world. The longer-term goal is to support crews, settlements and dependable trade across planets.
 
-Use standard [Godot 4.7.2 stable](https://godotengine.org/download/archive/) and Python 3.10+ for tests. The local baseline is Linux x86-64. No editor import, paid service or add-on is required for the tests.
+![Kestrel in a 150 km orbit over Vela, captured from the running game](docs/assets/orbit.png)
 
-```sh
-python3 tools/verify.py
-godot --path .
-```
+## First flight
 
-If Godot is outside PATH, export GODOT as the absolute path for verification and use that executable for launch. Alternatively import project.godot in the Godot editor and run the main scene.
+Install the standard [Godot 4.7.2 stable](https://godotengine.org/download/archive/) build. Launch with `godot --path .` or open `project.godot` in the editor and run the main scene. The desktop sandbox starts with a two-stage Kestrel. No server, editor plugin or external data is needed.
 
-Load filters, burn, save and close. Reopen, restore, coast, match, dock and hand over the cargo. A correct run delivers 200 kg, leaves 46.04 kg of propellant and earns 600 credits. Fly again starts a fresh mission. Saving replaces the single checkpoint. Headless checks use a separate temporary directory.
+1. Choose **Shipyard**. Select a stage to swap the tank or engine. Compare thrust to weight and ideal velocity change. Undo any changes to try a proven design first. **Petrel** adds a third stage and a heavier payload.
+2. Choose **Launch**. Guidance climbs and circularizes at 150 km by default. Change the target in kilometres or take manual control. Drag and scroll around the vehicle to inspect it. Double-click to reset the camera.
+3. Choose **+ 500 seconds** to reach orbit with the example design. The simulator pauses after a jump. **Map** shows the two-body coast and other vessels. Choose **Save**, close the game and use **Restore** to resume from disk.
+4. In **Flight**, choose **Return**, then **+ 4000 seconds**. Watch the descent at a slower rate by selecting **10×** instead. **Log** shows separation times, deployment, contact speed and the mass ledger. Copy any flight back into the yard without modifying the original.
+5. Launch a second ship. Choose a vessel on the **Program** page to switch. **Load previous save** recovers the backup of the last valid checkpoint. Training has its own independent checkpoint.
 
-The map is schematic and the encounter uses a pre-aligned, coplanar transfer. The button sequence models command order, fuel, time, persistence and payment. The shipyard, surface exploration and planetary markets are future work.
+| In flight | Action |
+| --- | --- |
+| Space | Pause or resume |
+| W / S | Raise or lower throttle |
+| A / D | Adjust pitch from local vertical |
+| X / G | Cut thrust or resume launch guidance |
+| M | Open the orbit map |
+| Mouse wheel | Adjust camera or map zoom |
+
+This is a pre-production build. The flight model is a planar point mass with atmospheric drag, finite thrust, automatic and manual staging, vacuum coasts, guided return and progressive canopy inflation. The exterior is rendered in 3D. Dropped stages leave the mass ledger of the active craft and appear visually at separation. They have no independent trajectory yet. The orbital freight exercises below are separate from the launch sandbox. See [what is tested](docs/10-verification.md) for the distinction between current evidence and longer-term goals.
+
+## First Freight training
+
+Open **Training**. Load filters, burn, save and close. Reopen, enter Training, restore, coast, match, dock and hand over the cargo. A correct run delivers 200 kg, leaves 46.04 kg of propellant and earns 600 credits. Fly again starts a fresh mission. The schematic map assumes a pre-aligned, coplanar encounter.
 
 ## Fly the last kilometre
 
@@ -30,9 +44,19 @@ This is a fixed-axis training exercise with a relative-motion solver, lateral dy
 
 ## Work on the next milestone
 
-Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). The first four components and E1 integration are included. Run `python3 tools/tasks.py M1-01 M1-02 M1-03 M1-04 M1-05` for the next gate, then inspect [the task definitions](tasks/m1.json) and [the shared state](fixtures/approach.json). No workers or remote jobs start automatically.
+Read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [the human review record](docs/constraint-review.md). The [coordination guide](docs/agent-coordination.md) explains the task graph and optional atomic claims across linked Git worktrees. The graph exposes evidence for completed tasks and can be inspected without launching any workers.
 
-The verification command runs six task graph tests and 441 headless Godot assertions, including cross-process input and saves. See reports/checks.json after running. Use `python3 tools/verify.py --rendered` with a display to run 444 Godot assertions including screenshots, plus the same six task graph tests. See reports/rendered.json and [the rendering workload](bench/README.md). GitHub Actions is configured to exercise both paths. The [hosted checks](https://github.com/NightTrek/open-space-program/actions/workflows/check.yml) run on Linux. Production GPU performance remains unverified. Read the [human review policy](docs/constraint-review.md) before proposing a new constraint.
+```sh
+python3 tools/tasks.py ready
+python3 tools/tasks.py status --milestone M3
+python3 tools/verify.py
+python3 tools/verify.py --rendered
+godot --path . -- --self-test
+```
+
+Tests use Python 3.10+ and the standard library. If Godot is outside PATH, export GODOT as the absolute path for verification. The local baseline is Linux x86-64. Headless checks and rendered checks run in disposable user directories. The rendered variant needs a display. The self-test drives the production scene and uses a separate temporary checkpoint.
+
+See `reports/checks.json`, `reports/rendered.json`, the [rendering workload](bench/README.md) and the [hosted checks](https://github.com/NightTrek/open-space-program/actions/workflows/check.yml). The software-rendered smoke test has no bearing on physical GPU performance.
 
 ## Design edition 0.1
 
@@ -52,4 +76,4 @@ The verification command runs six task graph tests and 441 headless Godot assert
 
 [MIT + NO CLAUDE 1.0](LICENSE), SPDX identifier `LicenseRef-MITNC-1.0`, is a source-available license with exclusions broader than training. It is neither standard MIT nor OSI open source. The [frozen template](https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE) has Git blob ID 52c7eee9b8e8f71d992f3824ba33809580a2261d before substitution of the project copyright holder.
 
-This edition was generated with OpenAI Codex under user direction. The client draws its own schematic from primitives and uses the engine fallback font. No engine binary, external game content or third-party artwork is included. Distributors of exported builds must also include [Godot and third-party notices](https://godotengine.org/license/).
+This edition was generated with OpenAI Codex under user direction. The client builds its own geometry, terrain backdrops, effects and diagrams from code and uses the engine fallback font. The preview above is an in-game screenshot. No engine binary, external game content or third-party artwork is included. Distributors of exported builds must also include [Godot and third-party notices](https://godotengine.org/license/).
