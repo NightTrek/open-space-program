@@ -62,14 +62,24 @@ static func default_design() -> Dictionary:
 	return preset(0)
 
 
+# JSON decodes numbers as floats. Reject unrelated types before doing a
+# comparison, since GDScript reports cross-type comparisons as runtime errors.
+static func _matches(value: Variant, expected: Variant) -> bool:
+	if expected is String:
+		return value is String and value == expected
+	return (value is float or value is int) and value == expected
+
+
 # An empty stack is a valid draft. Unknown parts stay out of the editor so a
 # restored revision cannot silently change its mass, thrust or part identities.
 static func valid(data: Variant) -> bool:
-	if not data is Dictionary or data.get("schema") != SCHEMA or not data.get("name") is String:
+	if not data is Dictionary or not _matches(data.get("schema"), SCHEMA) or not data.get("name") is String:
 		return false
 	if not data.get("stages") is Array or not CARGO.has(data.get("cargo_id")):
 		return false
-	if data.get("payload_kg") != POD_KG + CARGO[data.cargo_id].kg or data.get("parachute_area_m2") != CHUTE_M2:
+	if not _matches(data.get("payload_kg"), POD_KG + CARGO[data.cargo_id].kg):
+		return false
+	if not _matches(data.get("parachute_area_m2"), CHUTE_M2):
 		return false
 	var seen := {}
 	for stage in data.stages:
@@ -81,7 +91,7 @@ static func valid(data: Variant) -> bool:
 		seen[int(serial)] = true
 		var expected := make_stage(int(serial), stage.engine_id, stage.tank_id)
 		for field in expected:
-			if stage.get(field) != expected[field]:
+			if not _matches(stage.get(field), expected[field]):
 				return false
 	return true
 

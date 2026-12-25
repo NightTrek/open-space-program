@@ -62,6 +62,18 @@ func blueprints(draft: Dictionary) -> void:
 		var bad := draft.duplicate(true)
 		bad.stages[0].erase(key)
 		check("restore.missing." + key, Yard.valid(bad), false)
+	var accepted := []
+	for value in [true, null, {}, [5.0], "5", INF, NAN]:
+		for field in ["schema", "cargo_id", "payload_kg", "parachute_area_m2", "stages",
+				"engine_id", "tank_id", "serial", "fuel_kg", "dry_kg", "area_m2", "exhaust_mps", "thrust_n"]:
+			var malformed := draft.duplicate(true)
+			if malformed.has(field):
+				malformed[field] = value
+			else:
+				malformed.stages[0][field] = value
+			if Yard.valid(malformed):
+				accepted.append(field)
+	check("restore.malformed_types", accepted, [])
 	var duplicate := draft.duplicate(true)
 	duplicate.stages[1].serial = duplicate.stages[0].serial
 	check("restore.duplicate", Yard.valid(duplicate), false)
