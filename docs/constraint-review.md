@@ -34,3 +34,7 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Order entry and receipts | [Exchange](proposals/exchange-view.md) | Pending |
 | Loom and the docking camera | [Station](proposals/station.md) | Pending |
 | Fleet integration, commissioning and archive migration | [Operations](proposals/operations.md) | Pending |
+| Interbody trajectories and descent guidance | [Routes](proposals/routes.md) | Pending |
+| Landing, ground travel and sampling | [Surface](proposals/surface.md) | Pending |
+| Exterior, cockpit and survey cameras | [Observation window](proposals/window.md) | Pending |
+| Expedition inventory and shared time | [Campaign](proposals/campaign.md) | Pending |

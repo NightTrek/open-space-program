@@ -3,6 +3,9 @@ const UI = preload("res://client/program/palette.gd")
 const Fleet = preload("res://core/program/fleet.gd")
 const Archive = preload("res://client/program/archive.gd")
 const Log = preload("res://client/program/log.gd")
+const Outlook = preload("res://client/expeditions/window.gd")
+const RouteDesk = preload("res://client/expeditions/routes.gd")
+const Ground = preload("res://client/surface/surface.gd")
 const Home = preload("res://client/program/home.gd")
 const Shipyard = preload("res://client/yard/yard.gd")
 const FlightView = preload("res://client/flight_art/view.gd")
@@ -32,6 +35,9 @@ func _ready() -> void:
 	add_child(bg)
 	add_page("View", art)
 	add_page("Home", Home.new())
+	add_page("Routes", RouteDesk.new())
+	panels.Routes.navigate.connect(show_page)
+	panels.Routes.message.connect(toast)
 	add_page("Trade", ExchangeView.new())
 	panels.Trade.navigate.connect(show_page)
 	panels.Trade.message.connect(toast)
@@ -104,14 +110,14 @@ func build_nav() -> void:
 		logo.draw_circle(Vector2(50, 25), 4, UI.SUN))
 	bar.add_child(logo)
 	UI.text(bar, Rect2(66, 12, 151, 46), "OPEN ORBIT", 20, UI.TEXT)
-	var here := 201
-	for item in [["Home", "Program", 95], ["Yard", "Shipyard", 96], ["Flight", "Flight", 76],
-		["Map", "Map", 62], ["Trade", "Trade", 71], ["Log", "Log", 59], ["Training", "Training", 87]]:
+	var here := 192
+	for item in [["Home", "Program", 88], ["Yard", "Shipyard", 90], ["Flight", "Flight", 68],
+		["Map", "Map", 58], ["Routes", "Routes", 78], ["Trade", "Trade", 66], ["Log", "Log", 53], ["Training", "Training", 84]]:
 		buttons[item[0]] = UI.button(bar, item[0], Rect2(here, 14, item[2], 44), item[1], show_page.bind(item[0]))
 		here += item[2] + 4
 	UI.button(bar, "Save", Rect2(1054, 14, 88, 44), "Save", write_save)
 	UI.button(bar, "Restore", Rect2(1152, 14, 106, 44), "Restore", read_save.bind(false))
-	status = UI.text(bar, Rect2(787, 13, 255, 46), "", 15, UI.SEA, true)
+	status = UI.text(bar, Rect2(810, 13, 233, 46), "", 15, UI.SEA, true)
 
 
 func toast(copy: String) -> void:
@@ -124,6 +130,23 @@ func show_page(id: String) -> void:
 	if id in ["Flight", "Map", "Log", "Plan", "Port"] and not world.active():
 		toast("Launch a vehicle first")
 		return
+	if id in ["Flight", "Map", "Plan", "Port"] and world.route().active():
+		id = "Surface" if id == "Flight" and world.trip() else "Routes"
+	if id == "Window" and not panels.has("Window"):
+		add_page("Window", Outlook.new())
+		panels.Window.navigate.connect(show_page)
+		move_child($Nav, -1)
+	if id == "Surface":
+		if not world.trip():
+			id = "Routes"
+		else:
+			if not panels.has("Surface"):
+				add_page("Surface", Ground.new())
+				panels.Surface.advanced.connect(func(seconds: float):
+					world.advance(seconds, world.selected))
+				panels.Surface.changed.connect(_field_change)
+				move_child($Nav, -1)
+			panels.Surface.bind_expedition(world.trip())
 	if id in ["Flight", "Plan"] and world.owner(world.selected) >= 0:
 		world.selected = world.owner(world.selected)
 		id = "Port"
@@ -133,7 +156,7 @@ func show_page(id: String) -> void:
 			return
 		rate = 0.0
 	page = id
-	var active_tab := "Flight" if page == "Port" else "Map" if page == "Plan" else page
+	var active_tab := "Routes" if page == "Window" else "Flight" if page in ["Port", "Surface"] else "Map" if page == "Plan" else page
 	for key in panels:
 		panels[key].visible = key == page
 	for key in buttons:
@@ -153,6 +176,12 @@ func show_page(id: String) -> void:
 			art.hide()
 	elif page == "Flight":
 		art.set_design(world.design())
+	elif page == "Window":
+		rate = 0.0
+		panels.Window.present(world)
+	elif page == "Routes":
+		rate = 0.0
+		panels.Routes.present(world)
 	elif page == "Plan":
 		rate = 0.0
 		panels.Plan.present(world)
@@ -166,6 +195,17 @@ func show_page(id: String) -> void:
 		else:
 			panels.Training.primary.grab_focus()
 	update_flight()
+
+
+func _field_change() -> void:
+	if not world.trip():
+		return
+	world.update_port(world.selected)
+	var body: Dictionary = world.trip().state
+	var change := "Brine Cut  /  %s  •  %.2f kg samples" % [body.phase.capitalize(), body.sample_kg]
+	world.note(world.selected, change)
+	if body.phase == "departed":
+		toast("Routes • Rejoin carrier")
 
 
 func focus_on_map(index: int) -> void:
@@ -218,7 +258,7 @@ func jump(seconds: float) -> void:
 	world.advance(seconds)
 	rate = 0.0
 	update_flight()
-	toast("Advanced %d seconds   •   Paused" % seconds)
+	toast("+%d s   •   Paused" % seconds)
 
 
 func update_flight() -> void:
@@ -236,7 +276,8 @@ func update_flight() -> void:
 
 func _physics_process(delta: float) -> void:
 	if Time.get_ticks_msec() >= toast_until:
-		status.text = "Training has its own checkpoint" if page == "Training" else "VELA   /   " + UI.clock(world.clock_s)
+		var body: String = world.route().state.body if world.active() else "vela"
+		status.text = "Training has its own checkpoint" if page == "Training" else body.to_upper() + "   /   " + UI.clock(world.clock_s)
 	if page in ["Flight", "Map", "Port"] and rate > 0:
 		world.advance(delta * rate)
 		update_flight()

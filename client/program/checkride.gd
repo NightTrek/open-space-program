@@ -18,7 +18,15 @@ static func run(app: Control) -> void:
 		["Plan/Approach", "Port"], ["Port/Jump", "Port"], ["Port/Trade", "Trade"],
 		["Trade/Deliver", "Trade"], ["Nav/Flight", "Port"], ["Port/Undock", "Port"],
 		["Port/Free", "Flight"], ["Flight/Return", "Flight"], ["Flight/Jump", "Flight", "landed"],
-		["Nav/Log", "Log"], ["Nav/Training", "Training"], ["Training/Pilot", "Training"],
+		["Nav/Log", "Log"], ["Nav/Routes", "Routes"], ["Routes/SurveyShip", "Routes", "pad"],
+		["Nav/Flight", "Flight"], ["Flight/Guide", "Flight"], ["Flight/Jump", "Flight"],
+		["Flight/Jump", "Flight", "orbit"], ["Nav/Routes", "Routes"], ["Routes/Skein", "Routes"],
+		["Routes/Depart", "Routes"], ["Routes/Midway", "Routes"], ["Nav/Save", "Routes"],
+		["Nav/Restore", "Home"], ["Nav/Routes", "Routes"], ["Routes/Arrive", "Routes"],
+		["Routes/Descend", "Routes"], ["Routes/Arrive", "Surface"], ["Surface/Jump", "Surface"],
+		["Surface/Eva", "Surface"], ["Surface/Survey", "Surface"], ["Surface/Sample", "Surface"],
+		["Surface/Beacon", "Surface"], ["Nav/Save", "Surface"], ["Nav/Restore", "Home"],
+		["Nav/Flight", "Surface"], ["Surface/Board", "Surface"], ["Nav/Training", "Training"], ["Training/Pilot", "Training"],
 		["Training/Entry", "Training"], ["Training/Trim", "Training"],
 		["Training/Glide", "Training"], ["Training/Brake", "Training"],
 		["Training/Settle", "Training"], ["Training/Tick", "Training"],
@@ -60,13 +68,18 @@ static func run(app: Control) -> void:
 			if not app.world.active() or app.world.active().state.phase != expected:
 				failure = "Vehicle state after " + id
 				break
+	if failure.is_empty() and (not app.world.trip() or app.world.trip().state.phase != "landed"
+			or app.world.trip().state.stowed_kg != 0.8 or app.world.trip().state.beacon.is_empty()
+			or app.world.site.surveys.size() != 1 or app.world.exchange.state.balance_mcr.carrier != 600000):
+		failure = "Surface record or escrow lost"
 	if failure.is_empty() and app.panels.Training.mission.next_action() != "complete":
 		failure = "Training settlement"
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+	for suffix in ["", ".bak", ".tmp", ".bak.tmp", ".freight", ".freight.tmp"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
 	if failure:
 		push_error(failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | launch, burn restore, rendezvous, docking, payment, splashdown, training")
+		print("SELF-TEST PASS | launch, burn restore, rendezvous, docking, payment, splashdown, transfer, EVA, sample restore, training")
 		tree.quit(0)

@@ -1,6 +1,6 @@
 # 10 · Test strategy and release gates
 
-**One command from a clean checkout** runs the current gate. Use python3 tools/verify.py with the standard Godot 4.7.2 stable executable on PATH or set GODOT to its full path. The Python harness requires only the standard library. The verified environment is Linux. A zero exit is required. Inspect reports/checks.json for the Godot results. The task graph and its six Python tests run first and report separately to the console.
+**One command from a clean checkout** runs the current gate. Use python3 tools/verify.py with the standard Godot 4.7.2 stable executable on PATH or set GODOT to its full path. The Python harness requires only the standard library. The verified environment is Linux. A zero exit is required. Inspect reports/checks.json for the Godot results. The task graph, coordination tests and runner tests run first and report separately to the console.
 
 ## M1 integration gate
 
@@ -47,7 +47,7 @@ Before release, require an exported build, a clean-install smoke test, every app
 
 ## Current execution evidence
 
-The engineering prototype exercises parts of E2 and E5 plus the trainer. The journeys above describe intended coverage. They do not certify a whole milestone, release or hardware target.
+The engineering prototype exercises parts of E2, E4 and E5 plus the trainer. The journeys above describe intended coverage. They do not certify a whole milestone, release or hardware target.
 
 | Path | Observable evidence | Beyond current coverage |
 | --- | --- | --- |
@@ -59,7 +59,11 @@ The engineering prototype exercises parts of E2 and E5 plus the trainer. The jou
 | Approach | Rotating-frame guidance, two-body contact, manual recovery, last-tick abort, coupled motion, release and serialized joint poses | Multiple physical fixtures, free attitude control and hull contact away from the port |
 | Freight | Five game processes from deck preparation through a partial payment and return, target mass, escrow, saved receipts and v1 import | Closed build economy and a full 30-day interruption matrix |
 | Market | Competing orders, reservations, workshop production, expiry, replay and journal validation | Persistent factory construction and recurring supply schedules |
+| Routes | Powered descent and ascent, frame changes, forecast vs actual arrival, remote parking, cancellations and multi-flight mass | Inclined orbits, close traffic, planetary rotation and finite interbody burns |
+| Expedition | Nine production processes transfer cargo, save and restore in transit and on foot, return 2 kg of samples, revisit abandoned gear and trade on Orra | Other landing sites, crew rescue and persistent bases |
+| Shared site | Concurrent traverses, unique cores, interrupted pickup, deposited equipment, damaged archive rejection and preservation of the live program | Salvage and operation of another crew's equipment |
+| Observation window | Thirteen rendered views, coverage, light, shade, terrain detail, restored camera target and live lander separation | Instrument calibration and hardware performance |
 | Rendering | Procedural scenes and actual cockpit journey screenshots, paint on the hull and visible log fields | Reference hardware timing and physical controller feel |
-| Packaged run | `-- --self-test` clicks through launch, maneuvers, a disk-backed restore into a fresh fleet, docking, delivery, recovery and training | Full campaign completion and cross-platform hardware trials |
+| Packaged run | `-- --self-test` clicks through launch, maneuvers, a disk-backed restore into a fresh fleet, docking, delivery, recovery, remote transfer, EVA, a saved sample and training | Full campaign completion and cross-platform hardware trials |
 
 The check runner records case IDs and measurements in JSON. The screenshot assertions detect specific missing content. Review the rendered frames for readability, overlap and motion. The wider journey backlog stays open even when every current test passes.

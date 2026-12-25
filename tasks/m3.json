@@ -65,7 +65,10 @@
       "core/program/",
       "client/program/",
       "tests/program.gd",
+      "client/expeditions/",
       "tests/expedition.gd",
+      "tests/expedition_safety.gd",
+      "tests/colonies.gd",
       "tools/check.py",
       "docs/proposals/campaign.md"
     ],

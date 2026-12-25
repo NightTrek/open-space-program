@@ -17,13 +17,16 @@ PHASES = {"unit": 202, "depart": 5, "arrive": 9, "receipt": 4, "corrupt": 7,
           "approach": 52, "capture": 66, "instruments": 36, "bench": 1,
           "miss": 16, "lock": 10, "settled": 5, "direct": 13, "guided": 15}
 JOURNEYS = {
+    "colonies": {"survey_launch": 17, "moon": 12, "landing": 11, "trek": 15,
+                 "sample_return": 10, "second_visit": 7, "planet_launch": 17, "outer_port": 10, "home_port": 6},
     "program": {"assemble": 10, "recover": 9, "fleet": 8},
     "transfers": {"plot": 11, "rendezvous": 7},
     "dispatch": {"manifest": 13, "transit": 5, "berth": 8, "unload": 12, "return_trip": 13},
 }
 STANDALONE = {"approach", "capture", "instruments", "bench"}
 INTEGRATION = {"flight": 155, "yard": 76, "scenery": 30, "fleet_state": 38,
-               "navigation": 116, "proximity": 138, "station": 25, "trade": 199, "trade_ui": 65, "voyages": 120}
+               "navigation": 116, "proximity": 138, "station": 25, "trade": 199, "trade_ui": 65, "voyages": 124,
+               "routes": 514, "surface": 141, "expedition": 142, "expedition_safety": 48, "window": 59}
 PHASES.update(INTEGRATION)
 SCRIPTS = {name: name for name in STANDALONE | INTEGRATION.keys()}
 for journey, phases in JOURNEYS.items():
@@ -50,6 +53,11 @@ def report_file(rendered, suite):
 
 def required_images(suite):
     evidence = {
+        "window": {"WINDOW." + kind + "." + name for kind in ("png", "light", "shade", "detail") for name in
+                   ("vela", "cab", "crossing", "blue", "skein", "salt", "descent", "cruise", "transit",
+                    "approach", "star", "orra", "plateau")},
+        "surface": {"WORLD-02." + kind + "." + name for kind in ("visible", "render") for name in
+                    ("descent", "landed", "eva", "rover", "outcrop", "ascent")},
         "station": {"LOOM." + kind + "." + name for kind in ("visible", "render") for name in
                     ("inbound", "closing", "capture", "locked", "paired")},
         "suite": {"RENDER.brake", "RENDER.capture", "RENDER.receipt"},
@@ -61,6 +69,9 @@ def required_images(suite):
     }
     for module, names in {
         "program": ("program", "shipyard", "liftoff", "flight", "map", "splashdown", "log"),
+        "colonies": ("skein_course", "vela_escape", "skein_orbit", "deorbit", "brine_cut", "fieldwork",
+                     "brine_rover", "expedition_log", "revisit", "orra_course", "deep_space", "orra_orbit",
+                     "skein_scope", "orra_scope", "orbital_window", "lander_window", "orra_window"),
         "transfers": ("transfer", "stand-off"),
         "dispatch": ("shipment", "workshop", "market", "approach", "locked", "partial", "freight_log", "history"),
     }.items():

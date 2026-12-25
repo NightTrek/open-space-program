@@ -158,7 +158,16 @@ func load_and_fly(f) -> void:
 	check("migrated_cargo", upgraded.exchange.cargo_g(vessel), 200000)
 	check("migrated_place", upgraded.exchange.state.pods[vessel].port, "")
 	check("migrated_time", upgraded.clock_s, before.clock_s)
-	check("store_v2", upgraded.snapshot().schema, "vela-fleet/2")
+	check("store_current", upgraded.snapshot().schema, "vela-fleet/3")
+	var old_market := before.duplicate(true)
+	old_market.erase("sorties")
+	old_market.erase("site")
+	old_market.schema = "vela-fleet/2"
+	var imported := Fleet.new()
+	check("upgrade_v2", imported.restore(disk(old_market)), true)
+	check("upgrade_v2_cash", imported.exchange.totals().escrow_mcr, 600000)
+	check("upgrade_v2_free", imported.route().active(), false)
+	check("upgrade_v2_stock", imported.exchange.cargo_g(vessel), 200000)
 	var custom := [{"offset_s": 100.0, "tangential_mps": 50.0, "radial_mps": 0.0}]
 	check("assign_second", upgraded.schedule(custom), true)
 	check("manual", upgraded.command("pitch", 35.0), true)

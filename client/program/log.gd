@@ -56,6 +56,9 @@ func label(x: float, y: float, copy: String, size := 17, color := UI.TEXT, w := 
 
 
 func status_text() -> String:
+	if fleet.route().active():
+		var route = fleet.route()
+		return route.state.body.capitalize() + "   •   " + route.state.phase.capitalize()
 	var controller: int = fleet.owner(fleet.selected)
 	if controller >= 0:
 		return fleet.approaches[controller].state.advisory

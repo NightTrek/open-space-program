@@ -1,0 +1,72 @@
+[
+  {
+    "id": "M4-01",
+    "goal": "SIM-03",
+    "needs": ["M2-04"],
+    "paths": ["core/aviation/", "tests/aviation.gd", "docs/proposals/aviation.md"],
+    "accept": "Take off from a moving-air deck, induce and recover from a stall, divert and land. Repeat with failed power and a water recovery. Account for payload, fuel and discarded equipment and fly again."
+  },
+  {
+    "id": "M4-02",
+    "goal": "ART-01",
+    "needs": ["M2-04"],
+    "paths": ["client/air_art/", "tests/air_art.gd", "docs/proposals/air-art.md"],
+    "accept": "Follow a supply aircraft from sea deck to another island. Render all camera modes, verify runway alignment and terrain clearance against real flight, and identify water recovery by its changed configuration."
+  },
+  {
+    "id": "M4-03",
+    "goal": "UI-01",
+    "needs": ["M4-01", "M4-02"],
+    "paths": ["client/aviation/", "tests/aviation_ui.gd", "docs/proposals/air-cockpit.md"],
+    "accept": "Demonstrate takeoff, trim, diversion, system failure, pause and recovery through actual controls. Confirm pilot commands and camera controls can be used without input leaking to another panel."
+  },
+  {
+    "id": "M4-04",
+    "goal": "SYS-01",
+    "needs": ["M3-04"],
+    "paths": ["core/relay/", "client/relay/", "tests/relay.gd", "tests/relay_ui.gd", "docs/proposals/relay.md"],
+    "accept": "Follow charge through eclipse, test an occulted route, recover an interrupted observation and deliver it once. Compare results with and without a save and validate an optional delayed link."
+  },
+  {
+    "id": "M4-05",
+    "goal": "ART-01",
+    "needs": ["M3-04"],
+    "paths": ["client/window/", "tests/window.gd", "docs/proposals/window.md"],
+    "accept": "Observe a distant destination and an approaching world from the moving ship. Verify camera position, body ordering, illumination, lander separation and pixel coverage on a real renderer."
+  },
+  {
+    "id": "M4-06",
+    "goal": "GAME-03",
+    "needs": ["M3-04"],
+    "paths": ["core/research/", "client/research/", "tests/research.gd", "docs/proposals/research.md"],
+    "accept": "Distinguish a measurement from a returned specimen. Trace discoveries to actual flights and preserved evidence. Verify replay and branch recovery do not award the same discovery twice."
+  },
+  {
+    "id": "M4-07",
+    "goal": "CREW-01",
+    "needs": ["M3-04"],
+    "paths": ["core/crew/", "client/crew/", "tests/crew.gd", "docs/proposals/crew.md"],
+    "accept": "Track named crew through launch, EVA, boarding and rescue. Compare occupied mass, equipment custody and unique locations after reordering flights and restoring an interrupted transfer."
+  },
+  {
+    "id": "M4-08",
+    "goal": "LOG-02",
+    "needs": ["M3-04"],
+    "paths": ["core/service/", "client/service/", "tests/service.gd", "docs/proposals/service.md"],
+    "accept": "Repeat a supply service on real vehicles. Handle a missed departure, reserve stock, short supply, competing demand, partial delivery and expiry. Compare cash and mass for a 30-day continuous and restored run."
+  },
+  {
+    "id": "M4-09",
+    "goal": "GAME-02",
+    "needs": ["M3-04", "M4-03", "M4-04", "M4-05"],
+    "paths": ["core/program/", "client/program/", "client/expeditions/", "tests/air_service.gd", "tests/observatory.gd", "tests/mission.gd", "tools/check.py", "docs/proposals/mission.md"],
+    "accept": "Operate planes, the freight fleet, remote landers and the relay panel from one program. Exercise time and inventory across a trade, a remote journey, at least one restart and a background flight. Keep real input evidence for all routes."
+  },
+  {
+    "id": "M4-10",
+    "goal": "GAME-04",
+    "needs": ["M4-06", "M4-07", "M4-08", "M4-09"],
+    "paths": ["core/program/", "client/program/", "tests/services.gd", "tools/check.py", "docs/proposals/services.md"],
+    "accept": "Validate mission evidence, crew recovery, cancellation and repeated multi-site cargo transfers through a shared save. Trace each settlement and re-run the original training and launch journeys."
+  }
+]
