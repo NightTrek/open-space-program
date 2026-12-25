@@ -1,6 +1,5 @@
 extends SceneTree
-## Instrument the real editor through its controls. The view adapter below is
-## only used on independent checkouts that predate the host's integration.
+## Drive the production shipyard with real mouse input and inspect its exports.
 
 const Bay = preload("res://client/bay/view.gd")
 const Layout = preload("res://client/bay/layout.gd")
@@ -13,7 +12,6 @@ var editor: Editor
 var bay: Bay
 var launches: Array
 var revisions: Array
-var integrated := false
 var _visits := {}
 
 
@@ -59,8 +57,6 @@ func drag(at: Vector2, change: Vector2, code := MOUSE_BUTTON_LEFT) -> void:
 func control(id: String) -> void:
 	var node := editor.get_node(id) as Control
 	await click(node.get_global_rect().get_center())
-	if not integrated:
-		update_bay()
 
 
 func capture(id: String) -> void:
@@ -123,30 +119,12 @@ func calculations() -> void:
 	check("catalogue", coverage.size(), Yard.ENGINES.size() * Yard.TANKS.size())
 
 
-func update_bay() -> void:
-	bay.present(editor.design(), editor._model.selected, editor._spread)
-
-
 func connect_editor() -> void:
 	editor = Editor.new()
 	editor.launch_requested.connect(func(data: Dictionary): launches.append(data))
 	editor.design_changed.connect(func(data: Dictionary): revisions.append(data))
 	root.add_child(editor)
-	for child in editor.get_children():
-		if child is Bay:
-			bay = child
-			integrated = true
-			return
-	bay = Bay.new()
-	bay.name = "Bay"
-	editor.add_child(bay)
-	bay.stage_selected.connect(func(index: int):
-		editor._select(index)
-		update_bay())
-	bay.edit_requested.connect(func(action: String):
-		editor._press(action)
-		update_bay())
-	update_bay()
+	bay = editor.get_node_or_null("Bay")
 
 
 func menu(id: String) -> void:
@@ -182,6 +160,10 @@ func gestures() -> void:
 func run() -> void:
 	calculations()
 	connect_editor()
+	check("production", bay != null, true)
+	if not bay:
+		quit(1)
+		return
 	await process_frame
 	await process_frame
 	check("rect", bay.get_rect() == Rect2(320, 143, 534, 531), true)
@@ -215,6 +197,7 @@ func run() -> void:
 	check("loads.overlay", bay.overlay, "Loads")
 	await menu("Expand")
 	check("expanded", bay.expanded and bay.get_rect() == Rect2(0, 72, 1280, 728), true)
+	check("full.controls", editor.get_node("Launch").is_visible_in_tree(), false)
 	await capture("loads")
 	await menu("Insert")
 	check("insert", editor.design().stages.size(), 3)
@@ -241,9 +224,12 @@ func run() -> void:
 	check("angled.engine", [editor._model.selected, bay.kind], [0, "Engine"])
 	await menu("Expand")
 	check("compact", not bay.expanded, true)
+	check("compact.controls", editor.get_node("Launch").is_visible_in_tree(), true)
 	var draft := editor.design()
 	await control("Launch")
 	check("launch", launches, [draft])
+	check("export", Yard.valid(launches[0]) and launches[0].stages[1].serial == 3, true)
+	check("export.metrics", Yard.stats(launches[0]).wet_kg, bay.layout.wet_kg)
 	await control("Blank")
 	check("bare", bay.selected == -1 and bay.kind == "Payload", true)
 	await menu("Insert")
