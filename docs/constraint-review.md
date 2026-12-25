@@ -78,3 +78,4 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Close approach cameras, steering and instruments | [Docking controls](proposals/berthing-ui.md) | Pending |
 | Coupled flights, clock and recovery | [Coupled flights](proposals/coupled-range.md) | Pending |
 | Pairing and practice in the sandbox | [Docking journey](proposals/docking-day.md) | Pending |
+| Body-relative tracks, clearance and optional landing rehearsals | [Surface guidance](proposals/descent.md) | Pending |

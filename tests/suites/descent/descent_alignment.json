@@ -1,0 +1,10 @@
+{
+  "suite": "descent_alignment",
+  "script": "descent/alignment.gd",
+  "phases": [
+    {
+      "id": "descent_alignment",
+      "checks": 11
+    }
+  ]
+}

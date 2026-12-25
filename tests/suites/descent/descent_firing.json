@@ -1,0 +1,10 @@
+{
+  "suite": "descent_firing",
+  "script": "descent/landing.gd",
+  "phases": [
+    {
+      "id": "descent_firing",
+      "checks": 42
+    }
+  ]
+}

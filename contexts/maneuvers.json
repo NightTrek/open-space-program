@@ -36,6 +36,8 @@
     "homeward",
     "cruise_day",
     "clock_span",
-    "coupled_burns"
+    "coupled_burns",
+    "descent_firing",
+    "descent_day"
   ]
 }

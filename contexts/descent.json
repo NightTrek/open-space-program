@@ -1,0 +1,41 @@
+{
+  "name": "Surface guidance",
+  "owns": "Measure the selected craft against a moving ground point and predict or target a descent.",
+  "terms": {
+    "clearance": "The signed gap between the lowest installed hardware and the local spherical surface.",
+    "site": "A latitude and longitude fixed to a rotating body.",
+    "track": "The path under a spacecraft relative to the surface.",
+    "cross-range": "The signed displacement normal to the approach track at the surface."
+  },
+  "scopes": {
+    "domain": [
+      "core/descent"
+    ],
+    "presentation": [
+      "client/descent"
+    ]
+  },
+  "api": {
+    "core/descent/ground.gd": "Resolve position, local axes and velocity at a body-fixed site.",
+    "core/descent/monitor.gd": "Read clearance, attitude, braking margin and projected surface track for a physical vehicle.",
+    "core/descent/landing.gd": "Test ordinary maneuver nodes through first physical contact on an independent copy of the active craft."
+  },
+  "consumes": {
+    "dynamics": "Resolve the installed hull, deployed equipment and measured forces.",
+    "projection": "Trace unpowered coasts over the local surface.",
+    "maneuvers": "Rehearse finite commands on isolated copies using the actual maneuver controller.",
+    "astrodynamics": "Resolve the active primary and its reference."
+  },
+  "suites": [
+    "surface_math",
+    "descent",
+    "descent_firing",
+    "descent_alignment",
+    "descent_survey",
+    "descent_arcs",
+    "descent_target",
+    "descent_controls",
+    "descent_pages",
+    "descent_day"
+  ]
+}
