@@ -51,9 +51,8 @@ func build() -> void:
 
 
 func archived_blueprint() -> Dictionary:
-	# JSON decodes even whole-number fields as floats. Compare exactly
-	# against the same representation after crossing a process boundary.
-	return JSON.parse_string(JSON.stringify(blueprint(), "", true, true))
+	# The v5 writer preserves the design's original numeric types.
+	return blueprint()
 
 
 func orbit() -> void:

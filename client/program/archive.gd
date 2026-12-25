@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Wire = preload("res://core/storage/wire.gd")
 const Fleet = preload("res://core/program/fleet.gd")
 
 
@@ -10,15 +11,18 @@ static func read(path: String) -> Variant:
 	var parser := JSON.new()
 	if parser.parse(file.get_as_text()) != OK:
 		return null
-	return parser.data
+	return Wire.decode(parser.data)
 
 
 static func write(path: String, data: Dictionary) -> bool:
+	var exact = Wire.encode(data)
+	if exact == null:
+		return false
 	var temp := path + ".tmp"
 	var stream := FileAccess.open(temp, FileAccess.WRITE)
 	if not stream:
 		return false
-	var json := JSON.stringify(data, "", true, true)
+	var json := JSON.stringify(exact, "", true, true)
 	stream.store_string(json)
 	stream.flush()
 	var ok := stream.get_error() == OK

@@ -7,6 +7,10 @@ const Expedition = preload("res://core/surface/expedition.gd")
 var route := Route.new()
 var trip: Expedition
 var freight_below := false
+# Derived from the crew ledger on restore. The landing party follows the
+# lander even when the commercial consignment stays in parking orbit.
+var passengers_kg := 0.0
+var operator_kg := 0.0
 var rover_aboard := true
 var beacon_aboard := true
 var returned := {}
@@ -23,7 +27,8 @@ func port() -> String:
 
 
 func payload_kg(cargo: float) -> float:
-	return Route.Yard.POD_KG + route.lander_kg() + (0.0 if freight_below else cargo)
+	var aboard := 0.0 if route.state.phase in ["descent", "surface", "ascent"] else passengers_kg
+	return Route.Yard.POD_KG + route.lander_kg() + aboard + (0.0 if freight_below else cargo)
 
 
 func sample_kg() -> float:
@@ -39,16 +44,16 @@ func equipped_kg() -> float:
 
 
 func ground_dry_kg(cargo: float) -> float:
-	return route.state.lander.dry_kg - route.detached_cargo_kg() + (cargo if freight_below else 0.0)
+	return route.state.lander.dry_kg - route.detached_cargo_kg() + passengers_kg + (cargo if freight_below else 0.0)
 
 
 func handover(cargo: float) -> void:
-	if trip and freight_below:
+	if trip:
 		trip.state.dry_kg = ground_dry_kg(cargo)
 
 
 func descend(ship, with_freight: bool, cargo: float, span_s: float) -> bool:
-	if not route.descend(ship, span_s, cargo if with_freight else 0.0):
+	if not route.descend(ship, span_s, passengers_kg + (cargo if with_freight else 0.0)):
 		reason = route.reason
 		return false
 	freight_below = with_freight
@@ -62,7 +67,7 @@ func ascend(ship, site: Dictionary, cargo: float, span_s: float) -> bool:
 	var body: Dictionary = trip.state
 	var dry: float = trip.mass_kg() - body.fuel_kg
 	if not route.ascend(ship, dry, body.fuel_kg, body.vertical_mps, body.y, body.vx, body.x,
-			span_s, cargo if freight_below else 0.0):
+			span_s, passengers_kg + (cargo if freight_below else 0.0)):
 		reason = route.reason
 		return false
 	# All concurrent expeditions reference the same surveyed terrain. Add only
@@ -101,6 +106,7 @@ func step(ship, site: Dictionary, start: float, end: float, already_flown: bool,
 		return false
 	if route.state.phase == "surface" and not trip:
 		trip = Expedition.new()
+		trip.operator_kg = operator_kg
 		var lander: Dictionary = route.state.lander
 		if not trip.configure(lander.dry_kg, lander.fuel_kg, site, rover_aboard, beacon_aboard):
 			reason = "Invalid landing mass or field record."
@@ -150,16 +156,15 @@ func restore(data: Variant, ship, epoch: float, site: Dictionary, cargo: float) 
 	if freight_below and phase not in ["descent", "surface", "ascent"]:
 		return false
 	if phase in ["descent", "ascent"]:
-		var corresponding := cargo if freight_below else 0.0
+		var corresponding := passengers_kg + (cargo if freight_below else 0.0)
 		if absf(route.detached_cargo_kg() - corresponding) > 1e-8:
 			return false
 	if phase != "surface":
 		return data.trip.is_empty()
-	if not freight_below and route.detached_cargo_kg() > 0.0:
-		return false
 	var field: Dictionary = data.trip.duplicate(true)
 	field.site = site
 	trip = Expedition.new()
+	trip.operator_kg = operator_kg
 	if not trip.restore(field):
 		return false
 	# Field time starts on descent from the current parking orbit.

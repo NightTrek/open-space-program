@@ -46,7 +46,7 @@ func begin(fleet, seconds: float, callback: Callable) -> void:
 		world.advance(seconds)
 		finish()
 		return
-	if seconds <= CHUNK or world.air.secured():
+	if seconds <= CHUNK or world.services.can_coast(world, seconds):
 		world.advance(seconds)
 		finish()
 		return
@@ -64,7 +64,7 @@ func update_reading() -> void:
 			flying += 1
 			if not current:
 				current = "P%02d    /    %s    /    %.1f m    /    %.1f m/s" % [i + 1, s.phase.capitalize(), s.altitude_m, s.ground_speed_mps]
-	title.text = "Flying the fleet   /   %d active aircraft" % flying
+	title.text = "Flying the fleet   /   %d active aircraft" % flying if flying else "Coasting to the next service"
 	detail.text = current if flying else "All aircraft secured   •   Coasting"
 	clock.text = "%s   elapsed       •       %s   remaining" % [UI.clock(world.clock_s - start), UI.clock(goal - world.clock_s)]
 	fill.size = Vector2(628 * clampf((world.clock_s - start) / (goal - start), 0.0, 1.0), 5)
@@ -83,7 +83,16 @@ func _physics_process(_delta: float) -> void:
 		return
 	var before: float = world.clock_s
 	var remaining: float = goal - before
-	world.advance(remaining if world.air.secured() else minf(CHUNK, remaining))
+	# Jump directly between scheduled events while all aircraft are
+	# secured. Yield to input during an active flight or delegation.
+	var step := minf(CHUNK, remaining)
+	if world.services.can_coast(world, remaining):
+		step = remaining
+	elif world.air.secured():
+		var event_s: float = world.services.next_epoch(world) - before
+		if event_s > 0.0:
+			step = minf(remaining, event_s)
+	world.advance(step)
 	if world.clock_s >= goal or world.clock_s <= before:
 		finish()
 	else:

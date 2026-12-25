@@ -76,3 +76,39 @@ func receive_surveys(fleet) -> void:
 		if report.ok:
 			data.carrier = tag
 			data.epoch_s = fleet.clock_s
+
+
+func recharge(exchange, tag: String, port: String, id: String) -> Dictionary:
+	if port == "" or not state.nodes.has(tag) or not exchange.state.ports.has(port):
+		return _error("Connect the vessel to a port first.")
+	var node: Dictionary = state.nodes[tag]
+	var stock: int = exchange.state.ports[port].energy_j
+	var space: float = node.capacity_j - node.charge_j
+	if space < 1:
+		return _error("The battery has less than one joule of free space.")
+	if stock <= 0:
+		return _error("No shore power in stock. Add power in Trade → Workshop.")
+	var joules: int = stock if space >= stock else floori(space)
+	var charge: float = node.charge_j + joules
+	var total: float = node.get("shore_j", 0.0) + joules
+	if charge > node.capacity_j or charge <= node.charge_j or not is_finite(total):
+		return _error("That transfer cannot be represented in the power ledger.")
+	var receipt: Dictionary = exchange.submit(id, "shore", [tag, port, joules])
+	if not receipt.ok:
+		return _error("Could not verify the receiving berth and power supply.")
+	node.shore_j = total
+	node.charge_j = charge
+	return receipt
+
+
+func balanced(exchange) -> bool:
+	var delivered := {}
+	for receipt in exchange.state.receipts.values():
+		if receipt.kind == "shore":
+			if not state.nodes.has(receipt.tag):
+				return false
+			delivered[receipt.tag] = delivered.get(receipt.tag, 0.0) + receipt.joules
+	for tag in state.nodes:
+		if state.nodes[tag].get("shore_j", 0.0) != delivered.get(tag, 0.0):
+			return false
+	return true

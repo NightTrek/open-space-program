@@ -17,6 +17,9 @@ const HATCH := Vector2(2.0, 2.55)
 const GARAGE := Vector2(3.35, 3.15)
 
 var terrain := Terrain.new()
+# A named operator brings a suit and any hand tools. Without one the
+# standard 100 kg remote field unit leaves the lander for a survey.
+var operator_kg := 0.0
 var state: Dictionary
 var _schema: Dictionary
 
@@ -86,7 +89,8 @@ func mass_kg() -> float:
 
 
 func craft_mass_kg() -> float:
-	return mass_kg() - (PILOT_KG + state.sample_kg - state.stowed_kg if outside() else 0.0)
+	var outside_kg := operator_kg if operator_kg > 0 else PILOT_KG
+	return mass_kg() - (outside_kg + state.sample_kg - state.stowed_kg if outside() else 0.0)
 
 
 func outside() -> bool:

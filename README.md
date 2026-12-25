@@ -2,7 +2,7 @@
 
 [![Flight checks](https://github.com/NightTrek/open-space-program/actions/workflows/check.yml/badge.svg)](https://github.com/NightTrek/open-space-program/actions/workflows/check.yml)
 
-**Open Orbit** is an original space engineering and logistics game in Godot 4. Design a carrier, lift off from an ocean platform on Vela, take over guidance and bring a capsule home. Plan a rendezvous, fly the final approach and transfer a cargo to Loom. Land on Skein, collect cores or ship goods to Orra. Move freight between the islands by floatplane and relay field observations home. Your aircraft, orbital lab and warehouses share a clock. The longer-term goal is to support crews, settlements and dependable trade across planets.
+**Open Orbit** is an original space engineering and logistics game in Godot 4. Design a carrier, lift off from an ocean platform on Vela, take over guidance and bring a capsule home. Plan a rendezvous, fly the final approach and transfer cargo to Loom. Land on Skein, collect cores or ship goods to Orra. Assign a crew, test a forecast and schedule deliveries between the islands. Your aircraft, orbital lab and warehouses share a clock. The longer-term goal is to sustain settlements across planets.
 
 ![Kestrel in a 150 km orbit over Vela, captured from the running game](docs/assets/orbit.png)
 
@@ -44,6 +44,22 @@ Drag to orbit the vehicle, use the wheel to zoom, and right-drag to pan. **Separ
 3. Advance another 125 seconds in calm conditions. Check the deck name and stop before choosing **Deliver**. For a split payment, open **Trade** from the cockpit, enter 125 kg and deliver. The carrier earns 375 credits. Back in the cockpit, deliver the rest, choose **Return** and advance about 220 seconds.
 4. To fly manually, choose **Manual**, use W/S for pitch, A/D for roll and Q/E for yaw. V diverts to the alternate deck. In **Drills**, try losing power over water and call for recovery after touchdown. The tender takes custody of the lot. The buyer's reservation is released without paying for a delivery. See [the full pilot controls](docs/proposals/air-cockpit.md).
 5. Start another flight, then launch a rocket while the aircraft is still climbing. A long jump advances both and shows the active aircraft. **Pause here** or Escape leaves the fleet at an instant you can inspect and save. Guidance can tie down an aircraft at rest so it can coast with a long interplanetary flight.
+
+## Work a shift at Cairn
+
+![Nara holding a seat on the Petrel while still aboard Kestrel](docs/assets/transfer-ticket.png)
+
+1. Prepare Kestrel on the deck with **Load cargo on deck**. Create a second, empty vessel in **Program → Aircraft** by selecting the empty hold before preparing the Petrel. Open **Crew and rescue**. Let Nara pick up the repair kit, board Kestrel and select Petrel as destination. **Hold seat** reserves a transfer. Save and restore, then choose **Complete**. The aircraft gains 112 kg without using any of its freight allowance.
+2. Select **Start EVA** and **Call for help**. At the same port, have Elio board Kestrel and take the controls. Select Nara again and request rescue to Kestrel. Inspect both personal histories. Manual, remote and crewed flights are available throughout.
+3. In **Supply services** choose **New**, select Petrel and guide both legs. Apply the route. Step to the next event and advance 45 seconds. The line holds a buyer's funds while 100 kg of filters are in transit. Save midflight, restore and advance 520 seconds. Check delivery at Shoal, the 300-credit payment and the return to Cairn. Pause the line to stop new departures.
+
+## Test a wind forecast
+
+![Cairn research lab comparing an airborne measurement with a prediction made on deck](docs/assets/wind-trial.png)
+
+1. With Kestrel still on the deck, open **Program → Research lab**. Record wind twice at different times. Allow 60 seconds after each reading for the downlink. **Curate all** and publish the Cairn wind clock. Inspect its source readings and uncertainty.
+2. **Jump to next lull**. If the battery is depleted, open **Relay → Shore power**. This draws real energy from the port workshop. Launch in **Flight**, return to the lab and measure wind shortly after liftoff. Allow time for transmission, curate the new reading, select **Flight through a lull** and publish the comparison.
+3. Open **History** to follow a result back to its measurement. See the [lab notes](docs/proposals/research.md) for experiments in orbit, in shadow and on the surface. The [shift guide](docs/proposals/services.md) describes the shared clock, receipts, passenger mass and older saves.
 
 ## Send a measurement home
 

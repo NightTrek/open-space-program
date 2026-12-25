@@ -84,6 +84,10 @@ static func details(exchange, receipt: Dictionary) -> Dictionary:
 			record["Limit"] = "%d cr/kg" % args[5]
 			record["Initial fills"] = str(receipt.fills.size())
 			record["Held"] = Units.cash(receipt.escrow_mcr)
+		"shore":
+			record["Workshop"] = receipt.port.capitalize()
+			record["Vessel"] = receipt.tag
+			record["Supplied"] = "%d J" % receipt.joules
 		"charge":
 			record["Workshop"] = args[0].capitalize()
 			record["Added"] = "%d J" % args[1]

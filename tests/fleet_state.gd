@@ -50,14 +50,16 @@ func _initialize() -> void:
 	var path := "user://test-fleet-%d.json" % OS.get_process_id()
 	check("save", Archive.write(path, initial), true)
 	check("resave", Archive.write(path, empty), true)
-	check("backup", Archive.read(path + ".bak") == JSON.parse_string(JSON.stringify(initial, "", true, true)), true)
+	# Compare the full input tree. Plain JSON round-trips can quietly lose
+	# integer precision or a bit of a saved flight coordinate.
+	check("backup", Archive.read(path + ".bak") == initial, true)
 	var corrupt := FileAccess.open(path, FileAccess.WRITE)
 	corrupt.store_string('{"schema":"wrong"}')
 	corrupt.close()
 	check("repair", Archive.write(path, empty), true)
-	check("preserve", Archive.read(path + ".bak") == JSON.parse_string(JSON.stringify(initial, "", true, true)), true)
+	check("preserve", Archive.read(path + ".bak") == initial, true)
 	check("invalid_write", Archive.write(path, {"schema":"wrong"}), false)
-	check("preserve_primary", Archive.read(path) == JSON.parse_string(JSON.stringify(empty, "", true, true)), true)
+	check("preserve_primary", Archive.read(path) == empty, true)
 	for suffix in ["", ".bak"]:
 		DirAccess.remove_absolute(path + suffix)
 	f.command("launch")

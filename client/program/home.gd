@@ -18,6 +18,7 @@ var clock: Label
 var start_button: Button
 var list_offset := 0
 var world
+var overview: Label
 
 
 func _ready() -> void:
@@ -38,14 +39,17 @@ func _ready() -> void:
 	clock = UI.text(self, Rect2(1054, 135, 173, 26), "", 16, UI.SUB, true)
 	UI.button(self, "Prev", Rect2(940, 560, 136, 42), "←   Previous", move_list.bind(-1))
 	UI.button(self, "Next", Rect2(1088, 560, 136, 42), "Next   →", move_list.bind(1))
-	UI.panel(self, Rect2(28, 671, 1224, 100))
-	UI.text(self, Rect2(49, 683, 206, 34), "Operations", 21)
-	UI.text(self, Rect2(49, 718, 210, 30), "Vela   /   Control room", 15, UI.SUB)
-	UI.button(self, "Airfield", Rect2(278, 696, 212, 49), "Aircraft   →", navigate.emit.bind("Airfield"), true, 17)
-	UI.button(self, "Relay", Rect2(504, 696, 227, 49), "Power and radio", navigate.emit.bind("Relay"))
-	UI.button(self, "Training", Rect2(745, 696, 223, 49), "Start training", navigate.emit.bind("Training"))
-	UI.button(self, "Backup", Rect2(982, 696, 245, 49), "Load previous save", open_backup.emit)
-
+	UI.panel(self, Rect2(28, 654, 1224, 125))
+	UI.text(self, Rect2(49, 674, 189, 33), "Operations", 21)
+	UI.text(self, Rect2(49, 708, 186, 36), "Vela   /   Control room", 15, UI.SUB)
+	var desks := [["Airfield", "Aircraft"], ["Crew", "Crew and rescue"],
+		["Services", "Supply services"], ["Research", "Research lab"], ["Relay", "Power and radio"]]
+	for i in desks.size():
+		var pair: Array = desks[i]
+		UI.button(self, pair[0], Rect2(245 + i * 198, 668, 187, 45), pair[1], navigate.emit.bind(pair[0]), i == 0, 16)
+	overview = UI.text(self, Rect2(246, 723, 526, 38), "", 15, UI.SEA)
+	UI.button(self, "Training", Rect2(839, 722, 187, 41), "Start training", navigate.emit.bind("Training"))
+	UI.button(self, "Backup", Rect2(1037, 722, 187, 41), "Load previous save", open_backup.emit, false, 15)
 
 
 func move_list(direction: int) -> void:
@@ -55,6 +59,9 @@ func move_list(direction: int) -> void:
 
 func present(fleet) -> void:
 	world = fleet
+	overview.text = "%d aircraft    •    %d crew    •    %d services    •    %d published" % [
+		fleet.aircraft.size(), fleet.crew.state.people.size(), fleet.services.state.routes.size(),
+		fleet.research.state.publications.size()]
 	var d: Dictionary = fleet.draft
 	var stats := Yard.stats(d)
 	title.text = d.name if not d.name.is_empty() else "Untitled"

@@ -274,6 +274,7 @@ func refresh() -> void:
 		help = "Use Flight for the lander and surface crew. Trade can deliver cargo after touchdown. Lift off and climb to the handoff point to rejoin the carrier."
 		if s.phase == "departed":
 			var cargo: float = world.cargo_kg(world.selected) if world.sorties[world.selected].freight_below else 0.0
+			cargo += world.sorties[world.selected].passengers_kg
 			plan = route.preview_ascent(world.trip().mass_kg() - s.fuel_kg, s.fuel_kg, s.vertical_mps, s.y, s.vx, s.x, number("Span"), cargo)
 			help = "Rejoin the orbiting carrier. The outbound flight keeps the mass of recovered samples and leaves deployed equipment behind."
 	elif held:
@@ -293,12 +294,23 @@ func refresh() -> void:
 	elif ship:
 		first = "Depart from orbit"
 		help = "Open Flight, choose Launch and advance 500 seconds. Repeat until in orbit. Come back here to select a destination." if ship.state.phase == "pad" else "Prepare another ship or reach a stable Vela orbit to plan the next leg."
-	if plan.has("reason") and not plan.get("ok", false):
+	var warning: bool = plan.has("reason") and not plan.get("ok", false)
+	if warning:
 		help = plan.reason
+	if local and route.lander_kg() > 0:
+		var team: float = world.sorties[world.selected].passengers_kg
+		var loaded: float = team + (world.cargo_kg(world.selected) if freight else 0.0)
+		var descent: Dictionary = route.preview_descent(number("Span"), loaded)
+		first = "Descent   •   %.1f kg aboard   /   %.1f kg crew and gear" % [loaded, team]
+		if descent.ok:
+			help = "Peak thrust %.0f of %.0f N. Expect %.1f kg fuel at handoff. The right panel shows the carrier’s return forecast." % [descent.max_thrust_n, Route.Lander.THRUST_N, descent.remaining_kg]
+		else:
+			help = "Engine %.0f N. %s" % [Route.Lander.THRUST_N, descent.reason]
+			warning = true
 	fields.title.text = first
 	fields.note.text = help
 	fields.note.tooltip_text = help
-	fields.note.add_theme_color_override("font_color", UI.SUN if plan.has("reason") and not plan.get("ok", false) else UI.TEXT)
+	fields.note.add_theme_color_override("font_color", UI.SUN if warning else UI.TEXT)
 	var rows := []
 	if plan.has("total_mps"):
 		if moving:

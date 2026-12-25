@@ -49,7 +49,8 @@ func _ready() -> void:
 		_field("Rank" + suffix, Rect2(249, y, 55, 38))
 		_fields["Rank" + suffix].tooltip_text = "Lower numbers draw first. Tied loads share the available power."
 		row += 1
-	_button("SetPower", "Apply power settings", Rect2(44, 642, 340, 44), _power, true)
+	_button("SetPower", "Apply settings", Rect2(44, 642, 155, 44), _power, true)
+	_button("Recharge", "Shore power", Rect2(209, 642, 175, 44), _recharge)
 	var labels := ["Antenna", "Relay", "Loom", "Delay"]
 	for i in labels.size():
 		var id: String = labels[i]
@@ -125,6 +126,15 @@ func _refresh(read_back: bool) -> void:
 		return
 	var state: Dictionary = _network.state
 	var n: Dictionary = state.nodes[_tag]
+	var port: String = _world.port(_world.selected) if _world.has_method("port") else ""
+	_buttons.Recharge.disabled = port.is_empty()
+	_buttons.Recharge.text = "Shore power"
+	_buttons.Recharge.tooltip_text = "Connect at a port to use its energy store."
+	if port:
+		var store: int = _world.exchange.state.ports[port].energy_j
+		var amount: float = minf(store, floor(n.capacity_j - n.charge_j))
+		_buttons.Recharge.text = "Draw %.2f kJ" % (amount / 1000.0) if amount > 0 else "Shore power"
+		_buttons.Recharge.tooltip_text = "%s has %d J available. Refill from Trade → Workshop." % [port.capitalize(), store]
 	if read_back:
 		_fields.SolarW.text = str(n.solar_w)
 		_fields.Capacity.text = str(n.capacity_j / 1000.0)
@@ -181,6 +191,15 @@ func _issue(kind: String, args: Array, success: String) -> bool:
 	_refresh(false)
 	_say(success)
 	return true
+
+
+func _recharge() -> void:
+	var receipt: Dictionary = _world.telemetry("recharge", [])
+	if receipt.ok:
+		_say("%s supplied %d J to %s." % [receipt.port.capitalize(), receipt.joules, _tag])
+	else:
+		_say(receipt.reason, true)
+	_refresh(false)
 
 
 func _toggle_load(key: String) -> void:

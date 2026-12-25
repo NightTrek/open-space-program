@@ -2,6 +2,9 @@ extends Control
 const Airfield = preload("res://client/program/airfield.gd")
 const Pilot = preload("res://client/aviation/cockpit.gd")
 const Relay = preload("res://client/relay/dashboard.gd")
+const CrewPanel = preload("res://client/crew/panel.gd")
+const Lab = preload("res://client/research/lab.gd")
+const Timetable = preload("res://client/service/panel.gd")
 const Progress = preload("res://client/program/progress.gd")
 const UI = preload("res://client/program/palette.gd")
 const Fleet = preload("res://core/program/fleet.gd")
@@ -156,8 +159,22 @@ func show_page(id: String) -> void:
 			panels.Air.request.connect(air_request)
 			panels.Air.advanced.connect(func(seconds: float): world.advance(seconds, -1, world.air.selected))
 			panels.Air.changed.connect(func(): world.update_air_port(world.air.selected))
-			panels.Air.can_skip = func(): return world.air.secured()
+			panels.Air.can_skip = func(): return world.services.can_coast(world)
 		bind_plane()
+	if id == "Crew" and not panels.has(id):
+		add_page(id, CrewPanel.new())
+		panels.Crew.desk.connect(show_page.bind("Home"))
+		panels.Crew.command.connect(personnel)
+	if id == "Research" and not panels.has(id):
+		add_page(id, Lab.new())
+		panels.Research.navigate.connect(show_page)
+		panels.Research.message.connect(toast)
+		panels.Research.jump.connect(jump)
+	if id == "Services" and not panels.has(id):
+		add_page(id, Timetable.new())
+		panels.Services.desk.connect(show_page.bind("Home"))
+		panels.Services.command.connect(service)
+		panels.Services.advance.connect(jump)
 	if id == "Relay" and not panels.has(id):
 		add_page(id, Relay.new())
 		panels.Relay.navigate.connect(show_page)
@@ -228,6 +245,15 @@ func show_page(id: String) -> void:
 		panels.Trade.present(world, world.air.tag(world.air.selected) if air_trade else "")
 	elif page == "Airfield":
 		panels.Airfield.present(world)
+	elif page == "Crew":
+		world.crew.sync(world.context())
+		panels.Crew.present(world.crew, world.context())
+	elif page == "Research":
+		world.network.refresh(world)
+		panels.Research.present(world)
+	elif page == "Services":
+		world.services.sync(world)
+		panels.Services.present(world, world.services)
 	elif page == "Relay":
 		world.network.refresh(world)
 		panels.Relay.present(world)
@@ -239,6 +265,18 @@ func show_page(id: String) -> void:
 		else:
 			panels.Training.primary.grab_focus()
 	update_flight()
+
+
+func personnel(action: String, person: String, target_tag: String, item: String) -> void:
+	world.personnel(action, person, target_tag, item)
+	panels.Crew.present(world.crew, world.context())
+	panels.Crew.set_notice(world.notice)
+
+
+func service(action: String, args: Dictionary) -> void:
+	world.service(action, args)
+	panels.Services.present(world, world.services)
+	panels.Services.set_notice(world.notice)
 
 
 func bind_plane() -> void:
@@ -347,6 +385,11 @@ func jump(seconds: float) -> void:
 		update_flight()
 		if page == "Relay":
 			panels.Relay.present(world)
+		elif page == "Research":
+			panels.Research.present(world)
+		elif page == "Services":
+			panels.Services.present(world, world.services)
+			panels.Services.set_notice(world.services.reason)
 		toast("+%d s   •   Paused" % (world.clock_s - start)))
 
 

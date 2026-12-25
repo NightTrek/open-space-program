@@ -167,7 +167,7 @@ static func _handovers(exchange: Exchange) -> Dictionary:
 	return by_airframe
 
 
-static func _matches(exchange: Exchange, receipts: Dictionary, id: String, created: float, s: Dictionary) -> bool:
+static func _matches(exchange: Exchange, receipts: Dictionary, id: String, created: float, s: Dictionary, people: float) -> bool:
 	var key := "bind/" + id
 	var bind_order := exchange.request(key)
 	if bind_order.is_empty() or bind_order[0] != "bind" or bind_order[1][0] != id:
@@ -182,6 +182,7 @@ static func _matches(exchange: Exchange, receipts: Dictionary, id: String, creat
 	# Compare the as-built configuration, not the current weather or fuel.
 	var design := Aircraft.DEFAULTS.duplicate(true)
 	design.decks = decks
+	design.dry_kg += people
 	design.payload_kg = s.design.payload_kg
 	if s.design != design:
 		return false
@@ -191,7 +192,7 @@ static func _matches(exchange: Exchange, receipts: Dictionary, id: String, creat
 		and absf(s.delivered_kg - record.get("delivered_g", 0) * 0.001) < 1e-8
 
 
-func restore(raw: Variant, exchange: Exchange, epoch: float) -> bool:
+func restore(raw: Variant, exchange: Exchange, epoch: float, manifest = null) -> bool:
 	if not raw is Dictionary or not raw.get("schema") is String or raw.schema != VERSION:
 		return false
 	if not raw.get("models") is Array or not raw.get("epochs") is Array or raw.models.size() != raw.epochs.size():
@@ -215,7 +216,8 @@ func restore(raw: Variant, exchange: Exchange, epoch: float) -> bool:
 		candidate.models.append(plane)
 		if pod.lost or candidate.port(i) != pod.port or absf(plane.state.payload_kg - exchange.cargo_g(tag(i)) * 0.001) > 1e-8:
 			return false
-		if not _matches(exchange, handovers, tag(i), created, plane.state):
+		var kg: float = manifest.supported_kg(tag(i)) if manifest else 0.0
+		if not _matches(exchange, handovers, tag(i), created, plane.state, kg):
 			return false
 		candidate.epochs.append(float(created))
 	models = candidate.models
