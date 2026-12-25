@@ -55,7 +55,7 @@ func _draw() -> void:
 	var value: Dictionary = chart.probe if not chart.probe.is_empty() else orbit.initial
 	var name: String = chart.camera_name()
 	draw_style_box(UI.box(Color("091a2bc9"),7,UI.EDGE),Rect2(272,46,736,56))
-	_text(Vector2(286,69),"Vela   /   "+name,19,UI.TEXT)
+	_text(Vector2(286,69),chart.primary_name+"   /   "+name,19,UI.TEXT)
 	var model := "Gravity only   ·   atmospheric drag excluded" if orbit.atmosphere else "Gravity only"
 	if chart.powered:
 		model = "Cutoff now   ·   no further thrust or drag"

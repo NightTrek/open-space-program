@@ -24,5 +24,11 @@
     "docs/assets/paired_stack.png",
     "docs/assets/paired_receipt.png"
   ],
-  "accept": "Publish a reproducible Waypost flight and shortage diagnosis with in-game images, domain ownership and verified sandbox exports."
+  "accept": "Publish a reproducible Waypost flight and shortage diagnosis with in-game images, domain ownership and verified sandbox exports.",
+  "status": "done",
+  "evidence": {
+    "revision": "d7a85ea67c3adcc5f3b3ccab20f5877450f77c42",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Verified in PR 13. The 155-process runs passed 9,344 headless and 9,832 rendered cases. Both production self-tests, export inspection and the packaged Linux sandbox passed. Separate fuel, oxidizer, cutoff, save and replay were exercised through player controls."
+  }
 }

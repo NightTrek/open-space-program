@@ -1,0 +1,5 @@
+{
+  "suite": "orbital_geometry",
+  "script": "astrodynamics/orbital_geometry.gd",
+  "phases": [{"id": "orbital_geometry", "checks": 74}]
+}

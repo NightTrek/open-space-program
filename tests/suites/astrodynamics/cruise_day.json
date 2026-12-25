@@ -1,0 +1,58 @@
+{
+  "suite": "cruise_day",
+  "script": "cruise_day.gd",
+  "phases": [
+    {
+      "id": "cruise_lift",
+      "checks": 3
+    },
+    {
+      "id": "cruise_plot",
+      "checks": 35
+    },
+    {
+      "id": "cruise_escape",
+      "checks": 16
+    },
+    {
+      "id": "cruise_course",
+      "checks": 9
+    },
+    {
+      "id": "cruise_intercept",
+      "checks": 11
+    },
+    {
+      "id": "cruise_park",
+      "checks": 16
+    }
+  ],
+  "rendered": [
+    "ATLAS_DAY.cruise_window.legible.0",
+    "ATLAS_DAY.cruise_window.legible.1",
+    "ATLAS_DAY.cruise_window.legible.2",
+    "ATLAS_DAY.cruise_finite.legible.0",
+    "ATLAS_DAY.cruise_finite.legible.1",
+    "ATLAS_DAY.cruise_finite.legible.2",
+    "ATLAS_DAY.cruise_review.legible.0",
+    "ATLAS_DAY.cruise_review.legible.1",
+    "ATLAS_DAY.cruise_review.legible.2",
+    "ATLAS_DAY.cruise_stellar.legible.0",
+    "ATLAS_DAY.cruise_stellar.legible.1",
+    "ATLAS_DAY.cruise_stellar.legible.2",
+    "ATLAS_DAY.cruise_planet.legible.0",
+    "ATLAS_DAY.cruise_planet.legible.1",
+    "ATLAS_DAY.cruise_planet.legible.2",
+    "ATLAS_DAY.cruise_orbit.legible.0",
+    "ATLAS_DAY.cruise_orbit.legible.1",
+    "ATLAS_DAY.cruise_orbit.legible.2"
+  ],
+  "screenshots": {
+    "ATLAS_DAY.render.cruise_window": "cruise_window.png",
+    "ATLAS_DAY.render.cruise_finite": "cruise_finite.png",
+    "ATLAS_DAY.render.cruise_review": "cruise_review.png",
+    "ATLAS_DAY.render.cruise_stellar": "cruise_stellar.png",
+    "ATLAS_DAY.render.cruise_planet": "cruise_planet.png",
+    "ATLAS_DAY.render.cruise_orbit": "cruise_orbit.png"
+  }
+}

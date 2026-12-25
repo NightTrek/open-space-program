@@ -14,6 +14,27 @@ uniform float clock;
 uniform float tide_m;
 uniform vec2 shore;
 uniform bool has_ground;
+uniform int world;
+uniform int companion_world;
+uniform vec4 companion;
+uniform vec3 companion_sun;
+uniform mat3 companion_fixed;
+
+#include "res://client/worlds/terrain.gdshaderinc"
+
+// The centre direction is unit length. The fourth component is the
+// physical radius divided by the observer-to-centre distance.
+vec3 companion_colour(vec3 ray,vec3 background) {
+	float r = companion.w;
+	float axial = dot(ray,companion.xyz);
+	if (r <= 0.0 || axial <= 0.0) return background;
+	vec3 offset = ray*axial-companion.xyz;
+	float square = r*r-dot(offset,offset);
+	if (square <= 0.0) return background;
+	vec3 normal = (offset-ray*sqrt(square))/r;
+	float limb = pow(1.0-clamp(-dot(normal,ray),0.0,1.0),3.42);
+	return world_colour(companion_world,companion_fixed*normal,companion_fixed*companion_sun,limb);
+}
 
 float hash(vec3 v) {
 	v = fract(v * vec3(0.113,0.131,0.123));
@@ -133,13 +154,20 @@ void sky() {
 	vec3 color;
 	if (ground) {
 		vec3 normal = normalize(origin + distance_m*ray);
-		color = surface(ray,distance_m,normal,orbital);
+		if (world == 0) {
+			color = surface(ray,distance_m,normal,orbital);
+		} else {
+			float limb = pow(1.0-clamp(-dot(normal,ray),0.0,1.0),3.42);
+			color = world_colour(world,geographic*normal,geographic*sun,limb);
+		}
 	} else {
 		float blue = max(ray.y + sqrt(bottom)/radial,0.0);
 		vec3 dusk = mix(vec3(0.023,0.028,0.096),vec3(0.97,0.32,0.12),pow(glow,12.0));
 		vec3 azure = mix(vec3(0.674,0.873,0.969),vec3(0.047,0.287,0.604),1.0-exp(-blue*4.55));
 		azure += vec3(0.15,0.112,0.069) * pow(glow,9.0);
 		vec3 space = cosmos(ray);
+		space += tint * (0.38*pow(glow,340.0) + 1.5*smoothstep(0.99988,0.99996,glow));
+		space = companion_colour(ray,space);
 		float thick = air*(1.0-smoothstep(0.0,65000.0,h));
 		float edge = max(0.0,sqrt(max(0.0,radial*radial-min(0.0,along)*min(0.0,along))) - radius_m);
 		float halo = exp(-edge*0.000081)*orbital*air;
@@ -147,7 +175,7 @@ void sky() {
 		float limb_light = smoothstep(-0.18,0.15,dot(normalize(origin-ray*min(0.0,along)),sun));
 		color += halo * mix(vec3(0.047,0.122,0.31),vec3(0.075,0.39,0.89),limb_light);
 		color += pow(halo,4.0) * vec3(0.47,0.64,0.78) * limb_light;
-		color += tint * (0.38*pow(glow,340.0) + 1.5*smoothstep(0.99988,0.99996,glow));
+		color += thick*tint*(0.38*pow(glow,340.0) + 1.5*smoothstep(0.99988,0.99996,glow));
 	}
 	// The camera may be on either side of the cloud tops.
 	float ceiling = 4600.0;

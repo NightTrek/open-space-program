@@ -1,0 +1,10 @@
+{
+  "suite": "encounter_flight",
+  "script": "encounter_flight.gd",
+  "phases": [
+    {
+      "id": "encounter_flight",
+      "checks": 86
+    }
+  ]
+}

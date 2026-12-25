@@ -22,6 +22,13 @@ static func environment(raw: Variant) -> Dictionary:
 	return e.duplicate(true)
 
 
+# An airless body's geometric surface, plus vessel clearance, is the
+# handoff to contact integration. Only actual gas needs an entry limit.
+static func boundary(environment_data: Dictionary, reach := 0.0) -> float:
+	var gas: bool = environment_data.density_kg_m3 > 0.0 or environment_data.pressure_pa > 0.0
+	return maxf(Flight.ATMOSPHERE_M if gas else 0.0, reach if environment_data.surface else 0.0)
+
+
 static func gravity(p: Array, mu: float) -> Array:
 	var r := F.norm(p)
 	return F.scale(p, -mu / (r * r * r)) if r > 0 else F.ZERO
@@ -120,13 +127,14 @@ static func translate(s: Dictionary, delta_v: Array, delta_com: Array, dt: float
 # Lift the existing universal-anomaly propagator into the instantaneous
 # orbital plane. It also computes the safe integer span before atmospheric
 # entry, including near-parabolic and exactly radial trajectories.
-static func arc(p: Array, v: Array, env: Dictionary, hz: int, ticks: int) -> Array:
+static func arc(p: Array, v: Array, env: Dictionary, hz: int, ticks: int, reach := 0.0) -> Array:
 	if env.mu == 0.0 or ticks <= 0:
 		return []
 	var c := elements(p, v, env)
-	if c.altitude_m < Flight.ATMOSPHERE_M:
+	var limit := boundary(env, reach)
+	if c.altitude_m < limit:
 		return []
-	if c.period_s != null and c.eccentricity < Escape.HIGH_E and c.periapsis_m >= Flight.ATMOSPHERE_M:
+	if c.period_s != null and c.eccentricity < Escape.HIGH_E and c.periapsis_m >= limit:
 		var result := ellipse(p, v, env.mu, ticks / float(hz))
 		return [ticks, result[0], result[1]]
 	var r := F.norm(p)
@@ -142,7 +150,7 @@ static func arc(p: Array, v: Array, env: Dictionary, hz: int, ticks: int) -> Arr
 	var polar := {"altitude_m": c.altitude_m, "vertical_mps": c.vertical_mps,
 		"horizontal_mps": hmag / r, "angle_rad": 0.0, "max_altitude_m": c.altitude_m}
 	var span := Escape.advance(polar, elements_2d, ticks, env.mu,
-		env.radius_m, Flight.ATMOSPHERE_M, hz)
+		env.radius_m, limit, hz)
 	if span <= 0:
 		return []
 	var radial := F.add(F.scale(er, cos(polar.angle_rad)), et, sin(polar.angle_rad))

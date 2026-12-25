@@ -3,7 +3,8 @@ extends Control
 ## projection onto the screen axes stays in scalar doubles.
 const F = preload("res://core/rigid/frame.gd")
 const Coast = preload("res://core/projection/coast.gd")
-const SUN := Vector3(0.69,0.59,0.42)
+const Surfaces = preload("res://client/worlds/surfaces.gd")
+var primary_name := "Vela"
 const INITIAL := Vector2(-0.29,0.38)
 const MODES := ["Orbit","Plane","Edge"]
 var coast := Coast.new()
@@ -51,16 +52,8 @@ func _ready() -> void:
 	shape.radial_segments = 120
 	shape.rings = 64
 	globe.mesh = shape
-	_ground.shader = preload("res://client/maneuvers/shell.gdshader")
-	var noise := FastNoiseLite.new()
-	noise.seed = 368
-	noise.frequency = 0.014
-	noise.fractal_octaves = 6
-	noise.fractal_gain = 0.54
-	var image := noise.get_seamless_image(512,512)
-	image.generate_mipmaps()
-	_ground.set_shader_parameter("crust",ImageTexture.create_from_image(image))
-	_ground.set_shader_parameter("sun",SUN.normalized())
+	_ground.shader = preload("res://client/worlds/globe.gdshader")
+	_ground.set_shader_parameter("weather", Surfaces.texture())
 	globe.material_override = _ground
 	_viewport.add_child(globe)
 	visibility_changed.connect(_refresh)
@@ -83,6 +76,13 @@ func _orient() -> void:
 	right = F.rotate(F.spin(F.IDENTITY,up,angles.x),right)
 	up = F.rotate(F.spin(F.IDENTITY,right,angles.y),up)
 	_axes = [right,up,F.cross(right,up)]
+
+
+func set_world(state: Dictionary, epoch_s: float) -> void:
+	var home := Surfaces.System.primary(state.environment)
+	primary_name = home.capitalize() if home else "Local"
+	_ground.set_shader_parameter("world", Surfaces.terrain(home))
+	_ground.set_shader_parameter("sun", Surfaces.light(home, epoch_s))
 
 
 func focus(state: Dictionary, paths: Array) -> void:

@@ -1,0 +1,5 @@
+{
+  "suite": "patches",
+  "script": "astrodynamics/patches.gd",
+  "phases": [{"id": "patches", "checks": 55}]
+}

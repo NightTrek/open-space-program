@@ -20,6 +20,13 @@ static func _grid(nodes: Array, now: float, span: float, steps: int) -> Array:
 	return ordered
 
 
+static func _point(craft: Craft, origin: Dictionary, epoch: float, now: float) -> Dictionary:
+	var item := G.sample(craft.state.position_m, craft.state.velocity_mps, epoch, now)
+	if craft.reference:
+		item.merge(craft.reference.in_frame(craft.state, origin), true)
+	return item
+
+
 static func run(source, craft: Craft, span: float, samples: int, companion: Craft, cancelled: Callable) -> Dictionary:
 	var error := Estimate.settings(craft, span, samples, companion)
 	if error:
@@ -37,11 +44,12 @@ static func run(source, craft: Craft, span: float, samples: int, companion: Craf
 			return G.reject(rehearsal.reason)
 	var now: float = craft.state.elapsed_s
 	var out := G.trace("Finite rehearsal")
-	out.points.append(G.point(actor.state, now))
+	var origin: Dictionary = craft.state.environment
+	out.points.append(_point(actor, origin, actor.state.elapsed_s, now))
 	if visitor:
-		out.companion.append(G.sample(visitor.state.position_m, visitor.state.velocity_mps, now, now))
+		out.companion.append(_point(visitor, origin, now, now))
 	var observe := func(kind: String, epoch: float):
-		var marker := G.sample(actor.state.position_m, actor.state.velocity_mps, epoch, now)
+		var marker := _point(actor, origin, epoch, now)
 		marker.kind = kind
 		out.events.append(marker)
 	var cursor := 0
@@ -60,15 +68,19 @@ static func run(source, craft: Craft, span: float, samples: int, companion: Craf
 			if last + dt == last:
 				return G.reject("Insufficient time resolution for the requested forecast.")
 			last += dt
-		var here := G.point(actor.state, now)
+		var here := _point(actor, origin, actor.state.elapsed_s, now)
 		if t > 0.0:
 			out.points.append(here)
 			if visitor:
-				out.companion.append(G.sample(visitor.state.position_m, visitor.state.velocity_mps, here.epoch_s, now))
+				out.companion.append(_point(visitor, origin, here.epoch_s, now))
 		while cursor < record.nodes.size() and record.nodes[cursor].epoch_s - now <= t:
-			out.nodes.append(G.marker(record.nodes[cursor], here))
+			var node := G.marker(record.nodes[cursor], here)
+			node.axes = G.axes(actor.state.position_m, actor.state.velocity_mps)
+			out.nodes.append(node)
 			cursor += 1
 	out.orbit = G.orbit(actor.state)
+	if out.points.back().has("primary"):
+		out.orbit.primary = out.points.back().primary
 	out.fuel_kg = actor.state.burned_kg - craft.state.burned_kg
 	out.impulse_ns = actor.state.impulse_ns - craft.state.impulse_ns
 	out.propellants = actor.propellants()

@@ -82,9 +82,12 @@ func present(page: String, bay: String, line) -> void:
 	if bay != _bay:
 		_bay = bay
 		$New.text = "New rocket" if bay == "vertical" else "New plane"
-	if _focus.visible:
+	if _focus.visible and line.current():
 		var part: String = "Primary" if line.focus == 0 else "Stage %d" % line.focus
-		_focus.text = "Flight %02d   /   %s" % [line.selected + 1, part]
+		var world: String = line.primary_id().capitalize()
+		var label := "Flight %02d   /   %s" % [line.current().id, part]
+		_focus.text = label + "   ·   " + world if world else label
+		_focus.tooltip_text = _focus.text
 	if _last_count != line.flights.size():
 		_last_count = line.flights.size()
 		_hint.text = "RANGE   /   %d %s" % [_last_count, "FLIGHT" if _last_count == 1 else "FLIGHTS"]

@@ -1,0 +1,5 @@
+{
+  "suite": "cadence",
+  "script": "astrodynamics/cadence.gd",
+  "phases": [{"id": "cadence", "checks": 66}]
+}

@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import zipfile
 
-from contexts import references
+from contexts import RESOURCE_SOURCES, SHADERS, references
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build"
@@ -95,9 +95,9 @@ def runtime_files(root):
                 or path.resolve() != path.absolute() or not path.is_file()):
             raise ValueError(f"Missing or invalid runtime resource: {name}")
         files.add(name)
-        if path.suffix in {".gd", ".tscn", ".tres"}:
-            pending.extend(references(path.read_text(encoding="utf-8")))
-        if path.suffix == ".gd" and (root / (name + ".uid")).exists():
+        if path.suffix in RESOURCE_SOURCES:
+            pending.extend(references(path.read_text(encoding="utf-8"), name))
+        if (path.suffix == ".gd" or path.suffix in SHADERS) and (root / (name + ".uid")).exists():
             pending.append(name + ".uid")
     return sorted(files)
 

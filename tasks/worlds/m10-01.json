@@ -1,0 +1,22 @@
+{
+  "id": "M10-01",
+  "goal": "SIM-03",
+  "needs": [
+    "M9-03"
+  ],
+  "paths": [
+    "core/worlds",
+    "core/flight/bodies.gd",
+    "core/rigid/orbit.gd",
+    "client/worlds",
+    "client/sky/world.gd",
+    "client/sky/vela.gdshader",
+    "tests/worlds",
+    "tests/worlds.gd",
+    "tests/suites/worlds",
+    "docs/proposals/planet-engineering.md",
+    "docs/planet-authoring.md",
+    "contexts/worlds.json"
+  ],
+  "accept": "Select Sun, Earth and Moon or the original Vela system in the sandbox. Prove a new authored body and a second atmosphere profile use the same validated data, air sampling, surface renderer and volumetric cloud pipeline. Compare reference values, eclipse lighting and surface-to-orbit continuity, restore a legacy save, and show that rendering choices leave physical flight unchanged."
+}

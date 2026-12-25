@@ -1,0 +1,5 @@
+{
+  "suite": "clock_span",
+  "script": "astrodynamics/clock_span.gd",
+  "phases": [{"id": "clock_span", "checks": 31}]
+}

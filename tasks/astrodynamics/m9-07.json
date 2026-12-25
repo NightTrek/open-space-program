@@ -1,0 +1,24 @@
+{
+  "id": "M9-07",
+  "goal": "NAV-03",
+  "needs": [
+    "M9-03"
+  ],
+  "paths": [
+    "contexts/astrodynamics.json",
+    "core/astrodynamics/coorbital.gd",
+    "core/astrodynamics/patch.gd",
+    "core/astrodynamics/relative.gd",
+    "core/astrodynamics/repetition.gd",
+    "docs/proposals/astrodynamics.md",
+    "tests/astrodynamics/cadence.gd",
+    "tests/astrodynamics/closest_pass.gd",
+    "tests/astrodynamics/navigation_edges.gd",
+    "tests/astrodynamics/orbit_repetition.gd",
+    "tests/suites/astrodynamics/cadence.json",
+    "tests/suites/astrodynamics/closest_pass.json",
+    "tests/suites/astrodynamics/navigation_edges.json",
+    "tests/suites/astrodynamics/orbit_repetition.json"
+  ],
+  "accept": "Reproduce grazing and true sphere crossings on elliptic and open arcs, preserve the encounter across different coast horizons and measure close passes between sparse plot points."
+}

@@ -85,7 +85,7 @@ func _burn(page: Control) -> void:
 	_button(page,"NewBurn",Rect2(1134,130,118,36),"+ New burn",func():desk.new_burn())
 	var titles := ["Epoch   ·   T+ s","P   Tangential   m/s","R   Outward   m/s","N   Normal   m/s"]
 	var hints := ["Absolute seconds on this vessel’s clock","Positive along the local horizontal velocity",
-		"Positive radially away from Vela","Positive along position × velocity"]
+		"Positive radially away from the central body","Positive along position × velocity"]
 	for i in IDS.size():
 		var top := 176+40*i
 		var tint: Color = UI.TEXT if i==0 else desk.plot.TINT[i-1]
@@ -104,19 +104,23 @@ func _burn(page: Control) -> void:
 
 func _target(page: Control) -> void:
 	peers = Inputs.picker(page,"Companion",Rect2(890,130,362,36),[],desk.choose_peer)
-	_label(page,"",Rect2(891,175,166,35),"Departure   ·   T+ s",15,UI.TEXT)
-	_label(page,"",Rect2(891,215,166,35),"Flight time   ·   s",15,UI.TEXT)
+	_label(page,"depart_label",Rect2(891,175,166,35),"Departure   ·   T+ s",15,UI.TEXT)
+	_label(page,"duration_label",Rect2(891,215,166,35),"Flight time   ·   s",15,UI.TEXT)
 	for i in 2:
 		var field := _field(page,["Depart","Duration"][i],Rect2(1062,176+i*40,190,34))
 		field.text_changed.connect(func(_text): desk.transfer_changed())
+	_label(page,"destination",Rect2(891,130,360,36),"",18,UI.SEA)
+	_label(page,"record",Rect2(891,175,360,35),"",15,UI.TEXT)
+	_label(page,"predicted",Rect2(891,215,360,35),"",15,UI.SUB)
+	_button(page,"Dismiss",Rect2(890,262,175,37),"Discard proposal",desk.dismiss_transfer)
 	_button(page,"Solve",Rect2(890,262,175,37),"Plot transfer",func():desk.start_work("solve"),true)
 	_button(page,"UsePair",Rect2(1073,262,179,37),"Use both burns",func():
 		desk.send("replace",{"nodes":desk.solution.nodes}))
-	buttons.UsePair.tooltip_text = "Replace the saved plan with this departure and matching burn. Undo restores the previous draft."
-	_label(page,"near",Rect2(891,307,360,24),"",14,UI.TEXT)
-	_label(page,"speed",Rect2(891,331,360,24))
-	_label(page,"departure",Rect2(891,355,360,24),"",14,UI.SEA)
-	_label(page,"arrival",Rect2(891,379,360,24),"",14,UI.SEA)
+	_label(page,"near",Rect2(891,302,360,22),"",14,UI.TEXT)
+	_label(page,"speed",Rect2(891,324,360,22))
+	_label(page,"departure",Rect2(891,346,360,22),"",14,UI.SEA)
+	_label(page,"correction",Rect2(891,368,360,22),"",14,UI.SEA)
+	_label(page,"arrival",Rect2(891,390,360,22),"",14,UI.SEA)
 
 
 func _results(page: Control) -> void:
@@ -281,7 +285,41 @@ func _progress() -> void:
 
 
 func _transfer() -> void:
-	buttons.UsePair.disabled = not desk.solution
+	var world: bool = desk.solution.has("destination")
+	for control in [peers, fields.Depart, fields.Duration, labels.depart_label, labels.duration_label, buttons.Solve]:
+		control.visible = not world
+	for control in [labels.destination, labels.record, labels.predicted, buttons.Dismiss]:
+		control.visible = world
+	buttons.UsePair.disabled = not desk.solution or desk.firing()
+	var count: int = desk.solution.get("nodes", []).size()
+	buttons.UsePair.text = "Use %d burns" % count if count > 2 else "Use both burns"
+	var detail := "Replace the saved schedule. Undo restores the previous draft."
+	for i in range(1, count - 1):
+		var mid: Dictionary = desk.solution.nodes[i]
+		detail += "\nCorrection %d   T+%.2f s    /    %.2f m/s" % [i, mid.epoch_s, _magnitude(mid)]
+	buttons.UsePair.tooltip_text = detail
+	labels.correction.visible = count > 2
+	labels.arrival.position.y = 390 if count > 2 else 368
+	if count == 3:
+		var mid: Dictionary = desk.solution.nodes[1]
+		labels.correction.text = "Correct   T+%.2f s    /    %.2f m/s" % [mid.epoch_s, _magnitude(mid)]
+	elif count > 3:
+		labels.correction.text = "%d corrections   /   Hover over Use to inspect" % (count - 2)
+	if world:
+		var plan: Dictionary = desk.solution
+		var body: String = plan.destination.capitalize()
+		labels.destination.text = "%s   ·   %.1f km capture" % [body, plan.target_altitude_m / 1000.0]
+		labels.record.text = "Finite engine trial" if plan.finite else "Instantaneous impulse estimate"
+		if count > 2:
+			labels.record.text += "    /    %d burns" % count
+		labels.predicted.text = "Low   " + Titles.distance(plan.periapsis_m)
+		if plan.finite:
+			labels.predicted.text += "   /   High   " + Titles.distance(plan.apoapsis_m)
+		labels.near.text = "%s   ·   Altitude error   %s" % [body, Titles.distance(plan.distance_m)]
+		labels.speed.text = "Speed error   %.4f m/s    ·    Fuel   %.1f kg" % [plan.speed_mps, plan.fuel_kg]
+		labels.departure.text = "Depart   T+%.2f s    /    %.2f m/s" % [plan.nodes[0].epoch_s, _magnitude(plan.nodes[0])]
+		labels.arrival.text = "Capture   T+%.2f s    /    %.2f m/s" % [plan.nodes.back().epoch_s, _magnitude(plan.nodes.back())]
+		return
 	buttons.Solve.disabled = not desk.target
 	var meet: Dictionary = desk.trace.get("closest",{})
 	if desk.solution:
@@ -318,6 +356,8 @@ func _totals() -> void:
 			status = "Rehearsed   /   "+desk.trace.status
 		elif desk.running:
 			status = "Frozen forecast   /   "+plan.kind
+		if plan.has("primary"):
+			status += "   /   " + plan.primary.capitalize()
 		labels.pe.text = Titles.distance(plan.peri_m) if plan.peri_m!=null else "—"
 		labels.ap.text = Titles.distance(plan.apo_m) if plan.apo_m!=null else "Open"
 		labels.tilt.text = "%.3f°"%plan.inclination_deg if plan.inclination_deg!=null else "—"
@@ -373,7 +413,8 @@ func refresh() -> void:
 	if desk.firing() and desk.selected_id==r.active_id:
 		labels.hint.text = "Engine firing. The forecast uses the remaining impulse. Disarm to interrupt this burn."
 	if desk.solution:
-		labels.hint.text = "The transfer is a proposal. Use both burns to replace the saved plan, then edit or undo."
+		var count: int = desk.solution.nodes.size()
+		labels.hint.text = "Review the %d burns before replacing your plan. You can edit or undo before arming." % count
 	if desk.running:
 		labels.hint.text = "The vessel positions are live. Pause for a new forecast."
 	if active:

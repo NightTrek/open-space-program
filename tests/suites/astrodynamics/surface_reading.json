@@ -1,0 +1,5 @@
+{
+  "suite": "surface_reading",
+  "script": "astrodynamics/surface_reading.gd",
+  "phases": [{"id": "surface_reading", "checks": 15}]
+}

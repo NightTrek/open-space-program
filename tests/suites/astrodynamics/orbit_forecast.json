@@ -1,0 +1,5 @@
+{
+  "suite": "orbit_forecast",
+  "script": "astrodynamics/orbit_forecast.gd",
+  "phases": [{"id": "orbit_forecast", "checks": 62}]
+}

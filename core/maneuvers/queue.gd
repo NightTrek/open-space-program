@@ -11,6 +11,9 @@ const Impulse = preload("res://core/maneuvers/impulse.gd")
 const Record = preload("res://core/maneuvers/record.gd")
 const Rehearsal = preload("res://core/maneuvers/rehearsal.gd")
 const Rendezvous = preload("res://core/maneuvers/rendezvous.gd")
+# A host with moving gravitational origins supplies its map projection.
+# Standalone vehicles keep the single-body estimator.
+var projector: Callable
 var _draft := Schedule.new()
 var _run := {}
 var _history := []
@@ -93,7 +96,14 @@ func estimate(craft: Craft, span_s: float, samples := 160, companion: Craft = nu
 	var progress := {}
 	if active() and _run.started_s >= 0.0 and craft and craft.state:
 		progress = Impulse.reading(_run, _draft.nodes[0], craft.state)
-	return Estimate.predict(craft, _draft.nodes, span_s, samples, companion, progress)
+	return project(craft, _draft.nodes, span_s, samples, companion, progress)
+
+
+func project(craft: Craft, nodes: Array, span_s: float, samples: int, companion: Craft,
+		progress: Dictionary = {}, offer: Dictionary = {}) -> Dictionary:
+	if projector.is_valid():
+		return projector.call(craft, nodes, span_s, samples, companion, progress, offer)
+	return Estimate.predict(craft, nodes, span_s, samples, companion, progress)
 
 
 # Flightline owns event order and body selection. Only the maneuver
@@ -154,7 +164,7 @@ func _update(craft: Craft, observer: Callable) -> void:
 			status = "Coasting"
 			return
 		if _run.phase == "waiting":
-			_run.goal = Pilot.future(s, node, wait / float(hz))
+			_run.goal = Pilot.future(s, node, wait / float(hz), craft.reference)
 			_run.phase = "slewing"
 		if duration > 0.0 and F.norm(_run.goal) > 0.0:
 			Pilot.point(craft, drive, _run.goal, step / float(hz))
@@ -187,6 +197,12 @@ func _update(craft: Craft, observer: Callable) -> void:
 			observer.call("Ignition  /  " + node.id, _run.started_s)
 
 
+func _translate(previous: Dictionary, current: Dictionary) -> void:
+	if active() and _run.reference:
+		Impulse.evaluate(_run, previous)
+		_run.reference = Impulse.anchor(current)
+
+
 func advance(craft: Craft, seconds: float, observer := Callable()) -> bool:
 	if not craft or craft.state.is_empty():
 		return _reject("Prepare a vehicle first.")
@@ -212,15 +228,14 @@ func advance(craft: Craft, seconds: float, observer := Callable()) -> bool:
 			if not active() or _run.next_tick == s.tick:
 				continue
 		var boundary := mini(_run.next_tick, end)
-		var step: float = (boundary - s.tick - s.partial_tick) / float(s.hz)
-		if not craft.advance(step, observer):
+		if not craft.advance_to_tick(boundary, 0.0, observer, _translate):
 			return _reject(craft.reason)
 		_run.tick = s.tick
 		if s.tick != boundary:
 			return _reject("Unable to reach the next flight tick.")
-	var left: float = (end - s.tick + fraction - s.partial_tick) / float(s.hz)
-	if left > 0.0 and not craft.advance(left, observer):
-		return _reject(craft.reason)
+	if end > s.tick or fraction > s.partial_tick:
+		if not craft.advance_to_tick(end, fraction, observer, _translate):
+			return _reject(craft.reason)
 	if active():
 		_run.stamp = Record.stamp(craft.state)
 	return true

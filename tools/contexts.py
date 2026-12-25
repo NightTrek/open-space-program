@@ -3,6 +3,7 @@ import argparse
 from collections import defaultdict
 import json
 from pathlib import Path
+import posixpath
 import re
 import sys
 
@@ -19,7 +20,32 @@ SOURCE = re.compile(r'''(?x)
 ''')
 
 
-def references(text):
+SHADERS = {".gdshader", ".gdshaderinc"}
+RESOURCE_SOURCES = {".gd", ".tscn", ".tres"} | SHADERS
+SHADER_TOKENS = re.compile(r'"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)')
+INCLUDES = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"\r\n]+)"', re.MULTILINE)
+
+
+def shader_references(text, source):
+    """Trace the static include graph without evaluating preprocessor conditions."""
+    # Keep quoted paths intact. The double slash in res:// is part of the name.
+    def strip(match):
+        value = match[0]
+        if value.startswith('"'):
+            return value
+        return " " + "\n" * value.count("\n")
+
+    for path in INCLUDES.findall(SHADER_TOKENS.sub(strip, text)):
+        if path.startswith("res://"):
+            yield path.removeprefix("res://")
+        else:
+            yield posixpath.normpath(posixpath.join(posixpath.dirname(source), path))
+
+
+def references(text, source=""):
+    if Path(source).suffix in SHADERS:
+        yield from shader_references(text, source)
+        return
     for match in SOURCE.finditer(text):
         if match["path"]:
             yield match["path"]
@@ -135,12 +161,12 @@ class Project:
     def _inspect(self, root):
         for tree in ("core", "client"):
             for path in sorted((root / tree).rglob("*")):
-                if path.suffix not in (".gd", ".tscn", ".gdshader", ".tres") or not path.is_file():
+                if path.suffix not in RESOURCE_SOURCES or not path.is_file():
                     continue
                 source = path.relative_to(root).as_posix()
                 self.paths.add(source)
                 self.assignments[source] = sorted(self.scopes.affected([source]))
-                for resource in references(path.read_text(encoding="utf-8")):
+                for resource in references(path.read_text(encoding="utf-8"), source):
                     if resource.startswith(("core/", "client/")):
                         self.imports.add((source, resource))
         for source, resource in sorted(self.imports):

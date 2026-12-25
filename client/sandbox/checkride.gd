@@ -16,19 +16,21 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, powered ascent, map, burn planner, flight selection, save and backup")
+		print("SELF-TEST PASS | sandbox bays, powered ascent, map, orbital atlas, burn planner, flight selection, save and backup")
 		tree.quit()
 
 
 static func _journey(app, tree: SceneTree) -> String:
 	var initial: Dictionary = app.session.library.bench.snapshot()
 	var saved := {}
+	var before_map := {}
 	var steps := [
 		["Workshop/Horizontal", "Workshop"], ["Workshop/Vertical", "Workshop"],
 		["Nav/Save", "Workshop"], ["Workshop/Fly", "Range"],
 		["Range/Power/Full", "Range"], ["Range/Power/Stage", "Range"],
 		["Range/Time/Jump", "Range"], ["Range/Map", "Range"],
-		["Range/Burns", "Range"], ["Planner/Return", "Range"],
+		["Range/Chart/System", "Range"], ["Range/Atlas/Console/System", "Range"],
+		["Range/Atlas/Console/Back", "Range"], ["Range/Burns", "Range"], ["Planner/Return", "Range"],
 		["Nav/Save", "Range"], ["Nav/Workshop", "Workshop"],
 		["Nav/Backup", "Workshop"], ["Nav/Restore", "Range"],
 		["Range/Flights", "Range"], ["Range/Report/Focus0", "Range"],
@@ -68,6 +70,19 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Range/Map":
 				if not app.panels.Range.chart.visible:
 					return "Map missing"
+				before_map = app.session.line.snapshot()
+			"Range/Chart/System":
+				var atlas := app.get_node_or_null("Range/Atlas") as Control
+				if not atlas or not atlas.is_visible_in_tree() or atlas.ship != app.session.line.active():
+					return "Orbital atlas missing or showing a different flight"
+			"Range/Atlas/Console/System":
+				if app.get_node("Range/Atlas").frame_mode != "system":
+					return "Atlas did not switch to the full system"
+			"Range/Atlas/Console/Back":
+				if not app.panels.Range.chart.visible or app.get_node("Range/Atlas").visible:
+					return "Atlas did not return to the local map"
+				if app.session.line.snapshot() != before_map:
+					return "Inspecting the orbital atlas changed the flight"
 			"Range/Burns":
 				var desk := app.get_node_or_null("Range/Planner") as Control
 				if not desk or not desk.is_visible_in_tree() or app.panels.Range.chart.visible:

@@ -29,6 +29,12 @@
     "guided_burns",
     "burn_day",
     "paired_burn",
-    "paired_orbit"
+    "paired_orbit",
+    "burn_track",
+    "finite_departure",
+    "cruise",
+    "homeward",
+    "cruise_day",
+    "clock_span"
   ]
 }

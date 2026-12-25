@@ -8,6 +8,8 @@ const Chart = preload("res://client/projection/chart.gd")
 const Instruments = preload("res://client/flightline/instruments.gd")
 const Power = preload("res://client/flightline/power.gd")
 const Transport = preload("res://client/flightline/time_strip.gd")
+const Pages = preload("res://client/flightline/pages.gd")
+const NavigationMap = preload("res://client/flightline/navigation_map.gd")
 const Planner = preload("res://client/flightline/planner.gd")
 const Report = preload("res://client/flightline/report.gd")
 const AXES := {KEY_W: ["pitch", 1.0], KEY_S: ["pitch", -1.0], KEY_A: ["roll", -1.0],
@@ -24,7 +26,7 @@ var _gauges := Instruments.new()
 var _power := Power.new()
 var _transport := Transport.new()
 var _report := Report.new()
-var _planner: Planner
+var pages := Pages.new()
 var _title: Label
 var _clock: Label
 var _phase: Label
@@ -49,6 +51,7 @@ func _ready() -> void:
 	_mount(sky, "Sky", Rect2(0, 76, 1280, 724))
 	_mount(chart, "Chart", Rect2(0, 76, 1280, 724))
 	chart.hide()
+	chart.system_requested.connect(_atlas)
 	UI.panel(self, Rect2(14, 81, 1252, 42))
 	_title = UI.text(self, Rect2(29, 86, 185, 32), "", 18)
 	_phase = UI.text(self, Rect2(216, 86, 104, 32), "", 15, UI.SEA)
@@ -90,14 +93,12 @@ func _visibility() -> void:
 	if not is_visible_in_tree():
 		pause()
 		_report.hide()
-		if _planner and _planner.visible:
-			_planner.put_away()
+		pages.put_away()
 
 
 func present(workshop: Workshop) -> void:
 	pause()
-	if _planner and _planner.visible:
-		_planner.put_away()
+	pages.put_away()
 	session = workshop
 	_report.hide()
 	_last_event = -1
@@ -105,8 +106,8 @@ func present(workshop: Workshop) -> void:
 
 
 func _issue(text: String) -> void:
-	if _planner and _planner.visible:
-		_planner.sync_flight(text)
+	if pages.current:
+		pages.current.sync_flight(text)
 	_transport.note(text, UI.SUN)
 	message.emit(text)
 
@@ -159,16 +160,19 @@ func _map() -> void:
 	refresh()
 
 
+func _atlas() -> void:
+	pages.open(self, "Atlas", NavigationMap)
+
+
 func _plan() -> void:
+	open_planner()
+
+
+func open_planner():
 	if not session.line.burns():
 		_issue("Select a primary vehicle under Flights to plan its burns.")
-		return
-	if not _planner:
-		_planner = Planner.new()
-		_planner.hide()
-		_mount(_planner, "Planner", Rect2(0, 76, 1280, 724))
-		_planner.connect_range(self)
-	_planner.open()
+		return null
+	return pages.open(self, "Planner", Planner)
 
 
 func _guide(target_m: float) -> void:
@@ -201,8 +205,8 @@ func refresh(backlog := false) -> void:
 	_pending_display = false
 	if not session or not session.line.active():
 		return
-	if _planner and _planner.visible:
-		_planner.sync_flight()
+	if pages.current:
+		pages.current.sync_flight()
 		return
 	var line := session.line
 	var burns = line.burns()
@@ -321,8 +325,8 @@ func _process(_delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not session or not session.line.active() or not event is InputEventKey or event.echo:
 		return
-	if _planner and _planner.visible:
-		_planner.keyboard(event)
+	if pages.current:
+		pages.current.keyboard(event)
 		return
 	var key: int = event.keycode
 	if _report.visible:
