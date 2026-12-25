@@ -128,8 +128,15 @@ func rover_position() -> Vector2:
 
 
 func command(id: String, value := 0.0) -> bool:
-	if not is_finite(value) or state.phase == "departed":
+	if not is_finite(value):
 		return false
+	if state.phase == "departed":
+		if id != "reland":
+			return false
+		# Preserve velocity and fuel. Guidance will arrest the fall if it can.
+		state.phase = "descent"
+		state.guided = true
+		return true
 	match id:
 		"guide", "manual", "throttle", "cut":
 			if not flying():
@@ -287,6 +294,7 @@ func _fly(axes: Vector2, trim: float) -> void:
 	a.y -= g
 	state.x += (state.vx + 0.5 * a.x * DT) * DT
 	state.z += (state.vz + 0.5 * a.z * DT) * DT
+	var prior_y: float = state.y
 	state.y += (state.vertical_mps + 0.5 * a.y * DT) * DT
 	state.vx += a.x * DT
 	state.vz += a.z * DT
@@ -302,7 +310,7 @@ func _fly(axes: Vector2, trim: float) -> void:
 		state.phase = "landed"
 		state.applied = 0.0
 		state.throttle = 0.0
-	elif state.y >= HANDOFF_M and state.vertical_mps > 0.0:
+	elif state.y >= HANDOFF_M and state.vertical_mps > 0.0 and (prior_y < HANDOFF_M or state.phase == "ascent"):
 		state.phase = "departed"
 		state.applied = 0.0
 

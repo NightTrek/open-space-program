@@ -14,7 +14,7 @@ const ACTIONS := {
 	"Run": "Resume", "Jump": "+ 30 seconds", "Guide": "Manual", "Cut": "Cut thrust",
 	"Less": "− Thrust", "More": "+ Thrust", "Eva": "Step outside", "Rover": "Drive rover",
 	"Beacon": "Deploy beacon", "Sample": "Collect core", "Go": "Go to site",
-	"Survey": "Survey", "Board": "Board lander", "Ascent": "Lift off", "Next": "Next site",
+	"Survey": "Survey", "Board": "Board lander", "Ascent": "Lift off", "Next": "Next site", "Reland": "Turn back and land",
 }
 var trip := Expedition.new()
 var view: View
@@ -156,7 +156,7 @@ func _telemetry() -> void:
 func _context() -> String:
 	var s := trip.state
 	if s.phase == "departed":
-		return "Ascent handoff reached   •   %.1f kg of samples aboard" % s.stowed_kg
+		return "Routes to rejoin   •   %.1f kg aboard   •   Advancing time continues guidance" % s.stowed_kg
 	if s.route:
 		return "Auto traverse   /   " + {"go": "Approach outcrop", "sample": "Reach outcrop and collect",
 			"board": "Return to airlock", "rover": "Board rover"}[s.route] + "   •   Use WASD to take over"
@@ -185,7 +185,7 @@ func _layout() -> void:
 	elif trip.outside():
 		ids = ["Sample", "Beacon", "Survey", "Eva" if s.phase == "rover" else "Rover", "Board", "Go", "Run", "Jump"]
 	else:
-		ids = []
+		ids = ["Reland"]
 	_buttons.Run.text = "Pause" if running else "Resume"
 	_buttons.Guide.text = "Manual" if s.guided else "Guide"
 	_buttons.Eva.text = "Leave rover" if s.phase == "rover" else "Step outside"
@@ -197,11 +197,8 @@ func _layout() -> void:
 	_buttons.Next.disabled = s.phase == "departed"
 	for id in _buttons:
 		_buttons[id].visible = id in ids or id == "Next"
-	if ids.is_empty():
-		_help.text = "The field record, samples and deployed equipment are saved with this expedition."
-		_message.position.y = 696
-		_message.position.x = 36
-		return
+	if s.phase == "departed":
+		_help.text = "Choose Routes to check fuel and plan the orbital linkup, or turn back for a guided landing."
 	_message.position = Vector2(283, 655)
 	var width := (1208.0 - 8.0 * (ids.size() - 1)) / ids.size()
 	for i in ids.size():

@@ -25,3 +25,5 @@ Run `godot --headless -s tests/surface.gd` for physics, persistence, invalid sav
 ## Shared expeditions
 
 A second party may be en route when the first reaches a deposit. The acquisition checks the same site record again at pickup. One sample enters one case. A losing party finishes its trip to the outcrop without claiming mass. This avoids creating matter from duplicate commands in two landers. The host can also configure a returning lander without a previously deployed rover or beacon. An earlier standalone snapshot implies both items were aboard at initial descent. Future equipment recovery could use a transfer with an explicit source and destination.
+
+The ascent handoff offers a return to the same landing area. Turning back preserves velocity, altitude, propellant and field custody. Guidance coasts through the apex before braking with whatever propellant remains. With an empty tank the descent is ballistic. This branch is optional. Compare the returned case mass and the fuel spent with continuing the ascent.
