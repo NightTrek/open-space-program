@@ -38,5 +38,11 @@
     "tests/suites/propulsion/propellant_day.json",
     "tests/suites/propulsion/propulsion.json"
   ],
-  "accept": "Install independent propellant tanks, inspect usable and trapped mass, verify simultaneous depletion and fly two different motor families through staging, orbital insertion, rehearsal and a partial-burn restore."
+  "accept": "Install independent propellant tanks, inspect usable and trapped mass, verify simultaneous depletion and fly two different motor families through staging, orbital insertion, rehearsal and a partial-burn restore.",
+  "status": "done",
+  "evidence": {
+    "revision": "d7a85ea67c3adcc5f3b3ccab20f5877450f77c42",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Verified in PR 13. The 223 propulsion checks passed with the full headless and rendered suites. Rehearsal and live burns debit both fuels and their separate oxidizer supplies."
+  }
 }
