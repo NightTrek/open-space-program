@@ -75,6 +75,12 @@ func manual() -> void:
 	precise.command("coast")
 	precise.advance(0.1)
 	check("frame_timing", precise.state.altitude_m, ship.state.altitude_m, 1e-12)
+	# A day-scale jump explicitly ending on a physics tick must not leave
+	# nearly a full tick unadvanced after conversion through seconds.
+	precise.configure(design())
+	precise.advance(2000005.0 / Vehicle.HZ)
+	check("long_tick_boundary", precise.state.tick, 2000005)
+	check("long_tick_fraction", precise.state.partial_tick, 0.0, 1e-10)
 
 
 func atmosphere() -> void:
