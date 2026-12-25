@@ -86,7 +86,7 @@ func _compile(ship, commands: Array) -> bool:
 		while left > 0.0:
 			if index >= stages.size():
 				return _reject("Insufficient propellant for burn %d." % (nodes.size() + 1))
-			var motor: Dictionary = stages[index]
+			var motor: Dictionary = ship.active_stage() if index == s.stage else stages[index]
 			if tank <= 0:
 				mass -= motor.dry_kg
 				index += 1

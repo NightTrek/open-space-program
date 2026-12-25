@@ -63,6 +63,7 @@ func _ready() -> void:
 	add_child(entry)
 	fields.Target = UI.button(self, "ApplyTarget", Rect2(1130, 575, 111, 44), "Set target", act.bind("Target"))
 	readouts.clock = UI.text(self, Rect2(43, 677, 248, 32), "", 18, UI.SEA)
+	UI.button(self, "Separation", Rect2(316, 674, 255, 36), "Staging and recovery", navigate.emit.bind("Separation"), false, 16)
 	readouts.info = UI.text(self, Rect2(42, 717, 548, 40), "", 18)
 	UI.text(self, Rect2(593, 678, 429, 29), "Simulation rate      •      Space to pause", 15, UI.SUB)
 	UI.button(self, "Pause", Rect2(592, 715, 86, 43), "Pause", toggle_pause)

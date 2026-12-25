@@ -47,6 +47,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	_bay.name = "Bay"
 	_bay.stage_selected.connect(_select)
+	_bay.mount_requested.connect(_mount)
 	_bay.edit_requested.connect(_press)
 	_bay.expanded_changed.connect(_layout_bay)
 	# Navigation attaches pages before hiding inactive ones. Wait until it
@@ -142,7 +143,24 @@ func _changed() -> void:
 	design_changed.emit(design())
 
 
+func _mount(operation: String, id: int, data: Dictionary) -> void:
+	var applied := false
+	match operation:
+		"attach": applied = _model.mount(data)
+		"edit": applied = _model.alter_mount(id, data)
+		"unlink": applied = _model.unlink_mount(id)
+		"remove": applied = _model.remove_mount(id)
+		"pick":
+			if _model.select_mount(id):
+				_first = _model.selected / PAGE * PAGE
+				_refresh()
+			return
+	if applied:
+		_changed()
+
+
 func _select(index: int) -> void:
+	_model.selected_mount = 0
 	_model.selected = index
 	_first = index / PAGE * PAGE
 	_refresh()
@@ -211,6 +229,9 @@ func _refresh() -> void:
 		var stage: Dictionary = stages[i]
 		var mass := _mass(stage.dry_kg + stage.fuel_kg)
 		var heading := "%02d     %s  /  %s" % [i + 1, Yard.ENGINES[stage.engine_id].name, Yard.TANKS[stage.tank_id].name]
+		var quantity: int = stage.get("attachments", []).size()
+		if quantity:
+			heading += "  +%d" % quantity
 		var detail := "          %s    ·    %.0f m/s" % [mass, _stats.stages[i].delta_v_mps]
 		var b := _button("Stage%d" % i, heading + "\n" + detail, Rect2(26, 246 + 72 * (i - _first), 268, 63),
 			"Select stage %d, firing %s" % [i + 1, Yard.ENGINES[stage.engine_id].name])
@@ -219,7 +240,9 @@ func _refresh() -> void:
 		_cards.append(b)
 		if b.name == focus_name:
 			b.grab_focus()
-	_bay.present(_model.draft, _model.selected, _spread)
+	_bay.present(_model.draft, _model.selected, _spread, _model.selected_mount)
+	_bay.dock.get_node("Undo").disabled = not _model.can_edit("Undo")
+	_bay.dock.get_node("Redo").disabled = not _model.can_edit("Redo")
 	_layout_bay(_bay.expanded)
 
 
@@ -240,7 +263,11 @@ func _part(y: float, kind: String, item: String, detail: String, data: Dictionar
 	draw_style_box(_style(WASH, LINE), Rect2(879, y, 375, 93))
 	if not data.is_empty():
 		_hull.icon(kind, Vector2(917, y + 46), data)
-	_text(955, y + 23, kind.to_upper(), 13, MUTED)
+	var heading := kind.to_upper()
+	var count: int = data.get("attachments", []).size()
+	if count:
+		heading += "  +  %d KIT%s" % [count, "" if count == 1 else "S"]
+	_text(955, y + 23, heading, 13, MUTED)
 	_text(955, y + 49, item, 21)
 	_text(955, y + 75, detail, 14, MUTED)
 
@@ -253,9 +280,9 @@ func _inspector() -> void:
 		_text(879, 115, "Stage %02d" % (_model.selected + 1), 25)
 		_right(1250, 113, _mass(stage.dry_kg) + " dry", 18, MINT)
 		_part(140, "Engine", Yard.ENGINES[stage.engine_id].name,
-			"%.0f kN    ·    %d m/s" % [stage.thrust_n * 0.001, stage.exhaust_mps], stage)
+			"%.0f kN    ·    %.0f m/s" % [stage.thrust_n * 0.001, stage.exhaust_mps], stage)
 		_part(245, "Tank", Yard.TANKS[stage.tank_id].name,
-			_mass(stage.fuel_kg) + " fuel    ·    %d m²" % stage.area_m2, stage)
+			_mass(stage.fuel_kg) + " fuel    ·    %s m²" % String.num(stage.area_m2, 3), stage)
 		_text(882, 369, "Burn time", 14, MUTED)
 		_text(882, 399, "%.1f s" % row.burn_s, 20)
 		_text(1006, 369, "Ideal Δv", 14, MUTED)
@@ -279,7 +306,14 @@ func _inspector() -> void:
 		_text(879, 630, "Try a stronger engine or a lighter load.", 16, MUTED)
 	else:
 		_text(879, 604, "Positive lift-off margin", 19, MINT)
-		_text(879, 630, "Surface gravity on Vela is 9.375 m/s².", 16, MUTED)
+		var review: Dictionary = _bay.layout.review
+		var torque: float = review.stages[0].torque_nm
+		if not review.warnings.is_empty():
+			_text(879, 630, review.warnings[0] + ". Check mounts.", 16, ORANGE, 373)
+		elif round(torque * 10.0) > 0.0:
+			_text(879, 630, "Net thrust torque  %.1f N m at lift-off" % torque, 16, ORANGE, 373)
+		else:
+			_text(879, 630, "Surface gravity on Vela is 9.375 m/s².", 16, MUTED)
 
 
 func _draw() -> void:

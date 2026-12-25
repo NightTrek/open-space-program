@@ -277,7 +277,11 @@ func _physical(epoch: float) -> Dictionary:
 			_payload(physical, plan.dry_kg + plan.remaining_kg)
 	else:
 		for burn in plan.burns:
-			if Paths.reached(epoch, burn.at_s) and Stages.spend(physical, burn.dv_mps).is_empty():
+			if not Paths.reached(epoch, burn.at_s):
+				continue
+			var when: float = physical.fragment_epoch_s + (minf(epoch, burn.at_s) - plan.start_s)
+			var marker := {"pose": Paths.sample(plan, burn.at_s, "vela"), "epoch": when, "kind": burn.kind}
+			if Stages.spend(physical, burn.dv_mps, marker).is_empty():
 				return {}
 	return physical
 
@@ -338,6 +342,17 @@ func advance_to(ship: Vehicle, epoch_s: float) -> bool:
 	var p := carrier_position(epoch_s, "vela")
 	if physical.is_empty() or p.is_empty() or not _sync(physical, p, epoch_s + state.clock_offset_s):
 		return _reject("Unrepresentable carrier mass, clock or position.")
+	# A leg is replayed from its entry revision for exact fuel and event
+	# boundaries. Existing debris keeps its latest independent trajectory.
+	var until: float = ship.fragment_time() + (epoch_s - state.clock_s)
+	if moving:
+		until = _origin.vehicle.fragment_epoch_s + (epoch_s - state.plan.start_s)
+		for i in mini(physical.fragments.size(), ship.state.fragments.size()):
+			var f: Dictionary = ship.state.fragments[i]
+			if f.stage_index != physical.fragments[i].stage_index or f.kit_id != physical.fragments[i].kit_id:
+				return _reject("The release history changed during the journey.")
+			physical.fragments[i] = f.duplicate(true)
+	ship.advance_fragments(physical, maxf(until, ship.fragment_time()))
 	if not ship.restore(physical):
 		return _reject("Vehicle rejected the route handoff.")
 	state.clock_s = epoch_s

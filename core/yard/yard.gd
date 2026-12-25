@@ -1,23 +1,16 @@
 extends RefCounted
 
-# Editable yard/1 blueprints. Flight consumes the resolved SI fields, never
+# Editable yard/1 and yard/2 blueprints. Flight consumes the resolved SI fields, never
 # the catalogue itself. Changes to reference data need a new schema revision.
 const SCHEMA := "yard/1"
 const GRAVITY := 9.375
 const POD_KG := 700
 const CHUTE_M2 := 400
-const ENGINES := {
-	"wren": {"name": "Wren", "kg": 120, "thrust_n": 39000, "exhaust_mps": 3650},
-	"kite": {"name": "Kite", "kg": 280, "thrust_n": 105000, "exhaust_mps": 3500},
-	"towline": {"name": "Towline", "kg": 1200, "thrust_n": 480000, "exhaust_mps": 3200},
-	"anchor": {"name": "Anchor", "kg": 1850, "thrust_n": 760000, "exhaust_mps": 3000},
-}
-const TANKS := {
-	"flask": {"name": "Flask", "kg": 180, "fuel_kg": 1800, "area_m2": 2},
-	"drum": {"name": "Drum", "kg": 520, "fuel_kg": 5700, "area_m2": 4},
-	"cask": {"name": "Cask", "kg": 1800, "fuel_kg": 20000, "area_m2": 8},
-	"cistern": {"name": "Cistern", "kg": 2700, "fuel_kg": 30000, "area_m2": 10},
-}
+const Catalogue = preload("res://core/yard/catalogue.gd")
+const Assembly = preload("res://core/structures/assembly.gd")
+const Fittings = preload("res://core/structures/fittings.gd")
+const ENGINES := Catalogue.ENGINES
+const TANKS := Catalogue.TANKS
 const CARGO := {
 	"empty": {"name": "Empty pod", "kg": 0},
 	"filters": {"name": "Filters", "kg": 200},
@@ -27,6 +20,8 @@ const CARGO := {
 
 var draft := default_design()
 var selected := 0
+var selected_mount := 0
+var mount_error := ""
 var _past: Array = []
 var _future: Array = []
 
@@ -73,7 +68,7 @@ static func _matches(value: Variant, expected: Variant) -> bool:
 # An empty stack is a valid draft. Unknown parts stay out of the editor so a
 # restored revision cannot silently change its mass, thrust or part identities.
 static func valid(data: Variant) -> bool:
-	if not data is Dictionary or not _matches(data.get("schema"), SCHEMA) or not data.get("name") is String:
+	if not data is Dictionary or data.get("schema") not in [SCHEMA, Assembly.SCHEMA] or not data.get("name") is String:
 		return false
 	if not data.get("stages") is Array or not CARGO.has(data.get("cargo_id")):
 		return false
@@ -82,6 +77,8 @@ static func valid(data: Variant) -> bool:
 	if not _matches(data.get("parachute_area_m2"), CHUTE_M2):
 		return false
 	var seen := {}
+	var mounts := {}
+	var links := {}
 	for stage in data.stages:
 		if not stage is Dictionary or not ENGINES.has(stage.get("engine_id")) or not TANKS.has(stage.get("tank_id")):
 			return false
@@ -89,6 +86,12 @@ static func valid(data: Variant) -> bool:
 		if not (serial is int or serial is float) or not is_finite(serial) or int(serial) != serial or seen.has(int(serial)):
 			return false
 		seen[int(serial)] = true
+		if data.schema == Assembly.SCHEMA:
+			if not Assembly.valid_stage(stage, mounts, links):
+				return false
+			continue
+		if stage.has("attachments") or stage.has("wet_kg"):
+			return false
 		var expected := make_stage(int(serial), stage.engine_id, stage.tank_id)
 		for field in expected:
 			if not _matches(stage.get(field), expected[field]):
@@ -122,6 +125,8 @@ func load_design(data: Dictionary) -> bool:
 	if not valid(data):
 		return false
 	draft = data.duplicate(true)
+	selected_mount = 0
+	mount_error = ""
 	selected = -1 if draft.stages.is_empty() else 0
 	_past.clear()
 	_future.clear()
@@ -142,12 +147,13 @@ func can_edit(action: String) -> bool:
 
 
 func _snapshot() -> Array:
-	return [draft.duplicate(true), selected]
+	return [draft.duplicate(true), selected, selected_mount]
 
 
 func _restore(snapshot: Array) -> void:
 	draft = snapshot[0]
 	selected = snapshot[1]
+	selected_mount = snapshot[2]
 
 
 func _next_stage() -> Dictionary:
@@ -210,8 +216,63 @@ func edit(action: String, value := "") -> bool:
 			else:
 				engine_id = _cycle(ENGINES, engine_id, action)
 			current.merge(make_stage(int(current.serial), engine_id, tank_id), true)
+	if draft.schema == Assembly.SCHEMA and action in ["AddStage", "NextTank", "PrevTank", "NextEngine", "PrevEngine"]:
+		draft.stages[selected] = Assembly.resolve(draft.stages[selected])
 	if draft == before[0]:
 		return false
+	if action in ["AddStage", "RemoveStage", "Blank", "Preset0", "Preset1"]:
+		selected_mount = 0
 	_past.append(before)
 	_future.clear()
 	return true
+
+
+func preview_mount(spec: Dictionary) -> Dictionary:
+	return Fittings.mount(draft, selected, spec)
+
+
+func preview_alter(id: int, patch: Dictionary) -> Dictionary:
+	return Fittings.modify(draft, id, "edit", patch)
+
+
+func _apply(proposal: Dictionary) -> bool:
+	mount_error = proposal.reason
+	if not proposal.ok:
+		return false
+	if not valid(proposal.draft):
+		mount_error = "The fitting data could not be resolved."
+		return false
+	if draft == proposal.draft:
+		return false
+	_past.append(_snapshot())
+	_future.clear()
+	draft = proposal.draft
+	selected = proposal.stage
+	selected_mount = proposal.id
+	return true
+
+
+func mount(spec: Dictionary) -> bool:
+	return _apply(preview_mount(spec))
+
+
+func alter_mount(id: int, patch: Dictionary) -> bool:
+	return _apply(preview_alter(id, patch))
+
+
+func unlink_mount(id: int) -> bool:
+	return _apply(Fittings.modify(draft, id, "unlink"))
+
+
+func remove_mount(id: int) -> bool:
+	return _apply(Fittings.modify(draft, id, "remove"))
+
+
+func select_mount(id: int) -> bool:
+	for i in draft.stages.size():
+		for p in draft.stages[i].get("attachments", []):
+			if p.id == id:
+				selected = i
+				selected_mount = id
+				return true
+	return false

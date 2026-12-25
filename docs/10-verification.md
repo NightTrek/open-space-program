@@ -51,6 +51,8 @@ The engineering prototype exercises parts of E2, E4 and E5 plus the trainer. The
 
 | Path | Observable evidence | Beyond current coverage |
 | --- | --- | --- |
+| Funded flight | Five launches of the application edit and order hardware, collect and crew it, book two jobs, save an armed release, fire and follow the parts, return to the ocean and inspect a receipt | Revenue from resale or reuse of separate stages |
+| Hardware release | Real ray selection, reversible placement, centre of mass, inertial loads, momentum, linked release, coast through a reload and distinct soft and hard touchdowns | Flexible joints and material fracture |
 | Training | Real input in the production scene, restart, missed approach, retreat, tick 239 restore, capture and a single payment | Freely moving two-vessel contact |
 | Shipyard | Live controls, switching parts, stage order, calculations, undo, redo frozen flight copies, 3D selection by ray cast and a saved custom build through launch and return | Mirror groups and arbitrary surface attachments |
 | Flight | Two designs, mass and fuel, fractional depletion, pressure, elliptic, parabolic and hyperbolic coasts, radial entry, return, impact and canopy | Independent booster recovery and thermal damage |

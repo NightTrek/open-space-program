@@ -2,6 +2,7 @@ extends Control
 ## A 3D assembly surface in the existing shipyard. The host owns the
 ## reversible draft. A click selects a component, an arrow requests an edit.
 
+const Dock = preload("res://client/structures/dock.gd")
 const Yard = preload("res://core/yard/yard.gd")
 const UI = preload("res://client/program/palette.gd")
 const Layout = preload("res://client/bay/layout.gd")
@@ -14,6 +15,7 @@ const WIDE := Rect2(0, 72, 1280, 728)
 signal stage_selected(index: int)
 signal edit_requested(action: String)
 signal expanded_changed(on: bool)
+signal mount_requested(operation: String, id: int, data: Dictionary)
 
 var camera: Camera3D
 var buttons := {}
@@ -22,6 +24,9 @@ var selected := -1
 var kind := "Payload"
 var expanded := false
 var focused := false
+var fitting := false
+var dock: Dock
+var _installed := 0
 var spread := false
 var overlay := ""
 var zoom_factor := 1.0
@@ -42,6 +47,7 @@ var _held := MOUSE_BUTTON_NONE
 var _start := Vector2.ZERO
 var _moved := false
 var _hot := -1
+var _hot_kit := 0
 
 
 func _ready() -> void:
@@ -61,10 +67,16 @@ func _ready() -> void:
 	_add("Focus", "Focus", "Move close to the selected part")
 	_add("Fit", "Fit", "Frame the complete vehicle and reset the camera")
 	_add("Spread", "Separate", "Expose the engine and upper mounts")
+	_add("Mounts", "Mounts", "Place mirrored, radial and independent outboard kits")
 	_add("Expand", "Full bay", "Open the full hangar or return to the editor")
 	_add("Insert", "+ Stage", "Insert a stage above the selected mount")
 	_add("Prev", "‹", "")
 	_add("Next", "›", "")
+	dock = Dock.new()
+	dock.name = "Fittings"
+	dock.host = self
+	dock.hide()
+	add_child(dock)
 	_reflow()
 	_reveal.call_deferred()
 
@@ -93,16 +105,49 @@ func _reflow() -> void:
 		b.position = Vector2(item[1], size.y - 53 if foot else 12)
 		b.size = Vector2(item[2], 40 if foot else 35)
 	buttons.Spread.visible = expanded
+	buttons.Mounts.position = Vector2(440 if expanded else 334, 12)
+	buttons.Mounts.size = Vector2(100 if expanded else 79, 35)
+	buttons.Mounts.text = "Done" if fitting else "Mounts"
+	for key in ["Mass", "Loads", "Prev", "Next", "Insert"]:
+		buttons[key].visible = not fitting
+	_gauges.visible = not fitting
+	dock.visible = fitting
 	buttons.Expand.text = "Editor" if expanded else "Full bay"
 	buttons.Insert.size = Vector2(96, 36)
 	z_index = 5 if expanded else 0
 	_style()
 
 
+func set_fitting(on: bool) -> void:
+	fitting = on
+	if on and not expanded:
+		set_expanded(true)
+	else:
+		_reflow()
+	if on:
+		dock.sync(_draft, selected, _installed)
+	else:
+		preview_ghosts([])
+	_look()
+
+
+func preview_ghosts(parts: Array) -> void:
+	if _stack:
+		_stack.ghosts(parts)
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func display_height(metres: float) -> float:
+	return Layout.display_height(layout, metres)
+
+
 func set_expanded(on: bool) -> void:
 	if on == expanded:
 		return
 	expanded = on
+	if not on:
+		fitting = false
+		preview_ghosts([])
 	if is_node_ready():
 		_reflow()
 		_reveal()
@@ -145,9 +190,10 @@ func _reveal() -> void:
 	_look()
 
 
-func present(draft: Dictionary, index: int, separated: bool) -> void:
+func present(draft: Dictionary, index: int, separated: bool, installed := 0) -> void:
 	if not Yard.valid(draft):
 		return
+	_installed = installed
 	var stages: Array = draft.stages
 	if index != selected or index < 0:
 		kind = "Payload" if index < 0 else "Tank"
@@ -173,10 +219,13 @@ func present(draft: Dictionary, index: int, separated: bool) -> void:
 		spread = separated
 		layout = Layout.arrange(_draft, spread)
 		_hot = -1
+		_hot_kit = 0
 		_rebuild = true
 	if is_node_ready():
 		_style()
 		_reveal()
+		if fitting:
+			dock.sync(_draft, selected, _installed)
 
 
 func _style() -> void:
@@ -192,6 +241,9 @@ func _style() -> void:
 
 func _press(id: String) -> void:
 	match id:
+		"Mounts":
+			set_fitting(not fitting)
+			return
 		"Expand":
 			set_expanded(not expanded)
 			return
@@ -250,31 +302,40 @@ func _look() -> void:
 	if not camera or layout.is_empty():
 		return
 	var p: Dictionary = layout.parts[active_part()]
-	var extent := maxf(layout.span_m, 5.29)
-	var height: float = layout.span_m * 0.486
+	var extent := maxf(maxf(layout.span_m, 5.29), 2.38 * layout.girth_m)
+	var height: float = layout.low_m + layout.span_m * 0.486
 	if focused:
 		extent = maxf(p.height_m, 2.72 * p.radius_m)
 		height = p.y + p.height_m * 0.5
 	var lens := tan(deg_to_rad(camera.fov * 0.5))
 	_distance = extent * (0.785 if focused else (0.66 if expanded else 0.691)) * zoom_factor / lens
 	_aim = Vector3.UP * height + _pan
+	if focused and fitting and _installed > 0 and _stack.kits.has(_installed):
+		for kit in layout.hardware:
+			if kit.id == _installed:
+				_aim = _stack.kits[_installed].position + _pan
+				_distance = maxf(kit.height_m, 2.72 * kit.radius_m) * 0.78 * zoom_factor / lens
+				break
 	camera.basis = Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, -_pitch)
 	camera.position = _aim + camera.basis.z * _distance
 	_hall.adapt(camera, layout.span_m, _distance)
-	_stack.highlight(active_part(), _hot)
+	_stack.highlight(active_part(), _hot, _installed)
 	var socket: float = layout.mounts[selected].y if selected >= 0 else 0.0
 	var y := project(socket).y if on_axis_visible(socket) else size.y - 94.0
 	buttons.Insert.position = Vector2(16, clampf(y - 18, 68, size.y - 112))
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_gauges.queue_redraw()
+	if fitting:
+		dock.queue_redraw()
 
 
-func _hover(index: int) -> void:
-	if _hot == index or not _stack:
+func _hover(index: int, id := 0) -> void:
+	if (_hot == index and _hot_kit == id) or not _stack:
 		return
 	_hot = index
-	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if index >= 0 else Control.CURSOR_DRAG
-	_stack.highlight(active_part(), _hot)
+	_hot_kit = id
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if index >= 0 or id else Control.CURSOR_DRAG
+	_stack.highlight(active_part(), _hot, id if id else _installed)
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
@@ -294,6 +355,12 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		var b: MouseButton = event.button_index
+		if fitting and b == MOUSE_BUTTON_LEFT and event.pressed and dock.begin(event.position):
+			_held = MOUSE_BUTTON_NONE
+			accept_event()
+			return
+		if fitting and not event.pressed and b == MOUSE_BUTTON_LEFT:
+			dock.dragging = false
 		if event.pressed and b in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			zoom_factor *= 0.87 if b == MOUSE_BUTTON_WHEEL_UP else 1.0 / 0.87
 			_look()
@@ -306,14 +373,30 @@ func _gui_input(event: InputEvent) -> void:
 				_moved = false
 		elif b == _held:
 			if not _moved and b == MOUSE_BUTTON_LEFT:
-				var label := _gauges.tag_at(event.position)
-				_select_piece(label if label >= 0 else _stack.hit(camera, event.position))
+				var label := -1 if fitting else _gauges.tag_at(event.position)
+				var hit := _stack.hit(camera, event.position)
+				if label >= 0:
+					_select_piece(label)
+				elif hit.id:
+					if not fitting:
+						set_fitting(true)
+					mount_requested.emit("pick", hit.id, {})
+				else:
+					_select_piece(hit.piece)
 			_held = MOUSE_BUTTON_NONE
 		accept_event()
 	elif event is InputEventMouseMotion:
+		if fitting and dock.dragging:
+			dock.move(event.position, 2.0 * _distance * tan(deg_to_rad(camera.fov / 2)) / size.y)
+			accept_event()
+			return
 		if _held == MOUSE_BUTTON_NONE:
-			var label := _gauges.tag_at(event.position)
-			_hover(label if label >= 0 else _stack.hit(camera, event.position))
+			var label := -1 if fitting else _gauges.tag_at(event.position)
+			if label >= 0:
+				_hover(label)
+			else:
+				var hit := _stack.hit(camera, event.position)
+				_hover(hit.piece, hit.id)
 			return
 		if not _moved and _start.distance_to(event.position) < 3.0:
 			return

@@ -158,9 +158,9 @@ func load_and_fly(f) -> void:
 	check("migrated_cargo", upgraded.exchange.cargo_g(vessel), 200000)
 	check("migrated_place", upgraded.exchange.state.pods[vessel].port, "")
 	check("migrated_time", upgraded.clock_s, before.clock_s)
-	check("store_current", upgraded.snapshot().schema, "vela-fleet/5")
+	check("store_current", upgraded.snapshot().schema, "vela-fleet/6")
 	var old_market := before.duplicate(true)
-	for key in ["crew", "research", "services"]:
+	for key in ["crew", "research", "services", "campaign"]:
 		old_market.erase(key)
 	old_market.erase("air")
 	old_market.erase("network")

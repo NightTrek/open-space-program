@@ -5,6 +5,8 @@ const Relay = preload("res://client/relay/dashboard.gd")
 const CrewPanel = preload("res://client/crew/panel.gd")
 const Lab = preload("res://client/research/lab.gd")
 const Timetable = preload("res://client/service/panel.gd")
+const Budget = preload("res://client/campaign/desk.gd")
+const Separation = preload("res://client/separation/panel.gd")
 const Progress = preload("res://client/program/progress.gd")
 const UI = preload("res://client/program/palette.gd")
 const Fleet = preload("res://core/program/fleet.gd")
@@ -161,6 +163,21 @@ func show_page(id: String) -> void:
 			panels.Air.changed.connect(func(): world.update_air_port(world.air.selected))
 			panels.Air.can_skip = func(): return world.services.can_coast(world)
 		bind_plane()
+	if id == "Separation":
+		if not world.active():
+			toast("Choose a vessel first")
+			return
+		rate = 0.0
+		if not panels.has(id):
+			add_page(id, Separation.new())
+			panels.Separation.command_requested.connect(command)
+			panels.Separation.flight.connect(show_page.bind("Flight"))
+			panels.Separation.advance.connect(jump)
+	if id == "Campaign" and not panels.has(id):
+		add_page(id, Budget.new())
+		panels.Campaign.navigate.connect(show_page)
+		panels.Campaign.message.connect(toast)
+		panels.Campaign.jump.connect(jump)
 	if id == "Crew" and not panels.has(id):
 		add_page(id, CrewPanel.new())
 		panels.Crew.desk.connect(show_page.bind("Home"))
@@ -254,6 +271,9 @@ func show_page(id: String) -> void:
 	elif page == "Services":
 		world.services.sync(world)
 		panels.Services.present(world, world.services)
+	elif page == "Campaign":
+		world.campaign.sync(world)
+		panels.Campaign.present(world)
 	elif page == "Relay":
 		world.network.refresh(world)
 		panels.Relay.present(world)
@@ -387,6 +407,8 @@ func jump(seconds: float) -> void:
 			panels.Relay.present(world)
 		elif page == "Research":
 			panels.Research.present(world)
+		elif page == "Campaign":
+			panels.Campaign.present(world)
 		elif page == "Services":
 			panels.Services.present(world, world.services)
 			panels.Services.set_notice(world.services.reason)
@@ -397,6 +419,8 @@ func update_flight() -> void:
 	if page == "Flight":
 		panels.Flight.present(world, rate)
 		art.present(world.active().state)
+	elif page == "Separation":
+		panels.Separation.present(world.active())
 	elif page == "Map":
 		panels.Map.present(world)
 	elif page == "Port":

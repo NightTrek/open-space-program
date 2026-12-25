@@ -1,4 +1,5 @@
 extends RefCounted
+const Release = preload("res://core/separation/release.gd")
 ## Impulsive manoeuvres using actual live tanks. Burn durations are reported
 ## as diagnostics for the limit of the impulse approximation.
 
@@ -7,7 +8,7 @@ static func available(s: Dictionary) -> float:
 	var mass: float = s.mass_kg
 	var delta := 0.0
 	for i in range(s.stage, s.design.stages.size()):
-		var part: Dictionary = s.design.stages[i]
+		var part := Release.effective(s, i)
 		var fuel: float = s.stage_fuel_kg if i == s.stage else part.fuel_kg
 		if part.thrust_n > 0 and fuel > 0:
 			delta += part.exhaust_mps * log(mass / (mass - fuel))
@@ -15,16 +16,20 @@ static func available(s: Dictionary) -> float:
 	return delta
 
 
-static func _separate(s: Dictionary, dry_kg: float) -> void:
+static func _separate(s: Dictionary, dry_kg: float, marker: Dictionary, left: float) -> void:
+	if not marker.is_empty():
+		Release.route_drop(s, marker, left)
 	var jettison: float = dry_kg + s.stage_fuel_kg
 	s.mass_kg -= jettison
 	s.dropped_kg += jettison
 	s.fuel_kg -= s.stage_fuel_kg
 	s.stage += 1
+	if not marker.is_empty():
+		Release.prune(s)
 	s.stage_fuel_kg = float(s.design.stages[s.stage].fuel_kg) if s.stage < s.design.stages.size() else 0.0
 
 
-static func spend(s: Dictionary, dv: float) -> Dictionary:
+static func spend(s: Dictionary, dv: float, marker := {}) -> Dictionary:
 	var remaining := dv
 	var parts := []
 	var duration := 0.0
@@ -33,9 +38,9 @@ static func spend(s: Dictionary, dv: float) -> Dictionary:
 	while remaining > 0.0:
 		if s.stage >= s.design.stages.size():
 			return {}
-		var part: Dictionary = s.design.stages[s.stage]
+		var part := Release.effective(s, s.stage)
 		if s.stage_fuel_kg <= 0.0 or part.thrust_n <= 0.0:
-			_separate(s, part.dry_kg)
+			_separate(s, part.dry_kg, marker, remaining)
 			continue
 		var ve: float = part.exhaust_mps
 		var fuel: float = s.stage_fuel_kg

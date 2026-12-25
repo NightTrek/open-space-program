@@ -47,7 +47,8 @@ func _ready() -> void:
 	for i in desks.size():
 		var pair: Array = desks[i]
 		UI.button(self, pair[0], Rect2(245 + i * 198, 668, 187, 45), pair[1], navigate.emit.bind(pair[0]), i == 0, 16)
-	overview = UI.text(self, Rect2(246, 723, 526, 38), "", 15, UI.SEA)
+	overview = UI.text(self, Rect2(246, 723, 380, 38), "", 15, UI.SEA)
+	UI.button(self, "Campaign", Rect2(641, 722, 187, 41), "Campaign", navigate.emit.bind("Campaign"))
 	UI.button(self, "Training", Rect2(839, 722, 187, 41), "Start training", navigate.emit.bind("Training"))
 	UI.button(self, "Backup", Rect2(1037, 722, 187, 41), "Load previous save", open_backup.emit, false, 15)
 
@@ -59,7 +60,7 @@ func move_list(direction: int) -> void:
 
 func present(fleet) -> void:
 	world = fleet
-	overview.text = "%d aircraft    •    %d crew    •    %d services    •    %d published" % [
+	overview.text = "%d aircraft  •  %d crew  •  %d lines  •  %d papers" % [
 		fleet.aircraft.size(), fleet.crew.state.people.size(), fleet.services.state.routes.size(),
 		fleet.research.state.publications.size()]
 	var d: Dictionary = fleet.draft

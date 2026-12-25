@@ -39,7 +39,15 @@ func reload(id: String, f) -> bool:
 
 
 func _initialize() -> void:
+	var g := Fleet.new()
+	check("career.open", g.fund("start", [2000000]).ok, true)
+	check("career.reserve", g.fund("order", [g.draft]).ok, true)
+	g.advance(450.0)
+	check("career.paid_once", g.fund("collect", ["build/1"]).ok, true)
+	check("career.ship", g.campaign.state.assets.size(), 1)
+	check("career.snapshot", Fleet.new().restore(disk(g.snapshot())), true)
 	var f = Fleet.new()
+	check("career.start", f.fund("start", [4000000]).ok, true)
 	if not f.has_method("study") or not f.has_method("depart"):
 		check("requires_campaign_host", false, true)
 		quit(1)
@@ -62,6 +70,8 @@ func skein(f) -> void:
 	var sale: Dictionary = f.trade("accept", [tag, "skein", 3, -1, true, 0])
 	check("book", sale.ok, true)
 	if not sale.ok or not reload("deck", f): return
+	for topic in ["orbit", "home", "skein"]:
+		check("accepted." + topic, f.fund("book", [topic, 0, -1.0]).ok, true)
 	check("record1", f.study("record", ["wind"]).ok, true)
 	f.advance(60.0)
 	check("record2", f.study("record", ["wind"]).ok, true)
@@ -173,6 +183,9 @@ func skein(f) -> void:
 		check("lab." + topic, f.study("publish", [topic]).ok, true)
 	check("no_cash_loss", f.exchange.state.balance_mcr.carrier, 600000)
 	if not reload("history", f): return
+	check("earned", f.campaign.state.earned_mcr, 2960000)
+	check("fund_inspect", f.fund("inspect", [0]).ok, true)
+	check("after_inspection", Fleet.new().restore(disk(f.snapshot())), true)
 	check("saved_cores", f.site.taken.size(), 1)
 	check("clock_market", f.exchange.state.clock_s, floori(f.clock_s))
 	check("clock_lab", absf(f.loom.state.elapsed_s - f.clock_s) < f.Vehicle.DT, true)

@@ -18,6 +18,7 @@ PHASES = {"unit": 202, "depart": 5, "arrive": 9, "receipt": 4, "corrupt": 7,
           "approach": 52, "capture": 66, "instruments": 36, "bench": 1,
           "miss": 16, "lock": 10, "settled": 5, "direct": 13, "guided": 15}
 JOURNEYS = {
+    "funded_flight": {"grant_build": 5, "grant_collect": 9, "grant_stage": 6, "grant_recover": 9, "grant_settle": 6},
     "agency_ui": {"watch_board": 6, "watch_rescue": 11, "watch_release": 10, "watch_paid": 12, "watch_survey": 6},
     "aviation": {"air_controls": 101, "air_delivery": 37, "air_divert": 8, "air_recovery": 16, "air_anchor": 49},
     "aviation_ui": {"air_ui_controls": 48, "air_ui_pilot": 23, "air_ui_delivery": 17, "air_ui_drills": 16},
@@ -31,7 +32,9 @@ JOURNEYS = {
 }
 STANDALONE = {"approach", "capture", "instruments", "bench"}
 INTEGRATION = {"air_art": 35, "air_service": 81, "rescue_cargo": 25, "observatory": 56,
-               "research": 206, "research_ui": 44, "lab_integration": 138, "crew": 164, "crew_ui": 36,
+               "research": 206, "research_ui": 44, "lab_integration": 150, "crew": 164, "crew_ui": 36,
+               "structures": 132, "structure_ui": 44, "separation": 186, "separation_ui": 28,
+               "campaign": 388, "campaign_ui": 42, "agency": 60,
                "service": 294, "service_ui": 54, "services": 105, "shore": 26, "inheritance": 38,
                "relay": 192, "relay_ui": 27, "bay": 75,
                "flight": 155, "escape": 195, "yard": 76, "scenery": 30, "fleet_state": 38,
@@ -63,6 +66,10 @@ def report_file(rendered, suite):
 
 def required_images(suite):
     evidence = {
+        "campaign_ui": {"CAMPAIGN_UI." + name + ".visible" for name in
+                        ("open", "no_ship", "building", "service", "receipt", "inspection", "missed")},
+        "separation_ui": {"RELEASE." + kind + "." + name for kind in ("capture", "light", "warm")
+                          for name in ("deck", "climb", "armed", "split", "canopy", "ocean")},
         "research_ui": {"RESEARCH_UI." + name + ".visible" for name in
                         ("empty", "blank", "queued", "forecast", "citations", "trial", "history", "sample")},
         "crew_ui": {"CREW-UI." + kind + "." + name for kind in ("png", "profile", "controls") for name in
@@ -93,6 +100,10 @@ def required_images(suite):
         "program": {"PROGRAM.visible_log_578", "PROGRAM.visible_log_779"},
     }
     for module, names in {
+        "structure_ui": ("structure_preview", "structure_pair", "structure_asymmetric", "structure_ring",
+                         "structure_yard", "structure_fitting_0", "structure_fitting_1"),
+        "funded_flight": ("grant_build", "grant_jobs", "grant_armed", "grant_follow", "grant_parts",
+                          "grant_rebate", "grant_journal"),
         "agency_ui": ("watch_desk", "watch_transfer", "watch_rescue", "watch_forecast", "watch_release",
                       "watch_paid", "watch_shore", "watch_trial", "watch_history", "watch_orbit"),
         "mission": ("airfield", "island_run", "mixed_flight", "air_trade", "air_relay", "relay_receipt",

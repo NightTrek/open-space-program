@@ -116,7 +116,12 @@
       "core/program/",
       "tools/check.py",
       "tests/agency.gd",
-      "docs/proposals/agency.md"
+      "docs/proposals/agency.md",
+      "core/campaign/terms.gd",
+      "tests/voyages.gd",
+      "tests/observatory.gd",
+      "tests/funded_flight.gd",
+      "tests/lab_integration.gd"
     ],
     "accept": "Exercise customized launch hardware, crew, contracts and procurement in a funded program. Restore earlier saves and demonstrate independent recovery and persistent accounts."
   },
