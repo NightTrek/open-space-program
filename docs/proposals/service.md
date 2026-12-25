@@ -1,0 +1,42 @@
+# A timetable for working carriers
+
+**Pending human review.** M4-08 proposes an optional dispatch desk. Every flight, contract and manual action remains available without a timetable. The service uses the same warehouse, money, power, payload, engine and deck contact as a hand-flown shipment. No extra production, teleport, infinite fuel or replacement aircraft is implied.
+
+## Proposed operating assumptions
+
+A player may schedule a named vehicle and select origin, customer, commodity, amount, unit price, dispatch epoch, repeat interval, reservation lead time, departure window, delivery deadline, turnaround and partial fulfilment. The exchange measures mass in integer grams, money in milli-credits and time in whole simulated seconds. Those existing integer units define representable inputs. A recurring interval must be positive for the following departure to exist. An optional budget belongs only to that line and defaults to unrestricted. Each customer funds its own escrow. Outstanding and completed orders keep their agreed terms when the next departure is edited.
+
+An idle vehicle can stay in manual operation. An optional aircraft delegate sends real guidance commands through its existing controller on a supported deck, waits for physical contact at the customer, then can guide the aircraft back. The operator can reclaim control, cancel an order or stop future service. There is no mandatory proving-flight count, specialist, passenger number, fuel margin, payload qualification or service lifetime. A proof log can report what the vehicle achieved and the observed fuel cost. A future qualification rule would need separate human review. Illustrative dispatch and reporting intervals are editable. Receipt timing follows the selected reporting cadence during a delegated crossing.
+
+A reservation holds actual stock and buyer funds. Where the intended vehicle already has compatible unassigned cargo at the origin the desk can accept it directly. Contract expiry and cancellation release only unpaid escrow and reserved goods to their current custodian. Cargo already loaded stays physically aboard. A late observation cannot create a departure or payment in the past. Real off-world port access remains under the fleet’s flight, docking and lander logic.
+
+The alternative is entirely manual service. Disable delegation to keep the timetable as a loading and settlement aid, pause a line to stop new reservations, or cancel open orders and retain all receipts. Evidence will compare shared inventories, finances, event order and endpoint support through long advances and restart. Human reviewer and decision remain pending.
+
+## Host contract and ledger
+
+Use `Schedule.new()` and `command(world, "create", terms)`. `Terms.form(world, tag)` provides editable examples. For an empty Petrel at Cairn, 100 kg of filters at three credits per kg starts one minute from now and repeats daily. The example uses a one-minute early stock hold, a ten-minute departure window and a one-hour delivery deadline. Its optional pilot checks for secured contact every 30 s and starts the return 60 s after payment. These are authored scenarios, with no global caps on line count, loads, requested intervals or destinations. Free entry works in integer seconds and milligrams are outside the exchange’s gram unit. A unit price of one milli-credit per gram equals one credit per kilogram.
+
+| Control | Effect |
+| --- | --- |
+| New and Apply changes | Create a service or revise future departures. Existing orders retain their prices, amounts and deadlines. An unfunded request can draw from a revised line budget. |
+| Pause and Resume | Leave active trips in place. Resume at the next future departure in the original cadence. |
+| Delegate and Take over | Give the aircraft controller both legs or return immediate control. Moving the stick or changing destination also relinquishes the service’s control. |
+| Cancel trip | Release outstanding buyer funds and stock reservations. Preserve actual goods and the original flight. |
+| Stop all on line | Pause new orders, reclaim delegated control and cancel open agreements on the selected line. |
+| Check again | Reconcile held contracts with the current fleet and exchange, including a manual transfer, delivery or cancellation. |
+
+The desk emits `command(action, args)`, `advance(seconds)` and `desk()`. The host calls `present(world, schedule)` and `set_notice(schedule.reason)`. The diagram puts a carrier at one of two ports or between them. The middle position denotes transit or another location. It is not a trajectory forecast. Live flight remains in the aircraft, navigation and expedition views. The service records departure, observed arrival, return, paid grams and fuel consumption on delegated legs. Neither a forecast nor a stored demonstration can authorize payment.
+
+Drive normal advances through `schedule.advance(world, seconds, raw_step)`. Supply the underlying host step as a callable, avoiding recursion through the schedule. The host can instead choose the earlier of `next_epoch(world)` and another system’s event, step to it and call `sync(world)`. If the pilot already flew an interval, call `sync` after committing that interval. Reconcile at manual port changes, before a save and after external trade actions. Do not enter the scheduler recursively from the host’s trade command. `can_coast(world, seconds)` reports whether all airplanes are supported and no delegated departure is pending in that span. A route, occupied ship or surface operation may independently require continued stepping.
+
+Existing trips reconcile before new reservations. Creation order resolves simultaneous demands, independent of JSON dictionary key order. The calendar retains agreements by trip and receipt ID. Deliveries up to the negotiated last second qualify. The exchange closes expired agreements on the following second. A held quantity never pays twice. Externally flown windows already missed at the next observation are recorded in a count without synthesizing historical transactions. The clock reports manual arrivals at observation time. For a delegated flight it also checks the final qualifying second. Large numbers of genuine orders consume time and archive space in proportion to activity.
+
+## Exact checkpoints
+
+Godot 4.7.2 can read an aircraft’s JSON coordinate of 112.709547796770252148 m as 112.709547796770237937 m. The discrepancy was visible in a restored approach despite unchanged payments. `core/storage/wire.gd` proposes a JSON envelope marked `$osp_wire` with version `vela-exact/1` and a `payload`. It maps each signed 64-bit integer to a decimal string prefixed with `~i`. A finite 64-bit real becomes exactly eight little-endian bytes in lowercase hexadecimal after `~d`. A string beginning with `~` receives a second leading tilde. Keys remain strings. Arrays, maps, nulls and booleans retain their JSON structure. Encoding and decoding walk the tree once, using one eight-byte scratch buffer for floating-point writes. The codec rejects cycles, embedded objects, unknown envelopes, malformed numbers and nonfinite values. It cannot instantiate objects. It supplies round-trip fidelity, with no claim of authentication or tamper resistance.
+
+The host can call `Wire.encode(world.snapshot())` before JSON output and `Wire.decode(parsed)` before semantic restore. Unwrapped legacy JSON follows the existing reader. The schedule itself uses the existing exchange integer encoding and validates receipt provenance, counters, statuses, clock, active claims and references against the restored world. A legacy world without a timetable can start with an empty schedule.
+
+## Reproduction
+
+Run `godot --headless -s tests/service.gd` and `godot --headless -s tests/service_ui.gd`. The latter also exercises pointer and keyboard input on a real display and writes visual evidence into `reports/`. When the host exposes expedition and aircraft APIs, the suites additionally exercise a real Meridian crossing, a powered descent to Skein, Orra’s anchorage, delegated return flights and cockpit override. The 30-day deck comparison saves in flight and compares position, physical mass, receipt history and cash against continuous stepping. Two round trips move 200 kg from Cairn to Shoal for 600 credits. A separate orbital test limits Loom’s example receiving store to 150 kg, releases the unpaid balance on expiry and keeps 50 kg aboard.
