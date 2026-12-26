@@ -238,7 +238,11 @@ func _empty_bay() -> void:
 	check("blank.pending", not store.bench.selected and app.inspector.visible and
 		app.inspector.choice == "drum" and _cancel_hint(), true)
 	check("blank.pending_focus", app.get_node("Browse/Search").has_focus(), true)
-	await click("Inspector/Attach")
+	# Escape first ends text entry. The first-part layout can omit the
+	# Attach tab, so exercise cancellation from the keyboard throughout.
+	await press(KEY_ESCAPE)
+	check("blank.leave_search", not app.get_node("Browse/Search").is_editing()
+		and app.inspector.visible and _cancel_hint() and app.get_node("Browse/Search").text == "drum", true)
 	await press(KEY_ESCAPE)
 	check("blank.pending_cancel", not app.inspector.visible and app.get_node("Browse/Part0").has_focus(), true)
 	await click("SaveDesign")
