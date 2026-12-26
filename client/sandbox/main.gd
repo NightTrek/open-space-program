@@ -13,6 +13,7 @@ var slot := "user://program.json"
 var panels := {}
 var page := ""
 var nav := Navigation.new()
+var _previous := "Workshop"
 
 
 func _ready() -> void:
@@ -70,6 +71,61 @@ func _place_pad(key: Dictionary, pad: Dictionary) -> void:
 	else:
 		nav.notify("Launch point set on %s." % session.launch_site().label)
 	panels.Workshop.set_sites(session.sites(), session.launch_site())
+
+
+func _centre() -> void:
+	if page == "Centre":
+		_back()
+		return
+	_previous = page
+	if not panels.has("Centre"):
+		var centre = load("res://client/sandbox/centre/page.gd").new()
+		centre.return_requested.connect(_back)
+		centre.bay_requested.connect(_enter_bay)
+		centre.resume_requested.connect(_resume)
+		_mount("Centre", centre)
+	# Hiding the deck pauses time and settles any held controls before
+	# collecting the fleet. Hiding the bay keeps its edit history alive.
+	panels[page].hide()
+	page = "Centre"
+	panels.Centre.show()
+	panels.Centre.present(session)
+	_update_bar()
+
+
+func _back() -> void:
+	if page != "Centre":
+		return
+	if _previous == "Workshop" and panels.Workshop.library == session.library:
+		# Browsing and returning to the same bench preserves search and zoom.
+		panels.Centre.hide()
+		page = "Workshop"
+		panels.Workshop.show()
+		_update_bar()
+	else:
+		show_page("Range" if session.line.active() else "Workshop")
+
+
+func _enter_bay(kind: String) -> void:
+	if page != "Centre":
+		return
+	if not session.library.visit_bay(kind):
+		nav.notify(session.library.reason)
+		return
+	show_page("Workshop")
+
+
+func _resume(scope: Dictionary, instrument: bool) -> void:
+	if page != "Centre":
+		return
+	var index: int = panels.Centre.resolve(session, scope)
+	if index < 0 or not session.line.select(index, scope.piece):
+		panels.Centre.present(session)
+		nav.notify("The fleet changed. Choose a vehicle again.")
+		return
+	show_page("Range")
+	if instrument:
+		panels.Range.open_survey()
 
 
 func show_page(id: String) -> void:
@@ -132,6 +188,7 @@ func _action(id: String) -> void:
 	if focus is LineEdit:
 		focus.release_focus()
 	match id:
+		"Centre": _centre()
 		"Workshop", "Range":
 			if page != id:
 				show_page(id)

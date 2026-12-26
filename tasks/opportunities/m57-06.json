@@ -1,0 +1,11 @@
+{
+  "id": "M57-06",
+  "title": "Verify undo, redo and rejected edits across both assembly bays",
+  "issue": 70,
+  "goal": "SIM-04",
+  "needs": [],
+  "paths": [
+    "verification/editor_history"
+  ],
+  "accept": "Give a finite state model, bounds and a counterexample to an intentionally broken history. Compare undo and redo after removal, rejected actions, direction changes and switching bays. Explain which history survives a checkpoint. Do not change the save format."
+}

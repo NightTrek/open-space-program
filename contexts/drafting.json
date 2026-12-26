@@ -16,7 +16,7 @@
   },
   "api": {
     "core/drafting/plan.gd": "Select, preview, attach, reposition and serialize a connected vehicle.",
-    "core/drafting/library.gd": "Work with examples, pin hardware and recall filed designs.",
+    "core/drafting/library.gd": "Work with examples, pin hardware, preview either bay without filing and recall filed designs.",
     "core/drafting/joints.gd": "Unpack stored part poses for a stable view of the launch facilities after separation."
   },
   "consumes": {

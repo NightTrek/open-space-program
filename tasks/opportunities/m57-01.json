@@ -1,0 +1,11 @@
+{
+  "id": "M57-01",
+  "title": "Check mass properties from the bay through staging",
+  "issue": 65,
+  "goal": "SIM-01",
+  "needs": [],
+  "paths": [
+    "verification/inertia"
+  ],
+  "accept": "Cover a part rotation, a rigid translation, a reflected pair, empty and full tanks, a separated assembly and a restored flight. State frame, units and sources of numerical error. A deliberately dropped parallel-axis term should be detected. Include a small runnable example."
+}

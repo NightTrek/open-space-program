@@ -1,0 +1,30 @@
+{
+  "suite": "centre_day",
+  "script": "sandbox/centre/journey.gd",
+  "phases": [
+    {
+      "id": "centre_begin",
+      "checks": 30
+    },
+    {
+      "id": "centre_fleet",
+      "checks": 34
+    },
+    {
+      "id": "centre_recover",
+      "checks": 30
+    }
+  ],
+  "rendered": [
+    "PROGRAM.centre_day.centre_first.legible.0",
+    "PROGRAM.centre_day.centre_first.legible.1",
+    "PROGRAM.centre_day.centre_first.legible.2",
+    "PROGRAM.centre_day.centre_roster.legible.0",
+    "PROGRAM.centre_day.centre_roster.legible.1",
+    "PROGRAM.centre_day.centre_roster.legible.2"
+  ],
+  "screenshots": {
+    "PROGRAM.centre_day.render.centre_first": "centre_first.png",
+    "PROGRAM.centre_day.render.centre_roster": "centre_roster.png"
+  }
+}

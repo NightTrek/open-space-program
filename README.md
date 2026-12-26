@@ -27,6 +27,8 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 
 Press **I** in flight to [ask Oriel for a bearing](docs/survey-pilot.md). Mark a place below the vehicle or watch the direction back to the launch site as you fly.
 
+Click **Flight centre** at the top left or press **F1** to [visit both bays and browse the live fleet](docs/flight-centre.md). Preview a stage, resume a vehicle or open its bearing. **Restore** loads a checkpoint and replaces the live session.
+
 ## Build your own vehicle
 
 Choose **Site** in either bay to [compare launch conditions on Vela, Skein and Orra](docs/24-launch-sites.md). [Set the launch coordinates and true bearing](docs/26-geographic-launches.md), fly the same hardware from several sites and switch between flights on one clock.

@@ -13,7 +13,7 @@ import tempfile
 import time
 import unittest
 
-from parallel import announcements
+from parallel import activity, announcements
 from work.batches import plan
 from work.graph import recorded, validate
 from work.scopes import overlap
@@ -195,7 +195,7 @@ class Command(unittest.TestCase):
         self.root = Path(temp.name)
         for name in ("docs", "tasks", "tools"):
             (self.root / name).mkdir()
-        for name in ("parallel.py", "pulls.py"):
+        for name in ("parallel.py", "pulls.py", "board.py"):
             shutil.copyfile(Path(__file__).with_name(name), self.root / "tools" / name)
         shutil.copytree(Path(__file__).with_name("work"), self.root / "tools/work")
         (self.root / "docs/example.md").write_text("LAB", encoding="utf-8")
@@ -231,6 +231,58 @@ class Command(unittest.TestCase):
         self.assertEqual(self.run_plan(*flags, source), result)
         self.assertEqual(self.board.read_bytes(), before)
         self.assertFalse(list(self.root.glob("*.sqlite3-*")))
+
+    def test_conversations_cannot_change_a_plan(self):
+        items = [dict(task("M1-A", "core"), issue=33), dict(task("M1-B", "ui"), issue=34),
+                 dict(task("M2-A", "tests"), issue=35), dict(task("M1-C", "tools"), issue=36)]
+        self.tasks.write_text(json.dumps(items))
+        api = "https://api.github.com/repos/NightTrek/open-space-program/issues/"
+        def row(n, thread, note):
+            return dict(id=n, issue_url=api + str(thread), body=note, user={"login": "PRIVATE"})
+        posts = [row(3, 33, "Open-Orbit-Task M1-A\nOpen-Orbit-Update claim"),
+                 row(4, 33, "informal update, PRIVATE"),
+                 row(5, 29, "Open-Orbit-Task M1-B\nOpen-Orbit-Update complete\n$(PRIVATE)"),
+                 row(6, 35, "Open-Orbit-Task M1-C\nOpen-Orbit-Update claim"),
+                 row(7, 29, "Open-Orbit-Task M2-A\nOpen-Orbit-Update blocked"),
+                 row(8, 29, "PRIVATE")]
+        flag = ("--milestone", "M1", "--board", self.board)
+        baseline = self.run_plan(*flag)
+        result = self.run_plan(*flag, "--comments", "-", text=json.dumps([posts, posts[::-1]]))
+        advice = result.pop("discussion")
+        self.assertEqual(result, baseline)
+        self.assertEqual(advice["batch_with_activity"], ["M1-A", "M1-B"])
+        self.assertEqual(advice["batch_without_activity"], ["M1-C"])
+        self.assertEqual(set(advice["mentioned"]), {"M1-A", "M1-B"})
+        a, b = [advice["mentioned"][i] for i in ("M1-A", "M1-B")]
+        self.assertTrue(a["last_comment"].endswith("/33#issuecomment-4"))
+        self.assertEqual(a["last_notice"]["event"], "claim")
+        self.assertEqual(b["last_notice"]["event"], "complete")
+        self.assertTrue(b["last_notice"]["url"].endswith("/29#issuecomment-5"))
+        self.assertFalse(self.board.exists())
+
+        source = self.root / "PRIVATE.json"
+        source.write_text(json.dumps(posts[::-1]))
+        pulls = json.dumps([dict(number=7, branch="work/M1-B")])
+        combined = self.run_plan(*flag, "--comments", source, "--pulls", "-", text=pulls)
+        self.assertEqual(combined["discussion"]["batch_with_activity"], ["M1-A"])
+        self.assertEqual(combined["batch"], ["M1-A", "M1-C"])
+        summary = self.run_plan(*flag, "--comments", source, "--summary", "--pulls", "-", text=pulls)
+        self.assertEqual(summary["discussion"], {"mentioned": 2, "batch_with_activity": 1,
+                                                "batch_without_activity": 1})
+        self.assertEqual(summary["batch"], 2)
+
+    def test_input_streams_are_independent_and_private(self):
+        self.run_plan("--comments", "-", "--pulls", "-", text="[]", ok=False)
+        self.run_plan("--comments", "PRIVATE", ok=False)
+        for text in ["{PRIVATE", '"PRIVATE"', '[{"id":true,"issue_url":"PRIVATE","body":"PRIVATE"}]']:
+            self.run_plan("--comments", "-", text=text, ok=False)
+        result = self.run_plan("--comments", "-", text="[]")
+        self.assertEqual(result["discussion"]["mentioned"], {})
+        self.assertEqual(result["discussion"]["batch_without_activity"], result["batch"])
+        public = "https://api.github.com/repos/NightTrek/open-space-program/issues/29"
+        post = dict(id=45, issue_url=public, body="Open-Orbit-Task M1-A\nOpen-Orbit-Update claim")
+        result = self.run_plan("--comments", "-", text=json.dumps(post))
+        self.assertEqual(result["discussion"]["batch_with_activity"], ["M1-A"])
 
     def test_absent_board_and_no_pr_input(self):
         result = self.run_plan("--task", "M1-B", "M2-A", "--task", "M1-B", "--board", self.board)
@@ -288,9 +340,30 @@ def measure(width):
             change = dict(status="renamed", filename=f"moved/{i}", previous_filename=f"modules/{i}/member.gd")
             print(json.dumps(dict(number=i + 1, files=[change])), file=notices)
     tasks = {item["id"]: item for item in items}
+    for i in range(0, width, 2):
+        tasks[f"W1-{i}"]["issue"] = 100 + i
     prior = timed("validate", lambda: validate(items, "LAB"))
+    def conversation():
+        issues = "https://api.github.com/repos/NightTrek/open-space-program/issues/"
+        for i in range(width):
+            issue = 29 if i % 2 else 100 + i
+            note = dict(id=i + 1, issue_url=issues + str(issue),
+                        body=f"Open-Orbit-Task W1-{i}\nOpen-Orbit-Update progress\nPRIVATE")
+            yield json.dumps(note)
+            if i % 4 == 0:
+                yield json.dumps(note)
+            yield json.dumps(dict(id=width + i + 1, issue_url=issues + "29", body="PRIVATE"))
+
+    comments = timed("comments", lambda: activity(tasks, conversation()))
+    if (len(comments) != width or "PRIVATE" in str(comments)
+            or any(row["last_notice"]["event"] != "progress" for row in comments.values())
+            or any(bool(comments[f"W1-{i}"]["last_comment"]) != (i % 2 == 0) for i in range(width))):
+        raise AssertionError("Unexpected conversation coverage")
+    data.update(mentions=len(comments), comment_rows=2 * width + len(range(0, width, 4)))
     notices.seek(0)
-    full = timed("plan", lambda: plan(tasks, prior, claims, announcements(notices)))
+    full = timed("plan", lambda: plan(tasks, prior, claims, announcements(notices), activity=comments))
+    if full["discussion"]["batch_with_activity"] != full["batch"]:
+        raise AssertionError("Conversation must be visible without changing the batch")
     free = [i for i in range(width) if i % 5 in (3, 4)]
     if (full["batch"] != sorted(f"W1-{i}" for i in free)
             or full["next_if_batch_recorded"] != sorted(f"W2-{i}" for i in free)

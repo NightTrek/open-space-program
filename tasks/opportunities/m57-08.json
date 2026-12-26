@@ -1,0 +1,11 @@
+{
+  "id": "M57-08",
+  "title": "Check command ownership when pilots hand over control",
+  "issue": 73,
+  "goal": "NAV-04",
+  "needs": [],
+  "paths": [
+    "verification/authority"
+  ],
+  "accept": "Write a bounded transition model and replay representative cases through the real range including a released stage and restore. Name the first counterexample when a check is deliberately omitted. Distinguish owner identity, commanded inputs and physical response. Coordinate changes to existing authority with #50."
+}

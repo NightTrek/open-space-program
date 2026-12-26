@@ -16,7 +16,7 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, assembly library, launch site, load paths, launch heading, powered ascent, robot pilot, attitude, map, orbital atlas, pass analysis, gravity study, flyby search, route comparison, burn planner, descent, docking, approach planner, flight selection, save and backup, runway instruments")
+		print("SELF-TEST PASS | flight centre, sandbox bays, assembly library, launch site, load paths, launch heading, powered ascent, robot pilot, attitude, map, orbital atlas, pass analysis, gravity study, flyby search, route comparison, burn planner, descent, docking, approach planner, flight selection, save and backup, runway instruments")
 		tree.quit()
 
 
@@ -27,6 +27,7 @@ static func _journey(app, tree: SceneTree) -> String:
 	var before_map := {}
 	var before_pair := {}
 	var steps := [
+		["Nav/Centre", "Centre"], ["Centre/Vertical", "Workshop"],
 		["Workshop/Horizontal", "Workshop"], ["Workshop/Vertical", "Workshop"],
 		["Workshop/Files", "Workshop"], ["Workshop/Overlay/Assemblies", "Workshop"],
 		["Workshop/Assemblies/Back", "Workshop"],
@@ -39,6 +40,7 @@ static func _journey(app, tree: SceneTree) -> String:
 		["Range/Power/Departure", "Range"], ["Range/Departure/West", "Range"], ["Range/Departure/Back", "Range"],
 		["Range/Power/Full", "Range"], ["Range/Power/Stage", "Range"],
 		["Range/Time/Jump", "Range"],
+		["Nav/Centre", "Centre"], ["Centre/Fleet/Rows/Piece0", "Centre"], ["Centre/Resume", "Range"],
 		["Range/Time/Pilot", "Range"], ["Range/Oriel/Mark", "Range"], ["Range/Oriel/Watch", "Range"],
 		["Range/Measure", "Range"], ["Range/Report/Focus6", "Range"], ["Range/Report/Structure", "Range"],
 		["Range/LoadPaths/Applied", "Range"], ["Range/LoadPaths/Sources/aero", "Range"],
@@ -88,6 +90,18 @@ static func _journey(app, tree: SceneTree) -> String:
 		if app.page != steps[index][1]:
 			return "Wrong page after " + id
 		match id:
+			"Nav/Centre":
+				var menu = app.panels.Centre
+				if menu.get_node("Vertical").model.rig.actors.size() != initial.parts.size():
+					return "Assembly preview unavailable"
+				if menu.get_node("Horizontal").model.rig.actors.size() != app.session.library.preview_bay("horizontal").parts.size():
+					return "Aircraft preview unavailable"
+				if menu.get_node("Resume").disabled == (app.session.line.active() != null):
+					return "Flight centre availability disagrees with the live fleet"
+				sight = app.session.line.snapshot().duplicate(true)
+			"Centre/Resume":
+				if app.session.line.snapshot() != sight or app.panels.Range.rate != 0.0:
+					return "Resuming a flight changed its state"
 			"Workshop/Horizontal":
 				if app.session.library.bench.bay != "horizontal" or app.session.library.bench.title != "Swift":
 					return "Aircraft design missing"

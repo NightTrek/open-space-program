@@ -79,7 +79,8 @@ def _notice(body):
 def _attach(result, stream):
     destinations = defaultdict(set)
     for key, row in result.items():
-        destinations[API + row["url"].removeprefix(ISSUES)].add(key)
+        if row["url"]:
+            destinations[API + row["url"].removeprefix(ISSUES)].add(key)
     hub = API + "29"
     seen, latest, notices = set(), {}, {}
     for number, address, body in comments(stream):
@@ -99,6 +100,15 @@ def _attach(result, stream):
                 result[key]["last_notice"] = {"event": event, "url": url}
                 notices[key] = number
     return len(seen)
+
+
+def activity(tasks, stream):
+    """Include explicit notices for unlinked tasks without fanning out unrelated hub posts."""
+    selected = {key: {"url": destination(row) if "issue" in row else None,
+                      "last_comment": None, "last_notice": None}
+                for key, row in tasks.items()}
+    _attach(selected, stream)
+    return selected
 
 
 def index(tasks, *, task=None, milestone=None, stream=None):

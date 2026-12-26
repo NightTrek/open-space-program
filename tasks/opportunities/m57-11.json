@@ -1,0 +1,12 @@
+{
+  "id": "M57-11",
+  "title": "Inventory what each desktop package actually contains",
+  "issue": 76,
+  "goal": "QA-02",
+  "needs": [],
+  "paths": [
+    "tools/package_inventory.py",
+    "tools/test_package_inventory.py"
+  ],
+  "accept": "Compare expected members, sizes and digests, handle duplicate and malformed entries, and separate missing input from a real difference. Report only public logical names or counts. Cover a path with spaces. Inspect an actual local package set if available and document what the comparison cannot establish."
+}

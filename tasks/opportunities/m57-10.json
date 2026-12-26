@@ -1,0 +1,12 @@
+{
+  "id": "M57-10",
+  "title": "Compare two test registries before distributing work",
+  "issue": 75,
+  "goal": "QA-02",
+  "needs": [],
+  "paths": [
+    "tools/registry_diff.py",
+    "tools/test_registry_diff.py"
+  ],
+  "accept": "Separate added, removed and changed suites and report phase order, evidence and declared check differences. Cover a missing script, invalid data and two identical registries. Avoid running code from a second checkout. Make no automatic edits to plans or gate settings."
+}
