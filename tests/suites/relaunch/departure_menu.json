@@ -1,0 +1,13 @@
+{
+  "suite": "departure_menu",
+  "script": "relaunch/departure_menu.gd",
+  "phases": [
+    {"id": "departure_menu", "checks": 87}
+  ],
+  "screenshots": {
+    "RETURN_DAY.render.departure_menu_ready": "departure_menu_ready.png",
+    "RETURN_DAY.render.departure_menu_armed": "departure_menu_armed.png",
+    "RETURN_DAY.render.departure_menu_flying": "departure_menu_flying.png",
+    "RETURN_DAY.render.departure_menu_airless": "departure_menu_airless.png"
+  }
+}

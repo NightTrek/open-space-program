@@ -50,6 +50,18 @@ func _orbit(s: Dictionary) -> void:
 
 func _reference(active: bool) -> void:
 	var plan: Dictionary = reading.plan
+	# Follow the same unrounded direction as the cyan ray. With guidance
+	# active that is the current tangent, not the locked launch request.
+	var bearing = plan.get("heading_deg")
+	var presets := [$North, $East, $South, $West]
+	for i in presets.size():
+		var button: Button = presets[i]
+		var marker: ColorRect = button.get_node("Selected")
+		var selected: bool = bearing == i*90.0
+		if marker.visible != selected:
+			marker.visible = selected
+			button.accessibility_description = "Selected direction" if selected else ""
+			button.add_theme_color_override("font_color", UI.LIME if selected else UI.TEXT)
 	if not plan:
 		for label in [$Plane, $Circular, $Period, $TargetEnergy, $Rotation, $Ideal, $Ray, $Sense]:
 			label.text = EMPTY
@@ -97,7 +109,8 @@ func present(ship, pilot, schedule, rate: float, jumping: bool, issue: String, s
 	$Rate.text = "Advancing" if jumping else ("Paused" if rate == 0 else "%.1f×" % rate)
 	_orbit(s)
 	_reference(active)
-	_availability(s, pilot, schedule, rate > 0.0 or jumping)
+	var flying := rate > 0.0 or jumping
+	_availability(s, pilot, schedule, flying)
 	dial.present(reading, ship, not active)
 	$Status.text = pilot.status if pilot else "Manual control"
 	# A completed launch is a historical receipt once the maneuver
@@ -106,9 +119,11 @@ func present(ship, pilot, schedule, rate: float, jumping: bool, issue: String, s
 		$Status.text = pilot.MANUAL
 	$Cue.text = "Guide arms the pilot. Play starts flight."
 	var note := "Bearing measures clockwise from local north. The plane uses the inertial launch tangent."
+	var primary: Button
 	if not pilot:
 		$Cue.text = "Select the primary flight for guidance."
 	elif active:
+		primary = $Play
 		$Cue.text = "Powered guidance" if s.thrust_n > 0.0 else "Automatic guidance"
 		if pilot.state.phase == "transfer":
 			var wait: float = (pilot.state.next_tick-s.tick-s.partial_tick)/float(s.hz)
@@ -116,6 +131,8 @@ func present(ship, pilot, schedule, rate: float, jumping: bool, issue: String, s
 		note = "Guidance active. Manual inputs will interrupt it."
 		if s.secured:
 			note = "Restraint engaged. Advancing the range will release the craft and ignite the engine."
+		if not flying:
+			note = "Paused. Select Play or press Space to fly. " + note
 	elif armed:
 		$Status.text = schedule.status
 		$Cue.text = "Scheduled maneuvers active"
@@ -132,15 +149,25 @@ func present(ship, pilot, schedule, rate: float, jumping: bool, issue: String, s
 		note = "Guide to orbit will replace the active steering controller."
 	elif pilot.reason:
 		note = pilot.reason
+	elif not reading.plan:
+		$Cue.text = "Check the height and bearing."
 	elif s.phase == "orbit":
 		$Cue.text = "Orbit measured in the current frame."
 		note = "Return to flight to inspect the map or plan a transfer."
-	elif s.secured:
-		$Cue.text = "Surface restraint engaged."
-		note = "Guide arms an airless departure. The restraint releases when time advances." if reading.airless \
-			else "Guidance releases the restraint when time advances."
-	elif reading.airless and reading.drive.thrust_n <= 0.0:
-		note = "Activate a fueled engine stage before arming airless departure."
+	else:
+		if reading.airless and reading.drive.thrust_n <= 0.0:
+			if not $Stage.disabled:
+				primary = $Stage
+			$Cue.text = "A fueled engine stage is required."
+			note = "Activate a fueled engine stage before arming airless departure."
+		else:
+			primary = $Guide
+		if s.secured:
+			$Cue.text = "Surface restraint engaged."
+			if primary == $Guide:
+				note = "Guide arms an airless departure. The restraint releases when time advances." if reading.airless \
+					else "Guidance releases the restraint when time advances."
+	_emphasize(primary)
 	$Status.tooltip_text = $Status.text
 	$Notice.text = issue if issue else note
 	$Notice.add_theme_color_override("font_color", UI.SUN if issue or station.assisted or station.id == "locked" else UI.SUB)
