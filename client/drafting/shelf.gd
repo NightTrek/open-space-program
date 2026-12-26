@@ -28,7 +28,7 @@ var _site := {}
 
 func _ready() -> void:
 	Style.surface(self, Rect2(Vector2.ZERO, size))
-	UI.text(self, Rect2(15, 9, 176, 29), "Parts", 20)
+	UI.text(self, Rect2(15, 9, 160, 29), "Parts", 20).name = "PartsHeading"
 	_count = UI.text(self, Rect2(176, 10, 121, 27), "", 14, UI.SUB, true)
 	var search := Fields.field(self, "Search", Rect2(14, 45, 237, 36), "Search name, fuel, type…")
 	search.clear_button_enabled = true
@@ -59,6 +59,11 @@ func _ready() -> void:
 	_pages = UI.text(self, Rect2(61, 460, 190, 33), "", 14, UI.SUB)
 	_pages.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name = UI.text(self, Rect2(16, 503, 280, 28), "", 16, UI.LIME)
+	_name.mouse_filter = MOUSE_FILTER_PASS
+	var hint := UI.text(self, Rect2(192, 503, 104, 28), "Esc   Cancel", 14, UI.SUB, true)
+	hint.name = "CancelHint"
+	hint.accessibility_name = "Press Escape to cancel the placement preview."
+	hint.hide()
 	_detail = UI.text(self, Rect2(16, 534, 280, 49), "", 14, UI.SUB)
 	UI.button(self, "Details", Rect2(14, 588, 81, 36), "Specs", _details, false, 15)
 	var sets := UI.button(self, "Sets", Rect2(101, 588, 124, 36), "Engine sets", engine_sets.emit, false, 15)
@@ -75,6 +80,15 @@ func _ready() -> void:
 func present(store) -> void:
 	library = store
 	filter_list(true)
+
+
+func placement_hint(empty: bool, cancel: bool) -> void:
+	var title := "Choose first part" if empty else "Parts"
+	if $PartsHeading.text != title:
+		$PartsHeading.text = title
+		$PartsHeading.add_theme_font_size_override("font_size", 17 if empty else 20)
+	$CancelHint.visible = cancel
+	_name.size.x = 170 if cancel else 280
 
 
 func set_site(site: Dictionary) -> void:
@@ -173,6 +187,7 @@ func _render() -> void:
 	$Pin.visible = not selected.is_empty()
 	$Details.visible = not selected.is_empty()
 	_name.text = selected.name if selected else ""
+	_name.tooltip_text = _name.text
 	if selected and selected.engine.has("feeds"):
 		_detail.text = "%s\n%.1f kN at deck   ·   %.1f kN in vacuum" % [
 			Catalog.PROPELLANTS[selected.propellant].name, Sites.engine(selected, _site).thrust_n / 1000.0,

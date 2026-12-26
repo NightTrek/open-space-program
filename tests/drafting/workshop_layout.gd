@@ -22,6 +22,18 @@ func _quiet(button: Button) -> bool:
 		and ring.border_width_left >= 2
 
 
+func _cancel_hint() -> bool:
+	var hint := app.get_node_or_null("Browse/CancelHint") as Label
+	return hint != null and hint.is_visible_in_tree() and hint.text.contains("Esc") and \
+		hint.text.contains("Cancel") and _fits(hint) and not hint.get_rect().intersects(app.shelf._name.get_rect())
+
+
+func _fits(label: Label) -> bool:
+	var font := label.get_theme_font("font")
+	return font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		label.get_theme_font_size("font_size")).x <= label.size.x
+
+
 func run() -> void:
 	app = Builder.new()
 	app.rollout.connect(func(blueprint): line.launch(blueprint))
@@ -30,6 +42,7 @@ func run() -> void:
 	app.present(store)
 	await process_frame
 	var before: Dictionary = store.snapshot()
+	var rollout: Color = app.get_node("Fly").get_theme_stylebox("normal").bg_color
 	_clear_area("initial")
 	check("layout.part_actions", not app.get_node("Browse/Details").visible and
 		not app.get_node("Browse/Pin").visible and app.get_node("Browse/Sets").visible, true)
@@ -57,6 +70,12 @@ func run() -> void:
 	row.grab_focus()
 	await press(KEY_ENTER)
 	check("layout.choose", app.shelf.picked, "sprit")
+	check("layout.cancel_hint", _cancel_hint(), true)
+	check("layout.rollout_secondary", app.get_node("Fly").get_theme_stylebox("normal").bg_color != rollout, true)
+	await click("Inspector/Adjust")
+	check("layout.editing", _cancel_hint(), false)
+	await click("Inspector/Attach")
+	check("layout.reattach", _cancel_hint(), true)
 	check("layout.inspect", app.get_node("Browse/Details").is_visible_in_tree() and
 		app.get_node("Browse/Pin").is_visible_in_tree(), true)
 	_clear_area("placement")
@@ -73,6 +92,7 @@ func run() -> void:
 		and app.ghosts.is_empty() and not row.chosen, true)
 	check("layout.focus", root.gui_get_focus_owner() == row, true)
 	check("layout.search", app.get_node("Browse/Search").text, "sprit")
+	check("layout.dismissed", not _cancel_hint() and app.get_node("Fly").get_theme_stylebox("normal").bg_color == rollout, true)
 	_clear_area("cancelled")
 	var target: Vector2 = app.studio.project_mount(store.bench.selected, "starboard")
 	check("layout.project", Rect2(Vector2.ZERO, app.studio.size).has_point(target), true)
@@ -88,6 +108,7 @@ func run() -> void:
 	_clear_area("aircraft")
 	await click("Fly")
 	check("layout.launch", line.flights.size(), 1)
+	await _empty_bay()
 	print("DONE ", count)
 	quit(1 if failed else 0)
 
@@ -141,3 +162,35 @@ func _matching_parts() -> void:
 	check("matching.reset", not app.studio.options.surface and app.inspector.port != "surface"
 		and app.inspector.symmetry == "single", true)
 	check("matching.focus", root.gui_get_focus_owner() == app.get_node("Browse/Search"), true)
+
+
+func _empty_bay() -> void:
+	store.blank("vertical")
+	app.shelf.reset_filters()
+	app.present(store)
+	await process_frame
+	var heading := app.get_node_or_null("Browse/PartsHeading") as Label
+	check("blank.prompt", heading != null and heading.text.contains("first part") and _fits(heading)
+		and not app.inspector.visible and app._status.text.is_empty(), true)
+	check("blank.estimates", app._metrics.all(func(metric): return not metric.visible), true)
+	check("blank.launch", app.get_node("Fly").disabled, true)
+	await capture("layout_empty")
+	await text_in("Browse/Search", "pod")
+	await click("Browse/Part0")
+	check("blank.proposal", _cancel_hint() and app.inspector.visible and app.get_node("Inspector/Commit").visible, true)
+	await press(KEY_ESCAPE)
+	check("blank.cancel", not app.inspector.visible and not _cancel_hint() and root.gui_get_focus_owner() == app.get_node("Browse/Part0"), true)
+	await press(KEY_ENTER)
+	await click("Inspector/Commit")
+	check("blank.placed", store.bench.selected != 0 and app.inspector.visible and not _cancel_hint()
+		and heading != null and heading.text == "Parts" and app._metrics.all(func(metric): return metric.visible), true)
+	await click("Undo")
+	check("blank.undo", not app.inspector.visible and app.get_node("Fly").disabled
+		and app._metrics.all(func(metric): return not metric.visible), true)
+	await click("SaveDesign")
+	check("blank.save", app._status.visible and app._status.text.contains("top bar"), true)
+	var id: int = store.current
+	var designs: int = store.files.size()
+	await click("SaveDesign")
+	check("blank.resave", store.current == id and store.files.size() == designs and
+		not app._status.text.contains("added") and _fits(app._status), true)

@@ -31,6 +31,8 @@ var stats := {}
 var _view: LoadPanel
 var ghosts := []
 var _metrics := []
+var _metric_titles: Array[Label] = []
+var _placing := false
 var _status: Label
 var _spread := false
 var _axes := true
@@ -83,7 +85,8 @@ func _ready() -> void:
 		Style.action(button)
 	Style.surface(self, Rect2(331, 705, 605, 1), UI.EDGE)
 	for i in 3:
-		UI.text(self, Rect2(340 + i * 144, 711, 140, 22), ["Loaded mass", "Thrust / weight", "Vacuum Δv"][i], 13, UI.SUB)
+		_metric_titles.append(UI.text(self, Rect2(340 + i * 144, 711, 140, 22),
+			["Loaded mass", "Thrust / weight", "Vacuum Δv"][i], 13, UI.SUB))
 		_metrics.append(UI.text(self, Rect2(340 + i * 144, 733, 140, 29), "", 19, UI.TEXT))
 	_status = UI.text(self, Rect2(340, 765, 590, 25), "", 14, UI.SUB)
 	Style.action(UI.button(self, "Analysis", Rect2(775, 718, 160, 42), "Flight estimates  ›", _analysis, false, 15),
@@ -185,7 +188,7 @@ func present(store) -> void:
 func _dock_inspector() -> void:
 	var compact := inspector.size.y <= size.y - studio.get_rect().end.y
 	inspector.position.y = studio.get_rect().end.y if compact else 147.0
-	studio.size.x = (size.x if compact else inspector.position.x) - studio.position.x
+	studio.size.x = (size.x if compact or not inspector.visible else inspector.position.x) - studio.position.x
 
 
 func rebuilt() -> void:
@@ -203,6 +206,9 @@ func rebuilt() -> void:
 
 func _estimates() -> void:
 	stats = Sites.estimate(library.bench.resolved(), _site)
+	for i in _metrics.size():
+		_metric_titles[i].visible = library.bench.selected != 0
+		_metrics[i].visible = _metric_titles[i].visible
 	_metrics[0].text = Shelf.Row.kg(stats.mass_kg)
 	_metrics[1].text = Sites.ratio(stats)
 	_metrics[2].text = "%.0f m/s" % stats.vacuum.dv_mps
@@ -210,6 +216,10 @@ func _estimates() -> void:
 
 
 func _set_note() -> void:
+	if not library.bench.selected:
+		_status.text = ""
+		_status.tooltip_text = ""
+		return
 	var first: String = stats.problems[0] if not stats.problems.is_empty() else ""
 	_status.add_theme_color_override("font_color", UI.SUB if first.is_empty() else UI.SUN)
 	var events := "stage event" if stats.stages.size() == 1 else "stage events"
@@ -229,6 +239,18 @@ func _refresh() -> void:
 	if not library or _pending:
 		return
 	var plan = library.bench
+	var placing := inspector.mode == "Attach" and not inspector.choice.is_empty()
+	var show_inspector: bool = plan.selected != 0 or placing or inspector.assembly_id != 0
+	if inspector.visible != show_inspector:
+		inspector.visible = show_inspector
+		_dock_inspector()
+	shelf.placement_hint(not show_inspector, placing)
+	if _placing != placing:
+		_placing = placing
+		if placing:
+			Style.action($Fly)
+		else:
+			UI.paint($Fly, UI.SEA, UI.DARK)
 	ghosts = inspector.candidate.get("placements", [])
 	var options := {"surface": inspector.pick_surface, "mounts": _mounts and inspector.mode == "Attach",
 		"axes": _axes, "linked": plan.linked(plan.selected), "exploded": 0.75 if _spread else 0.0, "labels": true}
@@ -362,7 +384,7 @@ func _open_assemblies() -> void:
 		_assemblies.position = Vector2(0, 76)
 		add_child(_assemblies)
 		_assemblies.placement_requested.connect(_preview_assembly)
-		_assemblies.changed.connect(func(): _say("Assembly library changed. Save to keep the workshop."))
+		_assemblies.changed.connect(func(): _say("Assembly library changed. Save from the top bar to keep changes on disk."))
 		_assemblies.hidden.connect(func():
 			if $Files.is_visible_in_tree():
 				$Files.grab_focus())
@@ -381,7 +403,7 @@ func _save() -> void:
 	if not id:
 		_say(library.reason)
 		return
-	_say("Design %02d saved in the library. Use Save above to write the workshop to disk." % id)
+	_say("Design %02d saved in Library. Save from the top bar to keep changes on disk." % id)
 
 
 func _fly() -> void:
