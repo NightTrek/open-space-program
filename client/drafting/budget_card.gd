@@ -132,8 +132,13 @@ func _next() -> void:
 	var title: String = page.title
 	if _pages.size() > 1:
 		title += "  ·  %d of %d" % [_page + 1, _pages.size()]
-	UI.text(table, Rect2(0, 0, 216, LINE), title, 15).name = "Stage"
-	UI.text(table, Rect2(218, 0, 136, LINE), "Usable", 14, UI.SUB, true).name = "Usable"
+	# Usable ends at x=354 like the amounts below. Reserve its measured
+	# text width so long stage numbers can use the rest of the header.
+	var heading := "Usable"
+	var font := table.get_theme_font("font", "Label")
+	var width := ceilf(font.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
+	UI.text(table, Rect2(0, 0, 354 - width - 2, LINE), title, 15).name = "Stage"
+	UI.text(table, Rect2(354 - width, 0, width, LINE), heading, 14, UI.SUB, true).name = "Usable"
 	UI.text(table, Rect2(362, 0, 142, LINE), "Trapped", 14, UI.SUB, true).name = "Trapped"
 	var spoken := "Showing %s." % title
 	for i in page.rows.size():

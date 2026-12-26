@@ -1,5 +1,7 @@
 extends "res://tests/drafting/forecast_menu.gd"
 ## Exercise both users of the stage card through the viewport while paused.
+const Plan = preload("res://core/drafting/plan.gd")
+const Wire = preload("res://core/storage/wire.gd")
 const REPORT := "Range/Report/"
 const MIX := REPORT + "Mixtures/"
 const BOOSTER := {"Kerosene": ["5555.56 kg", "0.00 kg"], "Oxygen": ["14444.44 kg", "0.00 kg"]}
@@ -159,7 +161,7 @@ func _sensors() -> void:
 	await click(MIX + "Vacuum")
 
 
-func _edges(id: String, above: String, below: String) -> void:
+func _edges(id: String, above: String, below: String, tag := "flight") -> void:
 	var button: Button = app.get_node(MIX + id)
 	var expected := {KEY_LEFT: "Focus0", KEY_UP: above, KEY_RIGHT: "Close", KEY_DOWN: below, KEY_TAB: below}
 	for key in expected:
@@ -171,7 +173,7 @@ func _edges(id: String, above: String, below: String) -> void:
 		await press(key)
 		var focus := root.gui_get_focus_owner()
 		var path := str(app.get_path_to(focus)) if focus and app.is_ancestor_of(focus) else ""
-		check("flight.%s.%s" % [id, OS.get_keycode_string(key)],
+		check("%s.%s.%s" % [tag, id, OS.get_keycode_string(key)],
 			[ready, path], [true, REPORT + expected[key]])
 
 
@@ -309,6 +311,53 @@ func _limited() -> void:
 	await _empty("dry")
 
 
+func _dry_flight() -> void:
+	# Roll out the same tankless Kite inspected in the workshop.
+	await click("Workshop/Fly")
+	var line = app.session.line
+	var before: Dictionary = app.session.snapshot().duplicate(true)
+	var state: Dictionary = line.active().state.duplicate(true)
+	await _sensors()
+	var stores := app.get_node_or_null(MIX + "Stores") as Button
+	check("dry.flight", stores and stores.is_visible_in_tree() and stores.has_focus()
+		and not app.has_node(MIX + "StageFuels") and app.get_node(MIX + "Budget/Usable").text == "0.00 kg", true)
+	if stores:
+		await _edges("Stores", "Propellants", "Close", "dry")
+		await _cancel(stores)
+		var ready := stores.has_focus()
+		await _joy(JOY_BUTTON_DPAD_DOWN)
+		check("dry.pad", ready and app.get_node(REPORT + "Close").has_focus(), true)
+		await _cancel(stores)
+		if stores.has_focus():
+			await press(KEY_ENTER)
+		var vacuum := app.get_node_or_null(MIX + "Vacuum") as Button
+		check("dry.return", vacuum and vacuum.is_visible_in_tree() and vacuum.has_focus()
+			and not app.has_node(MIX + "Budget"), true)
+	await press(KEY_ESCAPE)
+	check("dry.inert", not app.get_node("Range/Report").visible and line.clock_s == 0.0
+		and app.panels.Range.rate == 0.0 and line.active().state == state and app.session.snapshot() == before, true)
+	await click("Nav/Workshop")
+
+
+func _long_stage() -> void:
+	var number := 9007199254740991
+	check("long.build", await _build(["pod", "drum", "kite", "split_160", "cask", "towline"],
+		{2: number, 3: number}), true)
+	var plan: Dictionary = app.session.library.bench.snapshot()
+	var copy := Plan.new()
+	check("long.roundtrip", copy.restore(Wire.decode(JSON.parse_string(JSON.stringify(Wire.encode(plan)))))
+		and copy.snapshot() == plan, true)
+	await click(ANALYSIS)
+	await click(MENU + "Vacuum")
+	await click(MENU + "StageFuels")
+	var action: Button = desk.get_node("StageFuels")
+	check("long.action", _details(MENU, "Stage 0  ·  1 of 2", BOOSTER)
+		and action.text.contains("Stage %d propellants" % number) and _fits(action), true)
+	await press(KEY_ENTER)
+	check("long.title", _details(MENU, "Stage %d  ·  2 of 2" % number, UPPER), true)
+	await press(KEY_ESCAPE)
+
+
 func _many_species() -> void:
 	# None of these separate feeds can supply a Kite. All four species
 	# remain with the vehicle and must be readable within the same stage.
@@ -376,6 +425,8 @@ func run() -> void:
 	await _mixed("split_320")
 	await _mixed("flume_225")
 	await _limited()
+	await _dry_flight()
+	await _long_stage()
 	await _many_species()
 	await _overflow()
 	check("inspection.readings", _first_issue, {})
