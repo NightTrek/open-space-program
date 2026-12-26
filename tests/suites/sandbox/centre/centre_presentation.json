@@ -1,7 +1,7 @@
 {
   "suite": "centre_presentation",
   "script": "sandbox/centre/presentation.gd",
-  "phases": [{"id": "centre_presentation", "checks": 20}],
+  "phases": [{"id": "centre_presentation", "checks": 25}],
   "screenshots": {
     "PROGRAM.render.centre_overview": "centre_overview.png",
     "PROGRAM.render.centre_long_title": "centre_long_title.png"

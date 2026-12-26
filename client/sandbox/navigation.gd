@@ -71,6 +71,7 @@ func _ready() -> void:
 	_button("Backup", 1146, 110, "Load backup", "Restore the previous valid save. The current file stays on disk.")
 	style($Save, PRIMARY)
 	_focus = UI.text(self, Rect2(453, 15, 235, 42), "", 15, MUTED)
+	_focus.mouse_filter = Control.MOUSE_FILTER_PASS
 	_focus.hide()
 	_clock = UI.text(self, Rect2(705, 31, 210, 28), "", 17, TEXT)
 	_hint = UI.text(self, Rect2(705, 10, 210, 21), "", 14, MUTED)
@@ -131,6 +132,7 @@ func present(page: String, bay: String, line) -> void:
 		var label := "Flight %02d   /   %s" % [line.current().id, part]
 		_focus.text = label + "   ·   " + world if world else label
 		_focus.tooltip_text = _focus.text
+		_focus.accessibility_name = _focus.text
 	if _last_count != line.flights.size():
 		_last_count = line.flights.size()
 		_hint.text = "%d %s" % [_last_count, "flight" if _last_count == 1 else "flights"]

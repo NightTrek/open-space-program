@@ -86,6 +86,32 @@ func _live(menu: Control, empty_height: float) -> void:
 		not menu.get_node("FirstFlight").visible and menu.get_node("Fleet").visible, true)
 
 
+func _flight_label() -> void:
+	# Retiring flights leaves their launch numbers in the range counter.
+	await click("Centre/Vertical")
+	var saved: Dictionary = app.session.line.snapshot()
+	saved.serial = 9_999_999
+	check("centre_style.serial", app.session.line.restore(saved), true)
+	await click("Workshop/Fly")
+	var label: Label = app.nav.get("_focus")
+	var font := label.get_theme_font("font")
+	var size := label.get_theme_font_size("font_size")
+	var width := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	check("centre_style.flight_clip", label.is_visible_in_tree() and label.text.begins_with("Flight 10000000")
+		and label.text.ends_with("Vela") and width > label.size.x and
+		label.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS, true)
+	var owner: Button = app.get_node("Nav/Range")
+	owner.grab_focus()
+	var motion := InputEventMouseMotion.new()
+	motion.position = label.get_global_rect().get_center()
+	root.push_input(motion, true)
+	check("centre_style.flight_hover", root.gui_get_hovered_control() == label and label.get_tooltip() == label.text, true)
+	check("centre_style.flight_accessible", label.accessibility_name == label.text and
+		label.focus_mode == Control.FOCUS_NONE and root.gui_get_focus_owner() == owner, true)
+	await press(KEY_F1)
+	check("centre_style.flight_exit", not label.is_visible_in_tree() and app.get_node("Centre/Resume").has_focus(), true)
+
+
 func _new_designs() -> void:
 	# Empty drafts need explicit filing before starting over in either bay.
 	await click("Centre/Vertical")
@@ -128,6 +154,7 @@ func run() -> void:
 	await process_frame
 	_live(menu, empty_height)
 	await capture("centre_long_title")
+	await _flight_label()
 	await _new_designs()
 	app.queue_free()
 	await process_frame
