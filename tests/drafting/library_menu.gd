@@ -28,6 +28,7 @@ func _journey() -> void:
 	check("library.empty", menu.has_node("Empty") and not menu.has_node("Open0"), true)
 	check("library.unfiled", menu.get_node("Subtitle").text.contains("Unfiled"), true)
 	check("library.initial", root.gui_get_focus_owner() == menu.get_node("Close"), true)
+	check("library.focus_width", menu.get_node("Close").get_theme_stylebox("focus").border_width_top >= 2, true)
 	await capture("library_empty")
 	await press(KEY_TAB)
 	check("library.assemblies", root.gui_get_focus_owner() == menu.get_node("Assemblies"), true)
@@ -81,6 +82,30 @@ func _journey() -> void:
 	check("library.kept_edit", library.files[library.next - 1].name, "Bench revision")
 
 
+func _multiline_title() -> void:
+	var library = app.session.library
+	var title := "\u0085Spire\u2028Study\u2029B\u0085C\u2029"
+	library.bench.rename_design(title)
+	var id: int = library.file(true)
+	await click(FILES)
+	await click(MENU + "NextPage")
+	var last: int = (library.files.size() - 1) % 5
+	var row: Button = menu.get_node("Open%d" % last)
+	var caption: Label = row.get_child(0)
+	var subtitle: Label = menu.get_node("Subtitle")
+	check("library.single_line", caption.text == "Spire Study B C", true)
+	check("library.subtitle", subtitle.text.ends_with("Spire Study B C"), true)
+	check("library.title_fit", caption.get_rect().end.y <= row.get_child(1).position.y and
+		subtitle.get_rect().end.y < menu.get_node("Saved").position.y, true)
+	# Keep the raw separators out of the line-delimited test report.
+	check("library.original", [library.files[id].name == title, library.bench.title == title], [true, true])
+	await press(KEY_ESCAPE)
+	library.bench.rename_design("Ordinary title")
+	await click(FILES)
+	check("library.after_unicode", subtitle.text.ends_with("Ordinary title") and
+		subtitle.get_rect().end.y < menu.get_node("Saved").position.y, true)
+
+
 func run() -> void:
 	app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
 	app.slot = "user://library-menu.json"
@@ -88,5 +113,7 @@ func run() -> void:
 	await process_frame
 	menu = app.get_node("Workshop/Overlay")
 	await _journey()
+	if not failed:
+		await _multiline_title()
 	print("DONE ", count)
 	quit(1 if failed else 0)

@@ -20,11 +20,17 @@ static func _paint(button: Button, fill := ROW, ink := UI.TEXT) -> void:
 		style.shadow_color = Color("101214a0")
 		style.shadow_size = 1
 		style.shadow_offset = Vector2(0, 1)
-	button.add_theme_stylebox_override("focus", UI.box(Color.TRANSPARENT, 4, AMBER))
+	var ring := UI.box(Color.TRANSPARENT, 4, AMBER)
+	ring.set_border_width_all(2)
+	button.add_theme_stylebox_override("focus", ring)
 
 
 static func _name(value: String) -> String:
-	var title := value.replace("\n", " ").replace("\r", " ").strip_edges()
+	# Godot also treats NEL, line separator and paragraph separator as breaks.
+	var title := value
+	for separator in ["\r", "\n", "\u000b", "\u000c", "\u0085", "\u2028", "\u2029"]:
+		title = title.replace(separator, " ")
+	title = title.strip_edges()
 	return title if title else "Untitled"
 
 
@@ -49,7 +55,7 @@ static func _saved(desk, i: int, id: int, craft: Dictionary) -> void:
 	var info := "%02d   /   %s bay   ·   %s" % [id, bay, parts]
 	button.accessibility_name = "Open %s, %s" % [title, info] + (", Editing" if editing else "")
 	button.tooltip_text = button.accessibility_name
-	_paint(button, Color("3c5438") if editing else ROW)
+	_paint(button, Color("394f35") if editing else ROW)
 	UI.text(button, Rect2(16, 5, 394, 27), title, 18)
 	UI.text(button, Rect2(16, 32, 494, 23), info, 14, PAPER)
 	if editing:
@@ -60,7 +66,7 @@ static func _designs(desk, first: int) -> void:
 	desk._line("My designs", Rect2(166, 135, 250, 36), UI.TEXT, false, 20).name = "Saved"
 	var copy: Button = desk._button("Duplicate", Rect2(530, 134, 164, 38), "Save a new copy",
 		desk._take.bind("copy", 0), true)
-	_paint(copy, Color("426725"))
+	_paint(copy, Color("426022"))
 	copy.tooltip_text = "Keep a separate design in this workshop. Use Save to keep the workshop on disk."
 	var keys: Array = desk.library.files.keys()
 	if keys.is_empty():

@@ -5,7 +5,7 @@ On a new workshop profile, press **New rocket**. Visit **Aircraft bay**, return 
 ![Saved Spire 01 at left, Spire example at right and New launcher 02 marked Editing](library.png)
 
 * **My designs → Spire 01** opens the filed design. Its number stays visible even when the name is long.
-* **Start from an example → Spire** starts a fresh two-stage rocket. The previous working design remains in the library.
+* **Start from an example → Spire** starts a fresh two-stage rocket. The editor files a changed design automatically when it has a selected part. Starting an example can replace a renamed empty draft. Choose **Save a new copy** first to keep that draft.
 * **Save a new copy** adds a separate design to this workshop. Use **Save** on the top bar to keep the workshop on disk.
 * **Load prior save** replaces the workshop, including its flights. It belongs in the recovery strip away from the design list.
 
