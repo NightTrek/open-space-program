@@ -31,6 +31,39 @@ def read_pulls(stream):
                 yield row
 
 
+def notice_lines(body):
+    """Read column-zero notices, skipping Markdown examples and HTML comment blocks.
+
+    This is a conservative line protocol, not an HTML or Markdown renderer.
+    No contents of a notice are evaluated.
+    """
+    fence = None
+    comment = False
+    for line in body.splitlines():
+        content = line.lstrip(" ")
+        if fence:
+            if content.startswith(fence) and not content.rstrip().strip(fence[0]):
+                fence = None
+            continue
+        if comment:
+            comment = "-->" not in line
+            continue
+        if content.startswith(("```", "~~~")) and len(line) - len(content) <= 3:
+            fence = content[:len(content) - len(content.lstrip(content[0]))]
+        elif content.startswith("<!--"):
+            comment = "-->" not in content
+        else:
+            yield line
+
+
+def marker_lines(body):
+    for line in notice_lines(body):
+        if line.startswith("Open-Orbit-Task"):
+            words = line.split()
+            if words[0] in ("Open-Orbit-Task", "Open-Orbit-Task:"):
+                yield from words[1:]
+
+
 def announce(row):
     """Use only the optional branch convention and plain text task markers."""
     branch = row.get("branch")
@@ -42,9 +75,7 @@ def announce(row):
     ids = set()
     if branch and branch.startswith("work/"):
         ids.add(branch.removeprefix("work/"))
-    for line in (body or "").splitlines():
-        if line.startswith("Open-Orbit-Task "):
-            ids.update(line.split()[1:])
+    ids.update(marker_lines(body or ""))
     return ids
 
 

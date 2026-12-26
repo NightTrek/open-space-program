@@ -1,0 +1,11 @@
+{
+  "id": "M50-11",
+  "title": "Model interruption and recovery during checkpoint writes",
+  "issue": 44,
+  "goal": "SIM-04",
+  "needs": [],
+  "paths": [
+    "verification/checkpoint"
+  ],
+  "accept": "Name the filesystem assumptions. Show the last recoverable revision for each transition and the shortest counterexample to rotating a corrupt primary over a valid backup. Compare the model with controlled Godot failures. Distinguish logical process interruption from power-loss durability. Leave player saves unchanged."
+}

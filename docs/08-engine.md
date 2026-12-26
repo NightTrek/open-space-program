@@ -33,6 +33,8 @@ Choose a physical reference PC and freeze its CPU, GPU, RAM, driver, operating s
 
 ## ART-01 · An industrial ocean civilization
 
+For [the sandbox](roadmap.md), the cooperative consists of robots. Give each pilot a real job, a distinct silhouette and a working instrument. Show where a sensor points, how its mount moves and what it measures. Shape the controls around the player's next operation. Use original menus, type, icons, geometry and markings. Cite engineering references and document the rights to each shipped asset.
+
 Design vehicles like serviceable marine equipment. Use broad ceramic heat panels, dark folding trusses, replaceable clamp rails and bright woven cargo straps. A ship's loaded form should visibly differ from its empty one. The architecture of Loom uses a long open spine and offset radiator sails. Reserve warm work lights for pressurized access and cool edge lights for structure. Let a player identify a hatch, a fluid coupling and a lifting point from silhouette and marking.
 
 Use physically based materials with roughness, normal detail and consistent real-world scale. Build texture atlases for repeated fittings. Author silhouettes for distant levels of detail. Fade from local lighting to scaled planetary geometry with a shared sun direction and atmosphere profile. Test terminator crossings, eclipses, glints, bright exhaust against night terrain and the transition from sea-level haze to black sky. Lock instrument exposure separately from scene exposure.

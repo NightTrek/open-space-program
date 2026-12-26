@@ -1,0 +1,12 @@
+{
+  "id": "M50-01",
+  "title": "Replay the same controls through different display frame times",
+  "issue": 34,
+  "goal": "SIM-01",
+  "needs": [],
+  "paths": [
+    "tests/rigid/clock_partitions.gd",
+    "tests/suites/dynamics/clock_partitions.json"
+  ],
+  "accept": "Cover ignition, cutoff, stage separation and a checkpoint with a pending fraction. Compare actual tick numbers, poses, velocities, mass by tank, stage IDs and pending time at common boundaries. Show the first divergence when one command is delayed by one tick. Explain roundoff separately from any changed physics."
+}

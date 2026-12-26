@@ -56,5 +56,5 @@ def change_claim(path, args, tasks):
 
     with ledger.transaction(path) as db:
         if args.command == "release":
-            return ledger.release(db, key, agent)
-        return ledger.acquire(db, claim)
+            return ledger.release(db, key, agent, generation=getattr(args, "generation", None))
+        return ledger.acquire(db, claim, guarded=getattr(args, "guarded", False))

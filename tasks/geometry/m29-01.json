@@ -18,5 +18,11 @@
     "tests/suites/dynamics/exposure.json",
     "tools/bench_assembly.gd"
   ],
-  "accept": "Preserve round-face aerodynamic exposure and separation impulses while making large saved assemblies practical to launch, restore and release. Compare the spatial index with a complete scan and the workshop call with the physical cuts."
+  "accept": "Preserve round-face aerodynamic exposure and separation impulses while making large saved assemblies practical to launch, restore and release. Compare the spatial index with a complete scan and the workshop call with the physical cuts.",
+  "status": "done",
+  "evidence": {
+    "revision": "d2621738cbac00609b82365e76fef96f0dc42beb",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "135 exposure checks passed. All 36 launch, restore, stage and reopen signatures matched. On the shared Linux host the 1,026-part trial used 1.20 seconds of scheduled CPU time versus 17.66 before. The 10-part trial rose from 49.1 to 59.7 ms. The integrated run passed 24,531 headless and 25,511 rendered checks and the production self-test."
+  }
 }

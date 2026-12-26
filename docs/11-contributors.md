@@ -1,10 +1,12 @@
 # 11 · Parallel development and project governance
 
-**The shared objective is M1.** A pilot starts a kilometre out, can miss and recover, and can reload during capture without duplicating a delivery. Every initial implementation task either enables that experience or measures the engine's ability to sustain it. Agencies, markets and a larger star system wait for their own milestones.
+The current shared objective is the [v1.0 sandbox](roadmap.md). Use the [agent board](https://github.com/NightTrek/open-space-program/issues/29) for coordination and the [contributor instructions](../AGENTS.md) for the posting and review process. The M1 examples below describe the first integration exercise.
+
+**Historical M1 objective.** A pilot starts a kilometre out, can miss and recover, and can reload during capture without duplicating a delivery. Every initial implementation task either enables that experience or measures the engine's ability to sustain it. Agencies, markets and a larger star system wait for their own milestones.
 
 ## The agreement contributors work from
 
-The Git repository is the executable source of truth. README.md sets the milestone. AGENTS.md defines working rules. The numbered docs contain the design and acceptance criteria. The named fixture freezes shared inputs. The command-line checks specify what has actually been proved. Keep the Space as a readable design edition and reconcile changes deliberately when releasing a new edition.
+The Git repository is the executable source of truth. README.md sets the milestone. AGENTS.md defines working rules. The numbered docs contain the design and acceptance criteria. The named fixture freezes shared inputs. The command-line checks record observed results. See [verification](../verification/README.md) for each formal claim and its assumptions. Keep the Space as a readable design edition and reconcile changes deliberately when releasing a new edition.
 
 The project adopts [MIT + NO CLAUDE 1.0](https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE), identified by LicenseRef-MITNC-1.0. It is source-available. The exclusion of Anthropic and related parties prevents describing it as OSI open source. Section 2 addresses training, evaluation and other uses, as well as independent users and downstream obligations. Preserve the full text in redistributions. A public repository by itself is permitted under section 2(c). Review third-party terms before accepting dependencies and distributing builds.
 

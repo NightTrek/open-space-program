@@ -1,0 +1,14 @@
+{
+  "id": "M50-13",
+  "title": "Test keyboard focus when leaving an assembly or flight panel",
+  "issue": 46,
+  "goal": "UI-01",
+  "needs": [
+    "M6-15"
+  ],
+  "paths": [
+    "tests/sandbox/keyboard_return.gd",
+    "tests/suites/sandbox/keyboard_return.json"
+  ],
+  "accept": "Record the focused control before and after each transition, whether text was accepted, and the observable vessel state. Cover a modal over another panel and a switch to flight. Report inaccessible controls with a minimal reproduction and rendered evidence. Propose any behavior change separately for review."
+}

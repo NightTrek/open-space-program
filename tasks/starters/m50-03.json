@@ -1,0 +1,12 @@
+{
+  "id": "M50-03",
+  "title": "Find the first divergent tick after changing vehicles and resuming",
+  "issue": 36,
+  "goal": "NAV-03",
+  "needs": [],
+  "paths": [
+    "tests/flightline/resume_trace.gd",
+    "tests/suites/range/resume_trace.json"
+  ],
+  "accept": "Compare per-vessel frame, phase, control, motion, fuel and active selection across another switch. Report the first changed field, tick and units. Include a deliberate one-tick control difference and demonstrate that it is located. Use synthetic local profiles only."
+}

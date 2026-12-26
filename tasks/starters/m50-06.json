@@ -1,0 +1,12 @@
+{
+  "id": "M50-06",
+  "title": "Summarize the earliest failing phase from saved test reports",
+  "issue": 39,
+  "goal": "QA-02",
+  "needs": [],
+  "paths": [
+    "tools/first_failure.py",
+    "tools/test_first_failure.py"
+  ],
+  "accept": "Show suite, phase, reproduction command from known registry IDs, and missing evidence. Cover malformed, truncated and successful inputs, duplicate workers, unknown IDs, log fields and private paths. Do not copy untrusted text into commands or imply that a partial run passed."
+}

@@ -1,5 +1,7 @@
 # 01 · The game and its first playable mission
 
+**Current release direction** · [v1.0 is a single-player sandbox](roadmap.md). A cooperative of robots builds and flies original spacecraft and aircraft. Its pilots help the player understand real instruments, control authority, motion and risk. Everyone begins with the full catalogue. The logistics and freight journeys below describe longer-term design studies and the original prototype. They do not gate sandbox play.
+
 **A flight matters twice.** The player has to get a vessel there. Then the people at the destination have to be able to depend on it. Start with a single pilot correcting an approach. End with a network of settlements that can survive a missed shipment.
 
 Open Orbit is a working repository name. This is an original single-player engineering and logistics game. Desktop comes first. The player runs a cooperative of shipwrights and pilots around Vela, a stormy ocean world where communities live on drifting dry docks. Orbiting observatories predict when the docks must move. A late filter shipment gradually reduces forecast coverage, making the next landing harder to plan.
@@ -11,7 +13,7 @@ Open Orbit is a working repository name. This is an original single-player engin
 - **Earn automation.** The player can fly manually and delegate well-understood trips. A scheduled voyage uses an actual vessel and stock. It stops for decisions outside its proven limits.
 - **Scale without compulsory paperwork.** A player can complete exploration objectives without managing prices. The freight campaign adds demand, risk and long-term investment to the same physics.
 
-## What ships in what order
+## Earlier prototype sequence
 
 **M0 · First Freight, included prototype.** Start in orbit with a preconfigured tug. Load 200 kg of filters at Cairn, commit an ideal departure, coast, match, dock and settle at Loom. Save after departure, close the process, restore and finish. The map is schematic. The encounter is pre-aligned and the docking step records permission to exchange cargo. There is no flight stick control or contact solver in M0.
 

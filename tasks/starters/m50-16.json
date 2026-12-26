@@ -1,0 +1,11 @@
+{
+  "id": "M50-16",
+  "title": "Calibrate spacecraft finishes under workshop and orbital lighting",
+  "issue": 49,
+  "goal": "ART-01",
+  "needs": [],
+  "paths": [
+    "tools/art/finish_lab"
+  ],
+  "accept": "Provide a deterministic capture command, paired views including grazing angles, roughness and metalness sources or clearly marked estimates, and measurements for clipping and readability. Include a small low-detail view and report draw cost. Document provenance. Keep the scene separate from production shaders so artists can compare alternatives."
+}

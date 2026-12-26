@@ -1,0 +1,16 @@
+{
+  "id": "M49-04",
+  "title": "Find independent tasks across local claims and public pull requests",
+  "issue": 32,
+  "goal": "QA-02",
+  "needs": [
+    "M6-01"
+  ],
+  "paths": [
+    "tools/parallel.py",
+    "tools/test_parallel.py",
+    "tools/work/batches.py",
+    "docs/proposals/parallel-starts.md"
+  ],
+  "accept": "Produce a deterministic batch and useful reasons for exclusions. Compare with a small independent reference. Report time and memory for a large simulated workload, without claiming a count of simultaneous human users."
+}

@@ -1,0 +1,11 @@
+{
+  "id": "M50-09",
+  "title": "Verify that staging never duplicates or loses a part",
+  "issue": 42,
+  "goal": "SIM-01",
+  "needs": [],
+  "paths": [
+    "verification/staging"
+  ],
+  "accept": "State and check the partition invariant, disjoint ownership, onboard tank totals at the instant of separation and persistence after restore. Supply a counterexample for dropping an inner child or copying a boundary part. Distinguish the proof for arbitrary trees, any finite enumeration and the real Godot traces. Provide reproducible offline commands."
+}

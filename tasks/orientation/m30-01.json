@@ -19,5 +19,11 @@
     "tests/suites/astrodynamics/atlas_orientation.json",
     "tests/suites/astrodynamics/atlas_reference.json"
   ],
-  "accept": "Keep the newest trail point attached at fractional dates, reconcile independent rotating landmarks and retain the correct transfer frame on refit. Inspect flights with unknown origins in isolation without creating plane nodes, mutating flight or switching pilots."
+  "accept": "Keep the newest trail point attached at fractional dates, reconcile independent rotating landmarks and retain the correct transfer frame on refit. Inspect flights with unknown origins in isolation without creating plane nodes, mutating flight or switching pilots.",
+  "status": "done",
+  "evidence": {
+    "revision": "d2621738cbac00609b82365e76fef96f0dc42beb",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "137 headless and 147 rendered checks covered fractional clocks, reference rotation, landmark alignment, isolated craft and retaining the stellar frame for interplanetary proposals. The integrated run passed 24,531 headless and 25,511 rendered checks and the production self-test."
+  }
 }

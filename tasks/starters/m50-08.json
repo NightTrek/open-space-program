@@ -1,0 +1,12 @@
+{
+  "id": "M50-08",
+  "title": "Balance long test journeys across parallel workers",
+  "issue": 41,
+  "goal": "QA-02",
+  "needs": [],
+  "paths": [
+    "tools/schedule.py",
+    "tools/test_schedule.py"
+  ],
+  "accept": "Verify every selected phase appears exactly once, stays with its journey and runs in declared order. Handle interrupted reports, missing samples, ties, different worker counts and outliers. Compare predicted and measured makespan on the same fixtures, document regressions and keep the output advisory. Leave CI unchanged."
+}

@@ -1,0 +1,42 @@
+; Compare two separate acquisitions of the same key by the same label.
+; The original command was valid. A retry sends that same command.
+(set-logic QF_UF)
+(declare-sort Generation 0)
+(declare-const original Generation)
+(declare-const current Generation)
+(declare-const sent Generation)
+(declare-const supplied Bool)
+(declare-const old_guarded Bool)
+(declare-const new_guarded Bool)
+(define-fun accepts ((guarded Bool) (stored Generation)) Bool
+  (ite guarded (and supplied (= sent stored)) (not supplied)))
+(assert (accepts old_guarded original))
+
+(echo "G1 original release cannot delete a distinct guarded reissue or cross modes")
+(push)
+(assert (or old_guarded new_guarded))
+(assert (=> (and old_guarded new_guarded) (distinct original current)))
+(assert (accepts new_guarded current))
+(check-sat)
+(pop)
+
+(echo "G2 two unguarded acquisitions admit the old release")
+(push)
+(assert (and (not old_guarded) (not new_guarded)))
+(assert (accepts new_guarded current))
+(check-sat)
+(pop)
+
+(echo "G3 generation reuse would defeat the check")
+(push)
+(assert (and old_guarded new_guarded (= original current)))
+(assert (accepts new_guarded current))
+(check-sat)
+(pop)
+
+(echo "G4 a legitimate guarded release exists even with a distinct successor")
+(push)
+(assert (and old_guarded new_guarded (distinct original current)))
+(assert (not (accepts new_guarded current)))
+(check-sat)
+(pop)

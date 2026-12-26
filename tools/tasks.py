@@ -30,6 +30,11 @@ def parse(argv):
             sub.add_argument("--agent", help="Local coordination label, defaults to worktree name")
         if action == "claim":
             sub.add_argument("--handoff", help="Optional handoff time or note")
+            sub.add_argument("--guarded", action="store_true",
+                             help="Require claimed.generation to release with updated clients")
+        if action == "release":
+            sub.add_argument("--generation",
+                             help="Match the generation from the original guarded claim receipt")
     for sub in commands.choices.values():
         sub.add_argument("--board", type=Path, help="Optional common SQLite file for clones on the same host")
     return parser.parse_args(argv or ["ready"])
