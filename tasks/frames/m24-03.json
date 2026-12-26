@@ -35,5 +35,11 @@
     "docs/proposals/relative-frames.md",
     "docs/proposals/pass-report.md"
   ],
-  "accept": "Compare simultaneous trajectories in different frames. Return measured minima, peaks, motion discontinuities and unresolved intervals independently of plot density. Preserve numerical error estimates and distinguish editions, stationary motion, hidden passes and cancellation."
+  "accept": "Compare simultaneous trajectories in different frames. Return measured minima, peaks, motion discontinuities and unresolved intervals independently of plot density. Preserve numerical error estimates and distinguish editions, stationary motion, hidden passes and cancellation.",
+  "status": "done",
+  "evidence": {
+    "revision": "51d4817f1db6ff27fb605871ef95893611d87f53",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "The identity, relative motion and pass report suites passed 507 checks in each mode. Coverage includes simultaneous state, bounds, symmetry, repeated approaches and rejection of invalid input."
+  }
 }

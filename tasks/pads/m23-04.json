@@ -14,5 +14,11 @@
     "docs/proposals/rocket-pad.md",
     "contexts/guidance.json"
   ],
-  "accept": "Use the true pad bearing for a grounded ascent, support explicit alternate planes, preserve a coupled steering request during saturation, and replay powered polar flights to a full revolution on both airless and atmospheric bodies."
+  "accept": "Use the true pad bearing for a grounded ascent, support explicit alternate planes, preserve a coupled steering request during saturation, and replay powered polar flights to a full revolution on both airless and atmospheric bodies.",
+  "status": "done",
+  "evidence": {
+    "revision": "51d4817f1db6ff27fb605871ef95893611d87f53",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "rocket_pad passed 252 checks in each mode. The polar launch and its launch-plane guidance are exercised in the five-session pad_day flight."
+  }
 }

@@ -19,5 +19,11 @@
     "docs/proposals/navigation-frames.md",
     "docs/proposals/destinations.md"
   ],
-  "accept": "Translate position and velocity in a frozen system edition. Check deep nested origins, unknown editions, split-time ephemerides, motion bounds and stable home-first menus without running orbital callbacks for the picker."
+  "accept": "Translate position and velocity in a frozen system edition. Check deep nested origins, unknown editions, split-time ephemerides, motion bounds and stable home-first menus without running orbital callbacks for the picker.",
+  "status": "done",
+  "evidence": {
+    "revision": "51d4817f1db6ff27fb605871ef95893611d87f53",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "navigation_frames, navigation_ephemeris, navigation_tracks and destinations passed 214 checks in each mode. The frame catalogue includes a dated moving test system and explicit body identities."
+  }
 }
