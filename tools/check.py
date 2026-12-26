@@ -60,12 +60,19 @@ def required_images(suite):
     return {case for row in REGISTRY.suites.values() for case in row.evidence}
 
 
+def output_lines(output):
+    """Split console records at CR or LF. Unicode line breaks are valid JSON data."""
+    # Complete processes normally have translated newlines. Timeout output
+    # may still contain carriage returns from a byte stream.
+    return output.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+
+
 def diagnose(cases, minimum, code, output):
     issues = validate_cases(cases, minimum)
     if code:
         issues.append(f"exit code {code}")
     completed = False
-    for line in output.splitlines():
+    for line in output_lines(output):
         if line == "DONE" or line.startswith(("DONE ", "DONE\t")):
             if completed or line != f"DONE {len(cases)}":
                 issues.append("duplicate or inconsistent completion marker")
@@ -118,7 +125,7 @@ def run_phase(phase, minimum, renderer, env, timeout, project=ROOT):
         args = [GODOT, *renderer, "--path", str(project), "-s", "tests/" + suite.script, "--", phase]
         if "--headless" not in renderer and any(img.preview for img in suite.images):
             args.append("--preview")
-        proc = subprocess.run(args, env=env, text=True, stdout=subprocess.PIPE,
+        proc = subprocess.run(args, env=env, text=True, encoding="utf-8", stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, timeout=timeout)
         output, code = proc.stdout, proc.returncode
     except subprocess.TimeoutExpired as stop:
@@ -131,7 +138,7 @@ def run_phase(phase, minimum, renderer, env, timeout, project=ROOT):
     # Decode partial output too. A timeout is always a failure, even if a
     # script printed all its assertions and then hung during shutdown.
     if output or code is not None:
-        for number, line in enumerate(output.splitlines(), 1):
+        for number, line in enumerate(output_lines(output), 1):
             try:
                 if line.startswith("CASE "):
                     case = decode_json(line[5:])
@@ -264,8 +271,8 @@ def fresh_project(parent: Path, source_root: Path = ROOT) -> Path:
 def workload(renderer, project, env, timeout, rendered):
     bench = subprocess.run(
         [GODOT, *renderer, "--path", str(project), "-s", "bench/run.gd", "--", "--smoke"],
-        env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
-    data = [decode_json(row[6:]) for row in bench.stdout.splitlines() if row.startswith("BENCH ")]
+        env=env, text=True, encoding="utf-8", stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+    data = [decode_json(row[6:]) for row in output_lines(bench.stdout) if row.startswith("BENCH ")]
     if bench.returncode or "ERROR:" in bench.stdout or len(data) != 1:
         raise ValueError(bench.stdout[-1200:])
     record = data[0]

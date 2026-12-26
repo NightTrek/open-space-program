@@ -1,0 +1,10 @@
+{
+  "suite": "centre_roster",
+  "script": "sandbox/centre/roster.gd",
+  "phases": [
+    {
+      "id": "centre_roster",
+      "checks": 54
+    }
+  ]
+}

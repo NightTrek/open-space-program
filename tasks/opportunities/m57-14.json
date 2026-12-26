@@ -1,0 +1,11 @@
+{
+  "id": "M57-14",
+  "title": "Check whether a player can distinguish altitude references",
+  "issue": 79,
+  "goal": "UI-01",
+  "needs": [],
+  "paths": [
+    "docs/playtests/altitude"
+  ],
+  "accept": "Report the value, definition, frame, source and current label for each field. Include one landing or ground case and at least one spaceflight example. Suggest wording and a repeatable comparison. Include original captures or a documented unavailable display. No new UI contract."
+}

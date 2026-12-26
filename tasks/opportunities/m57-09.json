@@ -1,0 +1,12 @@
+{
+  "id": "M57-09",
+  "title": "Reconcile open pull requests with the latest board updates",
+  "issue": 72,
+  "goal": "QA-02",
+  "needs": [],
+  "paths": [
+    "tools/board_reconcile.py",
+    "tools/test_board_reconcile.py"
+  ],
+  "accept": "Resolve IDs with the trusted task index. Handle repeated pages, incomplete inputs, changes after a review, cross-task notices, closed work, unknown IDs and untrusted text. Surface uncertainty. Default shareable output contains public IDs, counts and fixed reasons. Never change labels, claims, files or PRs."
+}

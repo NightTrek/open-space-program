@@ -8,17 +8,17 @@ const EMPTY := {}
 
 ## Only process-local identities belong in the watch scope. A restored flight
 ## can reuse the same launch number, piece index and primary.
-static func _scope(line: Runway) -> Dictionary:
-	if not line or line.selected < 0 or line.selected >= line.flights.size():
+static func subject(line: Runway, index: int, piece: int) -> Dictionary:
+	if not line or index < 0 or index >= line.flights.size():
 		return EMPTY
-	var flight := line.current()
-	if line.focus < 0 or line.focus >= flight.bodies.size():
+	var flight: Runway.Flight = line.flights[index]
+	if piece < 0 or piece >= flight.bodies.size():
 		return EMPTY
-	var craft: Runway.Craft = line.active()
-	var key := flight.primary_key(line.focus)
+	var craft: Runway.Craft = flight.bodies[piece]
+	var key := flight.primary_key(piece)
 	key.make_read_only()
 	var out := {"line_instance": line.get_instance_id(), "flight_instance": flight.get_instance_id(),
-		"craft_instance": craft.get_instance_id(), "flight_id": flight.id, "piece": line.focus,
+		"craft_instance": craft.get_instance_id(), "flight_id": flight.id, "piece": piece,
 		"primary_key": key}
 	out.make_read_only()
 	return out
@@ -39,7 +39,7 @@ static func _cursor(events: Array, piece: int, state: Dictionary) -> Dictionary:
 ## Call with the previous reading before carrying a watch into a new one.
 ## A visit to another frame can begin and end in just one completed tick.
 static func continues(line: Runway, previous: Dictionary) -> bool:
-	var scope := _scope(line)
+	var scope := subject(line, line.selected, line.focus) if line else EMPTY
 	var at: Variant = previous.get("history")
 	if not scope or scope != previous.get("scope") or not at is Dictionary or not at:
 		return false
@@ -91,15 +91,20 @@ static func _target(out: Dictionary, flight: Runway.Flight, mark: Dictionary) ->
 ## speed_mps is horizontal speed over the rotating ground. A missing track
 ## leaves both signed components undefined, even when the bearing is known.
 static func read(line: Runway, mark: Dictionary = {}) -> Dictionary:
-	var out := {"ok": false, "reason": "Select a flight to observe.", "scope": _scope(line), "history": EMPTY,
+	return read_piece(line, line.selected if line else -1, line.focus if line else -1, mark)
+
+
+## Inspect one named seat without changing the piece receiving commands.
+static func read_piece(line: Runway, index: int, piece: int, mark: Dictionary = {}) -> Dictionary:
+	var out := {"ok": false, "reason": "Select a flight to observe.", "scope": subject(line, index, piece), "history": EMPTY,
 		"point": EMPTY, "launch": EMPTY, "target": EMPTY, "source": "mark" if mark else "launch",
 		"target_reason": "", "epoch_s": null, "pending_s": null, "altitude_m": null,
 		"speed_mps": null, "climb_mps": null, "track_rad": null, "bearing_rad": null,
 		"distance_m": null, "along_m": null, "cross_m": null}
 	if not out.scope:
 		return out
-	var flight := line.current()
-	var craft: Runway.Craft = line.active()
+	var flight: Runway.Flight = line.flights[index]
+	var craft: Runway.Craft = flight.bodies[piece]
 	out.reason = "No known ground surface for this piece."
 	var profile := Runway.Origins.environment(out.scope.primary_key)
 	var state := craft.state
@@ -115,7 +120,7 @@ static func read(line: Runway, mark: Dictionary = {}) -> Dictionary:
 		return out
 	out.ok = true
 	out.reason = ""
-	out.history = _cursor(flight.events, line.focus, state)
+	out.history = _cursor(flight.events, piece, state)
 	out.epoch_s = epoch
 	out.pending_s = state.partial_tick / float(state.hz)
 	out.point = _point(out.scope.primary_key, here)

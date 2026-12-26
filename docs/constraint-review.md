@@ -122,7 +122,9 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Round-face exposure, preserved shielding arithmetic and child indexing during staging | [Flight geometry for saved assemblies](proposals/assembly-exposure.md) | Pending |
 | Epoch of the recent trail, body-specific terrain rotation, transfer focus and isolated flights | [Atlas clocks and map frames](proposals/atlas-reference.md) | Pending |
 | Ordered contact rows and reuse of identical motor performance during a single demand calculation | [Active flight measurements](proposals/live-solver.md) | Pending |
+| Flight centre navigation, focus, pause behavior and preview lifetime | [Choosing a bay or a live vehicle](proposals/flight-centre.md) | Pending |
 | Temporary surface marks, observation frame, pilot controls and the instrument display | [Oriel and the rotating surface](proposals/home-bearing.md) | Pending |
+| Advisory conversation links, test timing estimates and optional model comparisons | [Whole journeys and evidence](proposals/journey-evidence.md) | Pending |
 | Public coordination, trust boundaries, release priorities and optional proof experiments | [Message board and verification](proposals/board.md) | Pending for added policy |
 | Recommendations for parallel work across local claims and public PRs | [Independent starts](proposals/parallel-starts.md) | Pending |
 | Optional receipts for repeated task names and a compatible SQLite trigger update | [Guarded acquisitions](proposals/claim-generations.md) | Pending |

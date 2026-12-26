@@ -18,8 +18,16 @@ var _expires := 0
 func _ready() -> void:
 	size = Vector2(1280, 72)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	UI.text(self, Rect2(66, 11, 120, 27), "OPEN ORBIT", 18)
-	UI.text(self, Rect2(67, 37, 118, 20), "S A N D B O X", 11, UI.SEA)
+	# The orbital mark opens the paused menu from any sandbox page.
+	var centre := UI.button(self, "Centre", Rect2(7, 7, 172, 58), "", action.emit.bind("Centre"))
+	centre.accessibility_name = "Flight centre"
+	centre.tooltip_text = "Flight centre   F1   /   Choose a bay or resume a vehicle"
+	centre.accessibility_description = centre.tooltip_text
+	centre.add_theme_stylebox_override("normal", UI.box(Color.TRANSPARENT))
+	centre.add_theme_stylebox_override("hover", UI.box(Color("1d586659")))
+	centre.add_theme_stylebox_override("pressed", UI.box(Color("21605d80")))
+	UI.text(centre, Rect2(56, 0, 115, 24), "OPEN ORBIT", 13, UI.SEA)
+	UI.text(centre, Rect2(56, 22, 115, 28), "Flight centre", 16)
 	_button("Workshop", 196, 114, "Assembly", "Return to the active design")
 	_button("Range", 316, 110, "Flight range", "Resume the focused flight. Use Flights to change vehicles.")
 	_button("New", 451, 115, "New rocket", "Start a blank design in this bay and keep the current design in the library")
@@ -115,6 +123,20 @@ func _process(_delta: float) -> void:
 # This strip is last in scene order so save is handled before S can
 # deflect the elevator or cancel a guided launch.
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.keycode == KEY_F1 and not event.is_command_or_control_pressed() and not event.alt_pressed:
+		if event.pressed and not event.echo:
+			action.emit("Centre")
+		get_viewport().set_input_as_handled()
+		return
+	# Deck processes staging and time control before the regular GUI pass.
+	# Activate a focused navigation button here so one key cannot do both.
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is Button and focus.get_parent() == self and not focus.disabled:
+		if event.is_action("ui_accept") or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A):
+			if event.is_pressed() and not event.is_echo():
+				focus.pressed.emit()
+			get_viewport().set_input_as_handled()
+			return
 	if not event is InputEventKey or not event.pressed or event.echo or not event.is_command_or_control_pressed():
 		return
 	match event.keycode:

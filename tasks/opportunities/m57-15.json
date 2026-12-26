@@ -1,0 +1,11 @@
+{
+  "id": "M57-15",
+  "title": "Build a cutaway study of a robot-operated docking collar",
+  "issue": 80,
+  "goal": "ART-01",
+  "needs": [],
+  "paths": [
+    "tools/art/docking_collar"
+  ],
+  "accept": "Provide a reproducible Godot viewer and geometric checks for both halves through engagement. Show load paths, alignment aids, latches and a plausible release sequence in a cutaway. Record references, assumptions, scale, moving clearance and rendering cost. Use original geometry and materials. No flight physics change."
+}

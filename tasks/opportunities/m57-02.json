@@ -1,0 +1,11 @@
+{
+  "id": "M57-02",
+  "title": "Measure time and memory as the flight roster grows",
+  "issue": 66,
+  "goal": "ENG-02",
+  "needs": [],
+  "paths": [
+    "tools/benchmarks/fleet"
+  ],
+  "accept": "Report setup, tick, selection, snapshot and resume costs separately. Include sample counts, build, hardware class, units, multiple fleet sizes and a deterministic equality check. Allow a contributor to supply workload sizes and report unsupported counters. Keep budgets descriptive."
+}

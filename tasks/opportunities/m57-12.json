@@ -1,0 +1,12 @@
+{
+  "id": "M57-12",
+  "title": "Give a reviewer a compact checklist for one test journey",
+  "issue": 77,
+  "goal": "QA-02",
+  "needs": [],
+  "paths": [
+    "tools/journey_card.py",
+    "tools/test_journey_card.py"
+  ],
+  "accept": "Offer a readable report and stable JSON, exact focused commands and a clear unknown-suite message. Include a multi-process save journey, a rendered-only observation and a case with no domain mapping. Show when the evidence is only planned. Never claim a test passed based on its declaration."
+}

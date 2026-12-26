@@ -1,0 +1,34 @@
+{
+  "id": "M53-01",
+  "title": "Combine flight invariants, work conversations and complete journey timing evidence",
+  "issue": 29,
+  "goal": "QA-02",
+  "needs": [
+    "M49-02",
+    "M49-03",
+    "M49-04",
+    "M49-05",
+    "M50-01",
+    "M50-08",
+    "M50-09",
+    "M50-10",
+    "M51-01"
+  ],
+  "paths": [
+    "contexts/dynamics.json",
+    "docs/agent-coordination.md",
+    "docs/constraint-review.md",
+    "docs/proposals/journey-evidence.md",
+    "tools/board.py",
+    "tools/check.py",
+    "tools/parallel.py",
+    "tools/test_check.py",
+    "tools/test_parallel.py",
+    "tools/work/batches.py",
+    "verification/README.md",
+    "verification/run.py",
+    "verification/solver.py",
+    "verification/test_run.py"
+  ],
+  "accept": "Keep public issue activity separate from eligibility. Compare the integrated staging model, inertial coasts, crew clock replay and optional work planner with their individual runs. Missing obligations, incomplete evidence and the expected deliberate mismatches have separate outcomes. Document costs, reproducible examples and scope for review. Keep CI, gameplay and default test settings intact."
+}

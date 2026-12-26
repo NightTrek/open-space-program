@@ -1,0 +1,11 @@
+{
+  "id": "M57-13",
+  "title": "Trace a manual two-stage launch without guidance",
+  "issue": 78,
+  "goal": "UI-01",
+  "needs": [],
+  "paths": [
+    "docs/playtests/manual-ascent"
+  ],
+  "accept": "Provide a reproducible sandbox recipe, a few original game captures, build and control method, state at meaningful times and one testable usability proposal. A documented failed attempt is useful. Distinguish the displayed second from the exact simulation time. Do not edit the production controls or use a real player profile."
+}

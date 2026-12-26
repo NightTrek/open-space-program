@@ -1,0 +1,11 @@
+{
+  "id": "M57-04",
+  "title": "Compare commanded burns with the measured change in velocity",
+  "issue": 68,
+  "goal": "NAV-03",
+  "needs": [],
+  "paths": [
+    "tools/benchmarks/burn_residual"
+  ],
+  "accept": "Compare prograde, radial and inclined requests, interruption, a shortfall and a checkpoint during a burn. Include frame, units, fuel debit, direction and timing. Give an independent limiting case and a sign-error control. Preserve the planner and propulsion APIs."
+}

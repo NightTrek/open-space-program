@@ -1,6 +1,7 @@
 extends Control
 ## Presentation controller for one range session. The simulation owns the
 ## epochs and events. Time spent drawing only affects how soon we show them.
+const Caption = preload("res://client/controls/caption.gd")
 const Workshop = preload("res://core/flightline/workshop.gd")
 const UI = preload("res://client/program/palette.gd")
 const Exterior = preload("res://client/sky/view.gd")
@@ -86,7 +87,7 @@ func _ready() -> void:
 	_power.departure.connect(_depart)
 	_power.message.connect(_issue)
 	if survey_pilot:
-		_transport.offer_pilot(_survey)
+		_transport.offer_pilot(open_survey)
 	_transport.message.connect(_issue)
 	_transport.request.connect(command)
 	_transport.set_speed.connect(set_speed)
@@ -187,7 +188,7 @@ func _atlas() -> void:
 	pages.open(self, "Atlas", NavigationMap)
 
 
-func _survey() -> void:
+func open_survey() -> void:
 	if survey_pilot:
 		_oriel = pages.open(self, "Oriel", load("res://client/flightline/oriel/page.gd"))
 
@@ -273,7 +274,7 @@ func refresh(backlog := false) -> void:
 	UI.paint($Burns, UI.SUN if armed else Color("194842"), UI.DARK if armed else UI.SEA)
 	var craft = line.active()
 	var s: Dictionary = craft.state
-	_title.text = "%02d   /   %s" % [line.current().id, s.name]
+	_title.text = "%02d   /   %s" % [line.current().id, Caption.single_line(s.name)]
 	if line.focus:
 		_title.text += " · %d" % line.focus
 	_title.tooltip_text = _title.text
@@ -439,7 +440,7 @@ func _input(event: InputEvent) -> void:
 	elif key == KEY_T:
 		_steer()
 	elif key == KEY_I and survey_pilot and not event.is_command_or_control_pressed() and not event.alt_pressed:
-		_survey()
+		open_survey()
 	else:
 		return
 	get_viewport().set_input_as_handled()

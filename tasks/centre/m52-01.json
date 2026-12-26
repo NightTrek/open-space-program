@@ -1,0 +1,39 @@
+{
+  "id": "M52-01",
+  "title": "Open a flight centre for the two assembly bays, live missions and Oriel",
+  "issue": 53,
+  "goal": "UI-01",
+  "needs": [
+    "M53-01"
+  ],
+  "paths": [
+    "README.md",
+    "client/controls/caption.gd",
+    "client/drafting/overlay.gd",
+    "client/flightline/deck.gd",
+    "client/flightline/oriel/page.gd",
+    "client/sandbox/centre",
+    "client/sandbox/checkride.gd",
+    "client/sandbox/main.gd",
+    "client/sandbox/navigation.gd",
+    "contexts/drafting.json",
+    "contexts/range.json",
+    "contexts/sandbox.json",
+    "core/drafting/library.gd",
+    "core/flightline/home_bearing.gd",
+    "docs/assets/centre_first.png",
+    "docs/assets/centre_roster.png",
+    "docs/assets/sandbox_aircraft.png",
+    "docs/assets/sandbox_orbit.png",
+    "docs/assets/sandbox_release.png",
+    "docs/assets/sandbox_start.png",
+    "docs/constraint-review.md",
+    "docs/flight-centre.md",
+    "docs/proposals/flight-centre.md",
+    "project.godot",
+    "tests/sandbox/centre",
+    "tests/suites/sandbox/centre",
+    "tests/suites/sandbox/sandbox_day.json"
+  ],
+  "accept": "Use an original, legible console. Demonstrate mouse, keyboard and controller navigation, active and empty states, a dirty bench, a separated stage, a successful and a failed restore, a stale selector and a ship without a ground launch. Capture the production view and compare session snapshots and checkpoint bytes. Document safe routes for returning to flight and running an instrument, including any input conflicts."
+}

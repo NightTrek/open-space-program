@@ -1,0 +1,11 @@
+{
+  "id": "M57-16",
+  "title": "Prototype a working steerable landing gear assembly",
+  "issue": 81,
+  "goal": "ART-01",
+  "needs": [],
+  "paths": [
+    "tools/art/landing_gear"
+  ],
+  "accept": "Use original geometry and a repeatable viewer. Show deployed, loaded and stowed poses, steering signs, stroke, scale, interference checks and a neutral close-up. Explain mismatches with the current contact model. Distinguish visual choices from physical data. No production part or catalog edits."
+}
