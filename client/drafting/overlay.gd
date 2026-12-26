@@ -126,6 +126,7 @@ func _refresh(paging := false) -> void:
 		"Sites": _sites()
 		"Pad": _pad()
 	_subtitle.tooltip_text = _subtitle.text
+	_subtitle.mouse_filter = MOUSE_FILTER_PASS if mode == "Files" else MOUSE_FILTER_IGNORE
 	if mode not in ["Sites", "Pad"]:
 		_focus_buttons($Open0 if paging and mode == "Files" and has_node("Open0") else $Close)
 

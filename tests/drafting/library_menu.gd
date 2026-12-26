@@ -30,6 +30,13 @@ func _text_fits(item: Control) -> bool:
 	return font.get_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= item.size.x
 
 
+func _hover(item: Control) -> Control:
+	var motion := InputEventMouseMotion.new()
+	motion.position = item.get_global_rect().get_center()
+	root.push_input(motion, true)
+	return root.gui_get_hovered_control()
+
+
 func _analysis_frame() -> Array:
 	# The two panels share their shade, heading, subtitle and Close controls.
 	await click("Workshop/Analysis")
@@ -140,6 +147,7 @@ func _journey() -> void:
 	check("library.long_subtitle", subtitle.tooltip_text.ends_with(title) and not _text_fits(subtitle) and
 		subtitle.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS and
 		subtitle.get_rect().end.x <= menu.get_node("Assemblies").position.x, true)
+	check("library.subtitle_hover", _hover(subtitle) == subtitle and subtitle.get_tooltip().ends_with(title), true)
 	await press(KEY_ESCAPE)
 	library.bench.rename_design("Bench revision")
 	before = app.session.snapshot()
@@ -209,5 +217,7 @@ func run() -> void:
 		await press(KEY_ESCAPE)
 		var current := await _analysis_frame()
 		check("library.analysis_reset", not original.is_empty() and current == original, true)
+		var subtitle: Label = menu.get_node("Subtitle")
+		check("library.analysis_hover", _hover(subtitle) == menu and subtitle.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
 	print("DONE ", count)
 	quit(1 if failed else 0)
