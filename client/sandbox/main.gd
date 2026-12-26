@@ -208,3 +208,10 @@ func _action(id: String) -> void:
 		"Restore": read_save()
 		"Backup": read_save(true)
 	_update_bar()
+	# Clicking the header moves focus outside the Library's navigation loop.
+	# Keep the current row on a shortcut or return from the flight centre.
+	var overlay = panels.Workshop.popup
+	if overlay.is_visible_in_tree() and overlay.mode == "Files":
+		var owner := get_viewport().gui_get_focus_owner()
+		if not owner or not overlay.is_ancestor_of(owner):
+			overlay.get_node("Close").grab_focus()
