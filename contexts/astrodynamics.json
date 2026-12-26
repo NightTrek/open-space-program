@@ -23,7 +23,8 @@
     "core/astrodynamics/window.gd": "Propose an editable departure, corrections and capture.",
     "core/astrodynamics/finite.gd": "Rehearse a transfer on isolated copies of a vehicle and its pilot.",
     "core/astrodynamics/reference.gd": "Supply a flight with translations between moving gravitational origins.",
-    "core/astrodynamics/burn_track.gd": "Project a draft into one plotting frame with local burn axes."
+    "core/astrodynamics/burn_track.gd": "Project a draft into one plotting frame with local burn axes.",
+    "core/astrodynamics/encounter.gd": "Scan a parent-centred coast against a bounded ephemeris for the earliest ingress."
   },
   "consumes": {
     "flight": "Read the active celestial constants and conic kernels.",
@@ -55,6 +56,8 @@
     "orbit_repetition",
     "descent_day",
     "powered_pass",
-    "trial_cancel"
+    "trial_cancel",
+    "step_crossing",
+    "moving_encounter"
   ]
 }

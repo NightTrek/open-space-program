@@ -117,8 +117,45 @@ func escape() -> void:
 		reference("hyperbolic." + str(h), path, t, p, v)
 
 
+func long_epoch() -> void:
+	# At this epoch a floating-point timestamp is several micrometres
+	# of lunar travel wide. Use known tangent epochs, then recover the
+	# exact representable sub-tick offsets by subtraction.
+	var epoch := 10782000.123
+	var dt := 1.0 / 120.0
+	var radius := System.sphere("skein")
+	var spurious := 0
+	var missed := 0
+	var shifted := 0
+	var worst := 0.0
+	for i in range(1, 100):
+		var instant := epoch + dt * i * 0.01
+		var moon := System.local("skein", instant)
+		var along := F.scale(moon.velocity_mps, 1.0 / F.norm(moon.velocity_mps))
+		var velocity := F.add(moon.velocity_mps, [-6500.0, 0.0, 0.0])
+		for depth in [0.0, 0.000001]:
+			if depth and (i < 5 or i > 95):
+				continue
+			var p := F.add(moon.position_m, along, radius - depth)
+			var start := Patch.arc(p, velocity, "vela", instant).at(epoch - instant)
+			var hit := Patch.first(start.position_m, start.velocity_mps, "vela", epoch, dt)
+			if not depth:
+				spurious += int(not hit.is_empty())
+			elif not hit:
+				missed += 1
+			else:
+				worst = maxf(worst, absf(F.norm(hit.position_m) - radius))
+				var longer := Patch.first(start.position_m, start.velocity_mps, "vela", epoch, dt * 1.75)
+				shifted += int(hit != longer)
+	check("late.spurious", spurious, 0)
+	check("late.missed", missed, 0)
+	check("late.radius", worst, 0.0, 1e-7)
+	check("late.same_root", shifted, 0)
+
+
 func _initialize() -> void:
 	tangencies()
+	long_epoch()
 	passages()
 	escape()
 	print("DONE ", count)

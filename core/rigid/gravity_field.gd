@@ -22,6 +22,16 @@ var launch_epoch_s: float
 @abstract func integrated(position_m: Array, velocity_mps: Array, environment: Dictionary, age_s: float) -> Dictionary
 
 
+## Resolve changes during a measured translation. Inputs are the start
+## state, age in seconds, duration, measured external Δv and centre shift.
+## Return the final position, velocity, environment and ordered crossings
+## with event labels and absolute flight ages. An empty result preserves
+## the single-frame drift. Existing point-sampled fields remain valid.
+func swept(_p: Array, _v: Array, _env: Dictionary, _age: float,
+		_dt: float, _dv: Array, _shift: Array) -> Dictionary:
+	return {}
+
+
 ## Express a physical state in a common plotting frame without changing the
 ## local orbital measurements or the axes used by a maneuver.
 @abstract func in_frame(state: Dictionary, frame_environment: Dictionary) -> Dictionary

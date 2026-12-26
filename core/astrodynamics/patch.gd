@@ -2,6 +2,7 @@ extends RefCounted
 ## Earliest change of gravitational primary on an unpowered 3D conic.
 ## Input p,v are local to primary at absolute range epoch_s. Output p,v
 ## belong to the destination at the event itself. No craft state is mutated.
+const Encounter = preload("res://core/astrodynamics/encounter.gd")
 const System = preload("res://core/astrodynamics/system.gd")
 const Repetition = preload("res://core/astrodynamics/repetition.gd")
 const Coast = preload("res://core/projection/coast.gd")
@@ -10,7 +11,13 @@ const BODIES := System.BODIES
 
 
 static func _event(p: Array, v: Array, source: String, destination: String, start: float, t: float) -> Dictionary:
-	var result := System.convert(p, v, source, destination, start + t)
+	# An adjacent-frame translation needs only the one child's phase.
+	# Keep the absolute epoch for the event and the separately reduced
+	# offsets for its geometry, exactly as in the ingress root search.
+	var child := destination if BODIES[destination].parent == source else source
+	var period := TAU / System.rate(child)
+	var phase_time := fmod(start, period) + fmod(t, period)
+	var result := System.convert(p, v, source, destination, phase_time)
 	if result:
 		result.merge({"source": source, "destination": destination, "epoch_s": start + t, "time_s": t})
 	return result
@@ -100,58 +107,6 @@ static func next(c: Coast, primary: String, epoch_s: float, span_s: float) -> Di
 	return _event(row.position_m, row.velocity_mps, primary, target, epoch_s, hit)
 
 
-static func _relative(c: Coast, id: String, epoch_s: float, t: float) -> Dictionary:
-	var value := c.at(t)
-	var peer := System.local(id, epoch_s + t)
-	var p := F.add(value.position_m, peer.position_m, -1.0)
-	var v := F.add(value.velocity_mps, peer.velocity_mps, -1.0)
-	return {"p": p, "r": F.norm(p), "v": F.norm(v), "slope": F.dot(p, v), "t": t}
-
-
-# At stellar distances subtraction of two positions can invert the last
-# few bits of the separation error. Align each bisection to the coarsest
-# dyadic grid inside the bracket. Independent coast spans then sample
-# the same last bits of time on their way to the ingress root.
-static func _split(a: float, b: float) -> float:
-	var middle := a + (b - a) * 0.5
-	if middle == a or middle == b:
-		return b
-	var step := 2.0 * pow(2.0, floorf(log(b - a) / log(2.0)))
-	while step > 0.0 and is_finite(step):
-		var grid := (floorf(a / step) + 1.0) * step
-		if grid <= a:
-			break
-		if grid < b:
-			return grid
-		step *= 0.5
-	return middle
-
-
-static func _bisect(c: Coast, id: String, epoch_s: float, a: float, b: float, radius: float) -> float:
-	while true:
-		var t := _split(a, b)
-		if t == a or t == b:
-			return b
-		var q := _relative(c, id, epoch_s, t)
-		if q.r <= radius:
-			b = t
-		else:
-			a = t
-	return b
-
-
-# A tangency can produce a few roundoff samples just inside the sphere.
-# For an endpoint in this band, require enough inward motion to cross
-# it before r·v could vanish. With |d(r·v)/dt| <= bound the remaining
-# drop in squared distance is at least (r·v)² / bound.
-static func _entered(point: Dictionary, radius: float, slack: float, bound: float) -> bool:
-	if point.r > radius:
-		return false
-	if point.r < radius - slack:
-		return true
-	return point.slope < 0.0 and point.slope * point.slope > 4.0 * radius * slack * bound
-
-
 # Bound the separation of two curving paths from their relative chord by
 # max(|a|) * dt²/8. This rejects distant intervals even for fast passages
 # whose *two endpoints* are outside the sphere. Intervals are visited in
@@ -178,11 +133,17 @@ static func _sweep(c: Coast, id: String, epoch_s: float, end: float) -> float:
 		var separation := signf(drift) * (atan2(-moon[2], moon[1]) - craft)
 		var delay := fposmod(separation - angle, TAU) / absf(drift)
 		return delay if delay <= end else INF
+	# On a long mission, rounding epoch + offset before reducing the
+	# orbital phase can move a moon several micrometres between adjacent
+	# root samples. Preserve the small offset in the periodic frame.
+	var period := TAU / System.rate(id)
+	var local := func(anchor: float, t: float): return System.local(id, anchor + fmod(t, period))
+	var sweep := Encounter.Sweep.new(c.at, fmod(epoch_s, period), local, slack, true)
 	if c.period_s != null and end > c.period_s:
 		if not Repetition.reachable(c, id):
 			return INF
 		var block := Repetition.envelope(c, id, epoch_s, end)
-		if block and is_inf(_interval(c, id, epoch_s, 0.0, block.span_s, limit + block.margin_m, acceleration, true)):
+		if block and is_inf(sweep.interval(0.0, block.span_s, limit + block.margin_m, acceleration, true)):
 			return INF
 	# Truncate a single visit to the outer radial envelope. This also
 	# covers a near-parabolic ellipse whose return lies beyond the horizon.
@@ -197,45 +158,4 @@ static func _sweep(c: Coast, id: String, epoch_s: float, end: float) -> float:
 			end = minf(end, c.crossing_time(outer, true))
 		if start >= end:
 			return INF
-	return _interval(c, id, epoch_s, start, end, limit, acceleration)
-
-
-static func _interval(c: Coast, id: String, epoch_s: float, start: float, end: float,
-		limit: float, acceleration: float, clearance := false) -> float:
-	var slack := System.uncertainty(id)
-	var exterior := start
-	var left := _relative(c, id, epoch_s, start)
-	if clearance and left.r <= limit + slack:
-		return start
-	var pending := [_relative(c, id, epoch_s, end)]
-	while pending:
-		var right: Dictionary = pending.back()
-		var dt: float = right.t - left.t
-		var chord := F.add(right.p, left.p, -1.0)
-		var length2 := F.dot(chord, chord)
-		var u := clampf(-F.dot(chord, left.p) / length2, 0.0, 1.0) if length2 else 0.0
-		var miss := F.norm(F.add(left.p, chord, u))
-		var bend := acceleration * dt * dt * 0.125
-		if miss - bend <= limit + slack:
-			if clearance and right.r <= limit + slack:
-				return right.t
-			# Bound d(r·v)/dt = |v|² + r·a on this interval. If its
-			# integral cannot reverse the sign, the radius is monotone.
-			var speed := minf(left.v, right.v) + acceleration * dt
-			var bound := speed * speed + (maxf(left.r, right.r) + bend) * acceleration
-			var slope_change := dt * bound
-			var inbound: bool = minf(left.slope, right.slope) < -slope_change
-			var outbound: bool = maxf(left.slope, right.slope) > slope_change
-			if inbound and _entered(right, limit, slack, bound):
-				return _bisect(c, id, epoch_s, exterior, right.t, limit)
-			var t: float = left.t + 0.5 * dt
-			if not inbound and not outbound:
-				if t > left.t and t < right.t and speed * dt > slack:
-					pending.append(_relative(c, id, epoch_s, t))
-					continue
-				if clearance:
-					return left.t
-		left = pending.pop_back()
-		if left.r > limit:
-			exterior = left.t
-	return INF
+	return sweep.interval(start, end, limit, acceleration)
