@@ -2,6 +2,13 @@ extends Control
 ## The same projection and units are used on the bench and in flight.
 const UI := preload("res://client/program/palette.gd")
 const Catalog := preload("res://core/parts/catalog.gd")
+const Sheet := preload("res://client/drafting/library_menu.gd")
+const ROW := 76
+const SPECIES_PER_PAGE := 3
+const LINE := 23
+var _pages := []
+var _page := -1
+var _action: Button
 
 
 func _label(host: Control, rect: Rect2, copy: String, points: int, color: Color, right := true) -> Label:
@@ -11,14 +18,17 @@ func _label(host: Control, rect: Rect2, copy: String, points: int, color: Color,
 	return label
 
 
-func _contents(label: Label, breakdown: Dictionary) -> void:
+func _contents(label: Label, breakdown: Dictionary) -> Dictionary:
+	var shown := {}
 	var amounts := PackedStringArray()
 	for species in breakdown:
 		var kg: float = breakdown[species]
 		if kg >= 0.005:
-			amounts.append("%s   %.2f kg" % [Catalog.species_name(species), kg])
+			shown[species] = "%.2f kg" % kg
+			amounts.append("%s   %s" % [Catalog.species_name(species), shown[species]])
 	if amounts:
 		label.tooltip_text = "\n".join(amounts)
+	return shown
 
 
 func _motors(motors: Dictionary) -> String:
@@ -34,21 +44,97 @@ func _motors(motors: Dictionary) -> String:
 
 
 func _stage(rows: Control, stage: Dictionary, index: int) -> void:
-	var y := 76 * index
+	var y := ROW * index
 	UI.panel(rows, Rect2(0, y, 484, 70), UI.PANEL)
 	var title := "Stage %d" % stage.index
 	if stage.current:
 		title += "  ·  Now"
 	_label(rows, Rect2(11, y + 5, 147, 30), title, 15, UI.TEXT, false)
 	var usable := _label(rows, Rect2(154, y + 5, 96, 30), "%.2f" % stage.usable_kg, 15, UI.TEXT)
-	_contents(usable, stage.consumed_kg)
+	usable.name = "Usable%d" % index
+	var used := _contents(usable, stage.consumed_kg)
 	var color := UI.SUN if stage.trapped_kg >= 0.005 else UI.SUB
 	var trapped := _label(rows, Rect2(253, y + 5, 101, 30), "%.2f" % stage.trapped_kg, 15, color)
-	_contents(trapped, stage.residual_kg)
+	trapped.name = "Trapped%d" % index
+	var left := _contents(trapped, stage.residual_kg)
 	_label(rows, Rect2(355, y + 5, 117, 30), "%.0f m/s" % stage.dv_mps, 16, UI.SEA).name = "Delta%d" % index
 	_label(rows, Rect2(11, y + 35, 225, 27), _motors(stage.motors), 14, UI.SUB, false).name = "Motors%d" % index
 	var details := "%.2f kg start    ·    %.1f s" % [stage.mass_kg, stage.burn_s]
 	_label(rows, Rect2(236, y + 35, 236, 27), details, 14, UI.SUB)
+	# Any number of species can share a stage. Page only the displayed
+	# amounts, keeping each species' usable and trapped shares together.
+	var species := used.merged(left).keys()
+	for first in range(0, species.size(), SPECIES_PER_PAGE):
+		var rows_on_page := []
+		for id in species.slice(first, first + SPECIES_PER_PAGE):
+			rows_on_page.append([Catalog.species_name(id), used.get(id, "0.00 kg"), left.get(id, "0.00 kg")])
+		_pages.append({"title": title, "number": stage.index, "top": y, "rows": rows_on_page})
+
+
+## The host owns the native button so its existing focus order can include
+## this command. No shortcut remains active when another page covers it.
+func add_details() -> Button:
+	if _pages.is_empty():
+		return null
+	var rect := Rect2(position + Vector2(0, 364), Vector2(504, 36))
+	_action = UI.button(get_parent(), "StageFuels", rect, "", _next, false, 15)
+	Sheet._paint(_action, Color("314039"), Sheet.LIME)
+	_caption()
+	return _action
+
+
+func _caption() -> void:
+	if _page + 1 == _pages.size():
+		_action.text = "‹   Back to assumptions"
+	else:
+		var number: int = _pages[_page + 1].number
+		var prefix := ""
+		if _page >= 0:
+			prefix = "More   ·   " if number == _pages[_page].number else "Next   ·   "
+		_action.text = prefix + "Stage %d propellants   ›" % number
+	_action.accessibility_name = _action.text
+	_action.tooltip_text = "Inspect each stage or hover over its usable and trapped amounts." \
+		if _page < 0 else $Assumptions.text
+	if _page < 0:
+		_action.accessibility_description = _action.tooltip_text
+
+
+func _next() -> void:
+	if not is_visible_in_tree():
+		return
+	if has_node("Breakdown"):
+		$Breakdown.free()
+	_page = -1 if _page + 1 == _pages.size() else _page + 1
+	$Assumptions.visible = _page < 0
+	$Residual.visible = _page < 0
+	_caption()
+	if _page < 0:
+		return
+	var page: Dictionary = _pages[_page]
+	if page.top < $Stages.scroll_vertical or page.top + 70 > $Stages.scroll_vertical + $Stages.size.y:
+		$Stages.scroll_vertical = page.top
+	var table := Control.new()
+	table.name = "Breakdown"
+	table.position = Vector2(0, 270)
+	table.size = Vector2(504, LINE * (SPECIES_PER_PAGE + 1))
+	add_child(table)
+	# Manual scrolling leaves the selected stage pinned below the list.
+	var title: String = page.title
+	if _pages.size() > 1:
+		title += "  ·  %d of %d" % [_page + 1, _pages.size()]
+	UI.text(table, Rect2(0, 0, 216, LINE), title, 15).name = "Stage"
+	UI.text(table, Rect2(218, 0, 136, LINE), "Usable", 14, UI.SUB, true).name = "Usable"
+	UI.text(table, Rect2(362, 0, 142, LINE), "Trapped", 14, UI.SUB, true).name = "Trapped"
+	var spoken := "Showing %s." % title
+	for i in page.rows.size():
+		var row: Array = page.rows[i]
+		var y: int = LINE * (i + 1)
+		UI.text(table, Rect2(0, y, 216, LINE), row[0], 15).name = "Species%d" % i
+		UI.text(table, Rect2(218, y, 136, LINE), row[1], 15, UI.TEXT, true).name = "Usable%d" % i
+		var ink := UI.SUB if row[2] == "0.00 kg" else UI.SUN
+		UI.text(table, Rect2(362, y, 142, LINE), row[2], 15, ink, true).name = "Trapped%d" % i
+		spoken += " %s. Usable %s. Trapped %s." % row
+	_action.accessibility_description = spoken
 
 
 func present(budget: Dictionary) -> void:
@@ -73,7 +159,7 @@ func present(budget: Dictionary) -> void:
 	add_child(scroll)
 	var rows := Control.new()
 	rows.name = "Rows"
-	rows.custom_minimum_size = Vector2(484, 76 * budget.stages.size())
+	rows.custom_minimum_size = Vector2(484, ROW * budget.stages.size())
 	scroll.add_child(rows)
 	for i in budget.stages.size():
 		_stage(rows, budget.stages[i], i)
@@ -85,6 +171,5 @@ func present(budget: Dictionary) -> void:
 	var label := UI.text(self, Rect2(0, 270, 504, 66), note, 14, UI.SUB)
 	label.name = "Assumptions"
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note = "Trapped fuel and oxidizer leave with a release or remain after the last burn. Hover over usable or trapped kg for the breakdown."
-	label = UI.text(self, Rect2(0, 340, 504, 56), note, 14, UI.SUB)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note = "Trapped propellant leaves at separation or stays after the last burn."
+	UI.text(self, Rect2(0, 336, 504, 25), note, 14, UI.SUB).name = "Residual"
