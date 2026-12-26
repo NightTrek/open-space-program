@@ -73,13 +73,16 @@ static func _designs(desk, first: int, y: float) -> void:
 	var copy: Button = desk._button("Duplicate", Rect2(LEFT + WIDTH - 160, y, 160, 38), "Save a new copy",
 		desk._take.bind("copy", 0))
 	_paint(copy, Color("34462e"), LIME)
-	copy.tooltip_text = "Keep a separate design in this workshop. Use Save to keep the workshop on disk."
+	var instructions := "Choose “%s” to add this design to the Library.\n" % copy.text + \
+		"Save from the top bar to keep the entire workshop on disk."
+	copy.accessibility_name = copy.text
+	copy.accessibility_description = instructions
+	copy.tooltip_text = instructions
 	y += 44
 	var keys: Array = desk.library.files.keys()
 	if keys.is_empty():
 		desk._line("No designs filed yet", Rect2(LEFT, y + 8, WIDTH, 30), UI.TEXT, false, 17).name = "Empty"
-		desk._line("Choose Save a new copy to keep this craft here.\nUse Save in the workshop to keep it between visits.",
-			Rect2(LEFT, y + 40, WIDTH, 54), MUTED, false, 15)
+		desk._line(instructions, Rect2(LEFT, y + 40, WIDTH, 54), MUTED, false, 15)
 		return
 	# Reserve the number separately so even an ellipsized name identifies its file.
 	var font: Font = desk._head.get_theme_font("font")

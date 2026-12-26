@@ -2,7 +2,7 @@
   "suite": "library_menu",
   "script": "drafting/library_menu.gd",
   "phases": [
-    {"id": "library_menu", "checks": 44}
+    {"id": "library_menu", "checks": 49}
   ],
   "screenshots": {
     "PROGRAM.render.library_empty": "library_empty.png",

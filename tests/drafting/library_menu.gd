@@ -2,6 +2,8 @@ extends "res://tests/program.gd"
 ## Follow the production bay route that puts the same name in two groups.
 const FILES := "Workshop/Files"
 const MENU := "Workshop/Overlay/"
+const COPY_HELP := "Choose “Save a new copy” to add this design to the Library.\n" + \
+	"Save from the top bar to keep the entire workshop on disk."
 var menu: Control
 
 
@@ -28,6 +30,20 @@ func _text_fits(item: Control) -> bool:
 	var font := item.get_theme_font("font")
 	var size := item.get_theme_font_size("font_size")
 	return font.get_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= item.size.x
+
+
+func _copy_help() -> void:
+	var copy: Button = menu.get_node("Duplicate")
+	check("library.copy_focus", root.gui_get_focus_owner() == copy and copy.text == "Save a new copy" and _text_fits(copy), true)
+	check("library.copy_accessible", copy.accessibility_name == copy.text and copy.accessibility_description == COPY_HELP, true)
+	check("library.copy_tooltip", _hover(copy) == copy and copy.get_tooltip() == COPY_HELP, true)
+	check("library.copy_instructions", menu.get_children().any(func(item):
+		if not item is Label or not item.is_visible_in_tree() or item.text != COPY_HELP:
+			return false
+		var font: Font = item.get_theme_font("font")
+		var size: int = item.get_theme_font_size("font_size")
+		var extent := font.get_multiline_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
+		return extent.x <= item.size.x and extent.y <= item.size.y), true)
 
 
 func _hover(item: Control) -> Control:
@@ -57,6 +73,8 @@ func _presentation() -> void:
 	var last: Button = menu.get_node("Open4")
 	var example: Button = menu.get_node("Spire")
 	var backup: Button = menu.get_node("Backup")
+	var copy: Button = menu.get_node("Duplicate")
+	check("library.filed_copy", copy.tooltip_text == COPY_HELP and copy.accessibility_description == COPY_HELP, true)
 	check("library.saved_first", last.get_rect().end.y <= menu.get_node("BlankRocket").position.y and
 		last.get_rect().end.y <= example.position.y and example.get_rect().end.y <= backup.position.y, true)
 	var warning := "Replace the entire workshop, including all flights, with the prior save."
@@ -119,6 +137,8 @@ func _journey() -> void:
 	await capture("library_empty")
 	await press(KEY_TAB)
 	check("library.assemblies", root.gui_get_focus_owner() == menu.get_node("Assemblies"), true)
+	await press(KEY_TAB)
+	_copy_help()
 	await press(KEY_ESCAPE)
 	check("library.dismiss", root.gui_get_focus_owner() == app.get_node(FILES), true)
 	check("library.no_edit", app.session.snapshot() == before, true)
