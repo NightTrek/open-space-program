@@ -2,6 +2,7 @@
 import unittest
 from unittest.mock import patch
 
+import check as adapter
 from model import Command, Counterexample, End, State, check, explore, step
 
 
@@ -32,6 +33,20 @@ class BerthTests(unittest.TestCase):
 
         with patch("model.step", drop_on_reject), self.assertRaisesRegex(Counterexample, "lossy rejection"):
             explore()
+
+    def test_boolean_endpoint_ids_cannot_stand_in_for_numbers(self):
+        slots = [[2, 2, 6, "berthing"], [6, 1, 2, "berthing"], [0, 0, 0, "manual"]]
+        row = {"accepted": True, "slots": slots}
+        with patch.object(adapter, "trial", return_value=[Command("pair", 1, 6)]), \
+                patch.object(adapter, "observe", return_value=("fixture", [[row]] * 4)):
+            self.assertEqual(adapter.compare("fixture")["commands"], 4)
+            for i, j in [(1, 1), (2, 0), (2, 1), (2, 2)]:
+                with self.subTest(slot=i, field=j):
+                    copy = [slot[:] for slot in slots]
+                    copy[i][j] = bool(copy[i][j])
+                    row["slots"] = copy
+                    with self.assertRaisesRegex(ValueError, "step 1"):
+                        adapter.compare("fixture")
 
     def test_retry_after_release_still_needs_handoff(self):
         state = State()

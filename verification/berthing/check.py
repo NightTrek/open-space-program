@@ -60,7 +60,9 @@ def compare(godot):
             label = f"{commands[0]} step {index} {cmd}"
             if row["accepted"] is not accepted:
                 raise ValueError(f"{label} expected accepted={accepted}, got {row['accepted']}")
-            if row["slots"] != [list(end) for end in state.live]:
+            # Numeric equality alone also admits JSON true as ID 1 and false as 0.
+            if (row["slots"] != [list(end) for end in state.live]
+                    or any(isinstance(field, bool) for slot in row["slots"] for field in slot)):
                 raise ValueError(f"{label} expected {state.live}, got {row['slots']}")
             if not accepted:
                 if row["unchanged"] is not True:

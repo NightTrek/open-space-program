@@ -65,7 +65,7 @@ connectors, stage, fill, enabled flags, selection, bay and serial.
 
 | Action | Expected history |
 | --- | --- |
-| `switch` | `Plan.switch_bay` rotates the same design and can be undone. |
+| `switch` | `Plan.switch_bay` changes the bay on the current design. Undo restores the previous bay. This checks stored state and leaves the visual orientation to the UI tests. |
 | `visit` | [Library.visit_bay](../../core/drafting/library.gd) files the draft, visits the opposite hall and recalls the original. Each reopened bench starts with empty history. |
 | `save` then `load` | Capturing a library snapshot preserves the live cursor and both directions. Loading its JSON into a fresh library recovers the saved bench, including its selection and next ID. Neither undo nor redo survives. |
 | `reload` or `damaged` | A valid JSON round trip through `Plan.restore` clears both directions. A rejected restore keeps them. |
