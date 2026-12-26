@@ -1,0 +1,23 @@
+{
+  "id": "M30-01",
+  "goal": "NAV-03",
+  "needs": [
+    "M29-01"
+  ],
+  "paths": [
+    "client/atlas/atlas.gd",
+    "client/atlas/ink.gd",
+    "client/atlas/plot.gd",
+    "contexts/astrodynamics.json",
+    "docs/16-atlas.md",
+    "docs/constraint-review.md",
+    "docs/proposals/atlas-reference.md",
+    "tests/astrodynamics/atlas_isolation.gd",
+    "tests/astrodynamics/atlas_orientation.gd",
+    "tests/astrodynamics/atlas_reference.gd",
+    "tests/suites/astrodynamics/atlas_isolation.json",
+    "tests/suites/astrodynamics/atlas_orientation.json",
+    "tests/suites/astrodynamics/atlas_reference.json"
+  ],
+  "accept": "Keep the newest trail point attached at fractional dates, reconcile independent rotating landmarks and retain the correct transfer frame on refit. Inspect flights with unknown origins in isolation without creating plane nodes, mutating flight or switching pilots."
+}

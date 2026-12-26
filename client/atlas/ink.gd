@@ -159,9 +159,13 @@ func _path(path: Dictionary) -> void:
 
 
 func _trail() -> void:
+	var active = plot.atlas
+	if not active.plots_ship():
+		return
 	var a := Vector2.INF
-	for row in plot.atlas.trail:
-		var data := System.convert(row.position_m, F.ZERO, plot.atlas.primary, plot.atlas.focus_id, row.epoch_s)
+	for row in active.trail:
+		var data: Dictionary = row if active.primary == active.focus_id else System.convert(
+			row.position_m, F.ZERO, active.primary, active.focus_id, row.epoch_s)
 		if data:
 			var b: Vector2 = plot.project(data.position_m)
 			if a != Vector2.INF:
@@ -171,7 +175,7 @@ func _trail() -> void:
 
 func _ships() -> void:
 	var active = plot.atlas
-	var row: Dictionary = active.coast.at(0.0, active.focus_id)
+	var row: Dictionary = active.coast.at(0.0, active.focus_id) if active.plots_ship() else {}
 	if row:
 		var at: Vector2 = plot.project(row.position_m)
 		if _inside(at, 10.0):
@@ -181,6 +185,8 @@ func _ships() -> void:
 			_badge(at, str(active.ship.state.name).left(21) + "   ·   NOW", UI.TEXT, null, 25.0)
 	for i in active.peer_paths.size():
 		var peer = active.peer_paths[i]
+		if not active.plots_peer(i):
+			continue
 		var other: Dictionary = peer.at(0.0, active.focus_id)
 		if not other:
 			continue
@@ -215,7 +221,7 @@ func _marks() -> void:
 		draw_colored_polygon(vertices.slice(0, 4), SHADOW)
 		draw_polyline(vertices, tint, 1.7, true)
 		_badge(p, title, tint, mark, 26.0)
-	if active.cursor_s <= 0.0:
+	if active.cursor_s <= 0.0 or not active.plots_ship():
 		return
 	var probe: Dictionary = active.prediction().at(active.cursor_s, active.focus_id)
 	if probe:
@@ -228,8 +234,7 @@ func _marks() -> void:
 
 func _reference() -> void:
 	var active = plot.atlas
-	var name: String = active.focus_id.capitalize() + "   /   inertial"
-	_text(Vector2(17, 26), name, UI.TEXT, 16)
+	_text(Vector2(17, 26), active.frame_label(), UI.TEXT, 16)
 	var p := Vector2(17, size.y - 20)
 	var unit := pow(10.0, floorf(log(94.0 / plot.scale_px) / log(10.0)))
 	var span := unit
@@ -247,9 +252,8 @@ func _reference() -> void:
 	draw_circle(origin, 2.5, UI.TEXT)
 	var x := size.x - 20
 	for key in ["Target", "Plan", "Coast"]:
-		if key == "Plan" and not active.proposed.legs:
-			continue
-		if key == "Target" and not active.peers:
+		var role: String = "peer" if key == "Target" else key.to_lower()
+		if not active.rows.any(func(path): return path.role == role):
 			continue
 		var tint := UI.SEA if key == "Coast" else (PLAN if key == "Plan" else PEER)
 		x -= 55

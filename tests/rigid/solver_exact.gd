@@ -62,12 +62,20 @@ func rotations() -> void:
 		check("rotation.%d" % i, var_to_bytes(expected) == var_to_bytes(actual))
 
 
+# Independently construct each physical axis with the original vector and
+# symmetric tensor arithmetic, without reading the packed coefficients.
+static func axis(r: Vector3, n: Vector3, mass: Dictionary) -> Dictionary:
+	var lever := r.cross(n)
+	return {"n": n, "delta": n / mass.kg, "lever": lever,
+		"turn": F.vector(F.apply(mass.inverse, F.array(lever)))}
+
+
 # A point constraint with distinct spring, rolling and side responses. Resolve
 # the normal first, then bound each friction multiplier by the new support.
-static func kick(motion: Contact.Motion, axis: Contact.Axis, prior: float, target: float,
+static func kick(motion: Contact.Motion, axis: Dictionary, prior: float, target: float,
 		lower: float, upper: float, kg: float, gamma := 0.0) -> float:
-	var inverse := 1.0 / kg + axis.lever.dot(axis.turn)
-	var speed := axis.n.dot(motion.v) + axis.lever.dot(motion.w)
+	var inverse: float = 1.0 / kg + axis.lever.dot(axis.turn)
+	var speed: float = axis.n.dot(motion.v) + axis.lever.dot(motion.w)
 	var accepted := clampf(prior + (target - speed - gamma * prior) / (inverse + gamma), lower, upper)
 	motion.v += axis.delta * (accepted - prior)
 	motion.w += axis.turn * (accepted - prior)
@@ -92,28 +100,33 @@ func suspension() -> void:
 		var b: float = gear.damper_ns_m + dt * gear.spring_n_m
 		var gamma := 1.0 / (dt * b)
 		var mu := lerpf(gear.rolling_mu, gear.brake_mu, brake)
-		var contacts: Array[Contact.Constraint] = []
+		var contacts := Contact.Rows.new(mass)
+		var axes := []
 		var targets := []
 		var values := []
 		for j in 1 + i % 4:
 			var r := Vector3(0.75 * cos(j), -0.8, 1.2 * sin(j))
 			var gap := -0.01 * (j + 1)
-			contacts.append(Contact._constraint(row, r, Vector3.UP, gap, mass, controls, dt))
+			contacts.add(row, r, r, Vector3.UP, gap, controls, dt, false)
+			var tangent := Vector3.UP.cross(row.b.y).normalized()
+			axes.append({"normal": axis(r, Vector3.UP, mass), "across": axis(r, tangent, mass),
+				"along": axis(r, tangent.cross(Vector3.UP), mass)})
 			targets.append(-gap * gear.spring_n_m / b)
 			values.append([0.0, 0.0, 0.0])
 		for iteration in 10:
-			for j in contacts.size():
-				var c := contacts[j]
+			for j in axes.size():
+				var c: Dictionary = axes[j]
 				var v: Array = values[j]
 				v[0] = kick(reference, c.normal, v[0], targets[j], 0.0, INF, mass.kg, gamma)
 				var side: float = gear.lateral_mu * v[0]
 				var along: float = mu * v[0]
 				v[1] = kick(reference, c.across, v[1], 0.0, -side, side, mass.kg)
 				v[2] = kick(reference, c.along, v[2], 0.0, -along, along, mass.kg)
-		Contact._iterate(motion, contacts)
+		contacts.iterate(motion)
 		var received := []
-		for c in contacts:
-			received.append([c.normal.lambda, c.across.lambda, c.along.lambda])
+		for j in contacts.points.size():
+			var base := 3 * j
+			received.append([contacts.impulse[base], contacts.impulse[base + 1], contacts.impulse[base + 2]])
 		check("support.%d" % i, var_to_bytes(received) == var_to_bytes(values))
 		check("contact.%d" % i, var_to_bytes([motion.v, motion.w]) == var_to_bytes([reference.v, reference.w]))
 

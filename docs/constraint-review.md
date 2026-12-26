@@ -119,3 +119,6 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Study controls, numeric edits, plotted precision, cancellation and stated limits of the model | [Gravity instrument](proposals/perturbation.md) | Pending |
 | Trial selection, first-pass measurement, contact handling and the uncertainty of an aimed coast | [Flyby search](proposals/coast-aim.md) | Pending |
 | Velocity controls, trial plot, cancellation and preview of one measured flyby | [Flyby instrument](proposals/perturbation-aim.md) | Pending |
+| Round-face exposure, preserved shielding arithmetic and child indexing during staging | [Flight geometry for saved assemblies](proposals/assembly-exposure.md) | Pending |
+| Epoch of the recent trail, body-specific terrain rotation, transfer focus and isolated flights | [Atlas clocks and map frames](proposals/atlas-reference.md) | Pending |
+| Ordered contact rows and reuse of identical motor performance during a single demand calculation | [Active flight measurements](proposals/live-solver.md) | Pending |

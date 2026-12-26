@@ -1,0 +1,7 @@
+{
+  "suite": "live_solver",
+  "script": "rigid/live_solver.gd",
+  "phases": [
+    {"id": "live_solver", "checks": 185}
+  ]
+}

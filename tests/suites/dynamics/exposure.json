@@ -1,0 +1,7 @@
+{
+  "suite": "exposure",
+  "script": "rigid/exposure.gd",
+  "phases": [
+    {"id": "exposure", "checks": 135}
+  ]
+}

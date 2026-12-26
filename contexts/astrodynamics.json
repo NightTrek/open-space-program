@@ -126,6 +126,9 @@
     "aim_spire",
     "coast_aim",
     "perturbation_aim",
-    "aim_precision"
+    "aim_precision",
+    "atlas_isolation",
+    "atlas_orientation",
+    "atlas_reference"
   ]
 }

@@ -65,6 +65,7 @@ var members: Array[Member] = []
 var inertia: Array[Inertia] = []
 var feed := {}
 var motors: Array[Dictionary] = []
+var repeated_motors := false
 var wheels := {}
 var staged := {}
 var _moments: Table
@@ -73,6 +74,7 @@ var _moments: Table
 func _init(rows: Dictionary) -> void:
 	# Keep the stable ID order, including across propellant pools. Membership
 	# uses installed capacity so an empty engine still reports starvation.
+	var models := {}
 	for a in rows.values():
 		members.append(Member.new(a))
 		inertia.append(Inertia.new(a))
@@ -81,6 +83,9 @@ func _init(rows: Dictionary) -> void:
 		var engine: bool = not a.d.engine.is_empty()
 		if engine:
 			motors.append(a)
+			if not repeated_motors:
+				repeated_motors = models.has(a.r.part_id)
+				models[a.r.part_id] = true
 		if engine or a.d.fuel_kg > 0.0:
 			feed[a.r.id] = a
 		if a.d.specs.has("momentum_nms"):

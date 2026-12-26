@@ -155,7 +155,7 @@ func refresh() -> void:
 		var radius: float = b.radius_m * scale_px
 		var on_screen := bounds.grow(radius + 8.0).has_point(point)
 		var light := _sunlight(id, epoch)
-		var angular: Array = atlas.ship.state.environment.rotation_rps if id == atlas.primary else F.ZERO
+		var angular: Array = atlas.rotation_rps(id)
 		var fixed := F.basis(F.spin(F.IDENTITY, angular, -epoch))
 		state.merge(light)
 		state.merge({"id": id, "at": point, "radius": radius, "inside": on_screen, "fixed": fixed,

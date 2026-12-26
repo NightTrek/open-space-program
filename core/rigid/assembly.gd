@@ -2,6 +2,7 @@ extends RefCounted
 ## Resolve construction records once. A row is JSON data. Its runtime
 ## companion contains only geometry and references to catalogue definitions.
 const F = preload("res://core/rigid/frame.gd")
+const Exposure := preload("res://core/rigid/exposure.gd")
 const Layout := preload("res://core/rigid/layout.gd")
 const ROUND := ["engine", "booster", "jet", "intake", "tank", "fuselage", "ring",
 	"decoupler", "adapter", "truss", "cone", "fairing", "capsule", "cockpit",
@@ -122,24 +123,6 @@ static func _profile(row: Dictionary, d: Dictionary, flight: bool) -> Dictionary
 	return profile
 
 
-# Coaxial round parts shield the facing end disk of smaller stack sections.
-# Side-on drag remains. A separation rebuilds the exposure cache.
-static func _exposure(a: Dictionary, rows: Dictionary) -> void:
-	if a.d.shape not in ROUND:
-		return
-	for b in rows.values():
-		if a.r.id == b.r.id or b.d.shape not in ROUND or absf(a.b.y.dot(b.b.y)) < 0.99999:
-			continue
-		var delta: Vector3 = b.p - a.p
-		var along: float = delta.dot(a.b.y)
-		if along == 0.0 or (delta - a.b.y * along).length_squared() > 1e-8:
-			continue
-		var side := "forward" if along > 0 else "reverse"
-		var area: float = a.d.aero.area_m2
-		if area > 0.0:
-			a[side] = minf(a[side], maxf(0.0, 1.0 - b.d.aero.area_m2 / area))
-
-
 # Resolve each path just once, including leaf-first input. A complete row
 # supplies its depth and the nearest upstream feed boundary to its children.
 # A solid's own propellant is private, but that is not a boundary for them.
@@ -191,14 +174,17 @@ static func _bind(parts: Array, library, flight: bool) -> Dictionary:
 	if not _connect(rows):
 		return {}
 	var ordered := {}
+	var faces: Array[Dictionary] = []
 	for row in parts:
 		var a: Dictionary = rows[row.id]
 		if a.d.propellant == "solid":
 			a.region = row.id
 		a.pool = str(a.region) + "/" + a.d.propellant
-		if flight:
-			_exposure(a, rows)
+		if flight and a.d.shape in ROUND:
+			faces.append(a)
 		ordered[row.id] = a
+	if faces.size() > 1:
+		Exposure.new(faces).apply()
 	return ordered
 
 
@@ -211,10 +197,49 @@ static func properties(rows: Dictionary) -> Dictionary:
 	return table.properties()
 
 
-static func children(rows: Dictionary, root: int) -> Array:
+## Index a connected assembly once per set of cuts. Retain the same
+## child order as a direct scan of the current attachment records.
+static func child_index(rows: Dictionary) -> Dictionary:
+	var links := {}
+	for a in rows.values():
+		var parent: int = a.r.parent
+		if not links.has(parent):
+			links[parent] = []
+		links[parent].append(a.r.id)
+	return links
+
+
+## Traverse breadth first. A previous separation can only remove a
+## subtree. A projection may also have scheduled it for this stage.
+static func branch(rows: Dictionary, links: Dictionary, root: int, scheduled := {}) -> Array:
+	if scheduled.has(root):
+		return []
 	var ids := [root]
 	for id in ids:
-		for a in rows.values():
-			if a.r.parent == id:
-				ids.append(a.r.id)
+		if not links.has(id):
+			continue
+		for child in links[id]:
+			if rows.has(child) and not scheduled.has(child):
+				ids.append(child)
 	return ids
+
+
+## Create a reader for one budget sequence. Each cut consumes the
+## descendants that still belong to this vessel. The deck and vacuum
+## estimates can use the same event list. A live separation still needs
+## its own impulse, so it uses branch() directly for each ordered cut.
+static func projected_cuts() -> Callable:
+	return _projected_cut.bind({}, {})
+
+
+static func _projected_cut(rows: Dictionary, root: int, links: Dictionary, scheduled: Dictionary) -> Array:
+	if links.is_empty():
+		links.merge(child_index(rows))
+	var ids := branch(rows, links, root, scheduled)
+	for id in ids:
+		scheduled[id] = true
+	return ids
+
+
+static func children(rows: Dictionary, root: int) -> Array:
+	return branch(rows, child_index(rows), root)

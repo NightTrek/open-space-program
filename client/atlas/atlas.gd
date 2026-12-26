@@ -25,6 +25,7 @@ const F = System.F
 var frames := Destinations.Frames.vela()
 var destinations := Destinations.new(frames, Forecast.Origins.HOME)
 var _air := {}
+var _rotation := {}
 var plot := Plot.new()
 var console := Console.new()
 var ship
@@ -36,6 +37,7 @@ var _gravity: GravityStudy
 var peer_paths := []
 var primary := ""
 var focus_id := ""
+var _isolated_peer
 var target_id := ""
 var target_index := -1
 var frame_mode := "local"
@@ -68,6 +70,7 @@ func _ready() -> void:
 		var env := Forecast.Origins.frame_environment(destinations.key(id))
 		if env:
 			_air[id] = System.Orbit.boundary(env)
+			_rotation[id] = env.rotation_rps
 	size = Vector2(1280, 724)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var background := ColorRect.new()
@@ -88,6 +91,13 @@ func _ready() -> void:
 
 func atmosphere_m(id: String) -> float:
 	return _air.get(id, 0.0)
+
+
+func rotation_rps(id: String) -> Array:
+	# A flight can carry a local override. Other globes keep their
+	# own edition's spin regardless of the selected camera origin.
+	var angular: Array = ship.state.environment.rotation_rps if ship and id == primary else _rotation.get(id, F.ZERO)
+	return angular.duplicate()
 
 
 func _visibility() -> void:
@@ -155,6 +165,13 @@ func flight_number(index: int) -> int:
 	return _flight_ids.get(peers[index], index + 1)
 
 
+func frame_label() -> String:
+	var owner = _isolated_peer if _isolated_peer else ship
+	if focus_id == "local" and _flight_ids.has(owner):
+		return "Flight %02d   /   isolated" % _flight_ids[owner]
+	return focus_id.capitalize() + "   /   inertial"
+
+
 func present(craft, others: Array, epoch_s: float, burns, playing: bool,
 		flight_ids: Dictionary = {}, frame_keys: Dictionary = {}) -> void:
 	if not craft or craft.state.is_empty():
@@ -208,6 +225,7 @@ func present(craft, others: Array, epoch_s: float, burns, playing: bool,
 		target_index = -1
 		target_id = destinations.suggested(primary)
 		focus_id = primary
+		_isolated_peer = null
 		frame_mode = "local"
 		trail = []
 		_manual_span = false
@@ -216,6 +234,8 @@ func present(craft, others: Array, epoch_s: float, burns, playing: bool,
 	elif changed and old_target:
 		target_index = peers.find(old_target)
 		target_id = "peer-%d" % target_index if target_index >= 0 else primary
+		if target_index < 0 and not destinations.has(target_id):
+			target_id = destinations.suggested(primary)
 	if not _manual_span:
 		var arc := Coast.new()
 		if not arc.read(craft.state):
@@ -225,7 +245,6 @@ func present(craft, others: Array, epoch_s: float, burns, playing: bool,
 			span_s += maxf(0.0, reading.nodes.back().epoch_s - craft.state.elapsed_s)
 	if initial or changed or previous != primary:
 		console.destinations()
-	_observe()
 	_rebuild(initial or previous != primary)
 
 
@@ -233,7 +252,9 @@ func _observe() -> void:
 	var p: Array = ship.state.position_m
 	if trail and trail.back().tick >= ship.state.tick:
 		return
-	var sample := {"tick": ship.state.tick, "position_m": p.duplicate(), "epoch_s": clock_s}
+	# Translate the trail at the same solved instant as its NOW marker.
+	# The range clock can already include part of the next solver tick.
+	var sample := {"tick": ship.state.tick, "position_m": p.duplicate(), "epoch_s": coast.world_s}
 	if trail.size() >= 2:
 		# Keep sparse points on nearly straight stretches. This only
 		# simplifies the history drawing, never the active trajectory.
@@ -287,10 +308,21 @@ func _rebuild(reframe: bool) -> void:
 	if not coast.build(ship.state, clock_s, span_s):
 		warning = coast.reason
 		return
+	_observe()
 	for peer in peers:
 		var path := Forecast.new(_keys.get(peer))
 		path.build(peer.state, clock_s, span_s)
 		peer_paths.append(path)
+	if _isolated_peer:
+		var index := peers.find(_isolated_peer)
+		if focus_id != "local":
+			_isolated_peer = null
+		elif index < 0 or peer_paths[index].primary != "local":
+			# The focused local origin disappeared or became identified.
+			_isolated_peer = null
+			focus_id = primary
+			frame_mode = "local"
+			reframe = true
 	var plans: Array = solution.get("nodes", reading.get("nodes", []))
 	if solution.get("finite", false):
 		if not proposed.rehearse(ship.state, clock_s, span_s, solution):
@@ -301,7 +333,7 @@ func _rebuild(reframe: bool) -> void:
 	cursor_s = clampf(cursor_s, 0.0, end_s)
 	var other = target()
 	var pole := []
-	if other is Forecast and other.legs and other.primary == primary:
+	if other is Forecast and other.legs and other.primary == primary and can_scan():
 		var peer_coast: Coast = other.legs.front().coast
 		if peer_coast.inclination_deg != null:
 			pole = peer_coast.normal
@@ -343,16 +375,32 @@ func orbit_snapshot() -> Dictionary:
 	return values
 
 
+## "Local" is a label for one isolated origin. Only the flight whose
+## origin we focused can supply positions there, including its own burns.
+func plots_ship() -> bool:
+	return not _isolated_peer if focus_id == "local" else primary != "local"
+
+
+func plots_peer(index: int) -> bool:
+	return peers[index] == _isolated_peer if focus_id == "local" else peer_paths[index].primary != "local"
+
+
 func _sample() -> void:
 	rows.clear()
 	marks.clear()
+	nearest = {}
 	var transit := focus_id == destinations.root_id
 	for i in peer_paths.size():
+		if not plots_peer(i):
+			continue
 		var series: Array = peer_paths[i].paths(45 if running else 90, focus_id, cursor_s, transit)
 		for path in series:
 			path.role = "peer"
 			path.index = i
 			rows.append(path)
+	if not plots_ship():
+		console.events()
+		return
 	for forecast in [coast, proposed]:
 		if not forecast.legs:
 			continue
@@ -376,8 +424,9 @@ func _sample() -> void:
 			var n: Dictionary = nodes[key]
 			if n and n.time_s <= coast.legs.front().finish_s:
 				var point := coast.at(n.time_s, focus_id)
-				point.kind = "AN" if key == "ascending" else "DN"
-				marks.append(point)
+				if point:
+					point.kind = "AN" if key == "ascending" else "DN"
+					marks.append(point)
 	if nearest and nearest.interior and not selects_body(primary):
 		var pass_by := prediction().at(nearest.time_s, focus_id)
 		if pass_by:
@@ -387,16 +436,30 @@ func _sample() -> void:
 	console.events()
 
 
+func _transfer_frame() -> String:
+	# Siblings share their parent. A moon and its planet share the
+	# planet's frame in either direction.
+	return primary if System.BODIES[target_id].parent == primary else System.BODIES[primary].parent
+
+
 func focus(mode: String) -> void:
+	# After dismissing a proposal there is no transfer left to fit.
+	if mode == "transfer" and not solution:
+		mode = "local"
 	frame_mode = mode
+	_isolated_peer = null
 	match mode:
 		"system":
 			focus_id = destinations.root_id
 		"target":
 			var peer = target_peer()
 			focus_id = peer_paths[peers.find(peer)].primary if peer else target_id
+			if focus_id == "local":
+				_isolated_peer = peer
 		"moons":
 			focus_id = destinations.home_id
+		"transfer":
+			focus_id = _transfer_frame()
 		_:
 			focus_id = primary
 	_sample()
@@ -610,7 +673,7 @@ func _display(offer: Dictionary) -> void:
 		span_s = solution.arrival_s - coast.elapsed_s + period
 		pinned = true
 		cursor_s = solution.arrival_s - coast.elapsed_s
-		focus_id = primary if System.BODIES[target_id].parent == primary else System.BODIES[primary].parent
+		focus_id = _transfer_frame()
 		frame_mode = "transfer"
 	else:
 		warning = offer.reason

@@ -85,7 +85,7 @@ func propellants() -> Dictionary:
 	if state.is_empty():
 		return {}
 	var out := Propulsion.Readings.project(_rows, _demand(O.sample(state)))
-	out.vacuum = vacuum_budget(_rows, Budget.sequence(_rows, Assembly.children), _library)
+	out.vacuum = vacuum_budget(_rows, Budget.sequence(_rows, Assembly.projected_cuts()), _library)
 	return out
 
 
@@ -374,8 +374,27 @@ func restore(data: Variant) -> bool:
 	return _adopt(candidate)
 
 
+# One demand samples one air state at full rated setting. Only built-in,
+# immutable definitions have a pure rating that can be reused here. The
+# returned per-motor dictionaries remain detached and independently mutable.
+class Ratings:
+	var values := {}
+
+	func performance(part: Dictionary, pressure: float, setting: float, mach: float, rho: float) -> Dictionary:
+		var id: String = part.id
+		if values.has(id):
+			return values[id].duplicate()
+		var result := Catalog.performance(part, pressure, setting, mach, rho)
+		values[id] = result
+		return result
+
+
 func _demand(air: Dictionary) -> Dictionary:
-	return Propulsion.demand(_layout.feed, state.controls, air, _library) if _layout.has_lit_motor() else {}
+	if not _layout.has_lit_motor():
+		return {}
+	if _layout.repeated_motors and is_same(_library, Catalog):
+		return Propulsion.demand(_layout.feed, state.controls, air, Ratings.new())
+	return Propulsion.demand(_layout.feed, state.controls, air, _library)
 
 
 func _can_burn() -> bool:
