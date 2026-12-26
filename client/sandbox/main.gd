@@ -14,6 +14,7 @@ var panels := {}
 var page := ""
 var nav := Navigation.new()
 var _previous := "Workshop"
+var _return_focus: Control
 
 
 func _ready() -> void:
@@ -73,11 +74,12 @@ func _place_pad(key: Dictionary, pad: Dictionary) -> void:
 	panels.Workshop.set_sites(session.sites(), session.launch_site())
 
 
-func _centre() -> void:
+func _centre(focus: Control) -> void:
 	if page == "Centre":
 		_back()
 		return
 	_previous = page
+	_return_focus = focus if focus and panels.Workshop.is_ancestor_of(focus) else null
 	if not panels.has("Centre"):
 		var centre = load("res://client/sandbox/centre/page.gd").new()
 		centre.return_requested.connect(_back)
@@ -101,6 +103,9 @@ func _back() -> void:
 		panels.Centre.hide()
 		page = "Workshop"
 		panels.Workshop.show()
+		if is_instance_valid(_return_focus) and _return_focus.is_visible_in_tree():
+			_return_focus.grab_focus()
+		_return_focus = null
 		_update_bar()
 	else:
 		show_page("Range" if session.line.active() else "Workshop")
@@ -141,6 +146,7 @@ func show_page(id: String) -> void:
 			_mount(id, deck)
 	elif id != "Workshop":
 		return
+	_return_focus = null
 	page = id
 	for key in panels:
 		panels[key].visible = key == page
@@ -188,7 +194,7 @@ func _action(id: String) -> void:
 	if focus is LineEdit:
 		focus.release_focus()
 	match id:
-		"Centre": _centre()
+		"Centre": _centre(focus)
 		"Workshop", "Range":
 			if page != id:
 				show_page(id)

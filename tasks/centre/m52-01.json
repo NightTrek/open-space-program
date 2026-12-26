@@ -8,6 +8,7 @@
   ],
   "paths": [
     "README.md",
+    "client/drafting/overlay.gd",
     "client/flightline/deck.gd",
     "client/sandbox/centre",
     "client/sandbox/checkride.gd",

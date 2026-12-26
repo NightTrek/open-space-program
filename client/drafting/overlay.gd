@@ -41,7 +41,7 @@ func _ready() -> void:
 	_subtitle = UI.text(self, Rect2(367, 127, 521, 31), "", 15, UI.SEA)
 	_subtitle.name = "Subtitle"
 	UI.button(self, "Close", Rect2(821, 91, 77, 36), "Close", hide, false, 15)
-	hidden.connect(_clear)
+	visibility_changed.connect(_visibility)
 	hide()
 
 
@@ -79,6 +79,15 @@ func _value(index: int, title: String, result: String, color := UI.TEXT) -> void
 	var y := 208 + index * 30 if mode == "Analysis" else 167 + index * 36
 	_line(title, Rect2(367, y, 246, 30), UI.SUB, false, 15)
 	_line(result, Rect2(581, y, 313, 30), color, true, 15)
+
+
+func _visibility() -> void:
+	# A parent can be hidden for a visit to the fleet. Only an explicit
+	# dismissal ends this dialog and its draft latitude or search.
+	if not visible:
+		_clear()
+	elif is_visible_in_tree() and not _items.is_empty():
+		$Close.grab_focus()
 
 
 func _clear() -> void:

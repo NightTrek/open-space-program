@@ -2,6 +2,8 @@
 
 Click **Flight centre** at the top left or press **F1**. The centre pauses flight, shows the designs you can open and lets you choose a vehicle on the shared clock. Press **F1**, **Escape**, **Back** or the controller's **B** button to return. You can reopen a running flight and decide when to restart the clock.
 
+If you opened the centre from the Library or the launch point editor, **Back** resumes that dialog with the draft intact. Choosing a bay starts a fresh view of the selected design. Apply launch point edits before choosing a bay.
+
 ![Oriel beside Spire and Swift in the two assembly bays](assets/centre_first.png)
 
 ## From a first launch to two active flights
