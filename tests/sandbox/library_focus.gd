@@ -1,5 +1,5 @@
 extends "res://tests/sandbox_day.gd"
-## A header action may leave the Library open. A subsequent key must never
+## A header action may leave a dialog open. A subsequent key must never
 ## reach the bay controls behind it, even if a save or restore fails.
 const FILES := "Workshop/Files"
 const SHEET := "Workshop/Overlay"
@@ -11,9 +11,9 @@ func check(id: String, actual: Variant, expected: Variant) -> void:
 	super.check("library_focus." + id, actual, expected)
 
 
-func _inside(previous: Control = null) -> bool:
+func _inside(previous: Control = null, mode := "Files") -> bool:
 	var owner := root.gui_get_focus_owner()
-	return menu.is_visible_in_tree() and menu.get("mode") == "Files" and owner is Button \
+	return menu.is_visible_in_tree() and menu.get("mode") == mode and owner is Button \
 		and menu.is_ancestor_of(owner) and owner.is_visible_in_tree() and not owner.disabled and owner != previous
 
 
@@ -50,33 +50,37 @@ func _focus_target(previous: Control = null) -> String:
 	return str(app.get_path_to(owner)) if owner else "None"
 
 
-func _cancelled_save() -> void:
-	await click(FILES)
+func _drag_off_save(id: String) -> void:
 	var save: Button = app.get_node("Nav/Save")
 	var at := save.get_global_rect().get_center()
 	var outside := at + Vector2(0, save.size.y * 2)
+	# Move onto Save, press it, drag into the workshop, then release.
+	for down in [true, false]:
+		var motion := InputEventMouseMotion.new()
+		motion.position = at if down else outside
+		if not down:
+			motion.relative = outside - at
+			motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		root.push_input(motion, true)
+		await process_frame
+		var button := InputEventMouseButton.new()
+		button.position = motion.position
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.pressed = down
+		if down:
+			button.button_mask = MOUSE_BUTTON_MASK_LEFT
+		root.push_input(button, true)
+		await process_frame
+		if down:
+			check(id + ".pressed", save.is_pressed(), true)
+	check(id + ".cancelled", not save.is_pressed() and not FileAccess.file_exists(app.slot + ".workshop"), true)
+
+
+func _cancelled_save() -> void:
+	await click(FILES)
 	for key in [KEY_DOWN, KEY_TAB]:
 		var id := "cancel." + OS.get_keycode_string(key)
-		# Move onto Save, press it, drag into the workshop, then release.
-		for down in [true, false]:
-			var motion := InputEventMouseMotion.new()
-			motion.position = at if down else outside
-			if not down:
-				motion.relative = outside - at
-				motion.button_mask = MOUSE_BUTTON_MASK_LEFT
-			root.push_input(motion, true)
-			await process_frame
-			var button := InputEventMouseButton.new()
-			button.position = motion.position
-			button.button_index = MOUSE_BUTTON_LEFT
-			button.pressed = down
-			if down:
-				button.button_mask = MOUSE_BUTTON_MASK_LEFT
-			root.push_input(button, true)
-			await process_frame
-			if down:
-				check(id + ".pressed", save.is_pressed(), true)
-		check(id + ".cancelled", not save.is_pressed() and not FileAccess.file_exists(app.slot + ".workshop"), true)
+		await _drag_off_save(id)
 		check(id + ".focus", _focus_target(), "Library")
 		for i in (3 if key == KEY_TAB else 1):
 			var before := root.gui_get_focus_owner()
@@ -94,6 +98,15 @@ func _cancelled_save() -> void:
 	check("cancel.header_activation", commands, ["Range"])
 
 
+func _visible_enter(id: String, mode := "Files") -> void:
+	var activated := []
+	if _inside(null, mode):
+		var target := root.gui_get_focus_owner() as Button
+		target.pressed.connect(func(): activated.append(true))
+	await press(KEY_ENTER)
+	check(id, activated, [true])
+
+
 func _save_and_activate() -> void:
 	await click(FILES)
 	await click("Nav/Save")
@@ -105,12 +118,7 @@ func _save_and_activate() -> void:
 		await press(KEY_TAB)
 		check("tab%d" % i, _inside(before), true)
 	check("before_enter", app.session.snapshot() == original, true)
-	var activated := []
-	if _inside():
-		var target := root.gui_get_focus_owner() as Button
-		target.pressed.connect(func(): activated.append(true))
-	await press(KEY_ENTER)
-	check("visible_enter", activated, [true])
+	await _visible_enter("visible_enter")
 	var session = app.session
 	await click(FILES)
 	await click("Nav/Restore")
@@ -143,6 +151,35 @@ func _navigation() -> void:
 	check("navigation", app.session.snapshot() == original, true)
 
 
+func _dialog(opener: String, mode: String) -> void:
+	app.slot = "user://focus-%s.json" % mode
+	await click(opener)
+	await _drag_off_save(mode)
+	check(mode + ".cancel_focus", _inside(null, mode), true)
+	var owner := root.gui_get_focus_owner()
+	await press(KEY_DOWN)
+	check(mode + ".down", _inside(owner, mode), true)
+	owner = root.gui_get_focus_owner()
+	await press(KEY_F1)
+	check(mode + ".centre", app.page, "Centre")
+	await press(KEY_F1)
+	check(mode + ".returned", _inside(null, mode) and owner.has_focus(), true)
+	await press(KEY_ESCAPE)
+	await click("Nav/Workshop")
+	check(mode + ".dismiss", not menu.visible and app.get_node("Nav/Workshop").has_focus(), true)
+
+	await click(opener)
+	await click("Nav/Save")
+	check(mode + ".saved", _inside(null, mode) and FileAccess.file_exists(app.slot + ".workshop"), true)
+	for i in 4:
+		owner = root.gui_get_focus_owner()
+		await press(KEY_TAB)
+		check(mode + ".tab%d" % i, _inside(owner, mode), true)
+	await _visible_enter(mode + ".visible_enter", mode)
+	await click("Nav/Restore")
+	check(mode + ".restored", not menu.visible and app.session.snapshot() == original, true)
+
+
 func run() -> void:
 	app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
 	app.slot = "user://library-focus.json"
@@ -154,12 +191,20 @@ func run() -> void:
 	await _cancelled_save()
 	await _save_and_activate()
 	await _navigation()
+	await _dialog("Workshop/Analysis", "Analysis")
+	await click("Workshop/Browse/Part0")
+	await _dialog("Workshop/Browse/Details", "Details")
+	await _dialog("Workshop/Browse/Sets", "Sets")
+	await _dialog("Workshop/Site", "Sites")
 	await click("Workshop/Site")
 	await click(SHEET + "/EditPad")
 	await text_in(SHEET + "/Pad/Latitude", "12.5")
 	await press(KEY_TAB)
 	check("pad_field", menu.get_node("Pad/Longitude").has_focus(), true)
 	check("pad_draft", menu.get_node("Pad/Latitude").text, "12.5")
+	await click("Nav/Save")
+	check("pad_save", menu.get_node("Pad/Longitude").has_focus() and
+		menu.get_node("Pad/Latitude").text == "12.5" and app.session.snapshot() == original, true)
 	app.queue_free()
 	await process_frame
 	print("DONE ", count)

@@ -34,7 +34,7 @@ func _ready() -> void:
 	bay.resume_range.connect(show_page.bind("Range"))
 	bay.backup.connect(read_save.bind(true))
 	_mount("Workshop", bay)
-	bay.popup.visibility_changed.connect(_library_focus)
+	bay.popup.visibility_changed.connect(_overlay_focus)
 	show_page("Workshop")
 	if "--self-test" in OS.get_cmdline_user_args():
 		preload("res://client/sandbox/checkride.gd").run(self)
@@ -163,12 +163,11 @@ func _update_bar() -> void:
 	nav.present(page, session.library.bench.bay, session.line)
 
 
-func _library_focus() -> void:
+func _overlay_focus() -> void:
 	# Keep header clicks and shortcuts live without moving keyboard focus
-	# out of the Library, even if a press is dragged off and cancelled.
-	var overlay = panels.Workshop.popup
-	var library_open: bool = overlay.is_visible_in_tree() and overlay.mode == "Files"
-	nav.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED if library_open else FOCUS_BEHAVIOR_INHERITED
+	# out of a Workshop dialog, even if a press is dragged off and cancelled.
+	var dialog_open: bool = panels.Workshop.popup.is_visible_in_tree()
+	nav.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED if dialog_open else FOCUS_BEHAVIOR_INHERITED
 
 
 func _process(_delta: float) -> void:
@@ -199,8 +198,9 @@ func read_save(backup := false) -> void:
 
 func _action(id: String) -> void:
 	# Title edits commit on focus release, including a keyboard save.
+	# An open dialog owns its draft until the player applies it.
 	var focus := get_viewport().gui_get_focus_owner()
-	if focus is LineEdit:
+	if focus is LineEdit and not panels.Workshop.popup.is_ancestor_of(focus):
 		focus.release_focus()
 	match id:
 		"Centre": _centre(focus)
