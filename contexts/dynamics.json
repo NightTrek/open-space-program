@@ -48,6 +48,7 @@
     "surface_math",
     "descent_day",
     "standoff",
-    "approach_plan"
+    "approach_plan",
+    "load_paths"
   ]
 }

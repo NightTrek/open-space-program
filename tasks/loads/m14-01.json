@@ -1,0 +1,21 @@
+{
+  "id": "M14-01",
+  "goal": "SIM-02",
+  "needs": [
+    "M13-03"
+  ],
+  "paths": [
+    "core/rigid/craft.gd",
+    "core/rigid/load_sample.gd",
+    "core/rigid/structure.gd",
+    "core/load_paths",
+    "contexts/dynamics.json",
+    "contexts/load_paths.json",
+    "tests/load_paths.gd",
+    "tests/suites/engineering/load_paths.json",
+    "docs/12-domains.md",
+    "docs/proposals/load-paths.md",
+    "docs/constraint-review.md"
+  ],
+  "accept": "Measure parent-on-child reactions from the actual rigid step. Prove force and moment balance, separate release impulses, preserve trajectory, and keep projection edits and instrumentation out of checkpoints."
+}

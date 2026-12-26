@@ -67,7 +67,7 @@ func _line(copy: String, rect: Rect2, color := UI.TEXT, right := false, points :
 
 
 func _value(index: int, title: String, result: String, color := UI.TEXT) -> void:
-	var y := 167 + index * 36
+	var y := 208 + index * 30 if mode == "Analysis" else 167 + index * 36
 	_line(title, Rect2(367, y, 246, 30), UI.SUB, false, 15)
 	_line(result, Rect2(581, y, 313, 30), color, true, 15)
 
@@ -418,9 +418,10 @@ func _vacuum() -> void:
 
 func _analysis() -> void:
 	_head.text = "Flight estimates"
-	_button("Vacuum", Rect2(569, 91, 114, 36), "Vacuum Δv", _change.bind("Vacuum"), true)
-	_button("Feeds", Rect2(692, 91, 120, 36), "Propellants", _change.bind("Feeds"))
 	_subtitle.text = "Full thrust at deck pressure   /   fixed geometry"
+	_button("Feeds", Rect2(367, 164, 188, 36), "Propellants", _change.bind("Feeds"))
+	_button("Vacuum", Rect2(565, 164, 162, 36), "Vacuum Δv", _change.bind("Vacuum"), true)
+	_button("Loads", Rect2(737, 164, 161, 36), "Load paths", _take.bind("loads", 0))
 	_value(0, "Launch mass", "%.2f kg" % record.mass_kg)
 	_value(1, "Dry mass", "%.2f kg" % record.dry_kg)
 	_value(2, "Propellant on board", "%.2f kg" % record.fuel_kg)

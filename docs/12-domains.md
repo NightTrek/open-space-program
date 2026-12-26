@@ -50,7 +50,7 @@ For a new cross-context change, describe the decision, its single source of trut
 | Domain service | [Orbital geometry](../core/navigation/geometry.gd) calculates frame-relative quantities. | Compare with an independent physical example and edge cases. |
 | Application service | [Fleet](../core/program/fleet.gd) coordinates the simulation clock and multiple owners. | Run a real journey that crosses contexts and reload halfway. |
 | Adapter | [Program records](../core/persistence/record.gd) read an archive through migration and reconstruction. | Decode historical writers into an isolated candidate. A failed validation leaves the live game untouched. |
-| Read model | Research inspection and budget views derive information for a player. | Editing a displayed result leaves authoritative balances and evidence unchanged. |
+| Read model | [Attachment loads](../core/load_paths/loads.gd) reconstruct the force and moment on each branch from a detached physical observation. | Editing any displayed reading leaves the vehicle, its catalog, its controls and the next observation unchanged. |
 
 An aggregate is the group of state that must change consistently in a command. It can contain several objects or compact numerical arrays. Distinct terms can describe the same physical object. An engine specification, an installed engine and an operating engine have different identities. A saved design describes installation choices. It never acquires the fuel consumption history of a previous flight.
 

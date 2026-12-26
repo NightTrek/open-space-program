@@ -1,0 +1,27 @@
+{
+  "id": "M14-02",
+  "goal": "QA-04",
+  "needs": [
+    "M14-01"
+  ],
+  "paths": [
+    "client/load_paths",
+    "client/flightline/loads.gd",
+    "client/flightline/deck.gd",
+    "client/flightline/report.gd",
+    "client/drafting/overlay.gd",
+    "client/drafting/builder.gd",
+    "client/sandbox/checkride.gd",
+    "tests/load_paths",
+    "tests/suites/engineering/load_day.json",
+    "contexts/drafting.json",
+    "contexts/range.json",
+    "contexts/sandbox.json",
+    "docs/19-loads.md",
+    "docs/assets/load_air.png",
+    "docs/assets/load_engine.png",
+    "README.md",
+    "project.godot"
+  ],
+  "accept": "Trace a real installation in both halls and measure the same connectors in flight. Inspect sources, direction, magnitude, split and release. Verify sensor behavior and stable part selection through a process restart."
+}

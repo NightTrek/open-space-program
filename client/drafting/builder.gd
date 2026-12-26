@@ -10,6 +10,8 @@ const Shelf = preload("res://client/drafting/shelf.gd")
 const Inspector = preload("res://client/drafting/inspector.gd")
 const Overlay = preload("res://client/drafting/overlay.gd")
 const Batch = preload("res://client/drafting/batch.gd")
+const LoadPanel = preload("res://client/load_paths/panel.gd")
+const Loads = preload("res://core/load_paths/loads.gd")
 signal rollout(blueprint: Dictionary)
 signal resume_range
 signal backup
@@ -21,6 +23,7 @@ var inspector := Inspector.new()
 var popup := Overlay.new()
 var batch := Batch.new()
 var stats := {}
+var _view: LoadPanel
 var ghosts := []
 var _metrics := []
 var _status: Label
@@ -92,6 +95,8 @@ func _ready() -> void:
 
 
 func present(store) -> void:
+	if _view:
+		_view.hide()
 	batch.cancel()
 	popup.hide()
 	library = store
@@ -272,8 +277,27 @@ func _analysis() -> void:
 	popup.present("Analysis", library, stats)
 
 
+func _inspect() -> void:
+	var reading := Loads.design(library.bench.resolved())
+	if not reading.ok:
+		_say(reading.reason)
+		return
+	if not _view:
+		_view = LoadPanel.new()
+		_view.name = "LoadPaths"
+		_view.position = Vector2(0, 76)
+		_view.size = Vector2(1280, 724)
+		add_child(_view)
+		_view.back.connect(_view.hide)
+	_view.show()
+	_view.show_sample(reading, library.bench.title, library.bench.bay == "horizontal", library.bench.selected, true)
+
+
 func _action(id: String, key: Variant) -> void:
 	match id:
+		"loads":
+			_inspect()
+			return
 		"set", "motors":
 			if id == "motors":
 				shelf.show_motors(key)
@@ -300,6 +324,11 @@ func _action(id: String, key: Variant) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or batch.visible or not library or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if _view and _view.visible:
+		if event.keycode == KEY_ESCAPE:
+			_view.hide()
+			get_viewport().set_input_as_handled()
 		return
 	if popup.visible:
 		if event.keycode == KEY_ESCAPE:

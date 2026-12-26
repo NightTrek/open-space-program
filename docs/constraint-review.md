@@ -81,3 +81,4 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Pairing and practice in the sandbox | [Docking journey](proposals/docking-day.md) | Pending |
 | Body-relative tracks, clearance and optional landing rehearsals | [Surface guidance](proposals/descent.md) | Pending |
 | Rehearsal of a rendezvous at an offset from a rotating collar | [Approach planning](proposals/standoff.md) | Pending |
+| Optional load recording, spatial reactions and release impulses | [Attachment loads](proposals/load-paths.md) | Pending |

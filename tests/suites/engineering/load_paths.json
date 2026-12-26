@@ -1,0 +1,8 @@
+{
+  "suite": "load_paths",
+  "script": "load_paths.gd",
+  "phases": [
+    { "id": "load_paths", "checks": 190 },
+    { "id": "load_flight", "checks": 118 }
+  ]
+}

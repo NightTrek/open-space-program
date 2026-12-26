@@ -20,7 +20,8 @@
   },
   "consumes": {
     "catalogue": "Look up connectors and installed equipment by ID.",
-    "dynamics": "Estimate mass, propellant and forces using the same assembly resolver that starts the actual flight."
+    "dynamics": "Estimate mass, propellant and forces using the same assembly resolver that starts the actual flight.",
+    "load_paths": "Inspect attachment geometry and supported mass for any installed part."
   },
   "suites": [
     "drafting",
@@ -33,6 +34,7 @@
     "propellant_day",
     "paired_orbit",
     "paired_geometry",
+    "load_day",
     "cryogenic_day",
     "propulsion_hardware"
   ]

@@ -7,6 +7,7 @@ signal choose(index: int, piece: int)
 signal analyze(enabled: bool)
 signal edit
 signal retire
+signal structure(id: int)
 signal docking(page: String)
 var _mixtures := Mixtures.new()
 var _line
@@ -36,6 +37,7 @@ func _ready() -> void:
 	_heading = UI.text(self, Rect2(157, 137, 483, 40), "", 25)
 	UI.button(self, "Loads", Rect2(662, 135, 161, 40), "Heat and loads", _tab.bind("sensors"), false, 15)
 	UI.button(self, "Propellants", Rect2(831, 135, 155, 40), "Propellants", _tab.bind("propellants"), false, 15)
+	UI.button(self, "Structure", Rect2(479, 135, 174, 40), "Load paths", _trace, false, 15)
 	UI.button(self, "Rehearse", Rect2(479, 135, 174, 40), "Practice docking", _pair.bind("practice"), false, 15)
 	UI.button(self, "Live", Rect2(662, 135, 141, 40), "Pair flights", _pair.bind("live"), false, 15)
 	UI.button(self, "Resume", Rect2(812, 135, 181, 40), "Open docking", _pair.bind("resume"), true, 15)
@@ -133,6 +135,12 @@ func _pair(page: String) -> void:
 	docking.emit(page)
 
 
+func _trace() -> void:
+	var part: int = _line.active().state.parts[_focus].id
+	hide()
+	structure.emit(part)
+
+
 func _measure() -> void:
 	analyze.emit(not _line.active().state.analysis.enabled)
 	refresh()
@@ -162,7 +170,8 @@ func refresh() -> void:
 	$End.visible = session != null and not current.locked
 	$Activate.visible = $End.visible and current.jet_count == 0
 	_info.visible = not $End.visible
-	_heading.size.x = 310 if history else 483
+	$Structure.visible = _tabs == "sensors"
+	_heading.size.x = 310 if history or $Structure.visible else 483
 	_heading.text = "Flight history" if history else "Hardware instruments"
 	var feeds := _tabs == "propellants"
 	$Loads.visible = not history

@@ -24,6 +24,10 @@ func _assemble() -> void:
 	var width := heading.get_theme_font("font").get_string_size(heading.text,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, heading.get_theme_font_size("font_size")).x
 	check("alder.title_clear", heading.position.x + width <= overlay.get_node("Vacuum").position.x, true)
+	var feeds: Rect2 = overlay.get_node("Feeds").get_rect()
+	var vacuum: Rect2 = overlay.get_node("Vacuum").get_rect()
+	var loads: Rect2 = overlay.get_node("Loads").get_rect()
+	check("alder.actions_clear", not (loads.intersects(vacuum) or loads.intersects(feeds) or vacuum.intersects(feeds)), true)
 	await click("Workshop/Overlay/Feeds")
 	var status: Label = overlay.get_node_or_null("FeedCard/Status")
 	check("alder.motor_off", status != null and status.text == "Engine isolated", true)
@@ -82,6 +86,7 @@ func _assemble() -> void:
 		return
 	await capture("cryo_stack")
 	await click("Workshop/Analysis")
+	await capture("cryo_estimates")
 	await click("Workshop/Overlay/Vacuum")
 	check("alder.first", overlay.get_node("Budget/Stages/Rows/Delta0").text, "4510 m/s")
 	check("alder.second", overlay.get_node("Budget/Stages/Rows/Delta1").text, "7131 m/s")

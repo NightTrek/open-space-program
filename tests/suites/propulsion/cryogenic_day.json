@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "cryo_build",
-      "checks": 37
+      "checks": 38
     },
     {
       "id": "cryo_fly",
@@ -19,6 +19,7 @@
     "PROGRAM.render.cryo_balance": "cryo_balance.png",
     "PROGRAM.render.cryo_closed": "cryo_closed.png",
     "PROGRAM.render.cryo_stack": "cryo_stack.png",
+    "PROGRAM.render.cryo_estimates": "cryo_estimates.png",
     "PROGRAM.render.cryo_stages": "cryo_stages.png",
     "PROGRAM.render.cryo_climb": "cryo_climb.png",
     "PROGRAM.render.cryo_release": "cryo_release.png",
