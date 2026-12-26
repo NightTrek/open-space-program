@@ -15,5 +15,11 @@
     "contexts/range.json",
     "docs/proposals/flight-frames.md"
   ],
-  "accept": "Track each moving piece from its original launch through separation and gravity changes. Restore its solved state and epoch independently and reject contradictory ancestry without mutating the live range."
+  "accept": "Track each moving piece from its original launch through separation and gravity changes. Restore its solved state and epoch independently and reject contradictory ancestry without mutating the live range.",
+  "status": "done",
+  "evidence": {
+    "revision": "51d4817f1db6ff27fb605871ef95893611d87f53",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "frame_ancestry passed 96 checks in each mode. Identity and origin survive separation, changes of primary and restoration."
+  }
 }

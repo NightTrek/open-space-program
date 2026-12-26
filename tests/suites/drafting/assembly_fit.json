@@ -1,0 +1,15 @@
+{
+  "suite": "assembly_fit",
+  "script": "drafting/assembly_fit.gd",
+  "phases": [{"id": "assembly_fit", "checks": 137}],
+  "rendered": [
+    "ASSEMBLY_FIT.visible.pair",
+    "ASSEMBLY_FIT.visible.events",
+    "ASSEMBLY_FIT.visible.aircraft"
+  ],
+  "screenshots": {
+    "ASSEMBLY_FIT.png.pair": "assembly_fit_pair.png",
+    "ASSEMBLY_FIT.png.events": "assembly_fit_events.png",
+    "ASSEMBLY_FIT.png.aircraft": "assembly_fit_aircraft.png"
+  }
+}

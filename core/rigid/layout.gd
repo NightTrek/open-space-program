@@ -1,7 +1,8 @@
 extends RefCounted
 ## A private index over a bound assembly. Each member keeps the original live
 ## state record. Geometry and role membership last only until the next bind.
-const F := preload("res://core/rigid/frame.gd")
+const Table := preload("res://core/rigid/inertia.gd")
+const Inertia := Table.Part
 
 
 class Surface:
@@ -60,40 +61,13 @@ class Member:
 		specs = d.specs
 
 
-class Inertia:
-	var r: Dictionary
-	var dry: float
-	# Local SI positions and unit tensor entries must remain binary64.
-	var x: float
-	var y: float
-	var z: float
-	var xx: float
-	var yy: float
-	var zz: float
-	var xy: float
-	var xz: float
-	var yz: float
-
-	func _init(a: Dictionary) -> void:
-		r = a.r
-		dry = a.d.dry_kg
-		x = r.p_m[0]
-		y = r.p_m[1]
-		z = r.p_m[2]
-		xx = a.unit[0]
-		yy = a.unit[1]
-		zz = a.unit[2]
-		xy = a.unit[3]
-		xz = a.unit[4]
-		yz = a.unit[5]
-
-
 var members: Array[Member] = []
 var inertia: Array[Inertia] = []
 var feed := {}
 var motors: Array[Dictionary] = []
 var wheels := {}
 var staged := {}
+var _moments: Table
 
 
 func _init(rows: Dictionary) -> void:
@@ -113,6 +87,7 @@ func _init(rows: Dictionary) -> void:
 			wheels[a.r.id] = a
 		if engine or a.d.specs.has("release_ns"):
 			staged[a.r.id] = a
+	_moments = Table.new(inertia)
 
 
 func has_lit_motor() -> bool:
@@ -125,52 +100,9 @@ func has_lit_motor() -> bool:
 
 
 func properties() -> Dictionary:
-	return measure(inertia)
+	return _moments.properties()
 
 
-# Keep both reductions in row order. Grouping fixed masses into a single
-# contribution changes floating point cancellation during long powered arcs.
+# Retain the standalone entry point for callers with prebound parts.
 static func measure(parts: Array[Inertia]) -> Dictionary:
-	var mass := 0.0
-	var fuel := 0.0
-	var mx := 0.0
-	var my := 0.0
-	var mz := 0.0
-	for part in parts:
-		var contents: float = part.r.fuel_kg
-		var kg := contents + part.dry
-		mass += kg
-		fuel += contents
-		mx += kg * part.x
-		my += kg * part.y
-		mz += kg * part.z
-	if mass <= 0.0 or not is_finite(mass):
-		return {}
-	var inv_mass := 1.0 / mass
-	var cx := mx * inv_mass
-	var cy := my * inv_mass
-	var cz := mz * inv_mass
-	var xx := 0.0
-	var yy := 0.0
-	var zz := 0.0
-	var xy := 0.0
-	var xz := 0.0
-	var yz := 0.0
-	for part in parts:
-		var kg: float = part.r.fuel_kg + part.dry
-		var x := part.x - cx
-		var y := part.y - cy
-		var z := part.z - cz
-		var rr := x * x + y * y + z * z
-		xx += kg * (part.xx + rr - x * x)
-		yy += kg * (part.yy + rr - y * y)
-		zz += kg * (part.zz + rr - z * z)
-		xy += kg * (part.xy - x * y)
-		xz += kg * (part.xz - x * z)
-		yz += kg * (part.yz - y * z)
-	var tensor := [xx, yy, zz, xy, xz, yz]
-	var inverse := F.inverse(tensor)
-	if inverse.is_empty():
-		return {}
-	return {"kg": mass, "fuel": fuel, "center": [cx, cy, cz], "at": Vector3(cx, cy, cz),
-		"tensor": tensor, "inverse": inverse}
+	return Table.new(parts).properties()

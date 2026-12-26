@@ -7,15 +7,9 @@ const Plan = preload("res://core/drafting/plan.gd")
 func present(store) -> void:
 	# A previous vehicle's search or placement stage must not silently
 	# affect the first attachment on a different design.
-	shelf.get_node("Search").clear()
-	shelf.get_node("Category").select(0)
-	shelf.get_node("Fuel").select(0)
-	shelf.category = ""
-	shelf.propellant = ""
-	shelf.pinned = false
-	shelf.start = 0
+	shelf.reset_filters()
 	super.present(store)
-	inspector._reset()
+	inspector.reset_placement()
 
 
 func change_bay(bay: String) -> void:

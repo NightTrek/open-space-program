@@ -119,19 +119,24 @@ static func _valid_offsets(options: Dictionary) -> bool:
 	return true
 
 
-func propose(part_id: String, parent := 0, port := "bottom", options := {}, source := 0) -> Placement:
+func _placement(parent: int, options: Dictionary) -> Placement:
 	var work := Placement.new(self, _revision, _serial)
-	if not Catalog.all().has(part_id):
-		work.reason = "Choose a catalog part."
-	elif not _parameters(options):
+	if not _parameters(options):
 		work.reason = "Use a nonnegative stage number and a fill from empty to full."
 	elif not _valid_offsets(options):
 		work.reason = "Use finite distances and angles."
 	elif not _items.is_empty() and not _items.has(parent):
 		work.reason = "Choose the part to attach to."
+	return work
+
+
+func propose(part_id: String, parent := 0, port := "bottom", options := {}, source := 0) -> Placement:
+	var work := _placement(parent, options)
+	if not Catalog.all().has(part_id):
+		work.reason = "Choose a catalog part."
 	elif source and (not _items.has(source) or _items[source].part_id != part_id):
 		work.reason = "Choose a branch to copy."
-	else:
+	elif work.reason.is_empty():
 		var pieces := []
 		if source:
 			for id in descendants(source):
@@ -140,6 +145,18 @@ func propose(part_id: String, parent := 0, port := "bottom", options := {}, sour
 			pieces.append({"id": 0, "part_id": part_id, "link": 0, "stage": int(options.get("stage", 0)),
 				"fill": float(options.get("fill", 1.0)), "enabled": options.get("enabled", true)})
 		work.configure(pieces, _items.get(parent, {}), port, options, _items.size())
+	return work
+
+
+## The shelf supplies a previously validated, detached, parent-first tree.
+func _reuse(parts: Array, parent: int, port: String, options: Dictionary, mates: Array) -> Placement:
+	var work := _placement(parent, options)
+	if parts.is_empty():
+		work.reason = "Choose a saved assembly."
+	elif parent and not _items.has(parent):
+		work.reason = "Choose the part to attach to."
+	elif work.reason.is_empty():
+		work.configure(parts, _items.get(parent, {}), port, options, _items.size(), mates)
 	return work
 
 
@@ -262,13 +279,17 @@ func copy_branch(id: int, parent: int, port: String, options := {}) -> bool:
 
 
 func snapshot() -> Dictionary:
+	return _snapshot_of(title, bay, selected, _serial, _items.values())
+
+
+static func _snapshot_of(name: String, studio: String, leader: int, serial: int, members: Array) -> Dictionary:
 	var parts := []
-	for original in _items.values():
+	for original in members:
 		var entry: Dictionary = original.duplicate(true)
 		entry.pose = Joints.pack(original.transform)
 		entry.erase("transform")
 		parts.append(entry)
-	return {"schema": SCHEMA, "name": title, "bay": bay, "selected": selected, "serial": _serial, "parts": parts}
+	return {"schema": SCHEMA, "name": name, "bay": studio, "selected": leader, "serial": serial, "parts": parts}
 
 
 static func _valid_links(records: Dictionary) -> bool:
@@ -309,7 +330,8 @@ static func _valid_links(records: Dictionary) -> bool:
 
 
 func _decode(raw: Variant) -> bool:
-	if not raw is Dictionary or raw.get("schema") != SCHEMA or not raw.get("name") is String:
+	if not raw is Dictionary or not raw.get("schema") is String or raw.schema != SCHEMA \
+			or not raw.get("name") is String:
 		return false
 	if raw.get("bay") not in BAYS or not raw.get("parts") is Array:
 		return false

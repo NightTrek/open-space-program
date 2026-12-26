@@ -1,0 +1,19 @@
+{
+  "id": "M25-02",
+  "goal": "YARD-02",
+  "needs": [
+    "M25-01"
+  ],
+  "paths": [
+    "client/drafting/assembly_cards.gd",
+    "client/drafting/assembly_entry.gd",
+    "client/drafting/assembly_layout.gd",
+    "client/drafting/assembly_list.gd",
+    "client/drafting/assembly_preview.gd",
+    "client/drafting/assembly_shelf.gd",
+    "tests/drafting/assembly_shelf.gd",
+    "tests/suites/drafting/assembly_shelf.json",
+    "docs/proposals/assembly-shelf.md"
+  ],
+  "accept": "Inspect, find and remove detached assemblies in a shared library. Inspect saved positions and connector normals, browse by keyboard and verify no changes to installed designs."
+}

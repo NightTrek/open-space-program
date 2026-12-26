@@ -13,5 +13,11 @@
     "tests/flightline/pads.gd",
     "tests/suites/range/launch_pads.json"
   ],
-  "accept": "Record the next pad separately from every launch and preserve a launch across staging and frame changes. Restore previous checkpoint versions and reject malformed history before adoption."
+  "accept": "Record the next pad separately from every launch and preserve a launch across staging and frame changes. Restore previous checkpoint versions and reject malformed history before adoption.",
+  "status": "done",
+  "evidence": {
+    "revision": "51d4817f1db6ff27fb605871ef95893611d87f53",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "launch_pads passed 77 checks in each mode. The selected origin survives a save and reload, with validation of malformed and older records."
+  }
 }

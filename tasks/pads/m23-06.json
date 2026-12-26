@@ -17,5 +17,11 @@
     "tests/suites/engineering/pad_hardware.json",
     "docs/proposals/pad-hardware.md"
   ],
-  "accept": "Align a launch facility, landmark scales, markings and camera with the live flight at a common display epoch. Inspect the result after separation, across the date line, at the poles and after reload."
+  "accept": "Align a launch facility, landmark scales, markings and camera with the live flight at a common display epoch. Inspect the result after separation, across the date line, at the poles and after reload.",
+  "status": "done",
+  "evidence": {
+    "revision": "51d4817f1db6ff27fb605871ef95893611d87f53",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "pad_hardware passed 206 headless and 220 rendered checks. Local hardware follows the selected pad and runway. The sky clock follows shared range time across different launch ages and a restore."
+  }
 }

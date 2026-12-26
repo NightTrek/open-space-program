@@ -1,0 +1,7 @@
+{
+  "suite": "planning_exact",
+  "script": "drafting/planning_exact.gd",
+  "phases": [
+    {"id": "planning_exact", "checks": 153}
+  ]
+}

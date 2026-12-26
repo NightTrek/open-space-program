@@ -1,0 +1,20 @@
+{
+  "id": "M25-01",
+  "goal": "YARD-02",
+  "needs": [
+    "M24-04"
+  ],
+  "paths": [
+    "core/drafting/library.gd",
+    "core/drafting/plan.gd",
+    "core/drafting/joints.gd",
+    "core/drafting/placement.gd",
+    "core/drafting/subassemblies.gd",
+    "tests/drafting/subassemblies.gd",
+    "tests/suites/drafting/subassemblies.json",
+    "tests/drafting/assembly_index.gd",
+    "tests/drafting/assembly_records.gd",
+    "docs/proposals/subassemblies.md"
+  ],
+  "accept": "Store any branch as a self-contained assembly with independent member, link and event identities. Verify exact installs, one-step undo and atomic restores including legacy, damaged and scaled records."
+}

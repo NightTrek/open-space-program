@@ -1,0 +1,42 @@
+{
+  "suite": "assembly_day",
+  "script": "drafting/assembly_day.gd",
+  "phases": [
+    {
+      "id": "assembly_capture",
+      "checks": 21
+    },
+    {
+      "id": "assembly_recall",
+      "checks": 52
+    },
+    {
+      "id": "assembly_install",
+      "checks": 24
+    },
+    {
+      "id": "assembly_release",
+      "checks": 14
+    },
+    {
+      "id": "assembly_resume",
+      "checks": 11
+    }
+  ],
+  "rendered": [
+    "ASSEMBLY.assembly_archive.legible.0",
+    "ASSEMBLY.assembly_archive.legible.1",
+    "ASSEMBLY.assembly_archive.legible.2",
+    "ASSEMBLY.assembly_fitting.legible.0",
+    "ASSEMBLY.assembly_fitting.legible.1",
+    "ASSEMBLY.assembly_fitting.legible.2",
+    "ASSEMBLY.assembly_flight.legible.0",
+    "ASSEMBLY.assembly_flight.legible.1",
+    "ASSEMBLY.assembly_flight.legible.2"
+  ],
+  "screenshots": {
+    "ASSEMBLY.render.assembly_archive": "assembly_archive.png",
+    "ASSEMBLY.render.assembly_fitting": "assembly_fitting.png",
+    "ASSEMBLY.render.assembly_flight": "assembly_flight.png"
+  }
+}

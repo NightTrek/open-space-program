@@ -7,6 +7,7 @@ const Catalog = preload("res://core/parts/catalog.gd")
 const Sites = preload("res://client/drafting/sites.gd")
 const Studio = preload("res://client/studios/view.gd")
 const Shelf = preload("res://client/drafting/shelf.gd")
+const AssemblyShelf = preload("res://client/drafting/assembly_shelf.gd")
 const Inspector = preload("res://client/drafting/inspector.gd")
 const Overlay = preload("res://client/drafting/overlay.gd")
 const Batch = preload("res://client/drafting/batch.gd")
@@ -24,6 +25,7 @@ var studio := Studio.new()
 var inspector := Inspector.new()
 var popup := Overlay.new()
 var batch := Batch.new()
+var _assemblies: AssemblyShelf
 var stats := {}
 var _view: LoadPanel
 var ghosts := []
@@ -69,7 +71,7 @@ func _ready() -> void:
 	studio.position = Vector2(336, 148)
 	studio.size = Vector2(595, 475)
 	add_child(studio)
-	studio.selected_part.connect(_select)
+	studio.selected_part.connect(inspector.request_host)
 	studio.selected_mount.connect(_mount)
 	studio.selected_surface.connect(_surface)
 	studio.set_drag_forwarding(Callable(), _can_drop, _drop)
@@ -98,9 +100,9 @@ func _ready() -> void:
 	batch.name = "Pattern"
 	add_child(batch)
 	batch.prepared.connect(inspector.accept)
-	inspector.large_placement.connect(batch.present)
-	# One preview root per connector label width. The actual build still
-	# uses every requested angle and every part in the branch.
+	inspector.large_placement.connect(func(work): batch.present(work, inspector.candidate.placements.size()))
+	# Sample the viewport by connector label width. Each displayed
+	# assembly stays whole. The installation still uses every angle.
 	inspector.preview_slots = maxi(1, floori(studio.size.x / (2.0 * Studio.Guides.PAD)))
 	_site_bar()
 
@@ -147,23 +149,20 @@ func _choose_site() -> void:
 func _overlay_closed() -> void:
 	if popup.mode in ["Sites", "Pad"] and $Site.is_visible_in_tree():
 		$Site.grab_focus()
+	elif popup.mode == "Files" and $Files.is_visible_in_tree():
+		$Files.grab_focus()
 
 
 func present(store) -> void:
+	if _assemblies:
+		_assemblies.hide()
+	inspector.begin_design()
 	if _view:
 		_view.hide()
 	batch.cancel()
 	popup.hide()
 	library = store
 	_pending = true
-	inspector.choice = ""
-	inspector.mode = "Attach"
-	inspector.pick_surface = false
-	inspector.port = "bottom"
-	inspector.mate = ""
-	inspector.symmetry = "single"
-	inspector._copy = 0
-	inspector._moving = false
 	shelf.picked = ""
 	shelf.present(store)
 	rebuilt()
@@ -258,6 +257,7 @@ func _surface(id: int, point: Vector3, normal: Vector3) -> void:
 	inspector.point = point
 	inspector.normal = normal
 	inspector.port = "surface"
+	inspector.pick_surface = true
 	inspector.mode = "Attach"
 	_select(id)
 
@@ -268,6 +268,8 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _assemblies and _assemblies.visible:
+		return
 	# Godot's drag forwarding can use a sampled OS cursor rather than the
 	# event that reached this viewport. Retain the current gesture only.
 	if is_visible_in_tree() and event is InputEventMouse and get_viewport().gui_is_dragging():
@@ -305,17 +307,40 @@ func _rename() -> void:
 
 func change_bay(bay: String) -> void:
 	if bay != library.bench.bay:
+		inspector.cancel_assembly(false)
 		library.bench.switch_bay()
 		rebuilt()
 
 
 func history(forward: bool) -> void:
 	if library.bench.redo() if forward else library.bench.undo():
+		inspector.cancel_assembly(false)
 		rebuilt()
 
 
 func _show_files() -> void:
+	inspector.cancel_assembly()
 	popup.present("Files", library)
+
+
+func _open_assemblies() -> void:
+	if not _assemblies:
+		_assemblies = AssemblyShelf.new()
+		_assemblies.name = "Assemblies"
+		_assemblies.position = Vector2(0, 76)
+		add_child(_assemblies)
+		_assemblies.placement_requested.connect(_preview_assembly)
+		_assemblies.changed.connect(func(): _say("Assembly library changed. Save to keep the workshop."))
+		_assemblies.hidden.connect(func():
+			if $Files.is_visible_in_tree():
+				$Files.grab_focus())
+	_assemblies.present(library)
+
+
+func _preview_assembly(id: int) -> void:
+	shelf.set_part("")
+	if inspector.set_assembly(library, id):
+		_set_note()
 
 
 func _save() -> void:
@@ -360,6 +385,9 @@ func _action(id: String, key: Variant) -> void:
 		"site":
 			site_requested.emit(key.duplicate(true))
 			return
+		"assemblies":
+			_open_assemblies()
+			return
 		"loads":
 			_inspect()
 			return
@@ -388,6 +416,8 @@ func _action(id: String, key: Variant) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if _assemblies and _assemblies.visible:
+		return
 	if not is_visible_in_tree() or batch.visible or not library or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if _view and _view.visible:
@@ -400,7 +430,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			popup.hide()
 			get_viewport().set_input_as_handled()
 		return
-	if event.ctrl_pressed or event.meta_pressed:
+	if event.keycode == KEY_ESCAPE and inspector.assembly_id:
+		inspector.cancel_assembly()
+	elif event.ctrl_pressed or event.meta_pressed:
 		if event.keycode == KEY_Z:
 			history(event.shift_pressed)
 		elif event.keycode == KEY_Y:

@@ -27,5 +27,11 @@
     "docs/assets/geographic_heading.png",
     "docs/assets/geographic_orbit.png"
   ],
-  "accept": "Fly Swift back to its own strip while changing the next rollout to a polar launch. Resume under power and reach polar orbit with the other vehicles secured. Inspect the map and restore both disk generations across five application sessions."
+  "accept": "Fly Swift back to its own strip while changing the next rollout to a polar launch. Resume under power and reach polar orbit with the other vehicles secured. Inspect the map and restore both disk generations across five application sessions.",
+  "status": "done",
+  "evidence": {
+    "revision": "51d4817f1db6ff27fb605871ef95893611d87f53",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "pad_day passed 128 headless and 148 rendered checks. Across five sessions Swift resumed a banked turn, landed and parked. Spire restored under power after a polar launch and reached a 149.972 by 150.008 km orbit at 90 degrees."
+  }
 }

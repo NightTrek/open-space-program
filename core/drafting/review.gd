@@ -11,13 +11,13 @@ const GRAVITY := 9.375
 static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.225,
 		gravity_mps2 := GRAVITY) -> Dictionary:
 	var parts := Assembly.resolve(design, Catalog)
-	var rows := Assembly.bind(parts, Catalog)
+	var rows := Assembly.for_review(parts, Catalog)
 	var props := Assembly.properties(rows)
 	var result := {"mass_kg": 0.0, "dry_kg": 0.0, "fuel_kg": 0.0, "thrust_n": 0.0, "twr": 0.0,
 		"com_m": Vector3.ZERO, "force_n": Vector3.ZERO, "torque_nm": Vector3.ZERO, "wing_m2": 0.0,
 		"flow_kg_s": 0.0, "dv_mps": 0.0, "burn_s": 0.0, "up_mps2": 0.0, "gear": 0,
 		"engines": 0, "cost_mcr": 0, "stages": [], "tanks": {}, "problems": [], "inertia": [], "propellants": {}}
-	var events := Craft.Budget.sequence(rows, Assembly.children)
+	var events := Craft.Budget.sequence(rows, _release.bind({}))
 	result.vacuum = Craft.vacuum_budget(rows, events)
 	if gravity_mps2 == 0.0:
 		result.twr = null
@@ -55,7 +55,11 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 				departed[tank.d.propellant] = {"id": id, "stage": step}
 			rows.erase(id)
 			active.erase(id)
-		var stage := _performance(rows, transforms, active, pressure_pa, density, gravity_mps2, step, departed)
+		# Ignition alone leaves the starting mass unchanged. Every later
+		# event follows a potential burn or a change to the attachment tree.
+		if event.drop or result.stages:
+			props = Assembly.properties(rows)
+		var stage := _performance(rows, props, transforms, active, pressure_pa, density, gravity_mps2, step, departed)
 		stage.index = step
 		stage.detached = event.drop.size()
 		result.stages.append(stage)
@@ -72,9 +76,27 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 	return result
 
 
-static func _performance(rows: Dictionary, transforms: Dictionary, active: Dictionary,
+# The deck and vacuum views consume the same event list. The budget
+# owns the union of simultaneous drops. Resolve a child index lazily,
+# scoped to this projection, and ignore previously detached branches.
+static func _release(rows: Dictionary, root: int, children: Dictionary) -> Array:
+	if children.is_empty():
+		for id in rows:
+			var parent: int = rows[id].r.parent
+			if not children.has(parent):
+				children[parent] = []
+			children[parent].append(id)
+	var pending := [root]
+	for id in pending:
+		if children.has(id):
+			for child in children[id]:
+				if rows.has(child):
+					pending.append(child)
+	return pending
+
+
+static func _performance(rows: Dictionary, props: Dictionary, transforms: Dictionary, active: Dictionary,
 		pressure_pa: float, density: float, gravity_mps2: float, step: int, departed: Dictionary) -> Dictionary:
-	var props := Assembly.properties(rows)
 	var result := {"thrust_n": 0.0, "twr": 0.0, "flow_kg_s": 0.0, "engines": 0, "burn_s": 0.0,
 		"mass_kg": props.get("kg", 0.0), "up_mps2": -gravity_mps2, "dv_mps": 0.0, "problems": [],
 		"torque_nm": Vector3.ZERO, "force_n": Vector3.ZERO}

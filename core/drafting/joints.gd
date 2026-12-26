@@ -11,15 +11,28 @@ static func socket(part_id: String, key: String) -> Dictionary:
 	return {}
 
 
-static func connector(part_id: String, normal: Vector3, key := "") -> Dictionary:
+## A surface normal is a direction. The float32 squared length can
+## overflow or underflow even if every component is finite. Rescale in
+## scalar precision when the usual path cannot produce a unit vector.
+static func direction(normal: Vector3) -> Vector3:
+	if not normal.is_finite() or normal == Vector3.ZERO:
+		return Vector3.ZERO
+	var unit := normal.normalized()
+	if unit.is_normalized():
+		return unit
+	var size := maxf(absf(normal.x), maxf(absf(normal.y), absf(normal.z)))
+	return Vector3(normal.x / size, normal.y / size, normal.z / size).normalized()
+
+
+static func connector(part_id: String, normal: Vector3, key := "", exposed := []) -> Dictionary:
 	if key:
 		return socket(part_id, key)
-	var root := socket(part_id, "root")
-	if not root.is_empty() and absf(normal.y) < 0.9:
-		return root
+	var mounts: Array = exposed if exposed else Catalog.get_part(part_id).get("mounts", [])
 	var best := {}
 	var score := -INF
-	for port in Catalog.get_part(part_id).get("mounts", []):
+	for port in mounts:
+		if port.id == "root" and absf(normal.y) < 0.9:
+			return port
 		var value := -normal.dot(port.normal)
 		if value > score:
 			score = value
@@ -70,6 +83,10 @@ static func pack(t: Transform3D) -> Array:
 	return [v.x, v.y, v.z, b.x.x, b.x.y, b.x.z, b.y.x, b.y.y, b.y.z, b.z.x, b.z.y, b.z.z]
 
 
+static func rigid(t: Transform3D) -> bool:
+	return t.is_finite() and t.basis.is_conformal() and is_equal_approx(t.basis.determinant(), 1.0)
+
+
 static func unpack(raw: Variant) -> Variant:
 	if not raw is Array or raw.size() != 12:
 		return null
@@ -78,6 +95,4 @@ static func unpack(raw: Variant) -> Variant:
 			return null
 	var basis := Basis(Vector3(raw[3], raw[4], raw[5]), Vector3(raw[6], raw[7], raw[8]), Vector3(raw[9], raw[10], raw[11]))
 	var t := Transform3D(basis, Vector3(raw[0], raw[1], raw[2]))
-	if not t.is_finite() or not basis.is_conformal() or not is_equal_approx(basis.determinant(), 1.0):
-		return null
-	return t
+	return t if rigid(t) else null

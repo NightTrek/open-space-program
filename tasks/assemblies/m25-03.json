@@ -1,0 +1,27 @@
+{
+  "id": "M25-03",
+  "goal": "YARD-02",
+  "needs": [
+    "M25-02"
+  ],
+  "paths": [
+    "client/drafting/assembly_fit.gd",
+    "client/drafting/batch.gd",
+    "client/drafting/builder.gd",
+    "client/drafting/inspector.gd",
+    "client/drafting/overlay.gd",
+    "client/drafting/pad_editor.gd",
+    "client/drafting/shelf.gd",
+    "client/drafting/sites.gd",
+    "client/controls/inputs.gd",
+    "client/studios/rig.gd",
+    "client/sandbox/bay.gd",
+    "tests/drafting/assembly_fit.gd",
+    "tests/drafting/assembly_guards.gd",
+    "tests/suites/drafting/assembly_fit.json",
+    "tests/suites/drafting/assembly_guards.json",
+    "docs/proposals/assembly-fit.md",
+    "contexts/drafting.json"
+  ],
+  "accept": "Fit whole saved branches to named and surface points, review stages, inspect complete preview copies and install the full requested selection with cancellation. Keep focus and scrolling inside the active window. Reject stale keyboard, pointer, selection and batch results."
+}

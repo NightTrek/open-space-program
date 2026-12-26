@@ -18,5 +18,11 @@
     "tests/suites/aeronautics/runway_bearing.json",
     "tests/suites/aeronautics/runway_display.json"
   ],
-  "accept": "Use a rotating strip for approach, cross-track position and cockpit guidance. Restore two physical circuits mid-turn and preserve the original approach when another bearing is selected."
+  "accept": "Use a rotating strip for approach, cross-track position and cockpit guidance. Restore two physical circuits mid-turn and preserve the original approach when another bearing is selected.",
+  "status": "done",
+  "evidence": {
+    "revision": "51d4817f1db6ff27fb605871ef95893611d87f53",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "runway_bearing and runway_display passed 275 headless and 281 rendered checks, including orientation and circuit instruments at a selected bearing."
+  }
 }

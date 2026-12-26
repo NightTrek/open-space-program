@@ -1,0 +1,17 @@
+{
+  "suite": "assembly_shelf",
+  "script": "drafting/assembly_shelf.gd",
+  "phases": [{"id": "assembly_shelf", "checks": 109}],
+  "rendered": [
+    "ASSEMBLY_UI.colour.branch", "ASSEMBLY_UI.hardware.branch",
+    "ASSEMBLY_UI.colour.port", "ASSEMBLY_UI.marker",
+    "ASSEMBLY_UI.colour.aircraft", "ASSEMBLY_UI.hardware.aircraft",
+    "ASSEMBLY_UI.colour.review", "ASSEMBLY_UI.confirm"
+  ],
+  "screenshots": {
+    "ASSEMBLY_UI.png.branch": "assembly_branch.png",
+    "ASSEMBLY_UI.png.port": "assembly_port.png",
+    "ASSEMBLY_UI.png.aircraft": "assembly_aircraft.png",
+    "ASSEMBLY_UI.png.review": "assembly_review.png"
+  }
+}

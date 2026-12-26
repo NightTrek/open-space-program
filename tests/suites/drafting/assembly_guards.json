@@ -1,0 +1,10 @@
+{
+  "suite": "assembly_guards",
+  "script": "drafting/assembly_guards.gd",
+  "phases": [
+    {
+      "id": "assembly_guards",
+      "checks": 50
+    }
+  ]
+}

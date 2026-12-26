@@ -13,5 +13,11 @@
     "tests/rigid/pad.gd",
     "tests/suites/dynamics/pad_kinematics.json"
   ],
-  "accept": "Orient real aircraft and rockets at a chosen latitude, longitude and bearing. Verify motion at tilted poles and arbitrary epochs, moving ground, a resting vehicle and default flight compatibility."
+  "accept": "Orient real aircraft and rockets at a chosen latitude, longitude and bearing. Verify motion at tilted poles and arbitrary epochs, moving ground, a resting vehicle and default flight compatibility.",
+  "status": "done",
+  "evidence": {
+    "revision": "51d4817f1db6ff27fb605871ef95893611d87f53",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "pad_kinematics passed 362 checks in each mode. The launch pose and surface velocity use the selected latitude, longitude and azimuth, including the poles."
+  }
 }

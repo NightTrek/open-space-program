@@ -94,9 +94,12 @@ static func unit_tensor(d: Dictionary, q: Array) -> Array:
 	return tensor
 
 
-static func _profile(row: Dictionary, d: Dictionary) -> Dictionary:
+static func _profile(row: Dictionary, d: Dictionary, flight: bool) -> Dictionary:
 	var b := F.basis(row.q)
 	var p := F.vector(row.p_m)
+	var profile := {"r": row, "d": d, "p": p, "b": b, "unit": unit_tensor(d, row.q)}
+	if not flight:
+		return profile
 	var contacts := []
 	var size: Vector3 = d.size_m
 	if not d.gear.is_empty():
@@ -112,8 +115,11 @@ static func _profile(row: Dictionary, d: Dictionary) -> Dictionary:
 			for y in [-1, 1]:
 				for z in [-1, 1]:
 					contacts.append(p + b * (Vector3(x, y, z) * size * 0.5))
-	return {"r": row, "d": d, "p": p, "b": b, "unit": unit_tensor(d, row.q),
-		"contacts": contacts, "forward": 1.0, "reverse": 1.0}
+	# Preserve the original literal String keys in the full flight profile.
+	profile["contacts"] = contacts
+	profile["forward"] = 1.0
+	profile["reverse"] = 1.0
+	return profile
 
 
 # Coaxial round parts shield the facing end disk of smaller stack sections.
@@ -134,7 +140,42 @@ static func _exposure(a: Dictionary, rows: Dictionary) -> void:
 			a[side] = minf(a[side], maxf(0.0, 1.0 - b.d.aero.area_m2 / area))
 
 
+# Resolve each path just once, including leaf-first input. A complete row
+# supplies its depth and the nearest upstream feed boundary to its children.
+# A solid's own propellant is private, but that is not a boundary for them.
+static func _connect(rows: Dictionary) -> bool:
+	var path := []
+	for row in rows.values():
+		var at: Dictionary = row
+		while not at.has("depth"):
+			path.append(at)
+			var parent: int = at.r.parent
+			if not parent:
+				break
+			if path.size() >= rows.size() or not rows.has(parent):
+				return false
+			at = rows[parent]
+		while not path.is_empty():
+			var node: Dictionary = path.pop_back()
+			var parent: int = node.r.parent
+			var isolated: bool = node.d.specs.has("release_ns") and not node.d.specs.get("crossfeed", false)
+			node.depth = rows[parent].depth + 1 if parent else 0
+			node.region = node.r.id if not parent or isolated else rows[parent].region
+	return true
+
+
+## Flight always resolves the full contact geometry and face exposure.
 static func bind(parts: Array, library) -> Dictionary:
+	return _bind(parts, library, true)
+
+
+## A design-time mass, feed and engine projection. These rows have no
+## aerodynamic faces or ground contacts. Never pass them to a live solver.
+static func for_review(parts: Array, library) -> Dictionary:
+	return _bind(parts, library, false)
+
+
+static func _bind(parts: Array, library, flight: bool) -> Dictionary:
 	var rows := {}
 	var roots := 0
 	for r in parts:
@@ -143,39 +184,31 @@ static func bind(parts: Array, library) -> Dictionary:
 		for key in ["id", "parent", "stage"]:
 			r[key] = int(r[key])
 		roots += int(r.parent == 0)
-		rows[r.id] = _profile(r, library.get_part(r.part_id))
+		rows[r.id] = _profile(r, library.get_part(r.part_id), flight)
 	if roots != 1:
 		return {}
 	parts.sort_custom(func(a, b): return a.id < b.id)
+	if not _connect(rows):
+		return {}
 	var ordered := {}
 	for row in parts:
 		var a: Dictionary = rows[row.id]
-		var at := a
-		var region := 0
-		var depth := 0
-		while true:
-			if not region and (not at.r.parent or
-					(at.d.specs.has("release_ns") and not at.d.specs.get("crossfeed", false))):
-				region = at.r.id
-			if not at.r.parent:
-				break
-			if not rows.has(at.r.parent) or depth >= rows.size():
-				return {}
-			at = rows[at.r.parent]
-			depth += 1
-		a.depth = depth
-		a.region = row.id if a.d.propellant == "solid" else region
+		if a.d.propellant == "solid":
+			a.region = row.id
 		a.pool = str(a.region) + "/" + a.d.propellant
-		_exposure(a, rows)
+		if flight:
+			_exposure(a, rows)
 		ordered[row.id] = a
 	return ordered
 
 
 static func properties(rows: Dictionary) -> Dictionary:
-	var parts: Array[Layout.Inertia] = []
+	# A one-shot query already has every row. Fill the same columns directly
+	# without first allocating a second set of per-part objects.
+	var table := Layout.Table.new()
 	for a in rows.values():
-		parts.append(Layout.Inertia.new(a))
-	return Layout.measure(parts)
+		table.add(a.r, a.d.dry_kg, a.r.p_m, a.unit)
+	return table.properties()
 
 
 static func children(rows: Dictionary, root: int) -> Array:

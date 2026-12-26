@@ -2,7 +2,9 @@ extends RefCounted
 ## Both halls edit the same file format. Named revisions are frozen copies.
 ## The active workbench remains separate from the last saved revision.
 const Plan = preload("res://core/drafting/plan.gd")
+const Subassemblies = preload("res://core/drafting/subassemblies.gd")
 const VERSION := "assembly-halls/1"
+const WITH_ASSEMBLIES := "assembly-halls/2"
 const EXAMPLES := {
 	"dart": "Dart   /   Sounding rocket",
 	"spire": "Spire   /   Two stage",
@@ -15,6 +17,7 @@ var current := 0
 var next := 1
 var favourites := []
 var reason := ""
+var _shelf := Subassemblies.new()
 
 
 func _init() -> void:
@@ -151,16 +154,67 @@ func toggle_pin(id: String) -> bool:
 	return true
 
 
+func assembly_preview(root := 0) -> Dictionary:
+	return Subassemblies.preview(bench, root if root else bench.selected)
+
+
+func capture_assembly(name: String, root := 0) -> int:
+	var id := _shelf.capture(bench, root if root else bench.selected, name)
+	reason = _shelf.reason
+	return id
+
+
+func assemblies() -> Array[Dictionary]:
+	return _shelf.summaries()
+
+
+## Detached labels and filter fields only. Resolve the selected row's
+## sockets and member transforms with assembly(id) when opening it.
+func assembly_index() -> Array[Dictionary]:
+	return _shelf.summaries(false)
+
+
+func assembly(id: int) -> Dictionary:
+	return _shelf.detail(id)
+
+
+func remove_assembly(id: int) -> bool:
+	if not _shelf.remove(id):
+		return _fail("That saved assembly is unavailable.")
+	reason = ""
+	return true
+
+
+func propose_assembly(id: int, parent := 0, port := "bottom", options := {}) -> Plan.Placement:
+	return _shelf.propose(bench, id, parent, port, options)
+
+
+func attach_assembly(id: int, parent := 0, port := "bottom", options := {}) -> bool:
+	var accepted := bench._complete(propose_assembly(id, parent, port, options))
+	reason = bench.reason
+	return accepted
+
+
 func snapshot() -> Dictionary:
 	var archived := []
 	for id in files:
 		archived.append({"id": id, "blueprint": files[id].duplicate(true)})
-	return {"schema": VERSION, "bench": bench.snapshot(), "files": archived, "current": current,
+	var result := {"schema": VERSION, "bench": bench.snapshot(), "files": archived, "current": current,
 		"serial": next, "pins": favourites.duplicate()}
+	if _shelf.used():
+		result.schema = WITH_ASSEMBLIES
+		result.assemblies = _shelf.snapshot()
+	return result
 
 
 func restore(raw: Variant) -> bool:
-	if not raw is Dictionary or raw.get("schema") != VERSION or not raw.get("files") is Array:
+	if not raw is Dictionary or raw.get("schema") not in [VERSION, WITH_ASSEMBLIES] or not raw.get("files") is Array:
+		return false
+	var shelf := Subassemblies.new()
+	if raw.schema == WITH_ASSEMBLIES:
+		if not shelf.restore(raw.get("assemblies")):
+			return false
+	elif raw.has("assemblies"):
 		return false
 	if not Plan._integer(raw.get("current")) or not Plan._integer(raw.get("serial")) or raw.serial == 0:
 		return false
@@ -183,6 +237,7 @@ func restore(raw: Variant) -> bool:
 		return false
 	if not candidate.restore(raw.get("bench")):
 		return false
+	_shelf = shelf
 	bench = candidate
 	files = library
 	current = int(raw.current)
