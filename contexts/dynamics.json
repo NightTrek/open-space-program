@@ -47,6 +47,7 @@
     "descent_day",
     "standoff",
     "approach_plan",
-    "load_paths"
+    "load_paths",
+    "step_crossing"
   ]
 }

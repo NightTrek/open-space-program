@@ -1,0 +1,5 @@
+{
+  "suite": "step_crossing",
+  "script": "astrodynamics/step_crossing.gd",
+  "phases": [{"id": "step_crossing", "checks": 269}]
+}

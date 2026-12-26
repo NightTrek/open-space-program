@@ -58,6 +58,7 @@
     "standoff",
     "approach_plan",
     "approach_day",
-    "load_day"
+    "load_day",
+    "step_crossing"
   ]
 }

@@ -1,0 +1,19 @@
+{
+  "id": "M15-02",
+  "goal": "SIM-01",
+  "needs": [
+    "M15-01"
+  ],
+  "paths": [
+    "core/astrodynamics/reference.gd",
+    "core/astrodynamics/step_crossing.gd",
+    "core/rigid/craft.gd",
+    "core/rigid/gravity_field.gd",
+    "contexts/dynamics.json",
+    "contexts/range.json",
+    "tests/astrodynamics/step_crossing.gd",
+    "tests/suites/astrodynamics/step_crossing.json",
+    "project.godot"
+  ],
+  "accept": "Account for ingress and egress within one integrated or passive step. Preserve clocks, ignition, mass, receipts, separated body identity and the path in the absence of a crossing."
+}
