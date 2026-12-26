@@ -29,5 +29,11 @@
     "tests/suites/engineering/berthing_frames.json",
     "tests/suites/engineering/docking_day.json"
   ],
-  "accept": "Use the production controls to inspect a rehearsal, approach, capture from either side, reload, release and rejoin. Check collars across asynchronous frame crossings and exercise the exported desktop scene."
+  "accept": "Use the production controls to inspect a rehearsal, approach, capture from either side, reload, release and rejoin. Check collars across asynchronous frame crossings and exercise the exported desktop scene.",
+  "status": "done",
+  "evidence": {
+    "revision": "3688bdac666ed5b17fd421c1f56b01c3c238d6b8",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Production controls flew the guided approach, locked the ports, restored the joined craft and released the pair. Both native self-tests, desktop package checks and both hosted verification jobs passed on PR #15."
+  }
 }
