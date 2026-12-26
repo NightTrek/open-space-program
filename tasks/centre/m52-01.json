@@ -35,5 +35,11 @@
     "tests/suites/sandbox/centre",
     "tests/suites/sandbox/sandbox_day.json"
   ],
-  "accept": "Use an original, legible console. Demonstrate mouse, keyboard and controller navigation, active and empty states, a dirty bench, a separated stage, a successful and a failed restore, a stale selector and a ship without a ground launch. Capture the production view and compare session snapshots and checkpoint bytes. Document safe routes for returning to flight and running an instrument, including any input conflicts."
+  "accept": "Use an original, legible console. Demonstrate mouse, keyboard and controller navigation, active and empty states, a dirty bench, a separated stage, a successful and a failed restore, a stale selector and a ship without a ground launch. Capture the production view and compare session snapshots and checkpoint bytes. Document safe routes for returning to flight and running an instrument, including any input conflicts.",
+  "status": "done",
+  "evidence": {
+    "revision": "31fbe8deaede2909fbb1164af679b711dfb54188",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Both hosted jobs for #84 passed 25,832 headless and 26,843 rendered checks across 406 phases. The production self-test and 439 registered images were verified, including the multi-session centre, return and title regressions."
+  }
 }
