@@ -16,12 +16,14 @@
     ]
   },
   "api": {
-    "core/berthing/pair.gd": "Prepare a rehearsal or connect flying vehicles, command their relative motion, advance and inspect the operation."
+    "core/berthing/pair.gd": "Prepare a rehearsal or connect flying vehicles, command their relative motion, advance and inspect the operation.",
+    "core/berthing/standoff.gd": "Measure the achievable gap and velocity at a selected moving collar after two burns."
   },
   "consumes": {
     "dynamics": "Apply the impulses of installed valves to the inertial state of each physical body.",
     "drafting": "Build the optional demonstration vehicles from editable plans.",
-    "astrodynamics": "Resolve the common reference at a particular range epoch."
+    "astrodynamics": "Resolve the common reference at a particular range epoch.",
+    "maneuvers": "Rehearse finite departures and corrections to a point moving with a receiver."
   },
   "suites": [
     "berthing",
@@ -31,6 +33,10 @@
     "coupled_burns",
     "berthing_ui",
     "docking_day",
-    "berthing_frames"
+    "berthing_frames",
+    "standoff",
+    "approach_plan",
+    "approach_day",
+    "approach_framing"
   ]
 }

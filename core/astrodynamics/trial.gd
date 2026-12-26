@@ -33,7 +33,25 @@ static func _tick(trace: Array, s: Dictionary) -> void:
 		"position_m": s.position_m.duplicate(), "velocity_mps": s.velocity_mps.duplicate()})
 
 
-static func ignite(source: Craft, node: Dictionary, deadline: float, cancel: Callable) -> Dictionary:
+# A passive centre of mass can coast analytically while its attitude
+# still needs one gyroscopic solve per tick. Keep those waits interruptible
+# using the same worker polling interval as maneuver rehearsals.
+static func _numerical_from(s: Dictionary, drive: Dictionary) -> float:
+	if drive.solid or s.contact_count > 0 or s.environment.mu == 0.0 \
+			or F.free_turn(s.attitude_q, s.angular_rps, s.inertia_kg_m2, s.wheel_nms, 0.0).is_empty():
+		return s.elapsed_s
+	if s.environment.density_kg_m3 <= 0.0 or s.periapsis_m >= Coast.ATMOSPHERE_M:
+		return INF
+	if s.altitude_m <= Coast.ATMOSPHERE_M:
+		return s.elapsed_s
+	var c := Coast.new()
+	if c.read(s) and c.events.has("ENTRY"):
+		return c.epoch_s + c.events.ENTRY.time_s
+	return INF
+
+
+static func ignite(source: Craft, node: Dictionary, deadline: float, cancel: Callable,
+		incoming_entry_s := INF) -> Dictionary:
 	if interrupted(cancel):
 		return G.reject("Cancelled")
 	var actor := Drive.clone(source)
@@ -44,6 +62,7 @@ static func ignite(source: Craft, node: Dictionary, deadline: float, cancel: Cal
 		return G.reject(orders.reason)
 	var drive := Drive.read(actor)
 	var turn: float = node.epoch_s - Queue.Pilot.lead(actor.state, drive)
+	var poll_from := minf(incoming_entry_s, _numerical_from(actor.state, drive)) if cancel.is_valid() else INF
 	var trace := []
 	var cutoffs := []
 	var trigger := ceili(node.epoch_s * actor.state.hz)
@@ -60,9 +79,11 @@ static func ignite(source: Craft, node: Dictionary, deadline: float, cancel: Cal
 		var age: float = actor.state.elapsed_s
 		if age >= deadline:
 			return G.reject("The engine is still firing at the next orbital event.")
-		# Skip the quiet coast in one request. The small batches during
-		# active guidance are cancellation points, never a new time step.
+		# Keep analytical coasts in one request. Poll between batches
+		# of numerical work without changing the rigid or guidance tick.
 		var step := minf(deadline - age, maxf(1.0, turn - age))
+		if age < turn:
+			step = minf(step, maxf(poll_from - age, 512.0 / actor.state.hz))
 		# The queue can finish within the last batch. Record the exact
 		# trigger tick here and the actual cutoff tick in its observer.
 		if actor.state.tick >= trigger:

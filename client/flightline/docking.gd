@@ -2,12 +2,14 @@ extends Control
 ## Docking uses the same range clock and navigation as the flight desk.
 ## Reopening or hiding the presentation leaves both flights in the range.
 const View = preload("res://client/berthing/view.gd")
+const Approach = preload("res://client/flightline/approach.gd")
 const Pairing = preload("res://client/flightline/pairing.gd")
 signal advance(seconds: float)
 signal play_requested(enabled: bool)
 signal back()
 var _deck
 var _setup: Pairing
+var _plan: Approach
 var _view: View
 
 
@@ -25,8 +27,34 @@ func open(page: String) -> void:
 		_setup.name = "Pairing"
 		_setup.cancel.connect(back.emit)
 		_setup.confirm.connect(_confirm)
+		_setup.plan.connect(_prepare)
 		add_child(_setup)
 	_setup.present(_deck.session, page == "practice")
+
+
+func _prepare(a: Dictionary, b: Dictionary, setup: Dictionary) -> void:
+	if not _plan:
+		_plan = Approach.new()
+		_plan.name = "Approach"
+		_plan.hide()
+		add_child(_plan)
+		_plan.connect_range(_deck)
+		_plan.advance.connect(advance.emit)
+		_plan.back.connect(_pairing)
+		_plan.handoff.connect(_handoff)
+	if _plan.present(a, b, setup):
+		_setup.hide()
+	else:
+		_setup.explain(_plan.plan.reason)
+
+
+func _pairing() -> void:
+	_plan.hide()
+	_setup.resume()
+
+
+func _handoff(a: Dictionary, b: Dictionary, setup: Dictionary) -> void:
+	_confirm(false, a, b, setup)
 
 
 func _confirm(practice: bool, a: Dictionary, b: Dictionary, setup: Dictionary) -> void:
@@ -39,7 +67,11 @@ func _confirm(practice: bool, a: Dictionary, b: Dictionary, setup: Dictionary) -
 	if ok:
 		_deck._last_event = -1
 		_setup.hide()
+		if _plan:
+			_plan.hide()
 		_fly()
+	elif _plan and _plan.visible:
+		_plan.sync_flight(line.reason)
 	else:
 		_setup.explain(line.reason)
 
@@ -58,7 +90,9 @@ func _fly() -> void:
 
 
 func sync_flight(issue := "") -> void:
-	if _view and _view.visible:
+	if _plan and _plan.visible:
+		_plan.sync_flight(issue)
+	elif _view and _view.visible:
 		_view.present(_deck.session.line.berthing(), _deck.busy() or _deck.rate > 0.0, issue)
 
 
@@ -79,6 +113,8 @@ func _visibility() -> void:
 	# The host can replace the workshop while this instrument is hidden.
 	# Reopen only the requested child against the newly selected launch.
 	if not visible:
+		if _plan:
+			_plan.hide()
 		if _setup:
 			_setup.hide()
 		if _view:
@@ -86,6 +122,9 @@ func _visibility() -> void:
 
 
 func keyboard(event: InputEventKey) -> void:
+	if _plan and _plan.visible:
+		_plan.keyboard(event)
+		return
 	# The flight optics process their own pilot keys, including Escape.
 	if not _setup or not _setup.visible or not event.pressed or event.keycode != KEY_ESCAPE:
 		return

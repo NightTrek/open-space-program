@@ -52,6 +52,8 @@ static func describe(c: Coast, mu: float) -> Dictionary:
 		out.excess_mps = sqrt(-mu * alpha)
 	if hmag == 0.0:
 		out.kind = "Radial"
+		if alpha <= 0.0 and F.dot(p, v) > 0.0:
+			out.departure = F.scale(p, 1.0 / radius)
 		return out
 	var plane := c.normal
 	out.period_s = c.period_s
@@ -67,6 +69,7 @@ static func describe(c: Coast, mu: float) -> Dictionary:
 	if c.eccentricity == 0.0:
 		return out
 	var peri := F.add(F.scale(F.cross(v, h), 1.0 / mu), p, -1.0 / radius)
+	peri = F.add(peri, plane, -F.dot(peri, plane))
 	peri = F.scale(peri, 1.0 / F.norm(peri))
 	if inclined:
 		out.argument_deg = _angle(node, peri, plane)
@@ -74,13 +77,22 @@ static func describe(c: Coast, mu: float) -> Dictionary:
 		out.peri_longitude_deg = _angle(MERIDIAN, peri, NORTH)
 	out.true_anomaly_deg = _angle(peri, p, plane)
 	if alpha > 0.0:
-		var t := deg_to_rad(out.true_anomaly_deg)
-		var E := atan2(sqrt(alpha) * hmag / sqrt(mu) * sin(t), c.eccentricity + cos(t))
-		out.mean_anomaly_deg = rad_to_deg(fposmod(E - c.eccentricity * sin(E), TAU))
+		var E: float
+		if c.eccentricity < 0.5:
+			var t := deg_to_rad(out.true_anomaly_deg)
+			E = atan2(sqrt(alpha) * hmag / sqrt(mu) * sin(t), c.eccentricity + cos(t))
+		else:
+			E = atan2(F.dot(p, v) * sqrt(alpha / mu), 1.0 - alpha * radius)
+		# M = (1-e) E + e (E-sin E). Near escape evaluate both
+		# small terms directly, using 1-e = periapsis radius / a.
+		var q: float = out.semilatus_m / (1.0 + c.eccentricity)
+		var mean := Coast.Universal._time(E, alpha * q, c.eccentricity, 1.0, 1.0)
+		out.mean_anomaly_deg = rad_to_deg(fposmod(mean, TAU))
 	else:
-		# Asymptotic radius direction on the outgoing branch.
+		# h v∞ / μ = sqrt(e² - 1), including almost radial escapes
+		# whose eccentricity has rounded to exactly one.
 		var cosine: float = -1.0 / c.eccentricity
-		var sine := sqrt(maxf(0.0, 1.0 - cosine * cosine))
+		var sine: float = hmag * out.excess_mps / (mu * c.eccentricity)
 		out.departure = F.add(F.scale(peri, cosine), F.cross(plane, peri), sine)
 	return out
 

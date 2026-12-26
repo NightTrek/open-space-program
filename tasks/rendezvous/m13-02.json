@@ -1,0 +1,23 @@
+{
+  "id": "M13-02",
+  "goal": "NAV-04",
+  "needs": [
+    "M13-01"
+  ],
+  "paths": [
+    "core/berthing/standoff.gd",
+    "core/maneuvers/rendezvous.gd",
+    "core/flightline/approach.gd",
+    "docs/proposals/standoff.md",
+    "docs/constraint-review.md",
+    "contexts/dynamics.json",
+    "contexts/berthing.json",
+    "contexts/range.json",
+    "contexts/maneuvers.json",
+    "tests/standoff.gd",
+    "tests/approach_plan.gd",
+    "tests/suites/engineering/standoff.json",
+    "tests/suites/engineering/approach_plan.json"
+  ],
+  "accept": "Match a moving position and velocity in a rotating docking frame with finite, metered burns on an actual chaser. Reject superseded results on changes to either launch or pilot."
+}

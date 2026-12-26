@@ -1,0 +1,8 @@
+{
+  "suite": "standoff",
+  "script": "standoff.gd",
+  "phases": [
+    { "id": "standoff_validation", "checks": 69 },
+    { "id": "standoff", "checks": 72 }
+  ]
+}

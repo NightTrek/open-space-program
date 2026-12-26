@@ -1,0 +1,26 @@
+{
+  "id": "M13-03",
+  "goal": "QA-04",
+  "needs": [
+    "M13-02"
+  ],
+  "paths": [
+    "README.md",
+    "docs/17-docking.md",
+    "docs/assets/approach_review.png",
+    "client/sandbox/checkride.gd",
+    "client/flightline/approach.gd",
+    "client/flightline/pairing.gd",
+    "client/flightline/docking.gd",
+    "client/berthing/glass.gd",
+    "client/berthing/observer.gd",
+    "client/berthing/transfer.gd",
+    "project.godot",
+    "contexts/sandbox.json",
+    "tests/approach_day.gd",
+    "tests/approach_framing.gd",
+    "tests/suites/engineering/approach_day.json",
+    "tests/suites/engineering/approach_framing.json"
+  ],
+  "accept": "Use a preview, two independent live flights, explicit burn controls and measured capture to approach from 800 m. Confirm that the optical panel clears both hulls, then restart in motion and restore the lock."
+}

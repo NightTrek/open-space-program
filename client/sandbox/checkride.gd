@@ -16,7 +16,7 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, powered ascent, map, orbital atlas, burn planner, descent, docking, flight selection, save and backup")
+		print("SELF-TEST PASS | sandbox bays, powered ascent, map, orbital atlas, burn planner, descent, docking, approach planner, flight selection, save and backup")
 		tree.quit()
 
 
@@ -44,6 +44,10 @@ static func _journey(app, tree: SceneTree) -> String:
 		["Range/Docking/Flight/Console/Advance", "Range"], ["Range/Docking/Flight/Console/Return", "Range"],
 		["Nav/Save", "Range"], ["Nav/Restore", "Range"], ["Range/Flights", "Range"],
 		["Range/Report/Resume", "Range"], ["Range/Docking/Flight/Console/Return", "Range"],
+		["Range/Flights", "Range"], ["Range/Report/End", "Range"],
+		["Range/Flights", "Range"], ["Range/Report/Live", "Range"],
+		["Range/Docking/Pairing/Plan", "Range"], ["Range/Docking/Approach/Back", "Range"],
+		["Range/Docking/Pairing/Cancel", "Range"],
 		["Nav/Workshop", "Workshop"], ["Workshop/Horizontal", "Workshop"], ["Workshop/Fly", "Range"]]
 	for index in steps.size():
 		var id: String = steps[index][0]
@@ -119,7 +123,13 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Nav/Restore":
 				if app.session.snapshot() != saved or app.panels.Range.rate != 0.0:
 					return "Flight did not resume paused"
-			"Range/Report/Rehearse":
+			"Range/Docking/Pairing/Plan":
+				var approach := app.get_node_or_null("Range/Docking/Approach") as Control
+				if not approach or not approach.is_visible_in_tree() or not approach.plan.now():
+					return "Approach preview is missing"
+				if approach.plan.now().primary != app.session.line.active() or app.session.line.berthing() != null:
+					return "Approach preview changed the pilots"
+			"Range/Report/Rehearse", "Range/Report/Live":
 				before_pair = app.session.line.snapshot()
 			"Range/Docking/Pairing/Cancel":
 				if app.session.line.snapshot() != before_pair or app.get_node("Range/Docking").visible:

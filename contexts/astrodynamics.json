@@ -53,6 +53,8 @@
     "closest_pass",
     "berthing_frames",
     "orbit_repetition",
-    "descent_day"
+    "descent_day",
+    "powered_pass",
+    "trial_cancel"
   ]
 }

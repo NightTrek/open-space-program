@@ -2,6 +2,7 @@ extends "res://core/projection/coast.gd"
 ## A read-only chart segment through measured rigid-body solver ticks.
 ## Cubic Hermite interpolation preserves the actual velocity at both ends.
 ## Only the recorded cutoff state seeds the subsequent ballistic orbit.
+const Hermite = preload("res://core/astrodynamics/hermite.gd")
 var _ticks := []
 
 
@@ -24,9 +25,23 @@ func record(samples: Array, body: String, environment: Dictionary) -> bool:
 	radius_m = environment.radius_m
 	angular = environment.rotation_rps.duplicate()
 	_ticks = samples.duplicate(true)
+	for i in range(1, _ticks.size()):
+		var a: Dictionary = _ticks[i - 1]
+		var b: Dictionary = _ticks[i]
+		a.segment = Hermite.segment(a, b, b.epoch_s - a.epoch_s)
 	kind = "Firing"
 	initial = _sample(first.position_m.duplicate(), first.velocity_mps.duplicate(), 0.0)
 	return true
+
+
+## Ordered physical intervals for navigation. A display can draw any
+## number of samples without changing this list or the acceleration bound.
+func intervals() -> Array:
+	var result := []
+	for i in range(1, _ticks.size()):
+		result.append({"end_s": _ticks[i].epoch_s - epoch_s,
+			"acceleration_mps2": _ticks[i - 1].segment.max_acceleration})
+	return result
 
 
 func at(seconds: float) -> Dictionary:
@@ -46,11 +61,9 @@ func at(seconds: float) -> Dictionary:
 		return _sample(b.position_m.duplicate(), b.velocity_mps.duplicate(), seconds)
 	var dt: float = b.epoch_s - a.epoch_s
 	var u: float = (seconds - (a.epoch_s - epoch_s)) / dt
-	# Work with displacements even in the stellar frame.
-	var d := F.add(b.position_m, a.position_m, -1.0)
-	var slope := F.scale(a.velocity_mps, dt)
-	var q := F.add(F.add(F.scale(d, 3.0), slope, -2.0), b.velocity_mps, -dt)
-	var k := F.add(F.add(slope, b.velocity_mps, dt), d, -2.0)
+	var slope: Array = a.segment.slope
+	var q: Array = a.segment.q
+	var k: Array = a.segment.k
 	var p := F.add(a.position_m, F.add(slope, F.add(q, k, u), u), u)
 	var v := F.add(a.velocity_mps, F.add(q, k, 1.5 * u), 2.0 * u / dt)
 	return _sample(p, v, seconds)

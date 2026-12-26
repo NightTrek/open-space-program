@@ -1,0 +1,26 @@
+{
+  "suite": "approach_day",
+  "script": "approach_day.gd",
+  "phases": [
+    {
+      "id": "approach_review",
+      "checks": 43
+    },
+    {
+      "id": "approach_lock",
+      "checks": 12
+    }
+  ],
+  "rendered": [
+    "APPROACH_DAY.approach_review.legible.0",
+    "APPROACH_DAY.approach_review.legible.1",
+    "APPROACH_DAY.approach_review.legible.2",
+    "APPROACH_DAY.approach_arrival.legible.0",
+    "APPROACH_DAY.approach_arrival.legible.1",
+    "APPROACH_DAY.approach_arrival.legible.2"
+  ],
+  "screenshots": {
+    "APPROACH_DAY.render.approach_review": "approach_review.png",
+    "APPROACH_DAY.render.approach_arrival": "approach_arrival.png"
+  }
+}
