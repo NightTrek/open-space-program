@@ -1,6 +1,7 @@
 extends Control
 ## Reference desk over the scene. The workbench stays put when inspecting parts.
 const LibraryMenu = preload("res://client/drafting/library_menu.gd")
+const EstimateMenu = preload("res://client/drafting/estimate_menu.gd")
 const Inspection := preload("res://client/drafting/inspection.gd")
 const BudgetCard := preload("res://client/drafting/budget_card.gd")
 const Fields := preload("res://client/controls/inputs.gd")
@@ -21,6 +22,7 @@ var site := {}
 var _first := 0
 var _filter := {}
 var _rating := 0
+var _estimate: EstimateMenu
 var _shade: ColorRect
 var _panel: Panel
 var _head: Label
@@ -51,6 +53,8 @@ func present(id: String, source, data := {}) -> void:
 	library = source
 	record = data
 	_first = 0
+	if id == "Analysis":
+		_estimate = EstimateMenu.new()
 	if id == "Sites":
 		var index: int = record.options.find_custom(func(option): return option.key == site.key)
 		_first = 3 * floori(maxi(0, index) / 3.0)
@@ -77,7 +81,7 @@ func _line(copy: String, rect: Rect2, color := UI.TEXT, right := false, points :
 
 
 func _value(index: int, title: String, result: String, color := UI.TEXT) -> void:
-	var y := 208 + index * 30 if mode == "Analysis" else 167 + index * 36
+	var y := 167 + index * 36
 	_line(title, Rect2(367, y, 246, 30), UI.SUB, false, 15)
 	_line(result, Rect2(581, y, 313, 30), color, true, 15)
 
@@ -105,6 +109,7 @@ func _refresh(paging := false) -> void:
 		UI.paint($Close)
 	_head.position = _panel.position + Vector2(22, 14)
 	_subtitle.position = _panel.position + Vector2(22, 53)
+	_subtitle.size.x = 521
 	$Close.position = _panel.position + Vector2(_panel.size.x - 98, 17)
 	_head.size.x = 444
 	_head.tooltip_text = ""
@@ -120,14 +125,14 @@ func _refresh(paging := false) -> void:
 		"Files": LibraryMenu.populate(self, _first)
 		"Sets": _sets()
 		"Details": _details()
-		"Analysis": _analysis()
+		"Analysis": _estimate.populate(self)
 		"Feeds": _feeds()
 		"Vacuum": _vacuum()
 		"Sites": _sites()
 		"Pad": _pad()
 	_subtitle.tooltip_text = _subtitle.text
 	_subtitle.mouse_filter = MOUSE_FILTER_PASS if mode == "Files" else MOUSE_FILTER_IGNORE
-	if mode not in ["Sites", "Pad"]:
+	if mode not in ["Sites", "Pad", "Analysis"]:
 		_focus_buttons($Open0 if paging and mode == "Files" and has_node("Open0") else $Close)
 
 
@@ -496,35 +501,3 @@ func _vacuum() -> void:
 	_items.append(card)
 	card.present(record.vacuum)
 	_button("Feeds", Rect2(367, 624, 530, 41), "Inspect motors and feeds", _change.bind("Feeds"))
-
-
-func _analysis() -> void:
-	_head.text = "Flight estimates"
-	_subtitle.text = "%s   /   %s   ·   %s   ·   %s" % [site.label, Sites.gravity(site),
-		Sites.pressure(site), Sites.density(site)] if site else "Full thrust at deck pressure   /   fixed geometry"
-	_button("Feeds", Rect2(367, 164, 188, 36), "Propellants", _change.bind("Feeds"))
-	_button("Vacuum", Rect2(565, 164, 162, 36), "Vacuum Δv", _change.bind("Vacuum"), true)
-	_button("Loads", Rect2(737, 164, 161, 36), "Load paths", _take.bind("loads", 0))
-	_value(0, "Launch mass", "%.2f kg" % record.mass_kg)
-	_value(1, "Dry mass", "%.2f kg" % record.dry_kg)
-	_value(2, "Propellant on board", "%.2f kg" % record.fuel_kg)
-	_value(3, "Centre of mass  ·  m", "%+.2f / %+.2f / %+.2f" % [record.com_m.x, record.com_m.y, record.com_m.z])
-	_value(4, "Thrust moment", "%.2f N m" % record.torque_nm.length())
-	_value(5, "Lifting area", "%.2f m²" % record.wing_m2)
-	var headings := ["Event", "Start mass", "Thrust", "First cutoff", "Deck Δv"]
-	var columns := [367, 427, 553, 666, 786]
-	var widths := [57, 110, 97, 104, 108]
-	for k in headings.size():
-		_line(headings[k], Rect2(columns[k], 393, widths[k], 31), UI.SEA, k > 0, 15)
-	for i in mini(3, record.stages.size() - _first):
-		var s: Dictionary = record.stages[_first + i]
-		for k in 5:
-			var value: String = [str(s.index), Row.kg(s.mass_kg), "%.1f kN" % (s.thrust_n / 1000.0),
-				"%.1f s" % s.burn_s, "%.0f m/s" % s.dv_mps][k]
-			_line(value, Rect2(columns[k], 428 + i * 35, widths[k], 30), UI.TEXT, k > 0, 14)
-	var hint := "Ideal values stop at the first feed depletion in each event. Flight accounts for air, gravity and spool-up."
-	if not record.problems.is_empty():
-		hint = "\n".join(record.problems)
-	var advice := _line(hint, Rect2(367, 534, 525, 78), UI.SUN, false, 15)
-	advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_arrows(record.stages.size(), 3)
