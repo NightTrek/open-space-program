@@ -1,6 +1,6 @@
 # A first flight in Spire
 
-I saved from Assembly with Spire ten seconds into a powered climb. When I reopened the game and chose **Restore**, I landed on the paused flight deck. The flight number, stage, clock, altitude and speed all matched the readings before I left the deck.
+I saved from Assembly during Spire’s powered climb with **00:00:10** on the clock. When I reopened the game and chose **Restore**, I landed on the paused flight deck. The flight number, stage, clock, altitude and speed all matched the readings before I left the deck.
 
 This is one AI-assisted walkthrough of [9f8f1e64](https://github.com/NightTrek/open-space-program/tree/9f8f1e6410b0fd7a1b753a4c8a1bfad2bdb1c771) for [#47](https://github.com/NightTrek/open-space-program/issues/47). I used Godot 4.7.2 stable on Linux with software rendering, a fresh local profile and the ordinary player controls. The images are crops from those sessions. I collected no player study data or performance measurements.
 
@@ -14,21 +14,21 @@ This is one AI-assisted walkthrough of [9f8f1e64](https://github.com/NightTrek/o
 
 ## Fly and read the map
 
-4. Choose **Roll out**. Check for **01 / Spire**, **PAD** and **Stage 0**. Leave **Pause** selected and keep the 150 km target. Choose **Guide to orbit**, then **Advance** once with the interval at 10 seconds. I saw **ASCENT**, **Stage 1**, 256.5 m altitude and 52.6 m/s inertial speed.
+4. Choose **Roll out**. Check for **01 / Spire**, **PAD** and **Stage 0**. Keep the 150 km target and choose **Guide to orbit**. The clock starts at **1×**. Press **Advance** once. It adds the default interval of 10 seconds to the current time, then pauses the flight. Note your readings. I saw **ASCENT**, **Stage 1**, **00:00:10**, 256.5 m altitude and 52.6 m/s inertial speed. The clock shows only whole seconds, so a slight delay between clicks can change the altitude and speed even when the displayed time matches mine.
 5. Choose **Map**. The chart showed a ground crossing in 14.9 seconds. Read the small **Cutoff now** caption before interpreting that line. It predicts what would happen without further thrust or drag. The engine was still at full throttle.
 
 ![Vela chart with a cutoff forecast, apoapsis near 404 m and the ground crossing](map.jpg)
 
 ## Keep the flight while building
 
-6. Select **Assembly** at the top. Check that the range still shows **1 flight** and **00:00:10**. Use **Flight range** to revisit the existing vehicle. **Roll out** starts another flight.
+6. Select **Assembly** at the top. Check that the range still shows **1 flight** and the time you noted in step 4. Use **Flight range** to revisit the existing vehicle. **Roll out** starts another flight.
 7. For the restart check, use **Save** in the top bar while in Assembly. **Save design** is a separate action in the bay.
 
-![Assembly toolbar with one flight at ten seconds, Save above Save design, and Flight range at left](workshop.jpg)
+![Assembly toolbar with one flight and 00:00:10 on the clock, Save above Save design, and Flight range at left](workshop.jpg)
 
-8. Close the game and run the same command with the same profile. My new session opened in Assembly with zero flights. Choose **Restore**. Compare the paused flight with step 4 before advancing time. This checks one checkpoint during ascent. It does not exercise backup recovery or insertion into orbit.
+8. Close the game and run the same command with the same profile. My new session opened in Assembly with zero flights. Choose **Restore**. Before advancing time, check that the paused flight’s number, stage, clock, altitude and inertial speed match your readings from step 4 of this run. This checks one checkpoint during ascent. It does not exercise backup recovery or insertion into orbit.
 
-![Restored Spire on Flight range at stage 1 and ten seconds, with Pause selected](restored.jpg)
+![Restored Spire on Flight range at stage 1 with 00:00:10 on the clock and Pause selected](restored.jpg)
 
 ## One change to try
 
