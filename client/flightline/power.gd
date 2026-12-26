@@ -3,6 +3,7 @@ extends Control
 const UI = preload("res://client/program/palette.gd")
 const Fields = preload("res://client/controls/inputs.gd")
 const Guidance = preload("res://client/controls/guidance.gd")
+const HINT_WIDTH := 330.0
 const SWITCHES := ["Gear", "Flap", "Damp", "Brake", "Chute", "Secure"]
 const KEYS := {"Gear": "G", "Flap": "F", "Brake": "B"}
 signal request(command: String, value: float)
@@ -121,6 +122,51 @@ func _ready() -> void:
 		mark.color = UI.LIME
 		mark.mouse_filter = MOUSE_FILTER_IGNORE
 		get_node(key).add_child(mark)
+	# Watch only the controls that own these warnings. Godot retains the
+	# hover timer, dismissal, input handling and accessible description.
+	for item in get_children():
+		if item is Button or item is LineEdit or item == _throttle or item == _flight:
+			item.child_entered_tree.connect(_hint_added.bind(item))
+
+
+func _hint_added(child: Node, item: Control) -> void:
+	if child is PopupPanel and child.theme_type_variation == &"TooltipPanel" and not child.get_script():
+		child.visibility_changed.connect(_prepare_hint.bind(child, item), CONNECT_ONE_SHOT)
+
+
+func _place_hint(tip: PopupPanel, item: Control) -> bool:
+	if not tip.visible or not tip.is_embedded() or tip.get_parent() != item or not item.is_visible_in_tree():
+		return false
+	# Embedded positions use viewport units even with a stretched window.
+	var area := get_global_transform_with_canvas() * Rect2(Vector2.ZERO, size)
+	var viewport := get_viewport().get_visible_rect()
+	var ceiling := ceili(maxf(area.position.y, viewport.position.y))
+	var floor_y := floori(minf(area.end.y, viewport.end.y)) - tip.size.y
+	var left := floori(area.position.x) - 8 - tip.size.x
+	if left < ceili(viewport.position.x) or floor_y < ceiling:
+		return false
+	var center := item.get_global_transform_with_canvas() * (item.size * 0.5)
+	var top := clampi(roundi(center.y - tip.size.y * 0.5), ceiling, floor_y)
+	tip.position = Vector2i(left, top)
+	return true
+
+
+func _prepare_hint(tip: PopupPanel, item: Control) -> void:
+	# Leave custom tooltips and other windows alone. The stock tooltip
+	# contains one label and may resize again after word wrapping.
+	if tip.get_child_count() != 1:
+		return
+	var label := tip.get_child(0) as Label
+	if not label or label.get_script() or label.theme_type_variation != &"TooltipLabel":
+		return
+	if label.text.is_empty() or label.text != item.get_tooltip() or not _place_hint(tip, item):
+		return
+	tip.size_changed.connect(_place_hint.bind(tip, item))
+	if label.get_combined_minimum_size().x > HINT_WIDTH:
+		label.custom_minimum_size.x = HINT_WIDTH
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tip.reset_size()
+		_place_hint(tip, item)
 
 
 func _request_throttle(value: float) -> void:

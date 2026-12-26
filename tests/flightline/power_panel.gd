@@ -288,6 +288,39 @@ func _aircraft(workshop: Workshop) -> void:
 		return _cue(id).is_empty() or _cue(id).contains("aircraft pilot")), [])
 
 
+func _held_warning(gear: Button) -> void:
+	# Use Godot's timer and mouse dispatch so this also tests popup placement.
+	var before := line.snapshot()
+	var focus := root.gui_get_focus_owner()
+	var motion := InputEventMouseMotion.new()
+	motion.position = gear.get_global_rect().get_center()
+	motion.global_position = motion.position
+	root.push_input(motion, true)
+	var delay := float(ProjectSettings.get_setting("gui/timers/tooltip_delay_sec", 0.5))
+	await create_timer(delay).timeout
+	await process_frame
+	await process_frame
+	var tip: PopupPanel
+	for child in gear.get_children():
+		if child is PopupPanel and child.visible and child.theme_type_variation == &"TooltipPanel":
+			tip = child
+	var native := is_instance_valid(tip) and tip.is_embedded()
+	check("warning.shown", native and root.gui_get_hovered_control() == gear, true)
+	var caption: Label = tip.get_child(0) as Label if native and tip.get_child_count() == 1 else null
+	var box := Rect2(tip.position, tip.size) if native else Rect2()
+	var area := panel.get_global_rect()
+	var clock: Control = app.get_node("Time")
+	check("warning.clear", native and root.get_visible_rect().encloses(box)
+		and box.end.x < area.position.x and not clock.get_global_rect().intersects(box), true)
+	check("warning.copy", caption != null and caption.text == gear.accessibility_description
+		and caption.get_line_count() == caption.get_visible_line_count()
+		and Rect2(Vector2.ZERO, box.size).encloses(caption.get_global_rect()), true)
+	check("warning.still", root.gui_get_focus_owner() == focus and line.snapshot() == before and not app.busy(), true)
+	_hover(Vector2(640, 380))
+	await process_frame
+	check("warning.dismiss", not is_instance_valid(tip) or not tip.visible, true)
+
+
 func _guided_gear() -> void:
 	# A fresh Spire has no landing gear, but its Gear command still takes control.
 	var launch := Workshop.new()
@@ -308,6 +341,7 @@ func _guided_gear() -> void:
 	check("ascent.power", ["Throttle", "Full", "Cut"].filter(func(id):
 		var detail := _cue(id)
 		return not detail.contains("cancels ascent guidance") or detail.contains("and cuts throttle")), [])
+	await _held_warning(panel.get_node("Gear"))
 	var before := [line.clock_s, s.stage, s.fuel_kg, line.pieces().size()]
 	await click("Power/Gear")
 	check("ascent.gear", [line.control_owner(), line.computer().active(), s.controls.gear, s.controls.throttle,
