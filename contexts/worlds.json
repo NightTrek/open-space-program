@@ -1,0 +1,26 @@
+{
+  "name": "World surfaces",
+  "owns": "Present the observed worlds in flight and on charts using shared terrain and a consistent viewing frame.",
+  "terms": {
+    "limb": "The visible edge of a globe.",
+    "surface normal": "An outward unit vector in the body-fixed frame."
+  },
+  "scopes": {
+    "presentation": [
+      "client/worlds"
+    ]
+  },
+  "api": {},
+  "consumes": {
+    "astrodynamics": "Read the primary, coordinate frames and relative astronomical positions."
+  },
+  "suites": [
+    "worlds",
+    "sky",
+    "projection_ui",
+    "orbital_atlas",
+    "maneuver_ui",
+    "atlas_day",
+    "cruise_day"
+  ]
+}

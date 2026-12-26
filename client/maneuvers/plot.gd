@@ -50,6 +50,7 @@ func observe(state: Dictionary, peer, label: String) -> void:
 
 
 func receive(state: Dictionary, data: Dictionary, focus_id: String, frame: bool, update_state: bool) -> void:
+	set_world(state, Surfaces.at(desk.ship) if desk and desk.ship else state.elapsed_s)
 	result = data
 	probe = {}
 	if update_state or frame or base.is_empty():
@@ -161,7 +162,11 @@ func nearest(p: Vector2) -> Dictionary:
 		var left: Dictionary = result.points[i-1]
 		var right: Dictionary = result.points[i]
 		var epoch := lerpf(left.epoch_s,right.epoch_s,u)
-		var h := lerpf(F.norm(left.position_m),F.norm(right.position_m),u)-coast.radius_m
+		var h := lerpf(left.get("altitude_m", F.norm(left.position_m) - coast.radius_m),
+			right.get("altitude_m", F.norm(right.position_m) - coast.radius_m), u)
+		if left.get("primary") != right.get("primary"):
+			# A change of local altitude origin is a discontinuity.
+			h = left.altitude_m if u < 1.0 else right.altitude_m
 		distance = dist
 		sample = {"at":a+d*u,"epoch_s":epoch,"altitude_m":h}
 	return sample

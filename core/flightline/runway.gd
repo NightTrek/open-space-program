@@ -5,14 +5,19 @@ const Flight = preload("res://core/flightline/flight.gd")
 const Records = preload("res://core/flightline/records.gd")
 const Craft = preload("res://core/rigid/craft.gd")
 const BurnQueue = preload("res://core/maneuvers/queue.gd")
+const Berths = preload("res://core/flightline/berths.gd")
+const Formation = Berths.Formation
+const Pair = Berths.Pair
 const LEGACY := "flightline/1"
 const VERSION := "flightline/2"
+const COUPLED := "flightline/3"
 var serial := 0
 var flights := []
 var selected := -1
 var focus := 0
 var clock_s := 0.0
 var reason := ""
+var _berths := Berths.new()
 
 
 func _reject(text: String) -> bool:
@@ -48,6 +53,12 @@ func select(index: int, piece := 0) -> bool:
 	return true
 
 
+## Resolve the selected piece. A stage may still orbit the launch world
+## after the primary has crossed into a different gravitational frame.
+func primary_id() -> String:
+	return Flight.Reference.System.primary(active().state.environment) if active() else ""
+
+
 func current() -> Flight:
 	return flights[selected] if selected >= 0 else null
 
@@ -55,6 +66,9 @@ func current() -> Flight:
 func retire(index: int) -> bool:
 	if index < 0 or index >= flights.size():
 		return _reject("Choose a test flight to retire.")
+	var link := _formation(flights[index].id)
+	if link and not _berths.end(link):
+		return _reject(_berths.reason)
 	flights.remove_at(index)
 	if index < selected:
 		selected -= 1
@@ -80,9 +94,61 @@ func companions() -> Array[Craft]:
 	return primaries
 
 
+func _formation(id := 0) -> Formation:
+	if id == 0:
+		if selected < 0 or focus != 0:
+			return null
+		id = current().id
+	return _berths.by_id.get(id)
+
+
+func berthing(id := 0) -> Pair:
+	var link := _formation(id)
+	return link.pair if link else null
+
+
+func berth_ids(id := 0) -> Array:
+	var link := _formation(id)
+	return link.ids() if link else []
+
+
+func pair_flights(primary_id: int, target_id: int, primary_port := 0, target_port := 0, settings := {}) -> bool:
+	var primary: Flight
+	var target: Flight
+	for flight in flights:
+		if flight.id == primary_id:
+			primary = flight
+		if flight.id == target_id:
+			target = flight
+	if not _berths.connect_flights(primary, target, primary_port, target_port, settings):
+		return _reject(_berths.reason)
+	return select(flights.find(primary))
+
+
+func rehearse(lead: Dictionary = {}, receiver: Dictionary = {}, primary_port := 0, target_port := 0,
+		setup: Dictionary = {}) -> bool:
+	var link := _berths.rehearse(lead, receiver, primary_port, target_port, setup, clock_s, serial)
+	if not link:
+		return _reject(_berths.reason)
+	serial += 2
+	flights.append_array([link.lead, link.receiver])
+	return select(flights.size() - 2)
+
+
+func berth(action: String, args: Dictionary = {}) -> bool:
+	var link := _formation()
+	if not link:
+		return _reject("Select a primary vehicle in a berthing approach.")
+	reason = ""
+	return _berths.command(link, action, args) or _reject(_berths.reason)
+
+
 func burn(action: String, args: Dictionary = {}) -> bool:
 	if not burns():
 		return _reject("Select the primary vehicle to plan a maneuver.")
+	var link := _formation()
+	if link and action == "arm" and not _berths.arm(link, current(), args):
+		return _reject(_berths.reason)
 	reason = ""
 	return current().burn(action, args) or _reject(current().reason)
 
@@ -102,6 +168,9 @@ func launch(blueprint_data: Dictionary) -> bool:
 func guide(target_m: float) -> bool:
 	if not computer():
 		return _reject("Select the primary vehicle for guidance.")
+	var link := _formation()
+	if link and not _berths.guide(link, current(), target_m):
+		return _reject(_berths.reason)
 	reason = ""
 	return current().guide(target_m) or _reject(current().reason)
 
@@ -109,6 +178,9 @@ func guide(target_m: float) -> bool:
 func command(id: String, value := 0.0) -> bool:
 	if selected < 0:
 		return _reject("Choose a flight first.")
+	var link := _formation()
+	if link and id != "analysis" and not _berths.accept(link, current(), id, value):
+		return _reject(_berths.reason)
 	reason = ""
 	return current().command(focus, id, value) or _reject(current().reason)
 
@@ -130,6 +202,9 @@ func _step(seconds: float, finish: float, absolute: bool) -> bool:
 	for flight in flights:
 		if flight.pilot.active() and flight.burns.active():
 			return _reject("Conflicting flight controls. Choose manual control to reset both.")
+		var link := _formation(flight.id)
+		if link and not link.ready():
+			return _reject("Check the two approach vehicles, controllers and gravity frame.")
 		for body in flight.bodies:
 			if absf(body.state.elapsed_s - (clock_s - flight.epoch_s)) >= 1.0 / body.state.hz:
 				return _reject("Flight and range clocks disagree.")
@@ -138,7 +213,10 @@ func _step(seconds: float, finish: float, absolute: bool) -> bool:
 			if end_tick >= 9223372036854775808.0:
 				return _reject("The flight clock cannot represent that instant.")
 	for flight in flights:
-		if not flight.advance(seconds, finish - flight.epoch_s if absolute else -1.0):
+		var link := _formation(flight.id)
+		if link and flight == link.lead and not link.advance(seconds, finish, absolute):
+			return _reject(link.pair.reason)
+		if not flight.advance(seconds, finish - flight.epoch_s if absolute else -1.0, link != null):
 			return _reject(flight.reason)
 	clock_s = finish
 	reason = ""
@@ -146,12 +224,19 @@ func _step(seconds: float, finish: float, absolute: bool) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"schema": VERSION, "serial": serial, "clock_s": clock_s, "selected": selected, "focus": focus,
+	var out := {"schema": VERSION, "serial": serial, "clock_s": clock_s, "selected": selected, "focus": focus,
 		"flights": flights.map(func(flight): return flight.snapshot())}
+	if _berths.history:
+		out.schema = COUPLED
+		out.berths = _berths.snapshot(flights)
+	return out
 
 
 func restore(raw: Variant) -> bool:
-	if not raw is Dictionary or raw.get("schema") not in [VERSION, LEGACY]:
+	if not raw is Dictionary or raw.get("schema") not in [COUPLED, VERSION, LEGACY]:
+		return false
+	var coupled: bool = raw.schema == COUPLED
+	if coupled != raw.has("berths"):
 		return false
 	var legacy: bool = raw.schema == LEGACY
 	if not Records.time_valid(raw.get("clock_s")) or not raw.get("flights") is Array:
@@ -180,6 +265,10 @@ func restore(raw: Variant) -> bool:
 		loaded.append(restored)
 	if not loaded.is_empty() and raw.focus >= loaded[int(raw.selected)].bodies.size():
 		return false
+	var berths := Berths.new()
+	if not berths.read(loaded, raw.get("berths", []), coupled):
+		return _reject("The saved approaches must match both launch histories and their physical vehicles.")
+	_berths = berths
 	flights = loaded
 	serial = counter
 	selected = int(raw.selected)

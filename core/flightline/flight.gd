@@ -5,11 +5,14 @@ extends RefCounted
 const Craft = preload("res://core/rigid/craft.gd")
 const Computer = preload("res://core/autopilot/computer.gd")
 const BurnQueue = preload("res://core/maneuvers/queue.gd")
+const BurnTrack = preload("res://core/astrodynamics/burn_track.gd")
+const Reference = preload("res://core/astrodynamics/reference.gd")
 const Plan = preload("res://core/drafting/plan.gd")
 
 var id := 1
 var blueprint := {}
 var epoch_s := 0.0
+var trial_mu: Variant = null
 var bodies: Array = []
 var events: Array = []
 var pilot := Computer.new()
@@ -36,7 +39,30 @@ func launch(blueprint_data: Dictionary, epoch: float) -> bool:
 	blueprint = plan.snapshot()
 	epoch_s = epoch
 	bodies.append(craft)
+	bind_flight_path()
 	_record("On runway" if plan.bay == "horizontal" else "On pad", 0.0, 0)
+	return true
+
+
+func bind_flight_path() -> void:
+	var reference := Reference.new(epoch_s)
+	burns.projector = BurnTrack.predict.bind(epoch_s)
+	for craft in bodies:
+		craft.reference = reference
+
+
+## Fresh orbital articles are constructed by Pair.prepare from the same
+## plans. Keep the assembled hardware rather than configuring it a second time.
+func in_formation(plan: Plan, epoch: float, article: Craft) -> bool:
+	if bodies or not article or article.state.is_empty() or article.state.elapsed_s != 0.0:
+		return _reject("Start a separate flight for a new rehearsal.")
+	blueprint = plan.snapshot()
+	epoch_s = epoch
+	bodies.append(article)
+	if not Reference.System.primary(article.state.environment):
+		trial_mu = article.state.environment.mu
+	bind_flight_path()
+	_record("In formation", 0.0, 0)
 	return true
 
 
@@ -75,6 +101,30 @@ func _stop_burn() -> void:
 	if burns.active():
 		burns.cancel(bodies[0])
 		_interruption()
+
+
+func hand_over() -> void:
+	_stop_burn()
+	pilot.cancel(bodies[0])
+	BurnQueue.Drive.neutral(bodies[0])
+
+
+func berth_event(kind: String, time: float) -> void:
+	_record(kind, time, 0)
+
+
+## Validate an actuator handover before giving up a shared controller.
+func accepts(control: String, value: float) -> bool:
+	if not is_finite(value):
+		return _reject("Use a finite control value.")
+	if control == "manual":
+		return true
+	if control == "stage":
+		return bodies[0].state.stage >= 0 or _reject("No remaining stage actions.")
+	var probe := BurnQueue.Drive.clone(bodies[0])
+	if not probe:
+		return _reject("Check the selected vehicle.")
+	return probe.command(control, value) or _reject(probe.reason)
 
 
 func burn(action: String, args: Dictionary) -> bool:
@@ -121,12 +171,8 @@ func command(piece: int, control: String, value: float) -> bool:
 	if takeover:
 		# Check the requested command against the current physical state
 		# before cutting thrust or separating any live hardware.
-		if control == "stage" and craft.state.stage < 0:
-			return _reject("No remaining stage actions.")
-		if control not in ["manual", "stage"]:
-			var probe := BurnQueue.Drive.clone(craft)
-			if not probe or not probe.command(control, value):
-				return _reject(probe.reason if probe else "Check the selected vehicle.")
+		if not accepts(control, value):
+			return false
 		_stop_burn()
 		pilot.cancel(craft)
 		_record("Manual control", craft.state.elapsed_s, piece)
@@ -171,10 +217,10 @@ func _advance_to(piece: int, age_s: float) -> bool:
 	return true
 
 
-func advance(seconds: float, absolute_age := -1.0) -> bool:
+func advance(seconds: float, absolute_age := -1.0, skip_primary := false) -> bool:
 	var existing := bodies.size()
 	var target: float = bodies[0].state.elapsed_s + seconds
-	var piece := 0
+	var piece := 1 if skip_primary else 0
 	while piece < bodies.size():
 		var craft: Craft = bodies[piece]
 		if absolute_age >= 0.0:
@@ -192,6 +238,9 @@ func advance(seconds: float, absolute_age := -1.0) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"id": id, "blueprint": blueprint.duplicate(true), "epoch_s": epoch_s,
+	var out := {"id": id, "blueprint": blueprint.duplicate(true), "epoch_s": epoch_s,
 		"pilot": pilot.snapshot(), "burns": burns.snapshot(),
 		"bodies": bodies.map(func(craft): return craft.snapshot()), "events": events.duplicate(true)}
+	if trial_mu != null:
+		out.trial_mu = trial_mu
+	return out

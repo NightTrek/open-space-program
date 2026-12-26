@@ -4,9 +4,11 @@ Open Orbit is a modular game running in one process. A bounded context names the
 
 ## Follow a sandbox launch
 
-The **sandbox** context handles navigation and file selection. It asks **drafting** to edit the connected craft. Each installed part references an ID in **catalogue**. A rollout transfers an immutable design to **range**, which owns physical time and every separated piece. **Dynamics** resolves mass, forces and motion. **Guidance** issues pilot commands. **Projection** reads the result to forecast the coast. Saving goes through **records**, with a fresh workshop validated before adoption.
+The **sandbox** context handles navigation and file selection. It asks **drafting** to edit the connected craft. Each installed part references an ID in **catalogue**. A rollout transfers an immutable design to **range**, which owns physical time and every separated piece. **Dynamics** resolves mass, forces and motion. **Guidance** issues pilot commands. **Projection** reads the result to forecast a local coast. **Astrodynamics** combines those coasts across moving reference frames, measures encounters and proposes transfers. **Maneuvers** owns the editable schedule, pilot and receipts. **Orbital berthing** resolves relative pilot inputs, impact and joint motion for two primaries. **World surfaces** renders the shared terrain for flight and navigation. Saving goes through **records**, with a fresh workshop validated before adoption.
 
 For example, to change an engine, first inspect `python3 tools/contexts.py impact core/rigid/propulsion.gd`. Exercise its force and mass accounting with `python3 tools/check.py --suite rigid` and the player journey with `python3 tools/check.py --suite sandbox_day`. The separate program experiments described below remain available for source regressions.
+
+A docking example illustrates the split. The range identifies two launches by stable number, hands their primary vehicles to one approach and owns the common clock. The pair measures its two installed collars and requests forces from dynamics. Both histories receive the contact event at their own launch ages. The view projects a detached measurement into the port sight. Changing camera never advances the clock. See [docking in the sandbox](17-docking.md) and [the range contract](proposals/coupled-range.md).
 
 ## Read the map
 

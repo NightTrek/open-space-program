@@ -32,7 +32,11 @@ static func lead(s: Dictionary, d: Dictionary) -> float:
 	return 2.0 * sqrt(PI * inertia / d.wheel_nm) + PI * inertia / d.wheel_capacity_nms + 14.0
 
 
-static func future(s: Dictionary, node: Dictionary, seconds: float) -> Array:
+static func future(s: Dictionary, node: Dictionary, seconds: float, reference = null) -> Array:
+	if reference and seconds > 0.0:
+		var local: Dictionary = reference.after(s, seconds)
+		if local:
+			return G.vector(G.axes(local.position_m, local.velocity_mps), node)
 	var orbit := Coast.new()
 	if seconds > 0.0 and orbit.read(s):
 		var at := orbit.at(seconds)
@@ -78,7 +82,7 @@ static func point(craft: Craft, d: Dictionary, left: Array, dt: float) -> void:
 static func _meter(craft: Craft, d: Dictionary, fraction: float, dt: float) -> float:
 	var tau: float = d.spool_s
 	var memory := tau * (1.0 - exp(-dt / tau)) / dt if tau > 0.0 else 0.0
-	var old: float = craft.state.thrust_n / d.thrust_n * memory
+	var old: float = craft.state.thrust_n / d.gross_n * memory
 	if old > fraction:
 		craft.command("cut")
 		old = 0.0

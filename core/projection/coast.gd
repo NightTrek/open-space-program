@@ -94,6 +94,10 @@ func read(s: Dictionary) -> bool:
 	_beta = sqrt(absf(_alpha))
 	var radial_speed := F.dot(_p,_v)/r
 	var eccentric := F.add(F.scale(F.cross(_v,h),1.0/env.mu),radial,-1.0)
+	# A small cancellation residue along the pole would be amplified
+	# when normalizing a near-circular periapsis axis. Preserve h's plane.
+	if _h > 0.0:
+		eccentric = F.add(eccentric, normal, -F.dot(eccentric, normal))
 	var e := F.norm(eccentric)
 	if _alpha == 0.0:
 		e = 1.0
@@ -250,8 +254,18 @@ func _anomaly(seconds: float, continuous := false) -> float:
 	var t := _origin_t + seconds
 	var turns := 0.0
 	if period_s != null:
-		turns = floorf(t/period_s + 0.5)
-		t -= turns*period_s
+		# Reduce before adding the starting phase. A long parking wait
+		# otherwise loses the fraction that determines the ejection azimuth.
+		var remainder := fmod(seconds, period_s)
+		if continuous:
+			turns = roundf((seconds - remainder) / period_s)
+		t = _origin_t + remainder
+		if t >= 0.5 * period_s:
+			t -= period_s
+			turns += 1.0
+		elif t < -0.5 * period_s:
+			t += period_s
+			turns -= 1.0
 	var x := t*_root/_peri if eccentricity == 0.0 else Universal._solve(t*_root,_peri,eccentricity,_alpha,_beta)
 	return x + turns*TAU/_beta if continuous and turns != 0.0 else x
 
@@ -300,3 +314,40 @@ func curve(steps: int, horizon_s := 0.0, turns := 0.0) -> Array:
 	if last:
 		out.append(last)
 	return out
+
+
+## Next crossing of a sphere in the current primary's frame, in SI seconds.
+## A circular orbit coincident with the sphere has no isolated crossing.
+func crossing_time(radius: float, outbound: bool) -> float:
+	if eccentricity == null or eccentricity == 0.0 or radius <= 0.0 or not is_finite(radius):
+		return INF
+	var t := _crossing(radius, outbound)
+	return t if t <= _stop else INF
+
+
+## When a ray in the orbital plane next intersects the physical branch.
+## Use the same universal anomaly as position/velocity propagation, including
+## at e = 1. Reject rays past contact, in the past or beyond an asymptote.
+func on_ray(direction: Array) -> Dictionary:
+	if eccentricity == null or _h == 0.0 or not F.valid(direction):
+		return {}
+	var length := F.norm(direction)
+	if length == 0.0 or absf(F.dot(normal, direction)) > 64.0 * Universal.EPS * length:
+		return {}
+	var ray := F.scale(direction, 1.0 / length)
+	var radial := F.scale(_p, 1.0 / F.norm(_p))
+	if F.norm(F.add(ray, radial, -1.0)) <= 64.0 * Universal.EPS:
+		return at(0.0)
+	var sine := F.dot(ray, _q_axis)
+	var cosine := F.dot(ray, _p_axis)
+	var x: float
+	if _alpha > 0.0:
+		x = atan2(_beta * _h / _root * sine, eccentricity + cosine) / _beta
+	else:
+		var extent: float = 1.0 + eccentricity * cosine
+		if extent <= 0.0:
+			return {}
+		x = _h * sine / (_root * extent)
+		if _alpha < 0.0:
+			x = asinh(_beta * x) / _beta
+	return at(_next(_time(x)))

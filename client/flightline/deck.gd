@@ -8,8 +8,11 @@ const Chart = preload("res://client/projection/chart.gd")
 const Instruments = preload("res://client/flightline/instruments.gd")
 const Power = preload("res://client/flightline/power.gd")
 const Transport = preload("res://client/flightline/time_strip.gd")
+const Pages = preload("res://client/flightline/pages.gd")
+const NavigationMap = preload("res://client/flightline/navigation_map.gd")
 const Planner = preload("res://client/flightline/planner.gd")
 const Report = preload("res://client/flightline/report.gd")
+const Docking = preload("res://client/flightline/docking.gd")
 const AXES := {KEY_W: ["pitch", 1.0], KEY_S: ["pitch", -1.0], KEY_A: ["roll", -1.0],
 	KEY_D: ["roll", 1.0], KEY_Q: ["yaw", -1.0], KEY_E: ["yaw", 1.0]}
 const SHORTCUTS := {KEY_Z:"Full", KEY_X:"Cut", KEY_G:"Gear", KEY_B:"Brake",
@@ -24,7 +27,7 @@ var _gauges := Instruments.new()
 var _power := Power.new()
 var _transport := Transport.new()
 var _report := Report.new()
-var _planner: Planner
+var pages := Pages.new()
 var _title: Label
 var _clock: Label
 var _phase: Label
@@ -35,6 +38,7 @@ var _last_event := -1
 var _pending_display := false
 var _picture_due := 0
 var _drawing := false
+var _paired := false
 
 
 func _mount(node: Control, id: String, rect: Rect2) -> void:
@@ -49,6 +53,7 @@ func _ready() -> void:
 	_mount(sky, "Sky", Rect2(0, 76, 1280, 724))
 	_mount(chart, "Chart", Rect2(0, 76, 1280, 724))
 	chart.hide()
+	chart.system_requested.connect(_atlas)
 	UI.panel(self, Rect2(14, 81, 1252, 42))
 	_title = UI.text(self, Rect2(29, 86, 185, 32), "", 18)
 	_phase = UI.text(self, Rect2(216, 86, 104, 32), "", 15, UI.SEA)
@@ -56,6 +61,7 @@ func _ready() -> void:
 	UI.button(self, "Camera", Rect2(467, 86, 126, 32), "Chase", _camera, false, 14)
 	UI.button(self, "Fit", Rect2(599, 86, 48, 32), "Fit", _frame, false, 14)
 	UI.button(self, "Flights", Rect2(653, 86, 98, 32), "Flights", _open.bind("flights"), false, 14)
+	$Flights.tooltip_text = "Switch flights, open docking or practice with two new vehicles."
 	UI.button(self, "Measure", Rect2(757, 86, 98, 32), "Sensors", _open.bind("sensors"), false, 14)
 	UI.button(self, "Map", Rect2(861, 86, 84, 32), "Map   M", _map, false, 14)
 	UI.button(self, "Burns", Rect2(951, 86, 123, 32), "Burns   N", _plan, false, 14)
@@ -75,6 +81,7 @@ func _ready() -> void:
 	_report.analyze.connect(func(enabled): command("analysis", float(enabled)))
 	_report.edit.connect(_duplicate)
 	_report.retire.connect(_retire)
+	_report.docking.connect(_dock)
 	_report.visibility_changed.connect(_report_input)
 	visibility_changed.connect(_visibility)
 
@@ -90,14 +97,12 @@ func _visibility() -> void:
 	if not is_visible_in_tree():
 		pause()
 		_report.hide()
-		if _planner and _planner.visible:
-			_planner.put_away()
+		pages.put_away()
 
 
 func present(workshop: Workshop) -> void:
 	pause()
-	if _planner and _planner.visible:
-		_planner.put_away()
+	pages.put_away()
 	session = workshop
 	_report.hide()
 	_last_event = -1
@@ -105,8 +110,8 @@ func present(workshop: Workshop) -> void:
 
 
 func _issue(text: String) -> void:
-	if _planner and _planner.visible:
-		_planner.sync_flight(text)
+	if pages.current:
+		pages.current.sync_flight(text)
 	_transport.note(text, UI.SUN)
 	message.emit(text)
 
@@ -132,6 +137,8 @@ func _retire() -> void:
 			navigate.emit("Workshop")
 		else:
 			present(session)
+	else:
+		_issue(line.reason)
 
 
 func _choose(index: int, piece: int) -> void:
@@ -159,16 +166,31 @@ func _map() -> void:
 	refresh()
 
 
+func _atlas() -> void:
+	pages.open(self, "Atlas", NavigationMap)
+
+
 func _plan() -> void:
+	open_planner()
+
+
+func open_planner():
 	if not session.line.burns():
 		_issue("Select a primary vehicle under Flights to plan its burns.")
-		return
-	if not _planner:
-		_planner = Planner.new()
-		_planner.hide()
-		_mount(_planner, "Planner", Rect2(0, 76, 1280, 724))
-		_planner.connect_range(self)
-	_planner.open()
+		return null
+	return pages.open(self, "Planner", Planner)
+
+
+func _dock(page: String) -> void:
+	if page == "end" or page == "activate":
+		if not session.line.berth(page):
+			_issue(session.line.reason)
+			return
+		if page == "end":
+			refresh()
+			return
+		page = "resume"
+	pages.open(self, "Docking", Docking).open(page)
 
 
 func _guide(target_m: float) -> void:
@@ -201,8 +223,8 @@ func refresh(backlog := false) -> void:
 	_pending_display = false
 	if not session or not session.line.active():
 		return
-	if _planner and _planner.visible:
-		_planner.sync_flight()
+	if pages.current:
+		pages.current.sync_flight()
 		return
 	var line := session.line
 	var burns = line.burns()
@@ -221,6 +243,9 @@ func refresh(backlog := false) -> void:
 	_clock.text = "T+ " + UI.clock(s.elapsed_s)
 	$Camera.text = chart.camera_name() if chart.visible else sky.camera_name()
 	$Flights.text = "Flights  %d" % line.flights.size()
+	if _paired != (line.berthing() != null):
+		_paired = not _paired
+		UI.paint($Flights, Color("194842") if _paired else UI.EDGE, UI.SEA if _paired else UI.TEXT)
 	if chart.visible:
 		chart.present(craft, line.pieces())
 	elif not backlog or Time.get_ticks_usec() >= _picture_due:
@@ -321,8 +346,8 @@ func _process(_delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not session or not session.line.active() or not event is InputEventKey or event.echo:
 		return
-	if _planner and _planner.visible:
-		_planner.keyboard(event)
+	if pages.current:
+		pages.current.keyboard(event)
 		return
 	var key: int = event.keycode
 	if _report.visible:

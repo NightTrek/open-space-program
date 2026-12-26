@@ -13,17 +13,23 @@ const MATCH_MPS := 0.003
 
 
 static func _forecast(craft: Craft, dt: float) -> Dictionary:
+	var seconds: float = dt + craft.state.partial_tick / float(craft.state.hz)
+	if craft.reference:
+		return craft.reference.after(craft.state, seconds)
 	var orbit := Coast.new()
 	if not orbit.read(craft.state):
 		return {}
-	return orbit.at(dt + craft.state.partial_tick / float(craft.state.hz))
+	var point := orbit.at(seconds)
+	if point:
+		point.environment = craft.state.environment
+	return point
 
 
-static func _seed(craft: Craft, initial: Dictionary, goal: Dictionary, when: float,
+static func _seed(initial: Dictionary, goal: Dictionary, when: float,
 		span: float, drive: Dictionary) -> Dictionary:
 	var p: Array = initial.position_m
 	var v: Array = initial.velocity_mps
-	var transfer := Lambert.solve(p, v, goal.position_m, span, craft.state.environment.mu)
+	var transfer := Lambert.solve(p, v, goal.position_m, span, initial.environment.mu)
 	if transfer.is_empty():
 		return G.reject("No single-arc solution at this transfer time.")
 	var dv0 := F.add(transfer.launch, v, -1.0)
@@ -34,7 +40,7 @@ static func _seed(craft: Craft, initial: Dictionary, goal: Dictionary, when: flo
 	if cost > drive.available_mps:
 		return G.reject("This transfer needs %.2f m/s. Active propulsion offers %.2f m/s." % [cost, drive.available_mps])
 	var path := Coast.new()
-	if not path.read({"position_m": p, "velocity_mps": transfer.launch, "environment": craft.state.environment}):
+	if not path.read({"position_m": p, "velocity_mps": transfer.launch, "environment": initial.environment}):
 		return G.reject("Unable to propagate the transfer arc.")
 	if path.events.has("CONTACT") and path.events.CONTACT.time_s < span:
 		return G.reject("This transfer intersects the surface before arrival.")
@@ -54,6 +60,7 @@ static func _trial(source, craft: Craft, companion: Craft, plan: Array, cancel: 
 			end.epoch_s = when
 			end.p = actor.state.position_m.duplicate()
 			end.v = actor.state.velocity_mps.duplicate()
+			end.environment = actor.state.environment
 	while pilot.active():
 		if cancel.is_valid() and cancel.call():
 			return G.reject("Cancelled")
@@ -71,8 +78,17 @@ static func _trial(source, craft: Craft, companion: Craft, plan: Array, cancel: 
 		return G.reject("Finite transfer interrupted • " + pilot.status)
 	if not visitor.advance(end.epoch_s - craft.state.elapsed_s):
 		return G.reject(visitor.reason)
-	var dp := F.add(visitor.state.position_m, end.p, -1.0)
-	var dv := F.add(visitor.state.velocity_mps, end.v, -1.0)
+	# A finite burn can cross a moving sphere even when the impulsive
+	# departure and arrival shared one primary. Compare in the actor frame.
+	var peer: Dictionary = visitor.state
+	if peer.environment != end.environment:
+		var frame := visitor.reference.in_frame(peer, end.environment) if visitor.reference else {}
+		if not frame:
+			return G.reject("Unable to compare the vehicles in a common gravity frame.")
+		if frame.has("position_m"):
+			peer = frame
+	var dp := F.add(peer.position_m, end.p, -1.0)
+	var dv := F.add(peer.velocity_mps, end.v, -1.0)
 	return {"ok": true, "reason": "", "epoch_s": end.epoch_s, "nodes": plan,
 		"distance_m": F.norm(dp), "speed_mps": F.norm(dv), "correction_m": dp, "correction_mps": dv,
 		"fuel_kg": actor.state.burned_kg - craft.state.burned_kg, "history": log}
@@ -93,12 +109,14 @@ static func solve(source, craft: Craft, companion: Craft, departure: float, span
 	var goal := _forecast(companion, delay + span)
 	if not initial or not goal:
 		return G.reject("A coasting trajectory does not reach this encounter epoch.")
+	if initial.environment.mu != goal.environment.mu or initial.environment.radius_m != goal.environment.radius_m:
+		return G.reject("The endpoints have different gravity centres. Inspect the encounter in Atlas first.")
 	var drive := Drive.read(craft)
 	var best := {}
 	var score := INF
 	var attempts := 0
 	while true:
-		var plan := _seed(craft, initial, goal, departure, span, drive)
+		var plan := _seed(initial, goal, departure, span, drive)
 		if not plan.ok:
 			return plan if best.is_empty() else best
 		var trial := _trial(source, craft, companion, plan.nodes, cancel)

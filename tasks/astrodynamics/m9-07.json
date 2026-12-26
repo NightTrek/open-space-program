@@ -1,0 +1,30 @@
+{
+  "id": "M9-07",
+  "goal": "NAV-03",
+  "needs": [
+    "M9-03"
+  ],
+  "paths": [
+    "contexts/astrodynamics.json",
+    "core/astrodynamics/coorbital.gd",
+    "core/astrodynamics/patch.gd",
+    "core/astrodynamics/relative.gd",
+    "core/astrodynamics/repetition.gd",
+    "docs/proposals/astrodynamics.md",
+    "tests/astrodynamics/cadence.gd",
+    "tests/astrodynamics/closest_pass.gd",
+    "tests/astrodynamics/navigation_edges.gd",
+    "tests/astrodynamics/orbit_repetition.gd",
+    "tests/suites/astrodynamics/cadence.json",
+    "tests/suites/astrodynamics/closest_pass.json",
+    "tests/suites/astrodynamics/navigation_edges.json",
+    "tests/suites/astrodynamics/orbit_repetition.json"
+  ],
+  "accept": "Reproduce grazing and true sphere crossings on elliptic and open arcs, preserve the encounter across different coast horizons and measure close passes between sparse plot points.",
+  "status": "done",
+  "evidence": {
+    "revision": "1156294bc1b138bc2bec9e085ccf5de4b4c9fdeb",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Verified the crossing and close-pass cases in the aggregate runs, including navigation edges, cadence, continuous relative closest pass and repeated coast orbits. Full production journeys and both hosted verification jobs passed."
+  }
+}

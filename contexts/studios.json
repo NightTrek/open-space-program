@@ -25,6 +25,8 @@
     "mount_input",
     "flyline_ui",
     "hangar_day",
-    "paired_geometry"
+    "paired_geometry",
+    "surface_reading",
+    "worlds"
   ]
 }

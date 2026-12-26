@@ -24,6 +24,11 @@
     "projection_ui",
     "flyline_ui",
     "hangar_day",
-    "maneuver_ui"
+    "maneuver_ui",
+    "orbital_atlas",
+    "orbital_geometry",
+    "patches",
+    "orbit_forecast",
+    "cadence"
   ]
 }

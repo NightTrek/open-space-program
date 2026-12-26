@@ -1,0 +1,5 @@
+{
+  "suite": "orbit_repetition",
+  "script": "astrodynamics/orbit_repetition.gd",
+  "phases": [{"id": "orbit_repetition", "checks": 25}]
+}

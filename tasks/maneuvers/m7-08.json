@@ -20,5 +20,11 @@
     "contexts/projection.json",
     "contexts/sandbox.json"
   ],
-  "accept": "Exercise a maneuver in the sandbox scene, audit domain boundaries and validate all desktop packages alongside workshop, launch and save recovery journeys."
+  "accept": "Exercise a maneuver in the sandbox scene, audit domain boundaries and validate all desktop packages alongside workshop, launch and save recovery journeys.",
+  "status": "done",
+  "evidence": {
+    "revision": "52b6d33e240345c2d8500a35a2606bf07fa62d3c",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "All 142 processes passed in each run, with 8,515 headless and 8,980 rendered checks plus both production self-tests. Linux, macOS and Windows package inspection passed."
+  }
 }

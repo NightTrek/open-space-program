@@ -1,0 +1,7 @@
+{
+  "suite": "coupled_rotation",
+  "script": "coupled_rotation.gd",
+  "phases": [
+    { "id": "coupled_rotation", "checks": 196 }
+  ]
+}

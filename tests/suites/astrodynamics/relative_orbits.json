@@ -1,0 +1,5 @@
+{
+  "suite": "relative_orbits",
+  "script": "astrodynamics/relative_orbits.gd",
+  "phases": [{"id": "relative_orbits", "checks": 22}]
+}

@@ -6,6 +6,7 @@ const Craft = preload("res://core/rigid/craft.gd")
 const Assembly = preload("res://core/rigid/assembly.gd")
 const Plan = preload("res://core/drafting/plan.gd")
 const Catalog = preload("res://core/parts/catalog.gd")
+const Reference = preload("res://core/astrodynamics/reference.gd")
 const BurnQueue = preload("res://core/maneuvers/queue.gd")
 
 
@@ -37,10 +38,65 @@ static func _controllers(flight: Flight, raw: Dictionary, legacy_id: int) -> boo
 	return not (flight.pilot.active() and flight.burns.active()) and flight.burns.matches_trace(flight.events)
 
 
+# Track the frame of the parent at the moment of separation. A coast
+# can carry later pieces into different spheres. Never accept a changed
+# atmosphere, an invented world or a crossing with the wrong source.
+static func _frames(bodies: Array, events: Array, original: Dictionary, trial_mu: Variant) -> bool:
+	var local := {}
+	if trial_mu != null:
+		# A custom two-body trial has one explicit field. It cannot
+		# acquire an atlas path, or change gas and geometry on reload.
+		if events.front().kind != "In formation" or not time_valid(trial_mu):
+			return false
+		local = Craft.O.environment({"mu": trial_mu})
+		if not local or Reference.System.primary(local):
+			return false
+	var roots := []
+	for body in bodies:
+		var root_id := 0
+		for member in body.state.parts:
+			if not member.parent:
+				root_id = member.id
+				break
+		if not root_id:
+			return false
+		roots.append(root_id)
+	var origins := {0: "vela"}
+	var owners := {roots[0]: 0}
+	for event in events:
+		var piece: int = event.body
+		if event.kind == "Separated":
+			var root_id: int = roots[piece]
+			var ancestor: int = original[root_id].parent
+			while ancestor and not owners.has(ancestor):
+				ancestor = original[ancestor].parent
+			if not ancestor or origins.has(piece):
+				return false
+			origins[piece] = origins[owners[ancestor]]
+			owners[root_id] = piece
+		if not origins.has(piece):
+			return false
+		if local and event.kind.begins_with(Reference.PREFIX):
+			return false
+		var primary := Reference.successor(origins[piece], event.kind)
+		if not primary:
+			return false
+		origins[piece] = primary
+	for i in bodies.size():
+		if not origins.has(i):
+			return false
+		var expected := local if local else Reference.System.environment(origins[i])
+		if bodies[i].state.environment != expected:
+			return false
+	return true
+
+
 static func read(raw: Variant, epoch: float, legacy_id := 0) -> Flight:
 	if not raw is Dictionary or not raw.get("bodies") is Array or raw.bodies.is_empty() or not raw.get("events") is Array:
 		return null
 	if not time_valid(raw.get("epoch_s")) or raw.epoch_s > epoch:
+		return null
+	if not raw.get("blueprint") is Dictionary or not raw.blueprint.get("schema") is String:
 		return null
 	var plan := Plan.new()
 	if not plan.restore(raw.get("blueprint")):
@@ -58,7 +114,7 @@ static func read(raw: Variant, epoch: float, legacy_id := 0) -> Flight:
 		var s: Dictionary = body.state
 		if s.name != plan.title or s.bay != plan.bay:
 			return null
-		if not bodies.is_empty() and (s.hz != bodies[0].state.hz or s.environment != bodies[0].state.environment):
+		if not bodies.is_empty() and s.hz != bodies[0].state.hz:
 			return null
 		# Tick residuals and the public clock can accumulate different
 		# sub-tick rounding errors. A whole tick of drift is never legal.
@@ -89,8 +145,10 @@ static func read(raw: Variant, epoch: float, legacy_id := 0) -> Flight:
 			return null
 		if e.kind.is_empty() or (not events.is_empty() and Flight.precedes(e, events.back())):
 			return null
-		if events.is_empty() and (e.time != 0 or e.body != 0 or e.kind != ("On runway" if plan.bay == "horizontal" else "On pad")):
-			return null
+		if events.is_empty():
+			var origin := "On runway" if plan.bay == "horizontal" else "On pad"
+			if e.time != 0 or e.body != 0 or e.kind not in [origin, "In formation"]:
+				return null
 		var physical = bodies[int(e.body)]
 		if e.time > physical.state.elapsed_s + 1.0 / physical.state.hz:
 			return null
@@ -99,11 +157,15 @@ static func read(raw: Variant, epoch: float, legacy_id := 0) -> Flight:
 				return null
 			ids[int(e.body)] = true
 		events.append({"body": int(e.body), "time": e.time, "kind": e.kind})
-	if ids.size() + 1 != bodies.size() or events.is_empty():
+	if raw.has("trial_mu") and raw.trial_mu == null:
+		return null
+	if ids.size() + 1 != bodies.size() or events.is_empty() or not _frames(bodies, events, original, raw.get("trial_mu")):
 		return null
 	var flight := Flight.new()
 	flight.blueprint = plan.snapshot()
 	flight.epoch_s = raw.epoch_s
+	flight.trial_mu = raw.get("trial_mu")
 	flight.bodies = bodies
 	flight.events = events
+	flight.bind_flight_path()
 	return flight if _controllers(flight, raw, legacy_id) else null

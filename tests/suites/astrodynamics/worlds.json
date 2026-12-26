@@ -1,0 +1,20 @@
+{
+  "suite": "worlds",
+  "script": "worlds.gd",
+  "phases": [
+    {
+      "id": "flight_worlds",
+      "checks": 40
+    }
+  ],
+  "rendered": [
+    "SKY.detail.skein",
+    "SKY.detail.orra",
+    "SKY.detail.parent"
+  ],
+  "screenshots": {
+    "SKY.png.skein": "sky_skein.png",
+    "SKY.png.orra": "sky_orra.png",
+    "SKY.png.parent": "sky_parent.png"
+  }
+}

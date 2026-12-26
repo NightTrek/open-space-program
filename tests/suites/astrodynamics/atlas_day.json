@@ -1,0 +1,78 @@
+{
+  "suite": "atlas_day",
+  "script": "atlas_day.gd",
+  "phases": [
+    {
+      "id": "atlas_launch",
+      "checks": 25
+    },
+    {
+      "id": "atlas_review",
+      "checks": 39
+    },
+    {
+      "id": "atlas_depart",
+      "checks": 7
+    },
+    {
+      "id": "atlas_approach",
+      "checks": 14
+    },
+    {
+      "id": "atlas_capture",
+      "checks": 15
+    },
+    {
+      "id": "atlas_hold",
+      "checks": 19
+    },
+    {
+      "id": "atlas_homeward",
+      "checks": 24
+    },
+    {
+      "id": "atlas_return",
+      "checks": 20
+    }
+  ],
+  "rendered": [
+    "ATLAS_DAY.journey_local.legible.0",
+    "ATLAS_DAY.journey_local.legible.1",
+    "ATLAS_DAY.journey_local.legible.2",
+    "ATLAS_DAY.journey_transfer.legible.0",
+    "ATLAS_DAY.journey_transfer.legible.1",
+    "ATLAS_DAY.journey_transfer.legible.2",
+    "ATLAS_DAY.atlas_finite.legible.0",
+    "ATLAS_DAY.atlas_finite.legible.1",
+    "ATLAS_DAY.atlas_finite.legible.2",
+    "ATLAS_DAY.atlas_review.legible.0",
+    "ATLAS_DAY.atlas_review.legible.1",
+    "ATLAS_DAY.atlas_review.legible.2",
+    "ATLAS_DAY.atlas_skein_map.legible.0",
+    "ATLAS_DAY.atlas_skein_map.legible.1",
+    "ATLAS_DAY.atlas_skein_map.legible.2",
+    "ATLAS_DAY.atlas_arrival.legible.0",
+    "ATLAS_DAY.atlas_arrival.legible.1",
+    "ATLAS_DAY.atlas_arrival.legible.2",
+    "ATLAS_DAY.atlas_skein_flight.legible.0",
+    "ATLAS_DAY.atlas_skein_flight.legible.1",
+    "ATLAS_DAY.atlas_skein_flight.legible.2",
+    "ATLAS_DAY.atlas_homeward.legible.0",
+    "ATLAS_DAY.atlas_homeward.legible.1",
+    "ATLAS_DAY.atlas_homeward.legible.2",
+    "ATLAS_DAY.atlas_home.legible.0",
+    "ATLAS_DAY.atlas_home.legible.1",
+    "ATLAS_DAY.atlas_home.legible.2"
+  ],
+  "screenshots": {
+    "ATLAS_DAY.render.journey_local": "journey_local.png",
+    "ATLAS_DAY.render.journey_transfer": "journey_transfer.png",
+    "ATLAS_DAY.render.atlas_finite": "atlas_finite.png",
+    "ATLAS_DAY.render.atlas_review": "atlas_review.png",
+    "ATLAS_DAY.render.atlas_skein_map": "atlas_skein_map.png",
+    "ATLAS_DAY.render.atlas_arrival": "atlas_arrival.png",
+    "ATLAS_DAY.render.atlas_skein_flight": "atlas_skein_flight.png",
+    "ATLAS_DAY.render.atlas_homeward": "atlas_homeward.png",
+    "ATLAS_DAY.render.atlas_home": "atlas_home.png"
+  }
+}

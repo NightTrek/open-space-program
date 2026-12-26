@@ -1,0 +1,57 @@
+{
+  "name": "Astrodynamics",
+  "owns": "Calculate body-relative trajectories, encounters, maneuvers and finite transfer windows and present them through the orbital atlas.",
+  "terms": {
+    "primary": "The central body of the instantaneously active gravity model.",
+    "epoch": "Seconds on the common range clock.",
+    "encounter": "A crossing between moving gravitational reference frames."
+  },
+  "scopes": {
+    "domain": [
+      "core/astrodynamics"
+    ],
+    "presentation": [
+      "client/atlas"
+    ]
+  },
+  "api": {
+    "core/astrodynamics/system.gd": "Resolve body identities, physical environments and ephemerides in a chosen frame.",
+    "core/astrodynamics/sunlight.gd": "Measure the apparent star and transit geometry from a specific observer.",
+    "core/astrodynamics/forecast.gd": "Propagate open, closed and intersecting conic paths or replay finite firing samples.",
+    "core/astrodynamics/elements.gd": "Read orbital elements with explicit circular, inclined and unbound cases.",
+    "core/astrodynamics/relative.gd": "Compare projected paths at the same physical time.",
+    "core/astrodynamics/window.gd": "Propose an editable departure, corrections and capture.",
+    "core/astrodynamics/finite.gd": "Rehearse a transfer on isolated copies of a vehicle and its pilot.",
+    "core/astrodynamics/reference.gd": "Supply a flight with translations between moving gravitational origins.",
+    "core/astrodynamics/burn_track.gd": "Project a draft into one plotting frame with local burn axes."
+  },
+  "consumes": {
+    "flight": "Read the active celestial constants and conic kernels.",
+    "projection": "Propagate a single two-body coast.",
+    "dynamics": "Follow physical hardware and gravity changes during maneuvers.",
+    "maneuvers": "Compare proposed impulses with measured finite burns."
+  },
+  "suites": [
+    "orbital_geometry",
+    "orbit_forecast",
+    "patches",
+    "relative_orbits",
+    "transfer_window",
+    "finite_departure",
+    "homeward",
+    "interplanetary",
+    "cruise",
+    "orbital_atlas",
+    "cadence",
+    "sunlight",
+    "clock_span",
+    "encounter_flight",
+    "burn_track",
+    "atlas_day",
+    "cruise_day",
+    "navigation_edges",
+    "closest_pass",
+    "berthing_frames",
+    "orbit_repetition"
+  ]
+}

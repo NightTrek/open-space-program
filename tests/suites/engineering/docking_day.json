@@ -1,0 +1,33 @@
+{
+  "suite": "docking_day",
+  "script": "docking_day.gd",
+  "phases": [
+    { "id": "dock_setup", "checks": 31 },
+    { "id": "dock_contact", "checks": 30 },
+    { "id": "dock_release", "checks": 19 },
+    { "id": "dock_live", "checks": 44 }
+  ],
+  "rendered": [
+    "DOCK_DAY.docking_pairing.legible.0",
+    "DOCK_DAY.docking_pairing.legible.1",
+    "DOCK_DAY.docking_pairing.legible.2",
+    "DOCK_DAY.docking_inbound.legible.0",
+    "DOCK_DAY.docking_inbound.legible.1",
+    "DOCK_DAY.docking_inbound.legible.2",
+    "DOCK_DAY.docking_locked.legible.0",
+    "DOCK_DAY.docking_locked.legible.1",
+    "DOCK_DAY.docking_locked.legible.2",
+    "DOCK_DAY.docking_live.legible.0",
+    "DOCK_DAY.docking_live.legible.1",
+    "DOCK_DAY.docking_live.legible.2"
+  ],
+  "screenshots": {
+    "DOCK_DAY.render.docking_flights": "docking_flights.png",
+    "DOCK_DAY.render.docking_unavailable": "docking_unavailable.png",
+    "DOCK_DAY.render.docking_pairing": "docking_pairing.png",
+    "DOCK_DAY.render.docking_inbound": "docking_inbound.png",
+    "DOCK_DAY.render.docking_locked": "docking_locked.png",
+    "DOCK_DAY.render.docking_departure": "docking_departure.png",
+    "DOCK_DAY.render.docking_live": "docking_live.png"
+  }
+}

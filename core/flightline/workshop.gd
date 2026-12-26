@@ -5,6 +5,8 @@ const Library = preload("res://core/drafting/library.gd")
 const Runway = preload("res://core/flightline/runway.gd")
 const LEGACY := "vela-workshop/1"
 const VERSION := "vela-workshop/2"
+const COUPLED := "vela-workshop/3"
+const SCHEMAS := {LEGACY: Runway.LEGACY, VERSION: Runway.VERSION, COUPLED: Runway.COUPLED}
 var library := Library.new()
 var line := Runway.new()
 var reason := ""
@@ -33,14 +35,16 @@ func edit_current() -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"schema": VERSION, "library": library.snapshot(), "line": line.snapshot()}
+	var range_state := line.snapshot()
+	var schema := COUPLED if range_state.schema == Runway.COUPLED else VERSION
+	return {"schema": schema, "library": library.snapshot(), "line": range_state}
 
 
 func restore(raw: Variant) -> bool:
-	if not raw is Dictionary or raw.get("schema") not in [LEGACY, VERSION]:
+	if not raw is Dictionary or not SCHEMAS.has(raw.get("schema")):
 		return false
-	var expected := Runway.LEGACY if raw.schema == LEGACY else Runway.VERSION
-	if not raw.get("line") is Dictionary or raw.line.get("schema") != expected:
+	var expected: String = SCHEMAS[raw.schema]
+	if not raw.get("line") is Dictionary or not raw.line.get("schema") is String or raw.line.schema != expected:
 		return false
 	var designs := Library.new()
 	var range_state := Runway.new()

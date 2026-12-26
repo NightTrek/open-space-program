@@ -1,0 +1,14 @@
+{
+  "suite": "orbital_atlas",
+  "script": "astrodynamics/orbital_atlas.gd",
+  "phases": [{"id": "orbital_atlas", "checks": 93}],
+  "rendered": ["ATLAS.visible.local", "ATLAS.visible.moons", "ATLAS.visible.system", "ATLAS.visible.transfer", "ATLAS.visible.target", "ATLAS.visible.planetary"],
+  "screenshots": {
+    "ATLAS.png.local": "atlas_local.png",
+    "ATLAS.png.moons": "atlas_moons.png",
+    "ATLAS.png.system": "atlas_system.png",
+    "ATLAS.png.transfer": "atlas_transfer.png",
+    "ATLAS.png.target": "atlas_target.png",
+    "ATLAS.png.planetary": "atlas_planetary.png"
+  }
+}

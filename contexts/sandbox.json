@@ -21,6 +21,9 @@
     "sandbox_day",
     "burn_day",
     "propellant_day",
-    "paired_orbit"
+    "paired_orbit",
+    "atlas_day",
+    "cruise_day",
+    "docking_day"
   ]
 }

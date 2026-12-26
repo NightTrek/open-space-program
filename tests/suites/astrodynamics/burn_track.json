@@ -1,0 +1,5 @@
+{
+  "suite": "burn_track",
+  "script": "astrodynamics/burn_track.gd",
+  "phases": [{"id": "burn_track", "checks": 37}]
+}

@@ -7,6 +7,7 @@ signal choose(index: int, piece: int)
 signal analyze(enabled: bool)
 signal edit
 signal retire
+signal docking(page: String)
 var _mixtures := Mixtures.new()
 var _line
 var _tabs := ""
@@ -35,6 +36,9 @@ func _ready() -> void:
 	_heading = UI.text(self, Rect2(157, 137, 483, 40), "", 25)
 	UI.button(self, "Loads", Rect2(662, 135, 161, 40), "Heat and loads", _tab.bind("sensors"), false, 15)
 	UI.button(self, "Propellants", Rect2(831, 135, 155, 40), "Propellants", _tab.bind("propellants"), false, 15)
+	UI.button(self, "Rehearse", Rect2(479, 135, 174, 40), "Practice docking", _pair.bind("practice"), false, 15)
+	UI.button(self, "Live", Rect2(662, 135, 141, 40), "Pair flights", _pair.bind("live"), false, 15)
+	UI.button(self, "Resume", Rect2(812, 135, 181, 40), "Open docking", _pair.bind("resume"), true, 15)
 	UI.button(self, "Close", Rect2(1002, 135, 120, 40), "Close   Esc", hide, false, 15)
 	for i in 8:
 		_rows.append(UI.button(self, "Focus%d" % i, Rect2(157, 193 + i * 49, 399, 41),
@@ -62,9 +66,15 @@ func _ready() -> void:
 			UI.text(self, Rect2(830, y, 272, 30), "", 16, UI.TEXT, true)])
 	_info = UI.text(self, Rect2(157, 646, 445, 60), "", 14, UI.SUB)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UI.button(self, "End", Rect2(157, 654, 196, 44), "End approach", _pair.bind("end"), false, 15)
+	UI.button(self, "Activate", Rect2(364, 654, 192, 44), "Activate jets", _pair.bind("activate"), false, 15)
 	UI.button(self, "Analyze", Rect2(842, 654, 279, 44), "Record sensors", _measure, true, 16)
 	UI.button(self, "Duplicate", Rect2(620, 654, 235, 44), "Copy to assembly bay", edit.emit, true, 16)
 	UI.button(self, "Retire", Rect2(868, 654, 253, 44), "Retire this launch", _retire, false, 15)
+	$Rehearse.tooltip_text = "Preview two new orbital flights from the sample kit or your own plans."
+	$Live.tooltip_text = "Choose two existing launches at their actual positions."
+	$End.tooltip_text = "Hand both vehicles back to independent flight. Both stay on the range."
+	$Activate.tooltip_text = "Open the chaser's enabled attitude jets for manual docking."
 	hide()
 
 
@@ -87,6 +97,9 @@ func present(line, tab: String) -> void:
 				if f == line.selected and i == line.focus:
 					_focus = _choices.size()
 				var part := "Primary" if i == 0 else "Stage %d" % i
+				var pair = line.berthing(flight.id) if i == 0 else null
+				if pair:
+					part = "Chaser" if flight.bodies[0] == pair.primary else "Receiver"
 				_choices.append({"label": "%02d  ·  %s  /  %s    •    %s" % [flight.id, body.name, part, body.phase],
 					"flight": f, "body": i})
 	elif tab == "propellants":
@@ -115,6 +128,11 @@ func _move(signum: int) -> void:
 	refresh()
 
 
+func _pair(page: String) -> void:
+	hide()
+	docking.emit(page)
+
+
 func _measure() -> void:
 	analyze.emit(not _line.active().state.analysis.enabled)
 	refresh()
@@ -126,6 +144,9 @@ func _retire() -> void:
 		retire.emit()
 	else:
 		_confirmation = true
+		$End.hide()
+		$Activate.hide()
+		_info.show()
 		$Retire.text = "Confirm retirement"
 		UI.paint($Retire, UI.RED, UI.DARK)
 		_info.text = "This removes the launch and all its stages from the range. Named designs remain in the library."
@@ -133,6 +154,15 @@ func _retire() -> void:
 
 func refresh() -> void:
 	var history := _tabs == "flights"
+	var session = _line.berthing() if history else null
+	var current: Dictionary = session.view() if session else {}
+	$Rehearse.visible = history
+	$Live.visible = history
+	$Resume.visible = session != null
+	$End.visible = session != null and not current.locked
+	$Activate.visible = $End.visible and current.jet_count == 0
+	_info.visible = not $End.visible
+	_heading.size.x = 310 if history else 483
 	_heading.text = "Flight history" if history else "Hardware instruments"
 	var feeds := _tabs == "propellants"
 	$Loads.visible = not history
@@ -145,7 +175,8 @@ func refresh() -> void:
 	$Analyze.visible = not history and not feeds
 	$Duplicate.visible = history
 	$Retire.visible = history
-	$Retire.text = "Retire this launch"
+	$Retire.disabled = history and session != null and current.locked
+	$Retire.text = "Release before retirement" if $Retire.disabled else "Retire this launch"
 	UI.paint($Retire)
 	_confirmation = false
 	for i in _rows.size():
@@ -183,6 +214,8 @@ func _log() -> void:
 	_label.text = "%s     /     Launch %d" % [flight.blueprint.name, flight.id]
 	_history.text = "\n".join(events)
 	_info.text = "Select a vehicle to follow it. Every stage shares the test range clock. The latest events appear first."
+	if _line.berthing():
+		_info.text = "Docking joint locked. Open docking to release the two vehicles before flying them independently."
 
 
 func _sensors() -> void:

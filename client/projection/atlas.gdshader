@@ -15,6 +15,9 @@ uniform float radius_m;
 uniform bool tracking;
 uniform bool atmosphere;
 uniform bool solid;
+uniform int world;
+
+#include "res://client/worlds/terrain.gdshaderinc"
 
 float hash(vec2 p) {
 	vec3 v = fract(vec3(p.xyx)*vec3(0.113,0.131,0.123));
@@ -40,7 +43,7 @@ float line(float coordinate) {
 	return (1.0-smoothstep(0.05,0.91,d))*(1.0-smoothstep(0.055,0.14,step_px));
 }
 
-vec3 atlas(vec3 n,vec2 ll) {
+vec3 vela_chart(vec3 n) {
 	vec3 p = n*radius_m;
 	vec3 w = pow(abs(n),vec3(6.0));
 	w /= w.x+w.y+w.z;
@@ -64,7 +67,13 @@ vec3 atlas(vec3 n,vec2 ll) {
 	vec2 ports = vec2(p.x+p.y,p.z-p.y)/770.0;
 	float lights = (1.0-smoothstep(0.02,0.42,length(fract(ports)-0.5)));
 	night += vec3(0.91,0.64,0.4)*coast*step(0.97,hash(floor(ports)))*lights*flow;
-	vec3 color = mix(night,sea,daylight);
+	return mix(night,sea,daylight);
+}
+
+vec3 atlas(vec3 n,vec2 ll) {
+	vec3 color = world == 0 ? vela_chart(n) : world_colour(world,n,sun,0.0);
+	if (world == 3) return color;
+	float light = dot(n,sun);
 	float step_ll = 0.5235987756;
 	float grid = max(line(ll.x/step_ll),line(ll.y/step_ll));
 	grid += max(line(ll.x*6.0/step_ll),line(ll.y*6.0/step_ll))*0.31;
@@ -100,7 +109,7 @@ void fragment() {
 			vec3 n = to_fixed * vec3(q,sqrt(max(0.0,1.0-d*d)));
 			vec2 ll = vec2(atan(-n.z,n.y),asin(clamp(-n.x,-1.0,1.0)));
 			vec3 planet = atlas(n,ll);
-			planet += vec3(0.06,0.21,0.32)*pow(d,6.0);
+			if (atmosphere) planet += vec3(0.06,0.21,0.32)*pow(d,6.0);
 			color = mix(space,planet,solid ? 1.0 : 0.44);
 		}
 		if (atmosphere && px>0.0) {

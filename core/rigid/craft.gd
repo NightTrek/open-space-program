@@ -1,11 +1,57 @@
 extends "res://core/rigid/body.gd"
 ## Six-axis active flight. Commands change actuators, never velocity or pose.
+const GravityField = preload("res://core/rigid/gravity_field.gd")
 var _retry_coast := false
+var _inside_squared := INF
+var reference: GravityField:
+	set(value):
+		reference = value
+		_refresh_field()
+
+
+func _refresh_field() -> void:
+	var radius := reference.inside_m(state.environment) if reference and state else INF
+	_inside_squared = radius * radius
+
+
+func _adopt(craft) -> bool:
+	var adopted := super._adopt(craft)
+	_refresh_field()
+	return adopted
+
+
+func _rebase(hit: Dictionary, observer: Callable, accounting: Callable, previous: Dictionary = {}) -> void:
+	# Observers only see flight events. Burn accounting also needs both
+	# sides of the translation so it cannot count a change of origin as
+	# physical impulse. Only the position, velocity and central body move.
+	if accounting.is_valid() and previous.is_empty():
+		_readouts()
+		previous = state.duplicate()
+	state.environment = hit.environment
+	state.position_m = hit.position_m
+	state.velocity_mps = hit.velocity_mps
+	state.coast = {}
+	_refresh_field()
+	_retry_coast = true
+	if accounting.is_valid():
+		_readouts()
+		accounting.call(previous, state)
+	if observer.is_valid():
+		observer.call(hit.event, hit.age_s)
+
+
+func _check_field(observer: Callable, accounting: Callable) -> void:
+	var s := state
+	if reference and F.dot(s.position_m, s.position_m) >= _inside_squared:
+		var hit := reference.integrated(s.position_m, s.velocity_mps, s.environment, s.tick / float(s.hz))
+		if hit:
+			_rebase(hit, observer, accounting)
 
 
 func _piece(parts: Array, impulse: Array, at: Array):
 	var piece = get_script().new(_library)
 	piece.state = snapshot()
+	piece.reference = reference
 	var s: Dictionary = piece.state
 	s.parts = parts.duplicate(true)
 	s.contact_count = 0
@@ -105,9 +151,9 @@ func stage() -> Array:
 
 # Retain a common vacuum epoch across saves and display frames. The
 # propagator returns a shorter whole-tick span before atmospheric entry.
-func _coast(ticks: int) -> int:
+func _coast(ticks: int, observer: Callable, accounting: Callable) -> int:
 	var s := state
-	if F.norm(s.position_m) < s.environment.radius_m + O.Flight.ATMOSPHERE_M or _can_burn():
+	if F.norm(s.position_m) < s.environment.radius_m + O.boundary(s.environment, _reach) or _can_burn():
 		return 0
 	var wheel := Wheels.drive(_layout.wheels, Airframe.axes(s.controls, s.angular_rps), 0.0)
 	if wheel.torque != F.ZERO:
@@ -116,9 +162,22 @@ func _coast(ticks: int) -> int:
 	if a.is_empty():
 		a = {"p": s.position_m, "v": s.velocity_mps, "tick": s.tick, "q": s.attitude_q, "w": s.angular_rps}
 	var previous: int = s.tick - a.tick
-	var result := O.arc(a.p, a.v, s.environment, s.hz, previous + ticks)
+	var result := O.arc(a.p, a.v, s.environment, s.hz, previous + ticks, _reach)
 	if result.is_empty() or result[0] <= previous:
 		return 0
+	# Search from the retained epoch. Splitting a long time advance or
+	# restoring a checkpoint cannot skip an encounter between samples.
+	var hit := reference.coast(a, s.environment, s.hz, result[0]) if reference else {}
+	if hit and hit.ticks > previous:
+		result[0] = hit.ticks
+	else:
+		hit = {}
+	# Depletion can end powered motion inside a single control interval.
+	# Settle that impulse in the old frame before any passive translation.
+	var prior := {}
+	if hit and accounting.is_valid():
+		_readouts()
+		prior = s.duplicate()
 	var span: int = result[0] - previous
 	var dt := 1.0 / float(s.hz)
 	var free := F.free_turn(a.get("q", s.attitude_q), a.get("w", s.angular_rps),
@@ -131,19 +190,24 @@ func _coast(ticks: int) -> int:
 			var turn := F.turn(s.attitude_q, s.angular_rps, F.ZERO, _mass, dt, wheel.before, wheel.before)
 			s.attitude_q = turn[0]
 			s.angular_rps = turn[1]
-	s.coast = a
-	s.position_m = result[1]
-	s.velocity_mps = result[2]
 	s.tick += span
+	if hit:
+		_rebase(hit, observer, accounting, prior)
+	else:
+		s.coast = a
+		s.position_m = result[1]
+		s.velocity_mps = result[2]
 	Analysis.passive(s, _rows, s.tick - span)
 	return span
 
 
-func _step(max_dt: float, observer: Callable, at: float) -> float:
+func _step(max_dt: float, observer: Callable, at: float, measure: Callable) -> float:
 	var s := state
 	var grounded: bool = s.contact_count > 0 or (s.tick == 0 and Support.grounded(s, _rows, _mass))
 	var prior := _mass
 	var air := O.sample(s)
+	var near_surface: bool = s.environment.density_kg_m3 == 0.0 and s.environment.surface \
+		and F.norm(s.position_m) < s.environment.radius_m + _reach
 	var axes := Airframe.axes(s.controls, s.angular_rps)
 	var groups := _demand(air)
 	var dt := Propulsion.duration(groups, max_dt)
@@ -176,16 +240,25 @@ func _step(max_dt: float, observer: Callable, at: float) -> float:
 	var dv := F.rotate(turn[2], F.scale(force, mass_factor))
 	O.translate(s, dv, F.rotate(turn[2], delta), dt)
 	if burn.used > 0.0:
+		var prior_burned: float = s.burned_kg
+		s.burned_kg += burn.used
+		if measure.is_valid():
+			# Only the thrust vector changes velocity. Opposed jets still
+			# spend propellant. Use the actual meter increment so a receipt
+			# and a replay use one rounding history, including previous burns.
+			measure.call(F.rotate(turn[2], F.scale(burn.body, mass_factor)),
+				burn.thrust * mass_factor, s.burned_kg - prior_burned)
 		var angular := F.add(s.angular_rps, turn[1])
 		s.velocity_mps = F.add(s.velocity_mps, F.rotate(turn[2], F.cross(angular, delta)), 0.5)
 	s.attitude_q = turn[0]
 	s.angular_rps = turn[1]
 	s.impulse_ns += burn.thrust * dt
-	s.burned_kg += burn.used
 	Contact.solve(s, _rows, _mass, dt, _reach, trace)
 	if s.analysis.enabled:
 		Analysis.step(s, _rows, trace, air, initial_rates, dt, at + dt, not grounded and s.contact_count > 0)
 	_retry_coast = _retry_coast or burn.depleted or (air.rho > 0.0 and F.norm(s.position_m) >= s.environment.radius_m + O.Flight.ATMOSPHERE_M)
+	if not _retry_coast and near_surface:
+		_retry_coast = F.norm(s.position_m) >= s.environment.radius_m + _reach
 	if observer.is_valid():
 		if burn.depleted:
 			observer.call("Fuel depleted", at + dt)
@@ -194,7 +267,7 @@ func _step(max_dt: float, observer: Callable, at: float) -> float:
 	return dt
 
 
-func advance(seconds: float, on_event := Callable()) -> bool:
+func advance(seconds: float, on_event := Callable(), on_translation := Callable()) -> bool:
 	if state.is_empty() or not is_finite(seconds) or seconds < 0:
 		return _reject("Choose a finite nonnegative flight interval.")
 	var s := state
@@ -210,9 +283,25 @@ func advance(seconds: float, on_event := Callable()) -> bool:
 		phase = maxf(0.0, phase - 1.0)
 	if whole > 0x7fffffffffffffff - s.tick:
 		return _reject("The resulting epoch exceeds the integer tick representation.")
+	return advance_to_tick(s.tick + whole, phase, on_event, on_translation)
+
+
+## Controllers schedule exact integer boundaries. Converting a long coast to
+## seconds and multiplying back can miss an ignition by almost one tick.
+## The fractional phase is unintegrated time carried into the next call.
+func advance_to_tick(target: int, phase := 0.0, on_event := Callable(), on_translation := Callable(),
+		measure := Callable()) -> bool:
+	var s := state
+	if s.is_empty() or not is_finite(phase) or phase < 0.0 or phase >= 1.0:
+		return _reject("Expected a prepared craft and a valid fractional tick.")
+	if target < s.tick or (target == s.tick and phase < s.partial_tick):
+		return _reject("Flight time cannot move backwards.")
+	var whole: int = target - s.tick
 	s.partial_tick = phase
 	var quantum := 1.0 / float(s.hz)
 	_retry_coast = true
+	if whole > 0:
+		_check_field(on_event, on_translation)
 	while whole > 0:
 		if s.secured:
 			Support.coast(s, whole)
@@ -220,16 +309,20 @@ func advance(seconds: float, on_event := Callable()) -> bool:
 			break
 		if _retry_coast:
 			_retry_coast = false
-			whole -= _coast(whole)
+			whole -= _coast(whole, on_event, on_translation)
 			if not whole:
 				break
+			if _retry_coast:
+				continue
 		s.coast = {}
 		var left := quantum
 		while left > 0.0:
 			var epoch: float = s.tick * quantum + (quantum - left)
-			left -= _step(left, on_event, epoch)
+			left -= _step(left, on_event, epoch, measure)
 		s.tick += 1
 		whole -= 1
+		if reference:
+			_check_field(on_event, on_translation)
 		if s.secure_on_contact and s.contact_count > 0 and not _can_burn():
 			Support.engage(s, _mass)
 			if on_event.is_valid():

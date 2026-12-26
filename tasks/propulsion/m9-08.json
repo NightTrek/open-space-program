@@ -3,7 +3,9 @@
   "goal": "SIM-02",
   "needs": [
     "M9-02",
-    "M9-05"
+    "M9-03",
+    "M9-05",
+    "M11-03"
   ],
   "paths": [
     "core/propellants",

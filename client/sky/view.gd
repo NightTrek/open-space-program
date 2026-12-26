@@ -142,7 +142,8 @@ func present(craft: Craft, others: Array = []) -> void:
 	var refresh := _changed(craft)
 	var used := {craft.get_instance_id():craft}
 	for other in others:
-		if other is Craft and not other.state.is_empty() and not used.has(other.get_instance_id()):
+		if other is Craft and not other.state.is_empty() and other.state.environment == craft.state.environment \
+				and not used.has(other.get_instance_id()):
 			refresh = _changed(other) or refresh
 			used[other.get_instance_id()] = other
 	if not refresh and not change and actors.size() == used.size():
@@ -165,7 +166,7 @@ func present(craft: Craft, others: Array = []) -> void:
 			_samples.erase(key)
 	if new_flight or _height == 0.0 or s.tick == 0:
 		_height = maxf(active.hull.size.y,active.hull.size.x*2.15)
-	_world.sync(s,frame,origin,_height)
+	_world.sync(s, frame, origin, _height, World.Surfaces.at(craft))
 	if change:
 		frame_all()
 	else:
