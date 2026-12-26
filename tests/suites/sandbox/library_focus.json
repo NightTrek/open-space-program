@@ -1,0 +1,5 @@
+{
+  "suite": "library_focus",
+  "script": "sandbox/library_focus.gd",
+  "phases": [{"id": "library_focus", "checks": 103}]
+}
