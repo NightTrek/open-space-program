@@ -1,0 +1,23 @@
+{
+  "id": "M59-03",
+  "title": "Give contributors one route to fast tests, complete journeys and formal checks",
+  "issue": 101,
+  "goal": "QA-02",
+  "needs": [
+    "M53-01",
+    "M59-01",
+    "M59-02"
+  ],
+  "paths": [
+    "tools/dev.py",
+    "tools/devtools",
+    "tools/test_dev.py",
+    "verification/run.py",
+    "verification/test_run.py",
+    "verification/solver.py",
+    "verification/README.md",
+    "verification/replays.py",
+    "verification/test_replays.py"
+  ],
+  "accept": "Demonstrate discovery, command planning without executing workflow input, isolated failures and missing solver behavior. Include repeatable positive and negative checks. Avoid automatic downloads, service dependencies and changes to required CI gates."
+}
