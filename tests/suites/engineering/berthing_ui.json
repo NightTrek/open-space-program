@@ -1,0 +1,52 @@
+{
+  "suite": "berthing_ui",
+  "script": "berthing_ui.gd",
+  "phases": [
+    {
+      "id": "berthing_ui",
+      "checks": 71
+    },
+    {
+      "id": "berthing_path",
+      "checks": 33
+    },
+    {
+      "id": "berthing_pilot",
+      "checks": 21
+    }
+  ],
+  "rendered": [
+    "BERTH_UI.band.exterior.0",
+    "BERTH_UI.band.exterior.1",
+    "BERTH_UI.band.optic.0",
+    "BERTH_UI.band.optic.1",
+    "BERTH_UI.band.scope.0",
+    "BERTH_UI.band.scope.1",
+    "BERTH_UI.band.chase.0",
+    "BERTH_UI.band.chase.1",
+    "BERTH_UI.band.ports.0",
+    "BERTH_UI.band.ports.1",
+    "BERTH_UI.band.closing.0",
+    "BERTH_UI.band.closing.1",
+    "BERTH_UI.band.face.0",
+    "BERTH_UI.band.face.1",
+    "BERTH_UI.band.locked.0",
+    "BERTH_UI.band.locked.1",
+    "BERTH_UI.band.missed.0",
+    "BERTH_UI.band.missed.1",
+    "BERTH_UI.band.dry.0",
+    "BERTH_UI.band.dry.1"
+  ],
+  "screenshots": {
+    "BERTH_UI.png.exterior": "berth_exterior.png",
+    "BERTH_UI.png.optic": "berth_optic.png",
+    "BERTH_UI.png.scope": "berth_scope.png",
+    "BERTH_UI.png.chase": "berth_chase.png",
+    "BERTH_UI.png.ports": "berth_ports.png",
+    "BERTH_UI.png.closing": "berth_closing.png",
+    "BERTH_UI.png.face": "berth_face.png",
+    "BERTH_UI.png.locked": "berth_locked.png",
+    "BERTH_UI.png.missed": "berth_missed.png",
+    "BERTH_UI.png.dry": "berth_dry.png"
+  }
+}

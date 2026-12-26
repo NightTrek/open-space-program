@@ -24,7 +24,8 @@
     "drafting": "Start from a frozen blueprint and keep its editable copy separate.",
     "records": "Store only complete checkpoints with exact numbers.",
     "maneuvers": "Give the active primary one burn queue and reject simultaneous automatic steering.",
-    "astrodynamics": "Bind each rollout to its own launch epoch and restore its frame transition history."
+    "astrodynamics": "Bind each rollout to its own launch epoch and restore its frame transition history.",
+    "berthing": "Associate approaches with stable launch IDs and advance both bodies on the common clock."
   },
   "suites": [
     "flightline",
@@ -41,6 +42,12 @@
     "burn_track",
     "atlas_day",
     "cruise_day",
-    "clock_span"
+    "clock_span",
+    "coupled_range",
+    "coupled_rotation",
+    "coupled_recovery",
+    "coupled_burns",
+    "docking_day",
+    "berthing_frames"
   ]
 }

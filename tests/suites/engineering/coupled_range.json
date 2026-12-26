@@ -1,0 +1,10 @@
+{
+  "suite": "coupled_range",
+  "script": "coupled_range.gd",
+  "phases": [
+    {
+      "id": "coupled_range",
+      "checks": 399
+    }
+  ]
+}

@@ -38,6 +38,8 @@
     "paired_burn",
     "encounter_flight",
     "clock_span",
-    "surface_reading"
+    "surface_reading",
+    "coupled_rotation",
+    "coupled_burns"
   ]
 }

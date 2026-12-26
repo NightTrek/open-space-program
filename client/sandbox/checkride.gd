@@ -16,7 +16,7 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, powered ascent, map, orbital atlas, burn planner, flight selection, save and backup")
+		print("SELF-TEST PASS | sandbox bays, powered ascent, map, orbital atlas, burn planner, docking, flight selection, save and backup")
 		tree.quit()
 
 
@@ -24,6 +24,7 @@ static func _journey(app, tree: SceneTree) -> String:
 	var initial: Dictionary = app.session.library.bench.snapshot()
 	var saved := {}
 	var before_map := {}
+	var before_pair := {}
 	var steps := [
 		["Workshop/Horizontal", "Workshop"], ["Workshop/Vertical", "Workshop"],
 		["Nav/Save", "Workshop"], ["Workshop/Fly", "Range"],
@@ -34,6 +35,13 @@ static func _journey(app, tree: SceneTree) -> String:
 		["Nav/Save", "Range"], ["Nav/Workshop", "Workshop"],
 		["Nav/Backup", "Workshop"], ["Nav/Restore", "Range"],
 		["Range/Flights", "Range"], ["Range/Report/Focus0", "Range"],
+		["Range/Flights", "Range"], ["Range/Report/Rehearse", "Range"],
+		["Range/Docking/Pairing/Cancel", "Range"],
+		["Range/Flights", "Range"], ["Range/Report/Rehearse", "Range"],
+		["Range/Docking/Pairing/Confirm", "Range"], ["Range/Docking/Flight/Console/Guide", "Range"],
+		["Range/Docking/Flight/Console/Advance", "Range"], ["Range/Docking/Flight/Console/Return", "Range"],
+		["Nav/Save", "Range"], ["Nav/Restore", "Range"], ["Range/Flights", "Range"],
+		["Range/Report/Resume", "Range"], ["Range/Docking/Flight/Console/Return", "Range"],
 		["Nav/Workshop", "Workshop"], ["Workshop/Horizontal", "Workshop"], ["Workshop/Fly", "Range"]]
 	for index in steps.size():
 		var id: String = steps[index][0]
@@ -102,6 +110,24 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Nav/Restore":
 				if app.session.snapshot() != saved or app.panels.Range.rate != 0.0:
 					return "Flight did not resume paused"
+			"Range/Report/Rehearse":
+				before_pair = app.session.line.snapshot()
+			"Range/Docking/Pairing/Cancel":
+				if app.session.line.snapshot() != before_pair or app.get_node("Range/Docking").visible:
+					return "Cancelling a docking preview changed the range"
+			"Range/Docking/Pairing/Confirm":
+				var ids: Array = app.session.line.berth_ids()
+				if ids.size() != 2 or ids[0] == ids[1] or app.session.line.flights.size() != before_pair.flights.size() + 2:
+					return "Practice did not add two independent flights"
+			"Range/Docking/Flight/Console/Advance":
+				while app.panels.Range.busy():
+					await tree.physics_frame
+				var state: Dictionary = app.session.line.berthing().view()
+				if state.mode != "guide" or state.used_kg <= 0.0 or state.gap_m >= 40.0:
+					return "Guided approach failed"
+			"Range/Report/Resume":
+				if not app.get_node("Range/Docking/Flight").is_visible_in_tree() or app.session.line.berthing().view().mode != "guide":
+					return "Saved approach did not resume"
 			"Range/Report/Focus0":
 				if app.panels.Range.get_node("Report").visible:
 					return "Flight selection failed"

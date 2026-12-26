@@ -222,13 +222,19 @@ func advance(craft: Craft, seconds: float, observer := Callable()) -> bool:
 	if ticks > Schedule.LIMIT - s.tick:
 		return _reject("The resulting epoch exceeds the flight clock.")
 	var end: int = s.tick + ticks
+	var bank := Drive.Bank.new(craft._library)
 	while active() and s.tick < end:
 		if s.tick >= _run.next_tick:
 			_update(craft, observer)
 			if not active() or _run.next_tick == s.tick:
 				continue
 		var boundary := mini(_run.next_tick, end)
-		if not craft.advance_to_tick(boundary, 0.0, observer, _translate):
+		if _run.phase == "burning":
+			Impulse.evaluate(_run, s)
+			if not bank.run(craft, boundary, observer, Impulse.measure.bind(_run)):
+				return _reject(bank.reason)
+			_run.reference = Impulse.anchor(s)
+		elif not craft.advance_to_tick(boundary, 0.0, observer, _translate):
 			return _reject(craft.reason)
 		_run.tick = s.tick
 		if s.tick != boundary:

@@ -41,7 +41,16 @@ static func _controllers(flight: Flight, raw: Dictionary, legacy_id: int) -> boo
 # Track the frame of the parent at the moment of separation. A coast
 # can carry later pieces into different spheres. Never accept a changed
 # atmosphere, an invented world or a crossing with the wrong source.
-static func _frames(bodies: Array, events: Array, original: Dictionary) -> bool:
+static func _frames(bodies: Array, events: Array, original: Dictionary, trial_mu: Variant) -> bool:
+	var local := {}
+	if trial_mu != null:
+		# A custom two-body trial has one explicit field. It cannot
+		# acquire an atlas path, or change gas and geometry on reload.
+		if events.front().kind != "In formation" or not time_valid(trial_mu):
+			return false
+		local = Craft.O.environment({"mu": trial_mu})
+		if not local or Reference.System.primary(local):
+			return false
 	var roots := []
 	for body in bodies:
 		var root_id := 0
@@ -67,12 +76,17 @@ static func _frames(bodies: Array, events: Array, original: Dictionary) -> bool:
 			owners[root_id] = piece
 		if not origins.has(piece):
 			return false
+		if local and event.kind.begins_with(Reference.PREFIX):
+			return false
 		var primary := Reference.successor(origins[piece], event.kind)
 		if not primary:
 			return false
 		origins[piece] = primary
 	for i in bodies.size():
-		if not origins.has(i) or bodies[i].state.environment != Reference.System.environment(origins[i]):
+		if not origins.has(i):
+			return false
+		var expected := local if local else Reference.System.environment(origins[i])
+		if bodies[i].state.environment != expected:
 			return false
 	return true
 
@@ -81,6 +95,8 @@ static func read(raw: Variant, epoch: float, legacy_id := 0) -> Flight:
 	if not raw is Dictionary or not raw.get("bodies") is Array or raw.bodies.is_empty() or not raw.get("events") is Array:
 		return null
 	if not time_valid(raw.get("epoch_s")) or raw.epoch_s > epoch:
+		return null
+	if not raw.get("blueprint") is Dictionary or not raw.blueprint.get("schema") is String:
 		return null
 	var plan := Plan.new()
 	if not plan.restore(raw.get("blueprint")):
@@ -129,8 +145,10 @@ static func read(raw: Variant, epoch: float, legacy_id := 0) -> Flight:
 			return null
 		if e.kind.is_empty() or (not events.is_empty() and Flight.precedes(e, events.back())):
 			return null
-		if events.is_empty() and (e.time != 0 or e.body != 0 or e.kind != ("On runway" if plan.bay == "horizontal" else "On pad")):
-			return null
+		if events.is_empty():
+			var origin := "On runway" if plan.bay == "horizontal" else "On pad"
+			if e.time != 0 or e.body != 0 or e.kind not in [origin, "In formation"]:
+				return null
 		var physical = bodies[int(e.body)]
 		if e.time > physical.state.elapsed_s + 1.0 / physical.state.hz:
 			return null
@@ -139,11 +157,14 @@ static func read(raw: Variant, epoch: float, legacy_id := 0) -> Flight:
 				return null
 			ids[int(e.body)] = true
 		events.append({"body": int(e.body), "time": e.time, "kind": e.kind})
-	if ids.size() + 1 != bodies.size() or events.is_empty() or not _frames(bodies, events, original):
+	if raw.has("trial_mu") and raw.trial_mu == null:
+		return null
+	if ids.size() + 1 != bodies.size() or events.is_empty() or not _frames(bodies, events, original, raw.get("trial_mu")):
 		return null
 	var flight := Flight.new()
 	flight.blueprint = plan.snapshot()
 	flight.epoch_s = raw.epoch_s
+	flight.trial_mu = raw.get("trial_mu")
 	flight.bodies = bodies
 	flight.events = events
 	flight.bind_flight_path()

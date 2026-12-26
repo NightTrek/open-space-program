@@ -1,0 +1,7 @@
+{
+  "suite": "coupled_burns",
+  "script": "coupled_burns.gd",
+  "phases": [
+    { "id": "coupled_burns", "checks": 88 }
+  ]
+}
