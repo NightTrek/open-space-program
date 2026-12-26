@@ -102,6 +102,9 @@ func _attachments() -> Array:
 	_input_box("Count", Rect2(242, 330, 69, 35), "4")
 	$Count.accessibility_name = "Radial copies"
 	UI.text(self, Rect2(242, 298, 69, 29), "Copies", 14, UI.SUB).name = "Copies"
+	var offsets := UI.button(self, "Offsets", Rect2(14, 386, 137, 36), "Offsets", _layout, false, 15)
+	offsets.toggle_mode = true
+	_option_style(offsets, false)
 	for i in 3:
 		var key: String = ["StandOff", "Twist", "Ignition"][i]
 		var copy: String = ["Gap · m", "Twist · °", "Stage"][i]
@@ -256,6 +259,7 @@ func begin_design() -> void:
 
 func reset_placement() -> void:
 	_next_part = NextPart.NONE
+	$Offsets.set_pressed_no_signal(false)
 	_copy = 0
 	_moving = false
 	symmetry = "single"
@@ -401,8 +405,6 @@ func _attachment_controls() -> void:
 	var placing := _fit != null
 	$Heading.text = "Host" if placing else "Assembly"
 	$StageCaption.text = "Stages" if placing else "Stage"
-	$ResetFit.size.x = 145 if placing else 297
-	$ResetFit.text = "Reset fit" if placing else "Reset placement"
 	$Mate.tooltip_text = "Connector on the saved root" if placing else ""
 	$Socket.tooltip_text = "Receiving port on the installed host" if placing else ""
 	_meta.add_theme_color_override("font_color", UI.SUB)
@@ -467,23 +469,41 @@ func _attachment_layout(host: bool, pending: bool) -> int:
 	$CancelAssembly.size.x = 297 if first else 145
 	$CancelAssembly.position = Vector2(14, 133) if first else Vector2(166, 456)
 	$ResetFit.visible = mounted or restored or (first and not _fit)
-	$ResetFit.position.y = 215 if restored else 456
+	$ResetFit.position = Vector2(14, 215 if restored else 456)
+	$ResetFit.size.x = 145 if _fit else 297
+	$ResetFit.text = "Reset fit" if _fit else "Reset placement"
+	$ResetFit.tooltip_text = ""
 	$Ignition.visible = not _fit and (pending or restored or staging)
 	$StageCaption.visible = $Ignition.visible or $AssemblyStages.visible
 	$StageCaption.position = Vector2(217, 139 if restored else 376)
 	$StageCaption.size.x = 93
 	$Ignition.position.y = 168 if restored else 405
 	$AssemblyStages.position.y = 86 if first else 405
+	$Offsets.visible = mounted and not _fit and not _copy
+	var show_offsets := mounted or restored or (first and (_fit != null or _offsets_changed()))
+	if $Offsets.visible:
+		show_offsets = _catalog_offsets()
 	for caption in [$GapCaption, $TwistCaption]:
-		caption.visible = mounted or restored
-		caption.position.y = $StageCaption.position.y
+		caption.visible = show_offsets
+		caption.position.y = 422 if $Offsets.visible else $StageCaption.position.y
 	for field in [$StandOff, $Twist]:
-		field.visible = mounted or restored
-		field.position.y = $Ignition.position.y
+		field.visible = show_offsets
+		field.position.y = 451 if $Offsets.visible else $Ignition.position.y
 	if mounted:
 		return 638
 	if first:
 		$Heading.text = "First assembly" if _fit else "First part"
+		if show_offsets:
+			for caption in [$GapCaption, $TwistCaption, $StageCaption]:
+				caption.position.y = 78
+			for field in [$StandOff, $Twist, $Ignition, $AssemblyStages]:
+				field.position.y = 107
+			$ResetFit.position.y = 154
+			$CancelAssembly.position.y = 154
+			$Commit.position.y = 201
+			_help.position.y = 259
+			_help.size.y = 59
+			return 329
 		$StageCaption.position = Vector2(15, 91)
 		$Ignition.position.y = 86
 		$ResetFit.position.y = 133
@@ -504,6 +524,36 @@ func _attachment_layout(host: bool, pending: bool) -> int:
 	return 144
 
 
+func _offsets_changed() -> bool:
+	return $StandOff.text != "0" or $Twist.text != "0"
+
+
+func _catalog_offsets() -> bool:
+	# Keep invalid values in reach. A folded, non-zero fit still names the
+	# active offsets and opens again when another catalog part is selected.
+	var invalid: bool = _offsets_changed() and not candidate.get("ok", false)
+	$Offsets.disabled = invalid
+	if invalid:
+		$Offsets.set_pressed_no_signal(true)
+	var opened: bool = $Offsets.button_pressed
+	$Offsets.text = "▾   Offsets" if opened else "▸   Offsets"
+	$Offsets.tooltip_text = "Gap in metres and twist in degrees"
+	if _offsets_changed():
+		$Offsets.tooltip_text = "Gap   %s m    ·    Twist   %s°" % [$StandOff.text, $Twist.text]
+		if not opened:
+			$Offsets.text = "▸   Offsets set"
+	$Offsets.accessibility_name = $Offsets.text + ". " + $Offsets.tooltip_text
+	$StageCaption.position = Vector2(166, 391)
+	$StageCaption.size.x = 49
+	$Ignition.position.y = 386
+	$ResetFit.tooltip_text = "Reset placement, including the stage and symmetry."
+	if opened:
+		$ResetFit.text = "Reset"
+		$ResetFit.position = Vector2(216, 451)
+		$ResetFit.size.x = 95
+	return opened
+
+
 func _option_style(button: Button, active: bool, tab := false) -> void:
 	UI.paint(button, UI.SELECTED if active and not tab else SURFACE, UI.LIME if active else UI.SUB)
 	for state in ["normal", "hover", "pressed"]:
@@ -522,6 +572,7 @@ func _option_style(button: Button, active: bool, tab := false) -> void:
 
 func set_candidate(id: String) -> void:
 	cancel_assembly(false)
+	$Offsets.set_pressed_no_signal(_offsets_changed())
 	choice = id
 	_copy = 0
 	_moving = false
@@ -639,8 +690,13 @@ func preview() -> void:
 			preview_changed.emit()
 			return
 		var count: int = bench.descendants(_copy).size() if _copy else 0
-		_label.text = Catalog.get_part(id).get("name", "Select from the catalog")
+		_label.text = Catalog.get_part(id).get("name", "")
 		if id:
+			if not _copy:
+				_label.text = "Preview  ·  " + _label.text
+			_label.accessibility_name = _label.text
+			_label.tooltip_text = _label.text
+			_label.mouse_filter = MOUSE_FILTER_PASS
 			_proposal = _propose()
 			candidate = _proposal.preview(preview_slots)
 		if _copy and _moving:
@@ -679,6 +735,7 @@ func preview() -> void:
 func _preview_assembly() -> void:
 	var record := _fit.entry
 	_label.text = "#%d   %s" % [record.id, record.name.replace("\n", " ").replace("\r", " ")]
+	_label.accessibility_name = _label.text
 	_label.tooltip_text = "%s\nRoot   ·   %s" % [_label.text, Catalog.get_part(record.part_id).name]
 	var error := _fit.changed(bench)
 	if error:

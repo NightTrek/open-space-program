@@ -24,9 +24,16 @@ func _fits() -> bool:
 				return false
 			continue
 		if not bounds.encloses(area) or used.any(func(other): return area.intersects(other)):
+			print("Layout conflict for ", item.name, " ", area, " in ", bounds, " against ", used)
 			return false
 		used.append(area)
 	return true
+
+
+func _contrast(ink: Color, fill: Color) -> float:
+	var a := ink.srgb_to_linear().get_luminance()
+	var b := fill.srgb_to_linear().get_luminance()
+	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
 
 
 func _legible() -> bool:
@@ -34,17 +41,56 @@ func _legible() -> bool:
 		if not control is Button or not control.is_visible_in_tree() or control.disabled:
 			continue
 		var ring := control.get_theme_stylebox("focus") as StyleBoxFlat
-		if not ring or ring.border_color != Builder.UI.FOCUS or ring.border_width_top < 2:
+		var normal: StyleBoxFlat = control.get_theme_stylebox("normal")
+		var bright := normal.bg_color.get_luminance() > 0.45
+		var outline := Builder.UI.DARK if bright else Builder.UI.FOCUS
+		if not ring or ring.border_color != outline or ring.border_width_top < 2 or ring.border_width_bottom < 2 \
+				or ring.border_width_left < 2 or ring.border_width_right < 2:
 			return false
 		for state in ["normal", "hover", "pressed"]:
 			var key: String = "font_color" if state == "normal" else "font_" + state + "_color"
 			var ink: Color = control.get_theme_color(key)
 			var face: StyleBoxFlat = control.get_theme_stylebox(state)
-			var a := ink.srgb_to_linear().get_luminance()
-			var b := face.bg_color.srgb_to_linear().get_luminance()
-			if (maxf(a, b) + 0.05) / (minf(a, b) + 0.05) < 4.5:
+			if _contrast(ink, face.bg_color) < 4.5 or _contrast(ring.border_color, face.bg_color) < 3.0:
 				return false
 	return true
+
+
+func _catalog_offsets() -> void:
+	var inspector = app.inspector
+	var pending: Label = inspector.get_node("Candidate")
+	var toggle: Button = inspector.get_node_or_null("Offsets")
+	check("placement.offsets_folded", _hidden(["StandOff", "Twist"]) and toggle != null and
+		toggle.is_visible_in_tree() and _shown(["StageCaption", "Ignition"]), true)
+	check("placement.preview_name", pending.text.contains("Preview") and pending.text.contains("Sprit") and
+		pending.tooltip_text == pending.text and pending.accessibility_name == pending.text, true)
+	if not toggle:
+		return
+	var before: Array = app.ghosts.duplicate(true)
+	toggle.grab_focus()
+	await press(KEY_ENTER)
+	check("placement.offsets_open", _shown(["GapCaption", "TwistCaption", "StandOff", "Twist", "Ignition"]) and
+		_fits() and toggle.has_focus() and app.ghosts == before, true)
+	await press(KEY_TAB)
+	check("placement.offsets_tab", inspector.get_node("StandOff").has_focus(), true)
+	await text_in("Inspector/StandOff", "1.5")
+	await text_in("Inspector/Twist", "30")
+	await click("Inspector/Offsets")
+	check("placement.offsets_status", _hidden(["StandOff", "Twist"]) and toggle.text.contains("set") and
+		toggle.tooltip_text.contains("1.5 m") and toggle.tooltip_text.contains("30°"), true)
+	await click("Browse/Part0")
+	check("placement.offsets_retained", _shown(["StandOff", "Twist"]) and
+		inspector.get_node("StandOff").text == "1.5" and inspector.get_node("Twist").text == "30", true)
+	await text_in("Inspector/Twist", "bad")
+	await click("Browse/Part0")
+	check("placement.offsets_error", _shown(["Twist", "Help"]) and inspector.get_node("Commit").disabled and
+		app.ghosts.is_empty() and _fits(), true)
+	await click("Inspector/ResetFit")
+	check("placement.offsets_reset", _shown(["Offsets", "Ignition"]) and _hidden(["StandOff", "Twist"]) and
+		app.ghosts == before and not inspector.get_node("Commit").disabled, true)
+	await click("Inspector/Offsets")
+	await click("Inspector/Offsets")
+	check("placement.offsets_close", _hidden(["StandOff", "Twist"]) and _fits(), true)
 
 
 func run() -> void:
@@ -77,6 +123,7 @@ func run() -> void:
 	check("placement.attach", _shown(["Socket", "Mate", "Side", "Radial", "Ignition", "Commit"]), true)
 	check("placement.single", _hidden(["Count", "CancelAssembly", "AssemblyStages"]) and _fits(), true)
 	check("placement.attach_ink", _legible(), true)
+	await _catalog_offsets()
 	await click("Inspector/Side")
 	await click("Inspector/Radial")
 	await text_in("Inspector/Count", "3")
@@ -99,10 +146,16 @@ func run() -> void:
 	# Live branch copies preview the root and commit all descendants.
 	check("placement.copy", _shown(["Socket", "Commit"]) and _fits() and
 		app.ghosts.size() == 1 and inspector.candidate.count == 2, true)
+	check("placement.copy_offsets", _shown(["StandOff", "Twist"]), true)
 	await click("Inspector/ResetFit")
 	check("placement.copy_reset", app.ghosts.is_empty() and _hidden(MOUNTS + FIT), true)
+	await click("Inspector/Adjust")
+	await click("Inspector/Move")
+	check("placement.move_offsets", _shown(["StandOff", "Twist"]) and _fits(), true)
+	await click("Inspector/ResetFit")
 	var pair := store.capture_assembly("Lower stage", 6)
 	check("placement.reuse", inspector.set_assembly(store, pair) and _fits(), true)
+	check("placement.assembly_offsets", _shown(["StandOff", "Twist"]), true)
 	inspector.get_node("CancelAssembly").grab_focus()
 	await press(KEY_ENTER)
 	check("placement.cancel_focus", root.gui_get_focus_owner() == inspector.get_node("Attach"), true)
@@ -114,6 +167,8 @@ func run() -> void:
 	app.present(store)
 	check("placement.blank", _hidden(MOUNTS + FIT) and _fits(), true)
 	check("placement.first_assembly", inspector.set_assembly(store, pair) and _fits(), true)
+	check("placement.first_assembly_offsets", _shown(["StandOff", "Twist"]) and
+		not inspector.get_node("StandOff").editable, true)
 	await press(KEY_ESCAPE)
 	var fallback := root.gui_get_focus_owner()
 	check("placement.blank_focus", fallback != null and fallback.is_visible_in_tree() and
