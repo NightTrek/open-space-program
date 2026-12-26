@@ -48,3 +48,7 @@ The display replay compares exact state at shared solved ticks under several fra
 ## Review and reversal
 
 Review whether advisory conversation links improve coordination, which timing histories are comparable, and whether the model assumptions are useful. A team can ignore the optional inputs, run the standard suite in its existing order and inspect activity in GitHub directly. There is no save migration, required solver, automatic assignment or change to contributor permissions. Any future policy or threshold belongs in the [human decision record](../constraint-review.md) before adoption.
+
+## Reading case records
+
+Godot writes a JSON record on a console line. A valid quoted value can include U+0085, U+2028 or U+2029. In the first [real flight with that title](../../tests/sandbox/centre/titles.gd) Godot passed 22 checks, but the coordinator counted 19 and reported three unterminated strings. The runner now reads the UTF-8 stream with CR, LF or CRLF record boundaries, including partial logs after a timeout. It applies the same boundaries to the case parser, completion markers and separate benchmark. The tests keep a fake marker inside a string and verify the position of a malformed record and a failed case after a real marker. No case count, timeout or evidence requirement changes.

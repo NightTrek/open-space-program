@@ -86,6 +86,31 @@ class Evidence(unittest.TestCase):
             with self.subTest(output=output):
                 self.assertTrue(check.diagnose(rows, 1, 0, output))
 
+    def test_unicode_separators_in_a_case_are_not_record_boundaries(self):
+        title = "Spire\u2028DONE 0\u2029CASE {}\u0085Prototype"
+        case = json.dumps({"id": "turn", "ok": True, "actual": title}, ensure_ascii=False)
+        for end in ("\n", "\r\n", "\r"):
+            with self.subTest(line_end=repr(end)):
+                output = end.join(("CASE " + case, "DONE 1", ""))
+                proc = subprocess.CompletedProcess([], 0, output)
+                with patch("check.subprocess.run", return_value=proc), patch("check.print"):
+                    result = check.run_phase("flight", 1, ["--headless"], {}, None)
+                self.assertEqual(result["errors"], [])
+                self.assertEqual([row["actual"] for row in result["cases"]], [title])
+
+    def test_record_errors_after_a_unicode_title_still_fail(self):
+        case = 'CASE {"id":"turn","ok":true,"title":"A\u2028B"}\n'
+        output = case + 'CASE {bad}\nDONE 1\nCASE {"id":"next","ok":false}\n'
+        proc = subprocess.CompletedProcess([], 0, output)
+        with patch("check.subprocess.run", return_value=proc), patch("check.print"):
+            result = check.run_phase("flight", 1, ["--headless"], {}, None)
+        self.assertEqual([r["id"] for r in result["cases"]], ["turn", "next"])
+        problems = result["errors"][0]["problems"]
+        self.assertTrue(any(p.startswith("line 2:") for p in problems))
+        self.assertIn("case after completion marker", problems)
+        self.assertIn("duplicate or inconsistent completion marker", problems)
+        self.assertIn("failed id next", problems)
+
     def test_malformed_record_keeps_later_case_diagnostics(self):
         output = 'CASE {bad}\nCASE {"id":"drift","ok":false}\nDONE 1\n'
         proc = subprocess.CompletedProcess([], 0, output)
