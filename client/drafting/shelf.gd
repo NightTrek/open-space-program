@@ -28,7 +28,7 @@ var _site := {}
 func _ready() -> void:
 	UI.panel(self, Rect2(0, 0, 312, 638))
 	UI.text(self, Rect2(15, 9, 176, 29), "Parts catalog", 19)
-	_count = UI.text(self, Rect2(176, 10, 121, 27), "", 14, UI.SEA, true)
+	_count = UI.text(self, Rect2(176, 10, 121, 27), "", 14, UI.LIME, true)
 	var search := Fields.field(self, "Search", Rect2(14, 45, 237, 36), "Search name, fuel, type…")
 	search.clear_button_enabled = true
 	search.text_changed.connect(func(_value): filter_list())
@@ -57,11 +57,11 @@ func _ready() -> void:
 	UI.button(self, "Next", Rect2(251, 461, 47, 33), "›", _page.bind(1), false, 20)
 	_pages = UI.text(self, Rect2(61, 460, 190, 33), "", 14, UI.SUB)
 	_pages.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name = UI.text(self, Rect2(16, 503, 280, 28), "", 16, UI.SEA)
+	_name = UI.text(self, Rect2(16, 503, 280, 28), "", 16, UI.LIME)
 	_detail = UI.text(self, Rect2(16, 534, 280, 49), "", 14, UI.SUB)
 	UI.button(self, "Details", Rect2(14, 588, 81, 36), "Specs", _details, false, 15)
 	var sets := UI.button(self, "Sets", Rect2(101, 588, 124, 36), "Engine sets", engine_sets.emit, false, 15)
-	UI.paint(sets, Color("194842"), UI.SEA)
+	UI.paint(sets, UI.SELECTED, UI.LIME)
 	sets.tooltip_text = "Find a rocket motor, a matching fuel tank and a separate oxidizer tank."
 	UI.button(self, "Pin", Rect2(231, 588, 67, 36), "Pin", _pin, false, 15)
 
