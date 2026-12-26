@@ -3,12 +3,15 @@ import argparse
 import ctypes
 from ctypes.util import find_library
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
+Z3_BANNER = re.compile(r"Z3 (?:version )?[0-9]+(?:\.[0-9]+)+(?: - [0-9]+ bit| C API)?")
 PROPELLANT = "propellant/ledger.smt2"
+REVIEW = "review/intake.smt2"
 THEOREMS = ("debit", "first-cutoff", "bracket", "shared-oxidizer", "separation")
 MODELS = {
     "claims/claims.smt2": (
@@ -40,13 +43,25 @@ MODELS = {
         ("leapfrog-energy-witness", "sat"),
     ),
     PROPELLANT: tuple((name, "sat", "unsat") for name in THEOREMS) + (("overwrite-witness", "sat"),),
+    REVIEW: (
+        ("accounting-step", "sat", "unsat"),
+        ("exact-bundle", "sat", "unsat"),
+        ("invalidation", "sat", "unsat"),
+        ("superseded", "sat", "unsat"),
+        ("ignore-attempt-witness", "sat"),
+        ("reuse-attempt-witness", "sat"),
+    ),
 }
+
+
+class SolverError(ValueError):
+    """Local diagnostics that can be printed without revealing solver output."""
 
 
 def check(output, expected):
     answers = [line.strip() for line in output.splitlines() if line.strip()]
     if answers != [item for row in expected for item in row]:
-        raise ValueError("Unexpected Z3 response. Check every obligation and its controls.\n" + output)
+        raise SolverError("Unexpected Z3 response. Check every obligation and its controls.")
     return {row[0]: list(row[1:]) for row in expected}
 
 
@@ -73,13 +88,16 @@ def library(name, model):
 def solve(args, model):
     tool = args.z3 or shutil.which("z3")
     if tool and not args.library:
-        version = subprocess.check_output([tool, "-version"], text=True).strip()
+        version = subprocess.check_output([tool, "-version"], text=True, stderr=subprocess.STDOUT).strip()
         output = subprocess.check_output([tool, "-smt2", str(model)], text=True, stderr=subprocess.STDOUT)
-        return version, output
-    name = args.library or find_library("z3")
-    if not name:
-        raise ValueError("Provide --z3 EXECUTABLE or --library LIBZ3 for this optional check.")
-    return library(name, model)
+    else:
+        name = args.library or find_library("z3")
+        if not name:
+            raise SolverError("Provide --z3 EXECUTABLE or --library LIBZ3 for this optional check.")
+        version, output = library(name, model)
+    if not Z3_BANNER.fullmatch(version):
+        raise SolverError("Unrecognized Z3 version. Check your local installation.")
+    return version, output
 
 
 def main(models=None):
@@ -95,8 +113,10 @@ def main(models=None):
         for name in models or MODELS:
             version, output = solve(args, ROOT / name)
             evidence[name] = {"solver": version, "answers": check(output, MODELS[name])}
+    except SolverError as error:
+        parser.exit(1, f"FAIL {name} {error}\n")
     except (AttributeError, OSError, subprocess.SubprocessError, ValueError) as error:
-        parser.exit(1, f"FAIL {error}\n")
+        parser.exit(1, f"FAIL {name} {type(error).__name__}. Check --z3 EXECUTABLE or --library LIBZ3.\n")
     if args.json:
         print(json.dumps(evidence, indent=2))
     else:

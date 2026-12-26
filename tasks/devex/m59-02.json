@@ -1,0 +1,15 @@
+{
+  "id": "M59-02",
+  "title": "Exercise the review process against stale and incomplete test evidence",
+  "issue": 100,
+  "goal": "QA-02",
+  "needs": [
+    "M53-01"
+  ],
+  "paths": [
+    "tools/review_evidence",
+    "tools/test_review_evidence.py",
+    "verification/review"
+  ],
+  "accept": "Show a positive control, concrete counterexamples, bounded replay and a solver-backed property with assumptions and explicit non-goals. Keep raw logs private. Do not approve, push or merge from this tool."
+}
