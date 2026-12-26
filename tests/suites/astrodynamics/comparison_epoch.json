@@ -1,0 +1,5 @@
+{
+  "suite": "comparison_epoch",
+  "script": "astrodynamics/comparison_epoch.gd",
+  "phases": [{"id": "comparison_epoch", "checks": 67}]
+}

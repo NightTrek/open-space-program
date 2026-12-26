@@ -1,6 +1,7 @@
 extends Control
 ## Keyboard-accessible controls own their own focus and all numeric edits.
 ## Advisory readings always identify the selected future primary.
+const Decimal = preload("res://client/controls/decimal.gd")
 const UI = preload("res://client/program/palette.gd")
 const Titles = preload("res://client/projection/legend.gd")
 const Ink = preload("res://client/atlas/ink.gd")
@@ -73,6 +74,8 @@ func _ready() -> void:
 		var view: String = ["Orbit", "Plane", "Edge"][i]
 		_button("View" + view, Rect2(610 + i * 74, 12, 68, 36), ["3D", "Plane", "Edge"][i], atlas.plot.orient.bind(view))
 	_button("Fit", Rect2(833, 12, 81, 36), "Fit   F", func(): atlas.focus(atlas.frame_mode))
+	_button("Gravity", Rect2(926, 12, 151, 36), "Gravity study", atlas.open_gravity,
+		"Select a body to compare multiple gravity sources with a coast and the atlas. The flight stays unchanged.")
 	_button("Back", Rect2(1089, 12, 177, 36), "Back to flight   Esc", atlas.back.emit)
 	_picker_mount(_picker, "Destination", Rect2(942, 77, 212, 35), _target)
 	_picker.tooltip_text = "Choose a moving body or another flight as the target"
@@ -114,8 +117,7 @@ func _ready() -> void:
 
 
 func _number(id: String) -> float:
-	var copy: String = _labels[id].text.strip_edges()
-	return copy.to_float() if copy.is_valid_float() else NAN
+	return Decimal.read(_labels[id].text)
 
 
 func revert(edit: LineEdit) -> void:
@@ -218,6 +220,11 @@ func _decimal(v: float) -> String:
 	return String.num(v, 4)
 
 
+func focus_gravity() -> void:
+	if is_visible_in_tree() and not _buttons.Gravity.disabled:
+		_buttons.Gravity.grab_focus()
+
+
 func refresh() -> void:
 	if not atlas.ship or not _buttons:
 		return
@@ -230,6 +237,7 @@ func refresh() -> void:
 		var active: bool = atlas.frame_mode == key.to_lower()
 		UI.paint(_buttons[key], Color("1b4949") if active else UI.EDGE, UI.SEA if active else UI.TEXT)
 	var busy: bool = atlas.working()
+	_buttons.Gravity.disabled = busy or not atlas.can_study()
 	_buttons.Plan.disabled = atlas.reading.is_empty()
 	_buttons.Plan.text = ("Plan burn at pin   N" if atlas.cursor_s > 0 else "Plan burn now   N") if atlas.reading else "Select a primary flight to plan"
 	_buttons.Play.text = "Pause   Space" if atlas.running else "Play   Space"
@@ -387,10 +395,10 @@ func _timeline() -> void:
 func _draw() -> void:
 	draw_style_box(UI.box(UI.PANEL, 9, UI.EDGE), Rect2(926, 62, 340, 648))
 	draw_style_box(UI.box(UI.PANEL, 9, UI.EDGE), Rect2(14, 574, 900, 136))
-	_text(20, 36, "Orbital atlas", 23, UI.TEXT)
+	_text(20, 27, "Orbital atlas", 22, UI.TEXT)
 	if not atlas.ship or not atlas.coast.legs:
 		return
-	_text(932, 35, str(atlas.ship.state.name), 15, UI.SEA, 150)
+	_text(20, 49, str(atlas.ship.state.name), 14, UI.SEA, 195)
 	if section == "Orbit":
 		_orbit()
 	elif section == "Target":

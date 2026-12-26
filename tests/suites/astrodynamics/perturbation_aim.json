@@ -1,0 +1,25 @@
+{
+  "suite": "perturbation_aim",
+  "script": "astrodynamics/perturbation_aim.gd",
+  "phases": [
+    {
+      "id": "perturbation_aim",
+      "checks": 89
+    }
+  ],
+  "rendered": [
+    "AIM_UI.ink.solution",
+    "AIM_UI.effort.solution",
+    "AIM_UI.ink.contact",
+    "AIM_UI.effort.contact",
+    "AIM_UI.ink.preview",
+    "AIM_UI.ink.unbracketed",
+    "AIM_UI.effort.unbracketed"
+  ],
+  "screenshots": {
+    "AIM_UI.png.solution": "aim_solution.png",
+    "AIM_UI.png.contact": "aim_contact.png",
+    "AIM_UI.png.preview": "aim_preview.png",
+    "AIM_UI.png.unbracketed": "aim_unbracketed.png"
+  }
+}

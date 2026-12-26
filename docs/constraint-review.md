@@ -114,3 +114,8 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Mounting, stage retention, large previews, dialog input and cancellation | [Assembly fitting](proposals/assembly-fit.md) | Pending |
 | Reusing body-frame inertia, contact reads and force calculations within a solved step | [Flight measurement](proposals/rigid-profile.md) | Pending |
 | Planning projections, feed resolution and stage traversal in large designs | [Workshop measurement](proposals/planning-profile.md) | Pending |
+| Differential gravity, moving spherical sources, surface events and numerical error estimates | [Restricted coast](proposals/restricted-coast.md) | Pending |
+| Selection of starting states, source identity, frame translation and comparison with finite burns | [Forecast comparison](proposals/coast-comparison.md) | Pending |
+| Study controls, numeric edits, plotted precision, cancellation and stated limits of the model | [Gravity instrument](proposals/perturbation.md) | Pending |
+| Trial selection, first-pass measurement, contact handling and the uncertainty of an aimed coast | [Flyby search](proposals/coast-aim.md) | Pending |
+| Velocity controls, trial plot, cancellation and preview of one measured flyby | [Flyby instrument](proposals/perturbation-aim.md) | Pending |

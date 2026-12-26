@@ -1,0 +1,23 @@
+{
+  "id": "M28-03",
+  "goal": "QA-04",
+  "needs": [
+    "M28-02"
+  ],
+  "paths": [
+    "client/sandbox/checkride.gd",
+    "contexts/astrodynamics.json",
+    "contexts/range.json",
+    "docs/16-atlas.md",
+    "docs/29-gravity.md",
+    "docs/assets/aim_height.png",
+    "docs/assets/aim_solved.png",
+    "docs/assets/gravity_contact.png",
+    "docs/assets/gravity_flyby.png",
+    "docs/constraint-review.md",
+    "tests/astrodynamics/aim_day.gd",
+    "tests/astrodynamics/gravity_day.gd",
+    "tests/suites/astrodynamics/aim_day.json"
+  ],
+  "accept": "Use the production Spire launch and transfer controls to turn a hypothetical contact into a measured 120 km flyby, validate the preview, restore the original proposal and return to flight unchanged. Include rendered frames and the desktop checkride."
+}

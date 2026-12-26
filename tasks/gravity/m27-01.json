@@ -1,0 +1,25 @@
+{
+  "id": "M27-01",
+  "goal": "NAV-03",
+  "needs": [
+    "M26-02"
+  ],
+  "paths": [
+    "core/astrodynamics/restricted_approach.gd",
+    "core/astrodynamics/restricted_coast.gd",
+    "core/astrodynamics/restricted_field.gd",
+    "core/astrodynamics/restricted_step.gd",
+    "tests/astrodynamics/restricted_binary.gd",
+    "tests/astrodynamics/restricted_coast.gd",
+    "tests/astrodynamics/restricted_guards.gd",
+    "tests/astrodynamics/restricted_passages.gd",
+    "tests/astrodynamics/restricted_spire.gd",
+    "tests/suites/astrodynamics/restricted_binary.json",
+    "tests/suites/astrodynamics/restricted_coast.json",
+    "tests/suites/astrodynamics/restricted_guards.json",
+    "tests/suites/astrodynamics/restricted_passages.json",
+    "tests/suites/astrodynamics/restricted_spire.json",
+    "docs/proposals/restricted-coast.md"
+  ],
+  "accept": "Compare a two-body coast with simultaneous gravity from moving bodies. Preserve split time, resolve close passes and intervening surface events, expose estimates of error and compare against analytic cases and an independent physical transfer."
+}

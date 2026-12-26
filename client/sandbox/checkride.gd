@@ -16,7 +16,7 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, assembly library, launch site, load paths, launch heading, powered ascent, attitude, map, orbital atlas, pass analysis, route comparison, burn planner, descent, docking, approach planner, flight selection, save and backup, runway instruments")
+		print("SELF-TEST PASS | sandbox bays, assembly library, launch site, load paths, launch heading, powered ascent, attitude, map, orbital atlas, pass analysis, gravity study, flyby search, route comparison, burn planner, descent, docking, approach planner, flight selection, save and backup, runway instruments")
 		tree.quit()
 
 
@@ -44,6 +44,8 @@ static func _journey(app, tree: SceneTree) -> String:
 		["Range/Pointing/Prograde", "Range"], ["Range/Pointing/Return", "Range"],
 		["Range/Map", "Range"],
 		["Range/Chart/System", "Range"], ["Range/Atlas/Console/System", "Range"],
+		["Range/Atlas/Console/Gravity", "Range"], ["Range/Atlas/Gravity/Aim", "Range"],
+		["Range/Atlas/Gravity/Aiming/Back", "Range"], ["Range/Atlas/Gravity/Back", "Range"],
 		["Range/Atlas/Console/Target", "Range"], ["Range/Atlas/Console/Passes", "Range"],
 		["Range/Atlas/Passes/Back", "Range"], ["Range/Atlas/Console/Transfer", "Range"], ["Range/Atlas/Console/Compare", "Range"],
 		["Range/Atlas/Routes/Back", "Range"], ["Range/Atlas/Console/Back", "Range"],
@@ -160,6 +162,20 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Range/Atlas/Console/System":
 				if app.get_node("Range/Atlas").frame_mode != "system":
 					return "Atlas did not switch to the full system"
+			"Range/Atlas/Console/Gravity":
+				if not app.get_node("Range/Atlas/Gravity").is_visible_in_tree():
+					return "The gravity study did not open"
+				while app.get_node("Range/Atlas").working():
+					await tree.process_frame
+			"Range/Atlas/Gravity/Aim":
+				if not app.get_node("Range/Atlas/Gravity/Aiming").is_visible_in_tree():
+					return "Could not open the flyby search"
+			"Range/Atlas/Gravity/Aiming/Back":
+				if app.get_node("Range/Atlas/Gravity/Aiming").visible or app.session.line.snapshot() != before_map:
+					return "Leaving the flyby search changed the flight"
+			"Range/Atlas/Gravity/Back":
+				if app.get_node("Range/Atlas/Gravity").visible or app.session.line.snapshot() != before_map:
+					return "The gravity study changed the flight"
 			"Range/Atlas/Passes/Back":
 				if app.get_node("Range/Atlas/Passes").visible or app.session.line.snapshot() != before_map:
 					return "A pass scan changed the flight"

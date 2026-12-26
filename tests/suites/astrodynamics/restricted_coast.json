@@ -1,0 +1,5 @@
+{
+  "suite": "restricted_coast",
+  "script": "astrodynamics/restricted_coast.gd",
+  "phases": [{"id": "restricted_coast", "checks": 125}]
+}

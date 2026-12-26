@@ -1,0 +1,16 @@
+{
+  "suite": "gravity_ui",
+  "script": "astrodynamics/gravity_ui.gd",
+  "phases": [
+    {
+      "id": "gravity_ui",
+      "checks": 32
+    }
+  ],
+  "rendered": [
+    "ATLAS.visible.gravity_coast"
+  ],
+  "screenshots": {
+    "ATLAS.png.gravity_coast": "atlas_gravity_coast.png"
+  }
+}

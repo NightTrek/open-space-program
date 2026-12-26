@@ -1,0 +1,5 @@
+{
+  "suite": "aim_guards",
+  "script": "astrodynamics/aim_guards.gd",
+  "phases": [{"id": "aim_guards", "checks": 69}]
+}

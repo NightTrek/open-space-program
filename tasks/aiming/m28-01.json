@@ -1,0 +1,28 @@
+{
+  "id": "M28-01",
+  "goal": "NAV-03",
+  "needs": [
+    "M27-04"
+  ],
+  "paths": [
+    "core/astrodynamics/aim_intervals.gd",
+    "core/astrodynamics/coast_aim.gd",
+    "core/astrodynamics/coast_comparison.gd",
+    "core/astrodynamics/comparison_points.gd",
+    "core/astrodynamics/restricted_approach.gd",
+    "core/astrodynamics/restricted_coast.gd",
+    "core/astrodynamics/restricted_field.gd",
+    "docs/proposals/coast-aim.md",
+    "tests/astrodynamics/aim_boundaries.gd",
+    "tests/astrodynamics/aim_guards.gd",
+    "tests/astrodynamics/aim_precision.gd",
+    "tests/astrodynamics/aim_spire.gd",
+    "tests/astrodynamics/coast_aim.gd",
+    "tests/suites/astrodynamics/aim_boundaries.json",
+    "tests/suites/astrodynamics/aim_guards.json",
+    "tests/suites/astrodynamics/aim_precision.json",
+    "tests/suites/astrodynamics/aim_spire.json",
+    "tests/suites/astrodynamics/coast_aim.json"
+  ],
+  "accept": "Measure the first interior pass of a detached coast for trial velocities, preserve the unedited components and check timing, uncertainty, tangencies, surfaces, later hazards, cancellation and repeated approaches."
+}

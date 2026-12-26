@@ -78,6 +78,9 @@
     "launch_pads",
     "pad_day",
     "frame_ancestry",
-    "pass_day"
+    "pass_day",
+    "gravity_day",
+    "range_interval",
+    "aim_day"
   ]
 }

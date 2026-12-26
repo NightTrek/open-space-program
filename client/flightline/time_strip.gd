@@ -1,6 +1,7 @@
 extends Control
 ## Keyboard holds are momentary. Sliders deliberately leave the pilot's trim set.
 const UI = preload("res://client/program/palette.gd")
+const Decimal = preload("res://client/controls/decimal.gd")
 const Fields = preload("res://client/controls/inputs.gd")
 const AXES := ["pitch","roll","yaw"]
 signal request(command: String, value: float)
@@ -38,22 +39,35 @@ func _ready() -> void:
 	UI.text(self, Rect2(16, 100, 490, 26), "Drag to trim    •    Hold keys to steer    •    Space pauses flight", 13, UI.SUB)
 	UI.button(self, "Reset", Rect2(517, 98, 91, 28), "Centre", _neutral, false, 14)
 	var x := 640
-	for setting in [[0.0, "Pause", 104],[1.0, "1×", 70],[5.0, "5×", 70],[25.0, "25×", 74]]:
+	for setting in [[0.0, "Pause", 78],[1.0, "1×", 51],[5.0, "5×", 51],[25.0, "25×", 58]]:
 		var speed: float = setting[0]
 		var button := UI.button(self, "Speed%d" % int(speed), Rect2(x, 44, setting[2], 39),
 			setting[1], set_speed.emit.bind(speed), false, 15)
 		_rate_buttons[speed] = button
 		x += setting[2] + 8
-	Fields.field(self, "Interval", Rect2(1002, 44, 104, 39), "seconds", "10")
+	var interval := Fields.field(self, "Interval", Rect2(913, 44, 193, 39), "seconds", "10")
+	interval.accessibility_name = "Advance interval in seconds"
+	interval.text_changed.connect(_describe_interval)
+	interval.focus_exited.connect(func(): interval.caret_column = 0)
+	_describe_interval(interval.text)
 	UI.button(self, "Jump", Rect2(1115, 44, 120, 39), "Advance", _advance, true, 15)
 	UI.text(self, Rect2(641, 95, 587, 27), "Rate follows physical ticks    •    Enter an interval in seconds", 13, UI.SUB)
 
 
+func _describe_interval(text: String) -> void:
+	var hint := "Flight time in seconds"
+	if not text.strip_edges().is_empty():
+		hint += "   /   " + text.strip_edges()
+	$Interval.tooltip_text = hint
+	$Interval.accessibility_description = hint
+
+
 func _advance() -> void:
-	if not $Interval.text.is_valid_float() or not is_finite($Interval.text.to_float()) or $Interval.text.to_float() < 0:
+	var seconds := Decimal.read($Interval.text)
+	if not is_finite(seconds) or seconds < 0:
 		message.emit("Enter a nonnegative flight time in seconds.")
 	else:
-		jump.emit($Interval.text.to_float())
+		jump.emit(seconds)
 
 
 func _neutral() -> void:

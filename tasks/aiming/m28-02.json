@@ -1,0 +1,20 @@
+{
+  "id": "M28-02",
+  "goal": "NAV-03",
+  "needs": [
+    "M28-01"
+  ],
+  "paths": [
+    "client/atlas/perturbation.gd",
+    "client/atlas/perturbation_aim.gd",
+    "client/atlas/perturbation_aim_chart.gd",
+    "client/atlas/perturbation_aim_job.gd",
+    "client/atlas/perturbation_aim_layout.gd",
+    "client/atlas/perturbation_aim_readings.gd",
+    "client/atlas/perturbation_layout.gd",
+    "docs/proposals/perturbation-aim.md",
+    "tests/astrodynamics/perturbation_aim.gd",
+    "tests/suites/astrodynamics/perturbation_aim.json"
+  ],
+  "accept": "Offer a cancellable flyby altitude search in the gravity study. Compare trial outcomes, inspect gaps and explicitly preview a selected component without changing the original forecast, saved profile or active flight."
+}
