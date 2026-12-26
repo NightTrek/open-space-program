@@ -8,6 +8,8 @@ Run `godot --path .` from the project root with Godot 4.7.2. Start with **Spire*
 2. Click **Stage 0 propellants** or press **Shift+Tab** from **Close**, then **Enter**. Check **5555.56 kg** of kerosene and **14444.44 kg** of oxygen under **Usable**. Hover over the stage’s usable mass to compare.
 3. Choose **Next · Stage 1 propellants**. The upper stage uses **1583.33 kg** of kerosene and **4116.67 kg** of oxygen. Press **Space** on **Back to assumptions**, then **Esc** to close the sheet.
 
+With a controller, press **D-pad Up** from **Close** in the workshop or **D-pad Down** from **All stores** in flight. Press **A** on the focused propellant button to advance one page.
+
 ## Paused flight
 
 1. Choose **Roll out** and click **Stage 0** once. Leave the clock paused. Open **Sensors → Propellants → Vacuum Δv**.

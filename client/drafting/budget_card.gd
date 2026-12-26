@@ -78,9 +78,19 @@ func add_details() -> Button:
 		return null
 	var rect := Rect2(position + Vector2(0, 364), Vector2(504, 36))
 	_action = UI.button(get_parent(), "StageFuels", rect, "", _next, false, 15)
+	_action.gui_input.connect(_pad_accept)
 	Sheet._paint(_action, Color("314039"), Sheet.LIME)
 	_caption()
 	return _action
+
+
+# A mapped press already belongs to the native button.
+func _pad_accept(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A and event.pressed \
+			and not event.is_action_pressed("ui_accept") and _action.has_focus() \
+			and _action.is_visible_in_tree() and not _action.disabled:
+		_action.accept_event()
+		_action.pressed.emit()
 
 
 func _caption() -> void:

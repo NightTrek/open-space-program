@@ -7,6 +7,33 @@ const UPPER := {"Kerosene": ["1583.33 kg", "0.00 kg"], "Oxygen": ["4116.67 kg", 
 const ALDER := ["pod", "hydrogen_225", "oxygen_225", "sundew_225", "split_320",
 	"methane_320", "oxygen_320", "juniper_320"]
 var _first_issue := {}
+var _activations := 0
+
+
+func _joy(code: JoyButton) -> void:
+	for down in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = code
+		event.pressed = down
+		root.push_input(event, true)
+		await process_frame
+
+
+func _count_press() -> void:
+	_activations += 1
+
+
+func _pad_advance(tag: String, path: String, direction: JoyButton, expected: String) -> void:
+	var action: Button = app.get_node(path + "StageFuels")
+	action.pressed.connect(_count_press)
+	await _joy(direction)
+	check(tag + ".pad.focus", action.has_focus(), true)
+	var before := _activations
+	if action.has_focus():
+		await _joy(JOY_BUTTON_A)
+	var title := app.get_node_or_null(path + "Budget/Breakdown/Stage") as Label
+	check(tag + ".pad.once", [_activations - before, action.has_focus(),
+		title.text if title and title.is_visible_in_tree() else ""], [1, true, expected])
 
 
 func _reverse_tab() -> void:
@@ -119,6 +146,7 @@ func _spire_details() -> void:
 			and not action.accessibility_description.contains("4116.67"), true)
 		await press(KEY_TAB)
 		check("spire.loop", _focused("Close"), true)
+		await _pad_advance("spire", MENU, JOY_BUTTON_DPAD_UP, "Stage 0  ·  1 of 2")
 		await click(MENU + "Back")
 		check("spire.return", _focused("Vacuum") and desk.get_node("Geometry").button_pressed, true)
 	await press(KEY_ESCAPE)
@@ -172,8 +200,16 @@ func _flight_details() -> void:
 		await press(KEY_ENTER)
 		var button: Button = app.get_node(MIX + "StageFuels")
 		check("flight.reopen", _details(MIX, "Stage 0  ·  Now  ·  1 of 2", BOOSTER), true)
+		await _reverse_tab()
+		await _pad_advance("flight", MIX, JOY_BUTTON_DPAD_DOWN, "Stage 1  ·  2 of 2")
 		var title := button.text
 		await click(REPORT + "Loads")
+		var before_pad := _activations
+		var loads: Button = app.get_node(REPORT + "Loads")
+		if loads.has_focus():
+			await _joy(JOY_BUTTON_A)
+		check("flight.pad.covered", [loads.has_focus(), button.is_visible_in_tree(),
+			_activations - before_pad, button.text == title], [true, false, 0, true])
 		await press(KEY_ENTER)
 		check("flight.hidden", not button.is_visible_in_tree() and button.text == title, true)
 		await click(REPORT + "Propellants")
@@ -188,6 +224,16 @@ func _flight_details() -> void:
 	await _sensors()
 	check("flight.upper_action", _available(MIX), true)
 	if _available(MIX):
+		var details: Button = app.get_node(MIX + "StageFuels")
+		details.pressed.connect(_count_press)
+		var on_stores: bool = app.get_node(MIX + "Stores").has_focus()
+		var start := _activations
+		if on_stores:
+			await _joy(JOY_BUTTON_A)
+		check("flight.pad.other", [on_stores, _activations - start], [true, 0])
+		# If the platform maps A to ui_accept, All stores can open normally.
+		if app.has_node(MIX + "Vacuum"):
+			await click(MIX + "Vacuum")
 		await click(MIX + "StageFuels")
 		check("flight.retained", _details(MIX, "Stage 1  ·  Now", UPPER)
 			and not app.has_node(MIX + "Budget/Stages/Rows/Delta1"), true)
