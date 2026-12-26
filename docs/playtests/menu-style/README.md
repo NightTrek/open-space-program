@@ -19,7 +19,7 @@ The top navigation and instrument markers keep their own accent colors. This cha
 
 Start with Spire on the stand. **Roll out** should have a raised edge and a shadow. Check the hover and pressed states, then move focus to **Save**. The header in the screenshot gives it a raised face. The [Flight centre revision](https://github.com/NightTrek/open-space-program/pull/108) groups **Save all** with **Restore** on the navigation bar. Look for an amber outline as keyboard focus moves between those commands.
 
-The test measures the workshop action against the panel and checks Save separately over the actual header background. Text must reach 4.5:1 contrast. The primary button surface and focus outline must each reach 3:1.
+The test measures the workshop action against the panel and checks Save separately over the actual header background. It accounts for text and outline opacity before measuring contrast. Text must reach 4.5:1. The primary button surface and focus outline must each reach 3:1.
 
 Run the following from the repository root. The second command needs a display.
 
