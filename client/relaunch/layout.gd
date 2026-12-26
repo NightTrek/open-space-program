@@ -139,12 +139,12 @@ func _request() -> void:
 
 func _controls() -> void:
 	UI.panel(self, Rect2(14, 608, 1252, 104))
-	_button("Play", Rect2(28, 620, 116, 35), "Play   Space", "Pause or fly at 1× with Space")
+	_button("Play", Rect2(28, 620, 116, 35), "Play   Space", "Pause or fly at 1×. Space works outside the header and text fields.")
 	_field("Interval", Rect2(152, 620, 90, 35), "Seconds", "1", "Advance interval in seconds")
 	_button("Advance", Rect2(249, 620, 104, 35), "Advance s", "Advance by the indicated interval in seconds")
 	_button("Next", Rect2(365, 620, 145, 35), "To insertion", "Advance to the end of the guided airless coast")
-	_button("Cut", Rect2(530, 620, 88, 35), "Cut   X", "Cut throttle and interrupt guidance. Lit solid motors keep burning.")
-	_button("Full", Rect2(624, 620, 132, 35), "Full thrust   Z", "Take manual control at full power")
+	_button("Cut", Rect2(530, 620, 88, 35), "Cut   X", "Cut throttle and end launch guidance. Lit solid motors keep burning.")
+	_button("Full", Rect2(624, 620, 132, 35), "Full thrust   Z", "Set throttle to full and end launch guidance.")
 	_button("Stage", Rect2(762, 620, 85, 35), "Stage", "Manually activate the next stage")
 	_button("Gear", Rect2(853, 620, 135, 35), "Gear   G", "Toggle landing gear")
 	_button("Anchor", Rect2(995, 620, 255, 35), "Secure craft", "Secure on the ground, or release the restraint")
@@ -152,7 +152,7 @@ func _controls() -> void:
 		_quiet(button)
 	_label("Notice", Rect2(30, 660, 1220, 23), 14, UI.SUB)
 	_label("Power", Rect2(30, 683, 550, 22), 14)
-	UI.text(self, Rect2(580, 683, 670, 22), "W / S pitch    A / D roll    Q / E yaw    Space play or pause    Esc return", 14, UI.SUB, true)
+	UI.text(self, Rect2(580, 683, 670, 22), "W/S pitch    A/D roll    Q/E yaw    Space play/pause outside header and fields    Esc return", 14, UI.SUB, true)
 
 
 func _ready() -> void:

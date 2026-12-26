@@ -9,6 +9,12 @@ func _at(id: String) -> Control:
 	return departure.get_node(id)
 
 
+func _fits(label: Label) -> bool:
+	var font := label.get_theme_font("font")
+	var width := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+	return label.is_visible_in_tree() and width <= label.size.x and Rect2(0, 0, 1280, 800).encloses(label.get_global_rect())
+
+
 func _contrast(ink: Color, face: Color) -> float:
 	var a := face.blend(ink).srgb_to_linear().get_luminance()
 	var b := face.srgb_to_linear().get_luminance()
@@ -67,6 +73,11 @@ func _ready_panel() -> void:
 		check("menu.quiet." + STRIP[i], b.get_theme_stylebox("normal").bg_color.a, 0.0)
 		check("menu.contrast." + STRIP[i], _readable(b), true)
 	check("menu.solid", _at("Cut").tooltip_text.contains("solid motors keep burning"), true)
+	var shortcuts := false
+	for node in departure.get_children():
+		if node is Label and node.text.contains("Space") and node.text.contains("Esc return"):
+			shortcuts = _fits(node)
+	check("menu.shortcuts_fit", shortcuts, true)
 	check("menu.units", [_at("Height").accessibility_name.contains("kilometres"),
 		_at("Bearing").accessibility_name.contains("degrees"), _at("Interval").accessibility_name.contains("seconds")],
 		[true, true, true])
@@ -112,8 +123,19 @@ func _handoff() -> void:
 	check("menu.held", line.control_owner() == "attitude" and line.snapshot() == held, true)
 	check("menu.replace", _at("Notice").text.contains("replace") and not _at("Manual").disabled
 		and not _at("Guide").disabled and _primary().is_empty(), true)
+	check("menu.hold_cue", _at("Cue").text.contains("Full and Cut") and _at("Cue").text.contains("hold"), true)
+	check("menu.hold_fit", _fits(_at("Cue")), true)
+	for id in ["Full", "Cut"]:
+		var tip: String = _at(id).tooltip_text
+		check("menu.hold_hint." + id, tip == _at(id).accessibility_description and tip.contains("throttle")
+			and not tip.contains("interrupt guidance") and not tip.contains("manual control"), true)
+	await press(KEY_Z)
+	check("menu.hold_full", [line.control_owner(), line.active().state.controls.throttle], ["attitude", 1.0])
+	await press(KEY_X)
+	check("menu.hold_cut", [line.control_owner(), line.active().state.controls.throttle], ["attitude", 0.0])
 	await click(PATH+"Manual")
 	check("menu.released", line.control_owner() == "manual" and _primary() == ["Guide"], true)
+	check("menu.no_hold_cue", not _at("Cue").text.contains("hold"), true)
 
 
 func _flight() -> void:
@@ -140,6 +162,15 @@ func _flight() -> void:
 	await capture("departure_menu_flying")
 	await click(PATH+"Play")
 	check("menu.paused", deck.rate == 0.0 and _at("Notice").text.contains("Play"), true)
+	# Header buttons can own Space. Direct Play must still work without saving.
+	var save: Button = app.get_node("Nav/Save")
+	save.grab_focus()
+	var note: Label = _at("Notice")
+	check("menu.header_focus", save.has_focus() and note.text.contains("Space")
+		and note.text.contains("fields") and note.text.contains("header"), true)
+	_tap(PATH+"Play")
+	check("menu.header_play", deck.rate == 1.0 and not FileAccess.file_exists(app.slot + ".workshop"), true)
+	_tap(PATH+"Play")
 	await _step("1")
 	check("menu.powered", line.active().state.thrust_n > 0.0 and line.computer().active(), true)
 	await press(KEY_X)
@@ -173,6 +204,38 @@ func _airless() -> void:
 	check("menu.skein_armed", line.computer().active() and _primary() == ["Play"], true)
 	await click(PATH+"Manual")
 	check("menu.skein_cancel", line.control_owner(), "manual")
+	await click(PATH+"Anchor")
+	await click(PATH+"Guide")
+	var notice: Label = _at("Notice")
+	check("menu.restraint_fit", line.active().state.secured and line.computer().active() and deck.rate == 0.0
+		and notice.text.contains("Space") and notice.text.contains("restraint") and _fits(notice), true)
+	await click(PATH+"Manual")
+
+
+func _solid() -> void:
+	await click("Nav/Workshop")
+	await click("Nav/New")
+	for title in ["Wayfinder", "Arch"]:
+		await text_in("Workshop/Browse/Search", title)
+		await click("Workshop/Browse/Part0")
+		if title == "Arch":
+			await click("Workshop/Inspector/Below")
+		await click("Workshop/Inspector/Commit")
+	await click("Workshop/Fly")
+	if not await _open_departure("menu.arch"):
+		return
+	check("menu.arch_build", line.active().state.parts.map(func(p): return p.part_id), ["pod", "arch"])
+	check("menu.arch_site", line.primary_id(), "skein")
+	check("menu.arch_unlit", _primary().is_empty() and not _at("Stage").disabled
+		and _at("Notice").text.contains("solid"), true)
+	await click(PATH+"Stage")
+	check("menu.arch_lit", departure.reading.drive.solid and departure.reading.drive.thrust_n > 0.0, true)
+	check("menu.arch_restart", _primary().is_empty() and not _at("Guide").disabled
+		and _at("Notice").text.contains("restart"), true)
+	var before := line.snapshot()
+	await click(PATH+"Guide")
+	check("menu.arch_reason", _at("Notice").text.contains("restart") and _primary().is_empty(), true)
+	check("menu.arch_unchanged", line.control_owner() == "manual" and line.snapshot() == before, true)
 
 
 func run() -> void:
@@ -189,5 +252,6 @@ func run() -> void:
 		await _handoff()
 		await _flight()
 		await _airless()
+		await _solid()
 	print("DONE ", count)
 	quit(1 if failed else 0)

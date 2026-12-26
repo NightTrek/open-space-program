@@ -1,6 +1,7 @@
 extends "res://client/relaunch/layout.gd"
 ## Formatting and button availability depend only on current readings.
 const Launch = preload("res://core/autopilot/readings.gd")
+const Catalog = preload("res://core/parts/catalog.gd")
 const F = Launch.F
 const EMPTY := "—"
 var reading := {}
@@ -100,6 +101,17 @@ func _availability(s: Dictionary, pilot, schedule, flying: bool) -> void:
 		$Hint.text = "The selected orbit stays fixed while the local horizon rotates."
 
 
+# Drive readings only include active engines. Check the pending event
+# before recommending a stage that would light an irreversible motor.
+static func _stages_solid(s: Dictionary) -> bool:
+	for part in s.parts:
+		if part.stage == s.stage and part.enabled and not part.lit and part.fuel_kg > 0.0:
+			var spec := Catalog.get_part(part.part_id)
+			if spec.propellant == "solid" and not spec.engine.is_empty():
+				return true
+	return false
+
+
 func present(ship, pilot, schedule, rate: float, jumping: bool, issue: String, station: Dictionary) -> void:
 	var s: Dictionary = ship.state
 	var active: bool = pilot != null and pilot.active()
@@ -130,9 +142,9 @@ func present(ship, pilot, schedule, rate: float, jumping: bool, issue: String, s
 			$Cue.text = "Insertion sequence in %.2f s" % maxf(wait, 0.0)
 		note = "Guidance active. Manual inputs will interrupt it."
 		if s.secured:
-			note = "Restraint engaged. Advancing the range will release the craft and ignite the engine."
+			note = "Advancing time releases the restraint and ignites the engine."
 		if not flying:
-			note = "Paused. Select Play or press Space to fly. " + note
+			note = "Paused. Select Play or press Space when focus is outside the header and text fields. " + note
 	elif armed:
 		$Status.text = schedule.status
 		$Cue.text = "Scheduled maneuvers active"
@@ -146,6 +158,8 @@ func present(ship, pilot, schedule, rate: float, jumping: bool, issue: String, s
 		$Manual.disabled = false
 		$Status.text = station.label
 		$Cue.text = "Another controller is active."
+		if station.id == "attitude":
+			$Cue.text = "Full and Cut keep hold or tracking on."
 		note = "Guide to orbit will replace the active steering controller."
 	elif pilot.reason:
 		note = pilot.reason
@@ -155,13 +169,20 @@ func present(ship, pilot, schedule, rate: float, jumping: bool, issue: String, s
 		$Cue.text = "Orbit measured in the current frame."
 		note = "Return to flight to inspect the map or plan a transfer."
 	else:
-		if reading.airless and reading.drive.thrust_n <= 0.0:
+		var engine_issue := Launch.Airless.issue(reading.drive) if reading.airless else ""
+		if not engine_issue:
+			primary = $Guide
+		elif reading.drive.solid:
+			$Cue.text = "Solid motor active."
+			note = engine_issue
+		elif not $Stage.disabled and _stages_solid(s):
+			$Cue.text = "Check the next stage."
+			note = "Staging lights a solid motor. Airless insertion needs an engine that can cut and restart."
+		else:
 			if not $Stage.disabled:
 				primary = $Stage
 			$Cue.text = "A fueled engine stage is required."
-			note = "Activate a fueled engine stage before arming airless departure."
-		else:
-			primary = $Guide
+			note = engine_issue
 		if s.secured:
 			$Cue.text = "Surface restraint engaged."
 			if primary == $Guide:
