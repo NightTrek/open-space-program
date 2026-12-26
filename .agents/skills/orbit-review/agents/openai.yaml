@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review a sandbox change"
+  short_description: "Trace a diff to behavior, contracts and tests"
+  default_prompt: "Use $orbit-review to review this change read-only. Verify the strongest findings and tell me what remains untested."

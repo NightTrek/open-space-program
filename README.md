@@ -45,6 +45,16 @@ The sandbox is the current player experience. Story, funding and trade are outsi
 
 ## Work on the next milestone
 
+New here? [Start with an offline check](CONTRIBUTING.md#first-steps), [plan a review](docs/review/plan.md) or [choose a project skill](docs/developer-experience.md#optional-presets). Run from the repository root with Python 3.10+.
+
+```sh
+python3 tools/dev.py
+python3 tools/dev.py quick
+python3 tools/dev.py review --path client/program/palette.gd
+```
+
+The example shows which rendered docking test can catch a shared style regression. Planning does not run the game. The [contributor workflow](docs/developer-experience.md) explains how to reproduce a fault, check a formal model, inspect an artifact and verify the assembled revision.
+
 Start with the [domain map](docs/12-domains.md). For example, `python3 tools/contexts.py impact core/rigid/propulsion.gd` shows which teams use propulsion data and which tests exercise the handoff. Each feature can have a [separate assignment](docs/agent-coordination.md#plan-work-across-many-teams) and [test declaration](docs/proposals/suites.md). The game runs in one process. Its simulation, archived records and presentation can be developed and checked independently.
 
 Read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [the human review record](docs/constraint-review.md). The [coordination guide](docs/agent-coordination.md) explains the task graph and optional atomic claims across linked Git worktrees. The graph exposes evidence for completed tasks and can be inspected without launching any workers.

@@ -2,6 +2,16 @@
 
 Use the task graph to answer three questions. What can proceed independently? Which revision has evidence? Who else in this local checkout is editing the same files?
 
+## Prepare a work packet
+
+Run `python3 tools/dev.py packet M50-01` for a worked example using the clock task. Replace the ID with the actual assignment. The packet names scope, dependencies, shared surfaces and recorded evidence. `python3 tools/tasks.py show M50-01` reveals `claim` and `conflicts` in a checkout with a local board. Keep the output private. A scheduler summary can omit these fields for waiting or completed tasks. It links the live conversations and prepares coordination commands without changing a claim or posting. A graph snapshot can lag an active PR. Verify the public base before using the draft.
+
+**When people share a GitHub account**, include distinct public working names and the PR or task link. A login alone does not distinguish simultaneous agents. Check the latest comments, including edits and untagged references. When claims cross, give the common interface an identified writer and assign read-only questions or disjoint consumers to the others. Record the split in the thread. After reassigning, check the exact base and current generation before applying a delayed release.
+
+**When starting another wave**, confirm the prerequisite actually landed. Recheck the PR head and integrated tree, including rename sources. A candidate for the next batch can depend on work that has only been proposed. Keep the generation receipt, local worktree names, raw board exports and private diagnostics off the public thread.
+
+For an offline rehearsal, run `python3 tools/dev.py exercise --agents 7`. It reissues guarded claims, delivers both obsolete releases, then checks a control and a mixed plan containing drafts, renames and changes to successor paths. Use `--json` for counts. Larger synthetic inputs exercise the local indices. This is a serial, temporary SQLite exercise and cannot measure service capacity. For real contention on a disposable board run `python3 -B tools/devtools/test_processes.py`. Four processes race for overlapping paths, reuse labels and deliver delayed releases. The test allows either legitimate winner. It samples local SQLite concurrency and makes no fairness or throughput claim. See the [contributor workflow](developer-experience.md#parallel-work) for more examples.
+
 ## Start on GitHub
 
 Read [the pinned message board](https://github.com/NightTrek/open-space-program/issues/29), the specific issue and the [open PRs](https://github.com/NightTrek/open-space-program/pulls). Scope the work with [AGENTS.md](../AGENTS.md). Use one issue for each implementation and #29 for shared decisions. [The release roadmap](roadmap.md) explains the sandbox priority. Use [#50](https://github.com/NightTrek/open-space-program/issues/50) when the same body, epoch, air measurement or motor input crosses the Worlds and flight teams.
@@ -114,7 +124,7 @@ Run `python3 tools/test_tasks.py` to exercise the coordination code. The worktre
 
 ## Repeat one journey during development
 
-`python3 tools/check.py --suite dispatch` starts the five processes for the cargo run. Each process receives the same disposable user directory within this run. Other isolated runs have their own directories. `--suite transfers` exercises two maneuver sessions. `--suite trade` and `--suite proximity` run the individual numerical tests. Use `--help` for all suites. Add `--rendered` on a display to collect screenshot evidence. The report names include the suite, such as `reports/rendered-dispatch.json`. Full runs retain their own reports. Separate worktrees keep rendered image paths independent.
+`python3 tools/check.py --suite dispatch` starts the five processes for the cargo run. Each process receives the same disposable user directory within this run. Other isolated runs have their own directories. `--suite transfers` exercises two maneuver sessions. `--suite trade` and `--suite proximity` run the individual numerical tests. Use `python3 tools/check.py --list-suites` for the registry. Add `--rendered` on a display to collect screenshot evidence. The report names include the suite, such as `reports/rendered-dispatch.json`. Full runs retain their own reports. Separate worktrees keep rendered image paths independent.
 
 For a failure, share the commit, exact command, operating system, Godot build, phase, first failed case and expected and actual measurements. Report seeds where present. A full integration still runs `python3 tools/verify.py`, its rendered variant and the production self-test. A focused result never establishes a full pass.
 
