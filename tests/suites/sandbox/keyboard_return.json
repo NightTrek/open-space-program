@@ -1,0 +1,13 @@
+{
+  "suite": "keyboard_return",
+  "script": "sandbox/keyboard_return.gd",
+  "phases": [
+    {"id": "keyboard_return", "checks": 161}
+  ],
+  "screenshots": {
+    "KEYBOARD.render.spire_vela": "keyboard_spire_vela.png",
+    "KEYBOARD.render.swift_vela": "keyboard_swift_vela.png",
+    "KEYBOARD.render.modal": "keyboard_modal.png",
+    "KEYBOARD.render.interval": "keyboard_interval.png"
+  }
+}
