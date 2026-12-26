@@ -12,6 +12,11 @@ SCRIPT = Path(__file__).with_name("journey_card.py").resolve()
 
 
 class JourneyCardTests(unittest.TestCase):
+    def sandbox_phases(self):
+        manifest = SCRIPT.parents[1] / "tests/suites/sandbox/sandbox_day.json"
+        return json.loads(manifest.read_text(encoding="utf-8"))["phases"]
+
+
     def cli(self, *args, env=None):
         return subprocess.run([sys.executable, "-B", SCRIPT, *args], env=env or {},
                               capture_output=True, text=True)
@@ -32,9 +37,12 @@ class JourneyCardTests(unittest.TestCase):
         self.assertEqual(plan["manifest"], "tests/suites/sandbox/sandbox_day.json")
         self.assertIn("assembly, launch, staging", plan["description"])
         self.assertEqual([o["id"] for o in plan["owners"]], ["sandbox"])
-        self.assertEqual(plan["minimum_checks"], 132)
-        self.assertEqual([(p["id"], p["minimum_checks"]) for p in plan["phases"]], [
-            ("sandbox_start", 74), ("sandbox_launch", 18), ("sandbox_orbit", 22), ("sandbox_backup", 18)])
+        phases = self.sandbox_phases()
+        self.assertEqual([p["id"] for p in phases],
+                         ["sandbox_start", "sandbox_launch", "sandbox_orbit", "sandbox_backup"])
+        self.assertEqual(plan["minimum_checks"], sum(p["checks"] for p in phases))
+        self.assertEqual([(p["id"], p["minimum_checks"]) for p in plan["phases"]],
+                         [(p["id"], p["checks"]) for p in phases])
         self.assertTrue(plan["shared_profile"])
         self.assertEqual(plan["commands"], {"headless": "python3 tools/check.py --suite sandbox_day",
                                             "rendered": "python3 tools/check.py --suite sandbox_day --rendered"})
@@ -46,10 +54,27 @@ class JourneyCardTests(unittest.TestCase):
     def test_readable_plan(self):
         result = self.cli("sandbox_day")
         self.assertEqual(result.returncode, 0, result.stderr)
-        for value in ("Planned", "132", "shared", "sandbox_backup", "Sandbox",
+        total = sum(p["checks"] for p in self.sandbox_phases())
+        for value in ("Planned", f"Minimum {total} ", "shared", "sandbox_backup", "Sandbox",
                       "sandbox_release.png", "python3 tools/check.py --suite sandbox_day --rendered"):
             self.assertIn(value, result.stdout)
         self.assertNotIn("passed", result.stdout.lower())
+
+    def test_four_process_fixture(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            directory = root / "tests/suites/example"
+            directory.mkdir(parents=True)
+            phases = [{"id": name, "checks": checks} for name, checks in
+                      [("start", 74), ("launch", 18), ("orbit", 22), ("backup", 18)]]
+            record = {"suite": "trip", "script": "probe.gd", "phases": phases}
+            (directory / "trip.json").write_text(json.dumps(record))
+            (root / "tests/probe.gd").write_text("extends SceneTree\n")
+            plan = card("trip", root)
+            self.assertEqual(plan["minimum_checks"], 132)
+            self.assertIn("Minimum 132 checks", readable(plan))
+            self.assertEqual([(p["id"], p["minimum_checks"]) for p in plan["phases"]],
+                             [("start", 74), ("launch", 18), ("orbit", 22), ("backup", 18)])
 
     def test_numerical_suite_and_multiple_domains(self):
         plan = card("descent_root")
