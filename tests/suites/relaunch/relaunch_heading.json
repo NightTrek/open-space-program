@@ -1,0 +1,10 @@
+{
+  "suite": "relaunch_heading",
+  "script": "relaunch/headings.gd",
+  "phases": [
+    {
+      "id": "relaunch_heading",
+      "checks": 78
+    }
+  ]
+}

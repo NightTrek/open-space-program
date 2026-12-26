@@ -28,6 +28,7 @@
     "descent_pages",
     "descent_day",
     "approach_day",
-    "load_day"
+    "load_day",
+    "return_day"
   ]
 }

@@ -14,6 +14,7 @@ const Planner = preload("res://client/flightline/planner.gd")
 const Report = preload("res://client/flightline/report.gd")
 const Docking = preload("res://client/flightline/docking.gd")
 const LoadPage = preload("res://client/flightline/loads.gd")
+const Departure = preload("res://client/relaunch/departure.gd")
 const Descent = preload("res://client/descent/desk.gd")
 const AXES := {KEY_W: ["pitch", 1.0], KEY_S: ["pitch", -1.0], KEY_A: ["roll", -1.0],
 	KEY_D: ["roll", 1.0], KEY_Q: ["yaw", -1.0], KEY_E: ["yaw", 1.0]}
@@ -76,6 +77,7 @@ func _ready() -> void:
 	_mount(_report, "Report", Rect2(0, 0, 1280, 800))
 	_power.request.connect(command)
 	_power.guide.connect(_guide)
+	_power.departure.connect(_depart)
 	_power.message.connect(_issue)
 	_transport.message.connect(_issue)
 	_transport.request.connect(command)
@@ -173,6 +175,10 @@ func _map() -> void:
 
 func _atlas() -> void:
 	pages.open(self, "Atlas", NavigationMap)
+
+
+func _depart() -> void:
+	pages.open(self, "Departure", Departure)
 
 
 func _descent() -> void:
@@ -397,6 +403,8 @@ func _input(event: InputEvent) -> void:
 		_plan()
 	elif key == KEY_L:
 		_descent()
+	elif key == KEY_H:
+		_depart()
 	else:
 		return
 	get_viewport().set_input_as_handled()

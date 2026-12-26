@@ -1,0 +1,26 @@
+{
+  "suite": "relaunch_frames",
+  "script": "relaunch/local.gd",
+  "phases": [
+    {
+      "id": "eastward",
+      "checks": 34
+    },
+    {
+      "id": "inclined_launch",
+      "checks": 34
+    },
+    {
+      "id": "polar_launch",
+      "checks": 34
+    },
+    {
+      "id": "retrograde_launch",
+      "checks": 34
+    },
+    {
+      "id": "tilted_world",
+      "checks": 34
+    }
+  ]
+}

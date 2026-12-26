@@ -1,0 +1,32 @@
+{
+  "id": "M16-02",
+  "goal": "QA-04",
+  "needs": [
+    "M16-01"
+  ],
+  "paths": [
+    "client/flightline/deck.gd",
+    "client/flightline/power.gd",
+    "client/relaunch",
+    "client/drafting/overlay.gd",
+    "core/drafting/library.gd",
+    "client/sandbox/checkride.gd",
+    "contexts/drafting.json",
+    "contexts/range.json",
+    "contexts/sandbox.json",
+    "docs/20-return.md",
+    "docs/assets/departure_heading.png",
+    "docs/assets/courier_insertion.png",
+    "README.md",
+    "project.godot",
+    "tests/relaunch/controls.gd",
+    "tests/relaunch/courier.gd",
+    "tests/relaunch/day.gd",
+    "tests/suites/relaunch/relaunch_controls.json",
+    "tests/suites/relaunch/courier.json",
+    "tests/suites/relaunch/return_day.json",
+    "docs/assets/courier_canopy.png",
+    "tests/relaunch/recovery.gd"
+  ],
+  "accept": "Choose a hardware example in the real workshop and fly it to stable home orbit after a landing and a second launch. Exercise the bearing controls, inspect fuel and steering and restore checkpoints between stages of the same voyage. Continue through a separate atmospheric recovery, compare the measured descent to the local drag balance and restore both the orbital and landed checkpoints."
+}

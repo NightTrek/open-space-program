@@ -120,10 +120,12 @@ func _files() -> void:
 	_subtitle.text = "Create a blank vehicle or open a working example."
 	_button("BlankRocket", Rect2(367, 167, 259, 44), "+  Vertical rocket", _take.bind("blank", "vertical"))
 	_button("BlankPlane", Rect2(636, 167, 260, 44), "+  Horizontal aircraft", _take.bind("blank", "horizontal"))
-	for i in 3:
-		var key: String = ["dart", "spire", "swift"][i]
-		_button(key.capitalize(), Rect2(367 + i * 179, 221, 171, 71),
-			["Dart\nSounding rocket", "Spire\nTwo stages", "Swift\nResearch jet"][i], _take.bind("example", key))
+	var examples := {"dart": "Test rocket", "spire": "Two stages", "swift": "Research jet", "courier": "Skein return"}
+	var column := 0
+	for key: String in examples:
+		_button(key.capitalize(), Rect2(367 + column * 134, 221, 126, 71),
+			key.capitalize() + "\n" + examples[key], _take.bind("example", key))
+		column += 1
 	_line("My designs", Rect2(367, 304, 133, 44), UI.TEXT, false, 18)
 	_button("Backup", Rect2(503, 305, 193, 41), "Load prior save", _take.bind("backup", 0))
 	_button("Duplicate", Rect2(705, 305, 190, 41), "Save a new copy", _take.bind("copy", 0), true)

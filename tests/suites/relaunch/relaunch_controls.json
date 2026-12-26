@@ -1,0 +1,18 @@
+{
+  "suite": "relaunch_controls",
+  "script": "relaunch/controls.gd",
+  "phases": [
+    {
+      "id": "relaunch_controls",
+      "checks": 38
+    }
+  ],
+  "rendered": [
+    "RETURN_DAY.departure_heading.legible.0",
+    "RETURN_DAY.departure_heading.legible.1",
+    "RETURN_DAY.departure_heading.legible.2"
+  ],
+  "screenshots": {
+    "RETURN_DAY.render.departure_heading": "departure_heading.png"
+  }
+}

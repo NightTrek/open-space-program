@@ -36,6 +36,8 @@
     "propulsion_hardware",
     "paired_orbit",
     "paired_geometry",
-    "load_day"
+    "load_day",
+    "courier",
+    "return_day"
   ]
 }

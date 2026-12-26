@@ -15,5 +15,11 @@
     "tests/astrodynamics/navigation_edges.gd",
     "tests/suites/astrodynamics/navigation_edges.json"
   ],
-  "accept": "Find the first ingress of an inclined eccentric companion with a supplied parent-frame ephemeris. Compare analytic cases independently, distinguish tangencies from entrances and diagnose invalid samples."
+  "accept": "Find the first ingress of an inclined eccentric companion with a supplied parent-frame ephemeris. Compare analytic cases independently, distinguish tangencies from entrances and diagnose invalid samples.",
+  "status": "done",
+  "evidence": {
+    "revision": "ec3503cad30eec437681974dcecc9f4bf522f859",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Full 14,395 headless and 15,062 rendered checks passed with both sandbox self-tests. Independent moving-encounter probes cover inclined eccentric tracks, tangencies and late epochs with split time."
+  }
 }
