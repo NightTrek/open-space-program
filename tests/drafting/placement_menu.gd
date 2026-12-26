@@ -2,6 +2,8 @@ extends "res://tests/drafting_ui.gd"
 ## Exercise the same inspector the pilot sees, including the empty bench.
 const MOUNTS := ["Socket", "Mate", "Below", "Side", "Surface", "Single", "Mirror", "Radial", "Count"]
 const FIT := ["StandOff", "Twist", "Ignition", "ResetFit", "Commit", "AssemblyStages", "CancelAssembly"]
+var column: Rect2
+var workspace: Rect2
 
 
 func _shown(names: Array) -> bool:
@@ -46,6 +48,22 @@ func _fits() -> bool:
 			return false
 		used.append(area)
 	return true
+
+
+func _background() -> Rect2:
+	var panel: Panel = app.inspector._panel
+	if not panel.is_visible_in_tree() or panel.clip_contents or app.inspector.clip_contents:
+		return Rect2()
+	var face := panel.get_theme_stylebox("panel") as StyleBoxFlat
+	return panel.get_global_rect().grow_individual(face.expand_margin_left, face.expand_margin_top,
+		face.expand_margin_right, face.expand_margin_bottom)
+
+
+func _column(tag: String, height: float, action: String, target: Rect2) -> void:
+	# Only the backdrop fills the column. Preserve the viewport and pointer targets.
+	check("placement." + tag + "_background", _background(), column)
+	check("placement." + tag + "_geometry", [app.studio.get_global_rect(), app.inspector.get_global_rect(),
+		app.inspector.get_node(action).get_rect()], [workspace, Rect2(column.position, Vector2(column.size.x, height)), target])
 
 
 func _contrast(ink: Color, fill: Color) -> float:
@@ -207,6 +225,9 @@ func run() -> void:
 	await click("Browse/Part0")
 	check("placement.attach", _shown(["Socket", "Mate", "Side", "Radial", "Ignition", "Commit"]), true)
 	check("placement.single", _hidden(["Count", "CancelAssembly", "AssemblyStages"]) and _fits(), true)
+	column = inspector.get_global_rect()
+	workspace = app.studio.get_global_rect()
+	check("placement.mounted_background", _background(), column)
 	check("placement.attach_ink", _legible(), true)
 	await _catalog_offsets()
 	await click("Inspector/Side")
@@ -249,14 +270,17 @@ func run() -> void:
 	check("placement.cancel_focus", root.gui_get_focus_owner() == inspector.get_node("Attach"), true)
 	check("placement.restored", _shown(["Ignition", "StandOff", "Twist", "ResetFit"]) and
 		_hidden(MOUNTS + ["Commit", "AssemblyStages", "CancelAssembly"]) and _fits(), true)
+	_column("restored", 262, "ResetFit", Rect2(14, 215, 297, 35))
 	await click("Inspector/ResetFit")
 	check("placement.reset", _hidden(MOUNTS + FIT) and store.bench.snapshot() == before, true)
+	check("placement.compact_background", _background(), inspector.get_global_rect())
 	store.blank("vertical")
 	app.present(store)
 	check("placement.blank", _hidden(MOUNTS + FIT) and _fits(), true)
 	check("placement.first_assembly", inspector.set_assembly(store, pair) and _fits(), true)
 	check("placement.first_assembly_offsets", _shown(["StandOff", "Twist"]) and
 		not inspector.get_node("StandOff").editable, true)
+	_column("first_assembly", 329, "Commit", Rect2(14, 201, 297, 50))
 	await press(KEY_ESCAPE)
 	var fallback := root.gui_get_focus_owner()
 	check("placement.blank_focus", fallback != null and fallback.is_visible_in_tree() and
@@ -270,6 +294,7 @@ func run() -> void:
 	await text_in("Browse/Search", "pod")
 	await click("Browse/Part0")
 	check("placement.root", _shown(["Ignition", "Commit"]) and _hidden(MOUNTS + ["Twist", "StandOff"]) and _fits(), true)
+	_column("first_part", 308, "Commit", Rect2(14, 180, 297, 50))
 	await text_in("Inspector/Ignition", "2")
 	inspector.get_node("Commit").grab_focus()
 	await press(KEY_ENTER)

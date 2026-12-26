@@ -8,6 +8,8 @@ const UI = preload("res://client/program/palette.gd")
 const Row = preload("res://client/drafting/part_row.gd")
 const Placement = preload("res://core/drafting/placement.gd")
 const SURFACE := Color("24282c")
+const COLUMN_HEIGHT := 638
+const COMPACT_HEIGHT := 144
 enum NextPart { NONE, STAGE, RESTORED_FIT }
 signal large_placement(work: Placement)
 signal changed
@@ -56,7 +58,7 @@ func _ready() -> void:
 	surface.border_color = UI.EDGE
 	_panel.add_theme_stylebox_override("panel", surface)
 	_panel.mouse_filter = MOUSE_FILTER_IGNORE
-	_panel.size = Vector2(325, 638)
+	_panel.size = Vector2(325, COLUMN_HEIGHT)
 	add_child(_panel)
 	UI.text(self, Rect2(15, 9, 120, 29), "Assembly", 19).name = "Heading"
 	_count = UI.text(self, Rect2(141, 9, 167, 28), "", 14, UI.SUB, true)
@@ -437,7 +439,10 @@ func _layout() -> void:
 		tab.position.y = 125 if expanded else 55
 	_help.position.y = 571 if expanded else 99
 	_help.size = Vector2(294, 59 if expanded else 36)
-	var height := _attachment_layout(host, pending) if mode == "Attach" else 638
+	var height := _attachment_layout(host, pending) if mode == "Attach" else COLUMN_HEIGHT
+	# Fill the side column without extending the inspector's pointer area.
+	var surface := _panel.get_theme_stylebox("panel") as StyleBoxFlat
+	surface.expand_margin_bottom = COLUMN_HEIGHT - height if height > COMPACT_HEIGHT else 0
 	_panel.size.y = height
 	size.y = height
 	if focus and is_ancestor_of(focus) and not focus.is_visible_in_tree():
@@ -492,7 +497,7 @@ func _attachment_layout(host: bool, pending: bool) -> int:
 		field.visible = show_offsets
 		field.position.y = 451 if $Offsets.visible else $Ignition.position.y
 	if mounted:
-		return 638
+		return COLUMN_HEIGHT
 	if first:
 		$Heading.text = "First assembly" if _fit else "First part"
 		if show_offsets:
@@ -523,7 +528,7 @@ func _attachment_layout(host: bool, pending: bool) -> int:
 		$StageCaption.position = Vector2(152, 104)
 		$StageCaption.size.x = 60
 		$Ignition.position.y = 99
-	return 144
+	return COMPACT_HEIGHT
 
 
 func _offsets_changed() -> bool:
