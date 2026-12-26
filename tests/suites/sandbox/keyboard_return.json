@@ -2,7 +2,7 @@
   "suite": "keyboard_return",
   "script": "sandbox/keyboard_return.gd",
   "phases": [
-    {"id": "keyboard_return", "checks": 169}
+    {"id": "keyboard_return", "checks": 173}
   ],
   "screenshots": {
     "KEYBOARD.render.spire_vela": "keyboard_spire_vela.png",
