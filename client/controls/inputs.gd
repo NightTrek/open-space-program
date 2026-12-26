@@ -57,3 +57,20 @@ static func focus_order(controls: Array) -> void:
 		b.focus_neighbor_bottom = next
 		b.focus_neighbor_left = previous
 		b.focus_neighbor_right = next
+
+
+## Modal pages can reveal or disable parts of the tab order as data
+## arrives. Skip unavailable controls without leaking focus to the range.
+static func cycle(order: Array[Control], current: Control, backwards: bool) -> void:
+	var direction := -1 if backwards else 1
+	var start := order.find(current)
+	if start < 0 and backwards:
+		start = 0
+	for i in order.size():
+		var field: Control = order[posmod(start + direction * (i + 1), order.size())]
+		if not field.is_visible_in_tree() or field.focus_mode == Control.FOCUS_NONE:
+			continue
+		if field is BaseButton and field.disabled:
+			continue
+		field.grab_focus()
+		return

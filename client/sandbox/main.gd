@@ -79,6 +79,7 @@ func show_page(id: String) -> void:
 			return
 		if not panels.has(id):
 			var deck := Deck.new()
+			deck.survey_pilot = true
 			deck.navigate.connect(show_page)
 			deck.message.connect(nav.notify)
 			_mount(id, deck)
