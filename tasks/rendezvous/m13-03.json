@@ -22,5 +22,11 @@
     "tests/suites/engineering/approach_day.json",
     "tests/suites/engineering/approach_framing.json"
   ],
-  "accept": "Use a preview, two independent live flights, explicit burn controls and measured capture to approach from 800 m. Confirm that the optical panel clears both hulls, then restart in motion and restore the lock."
+  "accept": "Use a preview, two independent live flights, explicit burn controls and measured capture to approach from 800 m. Confirm that the optical panel clears both hulls, then restart in motion and restore the lock.",
+  "status": "done",
+  "evidence": {
+    "revision": "ffa0cb043de7b3879acdc12bcced9daf0a897f9f",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Full sandbox self-tests passed. The rendered 800 m journey reviewed both states, armed the burns, reached contact at T+297.73 s and restored and released the pair. Three packages passed inspection."
+  }
 }

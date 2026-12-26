@@ -17,5 +17,11 @@
     "docs/proposals/load-paths.md",
     "docs/constraint-review.md"
   ],
-  "accept": "Measure parent-on-child reactions from the actual rigid step. Prove force and moment balance, separate release impulses, preserve trajectory, and keep projection edits and instrumentation out of checkpoints."
+  "accept": "Measure parent-on-child reactions from the actual rigid step. Prove force and moment balance, separate release impulses, preserve trajectory, and keep projection edits and instrumentation out of checkpoints.",
+  "status": "done",
+  "evidence": {
+    "revision": "ee3dfd3679bd0ea208d7195e73e14f0c1a65a9f3",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Measured parent forces, moment balance and separation impulses against the integrated motion in 308 load path checks. Passing full runs covered 14,048 headless and 14,715 rendered checks."
+  }
 }

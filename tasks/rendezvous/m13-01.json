@@ -24,5 +24,11 @@
     "tests/astrodynamics/trial_cancel.gd",
     "tests/suites/astrodynamics/trial_cancel.json"
   ],
-  "accept": "Resolve near-radial escape, in-burn and multi-frame closest approaches without relying on drawing samples. Compare resonant and inclined windows against known reference passes. Cancel numerical waits without changing the solved flight."
+  "accept": "Resolve near-radial escape, in-burn and multi-frame closest approaches without relying on drawing samples. Compare resonant and inclined windows against known reference passes. Cancel numerical waits without changing the solved flight.",
+  "status": "done",
+  "evidence": {
+    "revision": "ffa0cb043de7b3879acdc12bcced9daf0a897f9f",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Full clean runs passed 13,655 headless and 14,302 rendered assertions. These include the inclined, near-radial and powered pass cases, explicit cancellation and the 5 Ms epoch controls."
+  }
 }

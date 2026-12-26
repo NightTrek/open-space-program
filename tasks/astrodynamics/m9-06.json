@@ -25,5 +25,11 @@
     "tests/suites/astrodynamics/cruise_day.json",
     "project.godot"
   ],
-  "accept": "Run the round trip, three-burn stellar transfer and saved controller journeys, inspect the frame and atmosphere readouts, and open the orbital atlas from an exported sandbox."
+  "accept": "Run the round trip, three-burn stellar transfer and saved controller journeys, inspect the frame and atmosphere readouts, and open the orbital atlas from an exported sandbox.",
+  "status": "done",
+  "evidence": {
+    "revision": "1156294bc1b138bc2bec9e085ccf5de4b4c9fdeb",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "10,728 headless and 11,294 rendered checks passed, including 199 atlas and 114 stellar UI assertions with software rendering. The sandbox self-test passed both ways and the Linux export opened and exercised the atlas."
+  }
 }
