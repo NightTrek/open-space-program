@@ -62,22 +62,25 @@ func _frame(desk, y: float, height: float) -> void:
 	Sheet._rule(desk, y + 89)
 
 
-func _metric(desk, x: float, y: float, id: String, title: String, value: String, points: int, ink := UI.TEXT) -> void:
+func _metric(desk, x: float, y: float, id: String, title: String, value: String, points: int, ink := UI.TEXT) -> String:
 	desk._line(title, Rect2(x, y, 234, 23), Sheet.MUTED, false, 14)
 	var amount: Label = desk._line(value, Rect2(x, y + 24, 234, 34), ink, false, points)
 	amount.name = id
 	amount.mouse_filter = Control.MOUSE_FILTER_PASS
+	amount.accessibility_name = title + ", " + value
+	return amount.accessibility_name
 
 
 func _stages(desk, y: float, stages: Array) -> void:
+	if stages.is_empty():
+		desk._line("No stage events", Rect2(LEFT, y, WIDTH, 30), Sheet.MUTED).name = "Empty"
+		return
 	var columns := [["Event", "Event", 0, 85], ["Start", "Start mass", 90, 139],
 		["Thrust", "Thrust", 234, 159], ["Cutoff", "First cutoff", 398, 152], ["Delta", "Deck Δv", 555, 181]]
 	for i in columns.size():
 		var column: Array = columns[i]
 		desk._line(column[1], Rect2(LEFT + column[2], y, column[3], 26), Sheet.MUTED, i > 0, 14)
 	y += 32
-	if stages.is_empty():
-		desk._line("No stage events", Rect2(LEFT, y, WIDTH, 30), Sheet.MUTED).name = "Empty"
 	for i in mini(ROWS, stages.size() - _first):
 		var s: Dictionary = stages[_first + i]
 		var values := [str(s.index), Row.kg(s.mass_kg), "%.1f kN" % (s.thrust_n / 1000.0),
@@ -88,6 +91,9 @@ func _stages(desk, y: float, stages: Array) -> void:
 			var value: Label = desk._line(values[k], rect, UI.TEXT, k > 0)
 			value.name = column[0] + str(i)
 			value.mouse_filter = Control.MOUSE_FILTER_PASS
+			value.accessibility_name = "Event %d" % s.index
+			if k > 0:
+				value.accessibility_name += ", %s, %s" % [column[1], values[k]]
 	if stages.size() <= ROWS:
 		return
 	y += ROWS * 36 + 4
@@ -132,17 +138,33 @@ func _actions(desk, y: float) -> void:
 		var label: String = ["Propellants", "Vacuum Δv", "Load paths"][i]
 		var action: Callable = desk._take.bind("loads", 0) if id == "Loads" else _open.bind(desk, id)
 		var rect := Rect2(LEFT + 268 + 160 * i, y + 14, 148, 40)
-		Sheet._paint(desk._button(id, rect, label + "   ›", action), Color.TRANSPARENT, Sheet.LIME)
+		var link: Button = desk._button(id, rect, label + "   ›", action)
+		Sheet._paint(link, Color.TRANSPARENT, Sheet.LIME)
+		# A single installed part is inspectable even before the first stage.
+		if id == "Loads" and desk.library.bench.selected == 0:
+			link.text = label
+			link.disabled = true
+			link.focus_mode = Control.FOCUS_NONE
+			link.mouse_default_cursor_shape = Control.CURSOR_ARROW
+			link.tooltip_text = "Install a part to inspect load paths."
+			link.accessibility_description = link.tooltip_text
 	if _expanded:
 		var com: Vector3 = desk.record.com_m
-		_metric(desk, LEFT, y + 68, "Centre", "Centre of mass  ·  m", "%+.2f / %+.2f / %+.2f" % [com.x, com.y, com.z], 16)
-		_metric(desk, LEFT + 251, y + 68, "Moment", "Thrust moment", "%.2f N m" % desk.record.torque_nm.length(), 16)
-		_metric(desk, LEFT + 502, y + 68, "Area", "Lifting area", "%.2f m²" % desk.record.wing_m2, 16)
+		var centre := "%+.2f / %+.2f / %+.2f" % [com.x, com.y, com.z]
+		# Keep complete readings on the focused disclosure even if a label is ellipsized.
+		more.accessibility_description = "\n".join([
+			_metric(desk, LEFT, y + 68, "Centre", "Centre of mass  ·  X / Y / Z (m)", centre, 16),
+			_metric(desk, LEFT + 251, y + 68, "Moment", "Thrust moment", "%.2f N m" % desk.record.torque_nm.length(), 16),
+			_metric(desk, LEFT + 502, y + 68, "Area", "Lifting area", "%.2f m²" % desk.record.wing_m2, 16)])
 
 
 func populate(desk) -> void:
 	var stats: Dictionary = desk.record
-	var table := 32 + 36 * clampi(stats.stages.size(), 1, ROWS) + (48 if stats.stages.size() > ROWS else 0)
+	var table := 36 * clampi(stats.stages.size(), 1, ROWS)
+	if stats.stages:
+		table += 32
+	if stats.stages.size() > ROWS:
+		table += 48
 	var height := 190 + table + (64 if stats.problems else 0) + 52 + 74
 	# Reserve space below the sheet so the disclosure never moves under the pointer.
 	var top := floorf((desk.size.y - height - MORE_HEIGHT * 0.5) * 0.5)

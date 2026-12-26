@@ -4,7 +4,9 @@ const ANALYSIS := "Workshop/Analysis"
 const MENU := "Workshop/Overlay/"
 const CAVEAT := "Ideal values stop at the first feed depletion in each event. Flight accounts for air, gravity and spool-up."
 const Row = preload("res://client/drafting/part_row.gd")
+const HEADINGS := ["Event", "Start mass", "Thrust", "First cutoff", "Deck Δv"]
 var desk
+var _blank_height: float
 
 
 func _focused(id: String) -> bool:
@@ -15,6 +17,21 @@ func _focused(id: String) -> bool:
 func _read(id: String) -> String:
 	var label := desk.get_node_or_null(id) as Label
 	return label.text if label and label.is_visible_in_tree() else ""
+
+
+func _hover(item: Control) -> bool:
+	var motion := InputEventMouseMotion.new()
+	motion.position = item.get_global_rect().get_center()
+	root.push_input(motion, true)
+	return root.gui_get_hovered_control() == item
+
+
+func _labels() -> Array:
+	var labels := []
+	for item in desk.get_children():
+		if item is Label and item.is_visible_in_tree():
+			labels.append(item.text)
+	return labels
 
 
 func _tab_to(id: String) -> bool:
@@ -96,6 +113,7 @@ func _spire() -> void:
 	check("estimate.masses", [_read("LaunchMass"), _read("Propellant"), _read("DryMass")],
 		["30278.00 kg", "25700.00 kg", "4578.00 kg"])
 	check("estimate.spire_events", figures.stages.size() == 2 and _events(0), true)
+	check("estimate.headings", _labels().filter(func(text): return text in HEADINGS), HEADINGS)
 	check("estimate.caveat", _read("Caveat"), CAVEAT)
 	check("estimate.compact", [_read("Centre"), _read("Moment"), _read("Area")], ["", "", ""])
 	var faces := []
@@ -140,17 +158,62 @@ func _blank() -> void:
 	var before: Dictionary = app.session.snapshot()
 	await click(ANALYSIS)
 	check("estimate.empty", desk.record.stages.is_empty() and _read("Empty") == "No stage events", true)
+	_blank_height = desk._panel.size.y
+	check("estimate.no_headings", _labels().filter(func(text): return text in HEADINGS), [])
 	check("estimate.empty_no_pager", not desk.has_node("PrevPage") and not desk.has_node("NextPage"), true)
 	check("estimate.warning", _read("Warning"), "Place the first part to begin.")
 	check("estimate.empty_caveat", _read("Caveat"), CAVEAT)
 	check("estimate.empty_fit", _layout(), [])
 	await capture("estimate_empty")
+	var loads: Button = desk.get_node("Loads")
+	check("estimate.blank_loads_disabled", loads.disabled, true)
+	check("estimate.blank_reason", _hover(loads) and loads.get_tooltip() == "Install a part to inspect load paths."
+		and loads.accessibility_description == loads.get_tooltip(), true)
+	await press(KEY_LEFT)
+	check("estimate.skip_unavailable", _focused("Vacuum"), true)
+	await press(KEY_RIGHT)
+	# Test the physical hit area. The common click helper rejects disabled controls.
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = loads.get_global_rect().get_center()
+		event.pressed = down
+		root.push_input(event, true)
+		await process_frame
+	check("estimate.blank_stays_open", desk.visible and _focused("Close") and not app.get_node("Workshop/LoadPaths").visible, true)
 	await press(KEY_ESCAPE)
 	check("estimate.blank_unchanged", not desk.visible and before == app.session.snapshot(), true)
+	await type_digits("Workshop/Browse/Search", "WAYFINDER")
+	await click("Workshop/Browse/Part0")
+	await click("Workshop/Inspector/Commit")
+	await click(ANALYSIS)
+	check("estimate.first_loads", desk.record.stages.is_empty() and not desk.get_node("Loads").disabled, true)
+	await click(MENU + "Loads")
+	check("estimate.first_inspect", not desk.visible and app.get_node("Workshop/LoadPaths").visible, true)
+	await press(KEY_ESCAPE)
+
+
+func _long_reading() -> void:
+	var plan = app.session.library.bench
+	var offset := Vector3(123456.5, -234567.25, 345678.75)
+	check("estimate.offset", plan.edit(plan.selected, {"translate_m": offset}), true)
+	app.get_node("Workshop").rebuilt()
+	await process_frame
+	await click(ANALYSIS)
+	await click(MENU + "Geometry")
+	var label: Label = desk.get_node("Centre")
+	check("estimate.centre_axes", "Centre of mass  ·  X / Y / Z (m)" in _labels(), true)
+	var value := "%+.2f / %+.2f / %+.2f" % [offset.x, offset.y, offset.z]
+	check("estimate.long_tooltip", not _fits(label) and _hover(label) and label.get_tooltip() == value, true)
+	check("estimate.long_accessible", label.accessibility_name.contains("Centre of mass")
+		and label.accessibility_name.contains(value) and _focused("Geometry")
+		and desk.get_node("Geometry").accessibility_description.contains(value), true)
+	await press(KEY_ESCAPE)
 
 
 func _many() -> void:
 	# Separate ignition events without tanks give us real feed warnings too.
+	await click("Nav/New")
 	var plan = app.session.library.bench
 	var ready: bool = plan.place("pod")
 	for i in 7:
@@ -159,8 +222,10 @@ func _many() -> void:
 	await process_frame
 	var before: Dictionary = app.session.snapshot()
 	await click(ANALYSIS)
-	check("estimate.fixture", ready and desk.record.stages.size() == 7 and desk.record.problems.size() > 3, true)
-	if failed:
+	ready = ready and desk.record.stages.size() == 7 and desk.record.problems.size() > 3
+	check("estimate.fixture", ready, true)
+	if not ready:
+		await press(KEY_ESCAPE)
 		return
 	var figures: Dictionary = desk.record.duplicate(true)
 	check("estimate.first_page", _events(0) and _read("Caveat") == CAVEAT, true)
@@ -177,11 +242,17 @@ func _many() -> void:
 	check("estimate.start", _focused("NextPage") and _events(0) and desk.get_node("PrevPage").disabled, true)
 	check("estimate.warning_tab", await _tab_to("NextWarning"), true)
 	var viewed := []
+	var described := true
 	for problem in figures.problems:
 		viewed.append(_read("Warning"))
+		var advance: Button = desk.get_node("NextWarning")
+		described = described and advance.accessibility_description.contains(problem) and advance.get_tooltip().contains(problem)
 		await press(KEY_ENTER)
 	check("estimate.all_warnings", viewed, figures.problems)
+	check("estimate.warning_descriptions", described, true)
 	check("estimate.warning_cycle", _focused("NextWarning") and _read("Warning") == viewed[0], true)
+	await press(KEY_ENTER)
+	check("estimate.second_warning", _read("Warning"), viewed[1])
 	await click(MENU + "Geometry")
 	await click(MENU + "NextPage")
 	check("estimate.open_page", _events(3) and not _read("Area").is_empty(), true)
@@ -190,10 +261,47 @@ func _many() -> void:
 	await click(MENU + "Feeds")
 	await click(MENU + "Back")
 	check("estimate.restore", _focused("Feeds") and _events(3) and not _read("Area").is_empty(), true)
+	check("estimate.restore_warning", _read("Warning"), viewed[1])
 	check("estimate.many_read_only", before == app.session.snapshot() and desk.record == figures, true)
 	await press(KEY_ESCAPE)
 	await click(ANALYSIS)
 	check("estimate.fresh", _focused("Close") and _events(0) and _read("Area").is_empty(), true)
+	check("estimate.fresh_warning", _read("Warning"), viewed[0])
+	await press(KEY_ESCAPE)
+
+
+func _swift() -> void:
+	await click("Workshop/Files")
+	await click(MENU + "Swift")
+	var original: Dictionary = app.session.library.snapshot()
+	await click(ANALYSIS)
+	var sea: Dictionary = desk.record.duplicate(true)
+	var caption := _read("Subtitle")
+	check("estimate.swift_vela", caption.contains("Vela") and caption.contains("9.375 m/s²")
+		and caption.contains("101.325 kPa") and caption.contains("1.225 kg/m³"), true)
+	check("estimate.swift_power", sea.engines == 1 and _read("Thrust0") == "14.0 kN" and _events(0), true)
+	await click(MENU + "Geometry")
+	var area := _read("Area")
+	check("estimate.swift_area", sea.wing_m2 > 0.0 and area == "%.2f m²" % sea.wing_m2, true)
+	check("estimate.swift_fit", _layout(), [])
+	await press(KEY_ESCAPE)
+	await click("Workshop/Site")
+	await click(MENU + "Site1")
+	await click(ANALYSIS)
+	caption = _read("Subtitle")
+	var gravity := String.num(app.session.launch_site().gravity_mps2, 4)
+	check("estimate.swift_skein", caption.contains("Skein") and caption.contains(gravity + " m/s²")
+		and caption.contains("0 Pa") and caption.contains("0 kg/m³"), true)
+	check("estimate.swift_airless", desk.record.engines == 0 and desk.record.thrust_n == 0.0
+		and _read("Thrust0") == "0.0 kN" and _events(0), true)
+	check("estimate.swift_warning", _read("Warning"), "Swift fan #3 cannot run here.")
+	# Both sheets show a warning. Only the populated one needs a table header.
+	check("estimate.empty_trimmed", _blank_height < desk._panel.size.y, true)
+	await click(MENU + "Geometry")
+	check("estimate.swift_same_area", _read("Area"), area)
+	check("estimate.swift_airless_fit", _layout(), [])
+	await press(KEY_ESCAPE)
+	check("estimate.swift_unchanged", original == app.session.library.snapshot(), true)
 
 
 func run() -> void:
@@ -217,6 +325,8 @@ func run() -> void:
 		check("estimate.site_reset", _frame() == sites and not desk.has_node("Geometry"), true)
 		await press(KEY_ESCAPE)
 		await _blank()
+		await _long_reading()
 		await _many()
+		await _swift()
 	print("DONE ", count)
 	quit(1 if failed else 0)
