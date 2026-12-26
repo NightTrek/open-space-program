@@ -22,5 +22,11 @@
     "docs/assets/gravity_flyby.png",
     "docs/assets/gravity_witness.png"
   ],
-  "accept": "Fly the unchanged plan through a predicted impact time using four sandbox sessions. Verify the independently rehearsed height and final orbit, a precise clock jump, both saved generations and the desktop checkride. Distinguish the diagnostic model from the live one in the player guide."
+  "accept": "Fly the unchanged plan through a predicted impact time using four sandbox sessions. Verify the independently rehearsed height and final orbit, a precise clock jump, both saved generations and the desktop checkride. Distinguish the diagnostic model from the live one in the player guide.",
+  "status": "done",
+  "evidence": {
+    "revision": "b6b56601f960a93b7380ff87835d65113eebc7c4",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "113 headless and 129 rendered checks across the live comparison and clock interval. At the diagnostic impact time the powered rehearsal and physical run were 357492.68 m and 357495.00 m above Skein. The unchanged flight reached a 120.129 by 120.147 km orbit with 1290.17 kg remaining."
+  }
 }

@@ -21,5 +21,11 @@
     "tests/suites/astrodynamics/restricted_spire.json",
     "docs/proposals/restricted-coast.md"
   ],
-  "accept": "Compare a two-body coast with simultaneous gravity from moving bodies. Preserve split time, resolve close passes and intervening surface events, expose estimates of error and compare against analytic cases and an independent physical transfer."
+  "accept": "Compare a two-body coast with simultaneous gravity from moving bodies. Preserve split time, resolve close passes and intervening surface events, expose estimates of error and compare against analytic cases and an independent physical transfer.",
+  "status": "done",
+  "evidence": {
+    "revision": "b6b56601f960a93b7380ff87835d65113eebc7c4",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "535 checks across the restricted solver, analytic binary motion, difficult contacts, validation and the Spire transfer. The ideal departure under Vela and moving Skein reaches the reference surface at T+8506.048 s while the original atlas estimate remains about 348 km above it."
+  }
 }
