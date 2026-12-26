@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from first_failure import summarize
 from suites import Registry, Shard
@@ -93,6 +94,39 @@ class FirstFailureTests(unittest.TestCase):
         result = self.summary(row)
         self.assertEqual(result["status"], "incomplete")
         self.assertIn("missing rendered evidence for radio", result["issues"])
+
+    def test_rendered_workers_require_complete_image_metadata_without_opening_images(self):
+        image = {"file": "listen.png", "bytes": 90, "width": 1, "height": 2, "sha256": "0a" * 32}
+        self.tug.update(rendered=True)
+        self.radio.update(rendered=True, screenshots={"listen.ready": image})
+        bad = [{"file": "listen.png"}, image | {"extra": "private"}, image | {"file": "/private/listen.png"}]
+        bad.extend({k: v for k, v in image.items() if k != field} for field in image)
+        bad.extend(image | {key: value} for key in ("bytes", "width", "height")
+                   for value in (0, -1, True, 1.0, "1", None))
+        bad.extend(image | {"sha256": value} for value in
+                   (None, "0" * 63, "0" * 65, "G" * 64, "A" * 64, "0" * 64 + "\n"))
+        with patch.object(Path, "read_bytes", side_effect=AssertionError("unexpected image read")):
+            self.assertEqual(self.summary(self.tug, self.radio)["status"], "no_failure_reported")
+            for record in bad:
+                with self.subTest(record=record):
+                    self.radio["screenshots"]["listen.ready"] = record
+                    result = self.summary(self.tug, self.radio)
+                    self.assertEqual(result["status"], "incomplete")
+                    self.assertIn("missing rendered evidence for radio", result["issues"])
+
+    def test_failed_worker_preserves_failure_and_reports_bad_duration_and_duplicate_case(self):
+        self.tug.update(ok=False, errors=[{"phase": "dock"}])
+        self.tug["cases"][0]["id"] = "private-case"
+        self.tug["cases"].append(self.tug["cases"][0].copy())
+        for duration in (None, False, -1, "1", 10 ** 400):
+            with self.subTest(duration=duration):
+                self.tug["durations_s"]["orbit"] = duration
+                result = self.summary(self.tug, self.radio)
+                self.assertEqual(result["status"], "failure")
+                self.assertEqual(result["first_failure"]["phase"], "dock")
+                self.assertIn("duplicate case ID", result["issues"])
+                self.assertIn("missing or invalid phase duration", result["issues"])
+                self.assertEqual(result["missing_phases"], ["launch", "orbit"])
 
     def test_complete_scoped_and_incomplete_success_reports(self):
         complete = self.report(*self.registry.phases)

@@ -5,10 +5,11 @@ import argparse
 from collections import defaultdict
 import json
 from pathlib import Path
+import re
 import sys
 from typing import Iterable
 
-from evidence import validate_run
+from evidence import _duration, validate_run
 from suites import Registry, Shard, read_json
 
 
@@ -31,9 +32,19 @@ def _selection(report, registry):
     return "focused", None, registry.select(suite)
 
 
+def _image_metadata(entry, filename):
+    """Check the public PNG index format without opening any artifact paths."""
+    return (isinstance(entry, dict) and entry.keys() == {"file", "bytes", "width", "height", "sha256"}
+            and entry["file"] == filename
+            and all(type(entry[key]) is int and entry[key] > 0 for key in ("bytes", "width", "height"))
+            and isinstance(entry["sha256"], str)
+            and re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]) is not None)
+
+
 def _inspect(report, registry, phases, issues):
     """Recover known failures even if other rows or the success flag are wrong."""
     failed, cases = set(), defaultdict(set)
+    missing = set()
     for key in ("errors", "cases"):
         rows = report.get(key)
         if not isinstance(rows, list):
@@ -51,6 +62,9 @@ def _inspect(report, registry, phases, issues):
                 if not isinstance(case, str) or not case or not isinstance(row.get("ok"), bool):
                     issues.add("invalid case")
                     continue
+                if case in cases[phase]:
+                    issues.add("duplicate case ID")
+                    missing.add(phase)
                 cases[phase].add(case)
 
     if report["rendered"]:
@@ -59,8 +73,7 @@ def _inspect(report, registry, phases, issues):
             suite = registry.suites[owner]
             present = set().union(*(cases[name] for name in names))
             if (not suite.evidence <= present or not isinstance(images, dict)
-                    or any(not isinstance(images.get(img.case), dict)
-                           or images[img.case].get("file") != img.filename for img in suite.images)):
+                    or any(not _image_metadata(images.get(img.case), img.filename) for img in suite.images)):
                 issues.add(f"missing rendered evidence for {owner}")
     if "bench" in phases and "berth" not in report:
         issues.add("missing benchmark evidence")
@@ -80,10 +93,13 @@ def _inspect(report, registry, phases, issues):
     # to failures or let a nonempty prefix stand in for all the expected cases.
     declared = report.get("phase_counts")
     durations = report.get("durations_s")
-    missing = {name for name, minimum in phases.items()
-               if len(cases[name]) < minimum or not isinstance(declared, dict)
-               or type(declared.get(name)) is not int or declared[name] != len(cases[name])
-               or not isinstance(durations, dict) or name not in durations}
+    for name, minimum in phases.items():
+        if (len(cases[name]) < minimum or not isinstance(declared, dict)
+                or type(declared.get(name)) is not int or declared[name] != len(cases[name])):
+            missing.add(name)
+        if not isinstance(durations, dict) or not _duration(durations.get(name)):
+            issues.add("missing or invalid phase duration")
+            missing.add(name)
     return failed, missing
 
 
