@@ -1,0 +1,14 @@
+{
+  "id": "M50-19",
+  "title": "Keep Runway tape readings in the units printed on the instruments",
+  "issue": 92,
+  "goal": "UI-01",
+  "needs": ["M19-03", "M23-03"],
+  "paths": [
+    "client/aeronautics/director.gd",
+    "tests/aeronautics/tape_units.gd",
+    "tests/suites/aeronautics/tape_units.json",
+    "tasks/sandbox/m50-19.json"
+  ],
+  "accept": "Draw true airspeed in m/s and altitude in m across the 1000 boundary, including orbital speeds and negative altitude. Check the actual tape labels, scale and text fit without changing flight data or controls."
+}
