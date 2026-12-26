@@ -8,6 +8,8 @@ Alder reached a **149.922 × 150.040 km** orbit with 5,615.639 kg of usable mixt
 
 This comparison arranges three instances of the game's inspector side by side for review. Each uses the same mesh that flies. In either bay, open **Specs → Inspect in 3D** to examine [Juniper 320](cryo_juniper.png), [Sundew 225](sundew_2160.png) or [Krill](cryo_thruster.png). Select [Outlet](cryo_throat.png) to look through the expansion bell towards the throat. The coolant line meets the outside of the jacket at right angles to its taper. The geometry test checks clearance against the inner wall of all 90 rocket nozzles.
 
+Feed lines turn through circular elbows tangent to their straight runs. The `STUDIO.paired.outward` checks compare each face to its shading normals, including the recesses on the inside of a bend and the curved tank lettering. A separate export check found no folded or zero-area faces in 2,175,772 triangles across those 90 motors and 23 separate-feed tanks.
+
 ![Hydrogen, oxygen and methane tanks shown to the same scale on 2.25 m mounts](tank_comparison.png)
 
 The tank comparison uses the same orthographic scale in all three views. One full Oxygen 225 balances either 1,000 kg of hydrogen for Sundew or 1,875 kg of methane for Juniper. The taller hydrogen tank carries less mass because of its lower liquid density. The flight below uses the 2.25 m upper stage and a 3.20 m booster, each with its own oxygen supply.
