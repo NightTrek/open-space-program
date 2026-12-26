@@ -5,6 +5,19 @@ const FIRE = preload("res://client/flight_art/fire.gdshader")
 const CANOPY = preload("res://client/flight_art/vehicle.gd")
 const WAKE = preload("res://client/flight_art/vapor.gdshader")
 const PAINT = preload("res://client/flight_art/paint.gdshader")
+const LIGHT := {
+	"hydrogen_oxygen": Color("75befd", 0.42),
+	"methane_oxygen": Color("6b86ff", 0.63),
+	"hydrolox": Color("75befd", 0.42),
+	"methalox": Color("6b86ff", 0.63),
+	"kerolox": Color("ff9845", 0.88),
+	"ethanol_nitrous": Color("c29dff", 0.52),
+	"ethanol_oxygen": Color("879fff", 0.51),
+	"propane_oxygen": Color("9998ff", 0.68),
+	"solid": Color("ffba66", 0.98),
+	"mono": Color("c2d5ea", 0.21),
+}
+var _gas := BoxMesh.new()
 var _fire := {}
 var _canopy: ArrayMesh
 var _cloth := ShaderMaterial.new()
@@ -12,6 +25,10 @@ var _cloth := ShaderMaterial.new()
 
 func _init() -> void:
 	_cloth.shader = PAINT
+	# All chemical rockets share one volume. The shader expands its
+	# sides to 2.81 exit radii at zero pressure and shifts it aft.
+	_gas.size = Vector3(2, 1, 2)
+	_gas.custom_aabb = AABB(Vector3(-2.81, -1, -2.81), Vector3(5.62, 1, 5.62))
 
 
 func parachute() -> MeshInstance3D:
@@ -47,6 +64,21 @@ func _profile(shield: bool) -> ArrayMesh:
 				mesh.set_uv(Vector2(u,v))
 				mesh.add_vertex(radial * width + Vector3.UP * v * (1.0 if shield else -1.0))
 	return mesh.commit()
+
+
+func exhaust(propellant: String) -> MeshInstance3D:
+	if not LIGHT.has(propellant):
+		return flame()
+	var outlet := MeshInstance3D.new()
+	outlet.name = "Jet"
+	outlet.mesh = _gas
+	outlet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://client/sky/exhaust.gdshader")
+	material.set_shader_parameter("fuel_tint", LIGHT[propellant])
+	outlet.material_override = material
+	outlet.visible = false
+	return outlet
 
 
 func flame(shield := false) -> MeshInstance3D:

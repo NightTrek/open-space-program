@@ -72,6 +72,7 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Map gestures, vector handles and forecast display | [Burn planner](proposals/burn-desk.md) | Pending |
 | Guidance handover, checkpoint compatibility and launch identity | [Guided burns](proposals/guided-burns.md) | Pending |
 | Real-time playback and travel to scheduled burns | [Range controls](proposals/burn-day.md) | Pending |
+| Hydrogen and methane stage examples | [Cryogenic stages](proposals/cryogenic-stages.md) | Pending |
 | Separate propellants, engine response and tank routing | [Propulsion](proposals/propulsion.md) | Pending |
 | Moving reference frames, launch epochs, transfer windows and orbital atlas | [Astrodynamics](proposals/astrodynamics.md) | Pending |
 | Relative motion, contact, capture and release | [Berthing](proposals/berthing.md) | Pending |

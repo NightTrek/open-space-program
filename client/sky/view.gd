@@ -7,6 +7,7 @@ const F = preload("res://core/rigid/frame.gd")
 const World = preload("res://client/sky/world.gd")
 const Actor = preload("res://client/sky/actor.gd")
 const Assets = preload("res://client/studios/assets.gd")
+const Resolution := preload("res://client/studios/resolution.gd")
 const Effects = preload("res://client/sky/effects.gd")
 const CAMERAS := ["Chase","Broadside","Pilot"]
 const CLEAR := Rect2(260,40,760,535)
@@ -43,9 +44,7 @@ func _ready() -> void:
 	add_child(_screen)
 	_scene.own_world_3d = true
 	_scene.handle_input_locally = false
-	var adapter := RenderingServer.get_video_adapter_name().to_lower()
-	if not ("llvmpipe" in adapter or "softpipe" in adapter or "swiftshader" in adapter):
-		_scene.msaa_3d = Viewport.MSAA_2X
+	_scene.msaa_3d = Viewport.MSAA_4X
 	_screen.add_child(_scene)
 	_scene.add_child(camera)
 	camera.current = true
@@ -55,6 +54,7 @@ func _ready() -> void:
 	visor.build(camera)
 	site = _world.site
 	resized.connect(_resize)
+	get_viewport().size_changed.connect(_resize)
 	visibility_changed.connect(_reveal)
 	_resize()
 	if _craft:
@@ -63,8 +63,7 @@ func _ready() -> void:
 
 func _resize() -> void:
 	visor.size = size
-	_screen.size = size + PAD
-	_scene.size = Vector2i(_screen.size)
+	Resolution.fit(self, size + PAD, _screen, _scene)
 	_look()
 
 
@@ -222,7 +221,7 @@ func _look() -> void:
 		camera.fov = 39
 		var orient := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-pitch)
 		var fit := 0.0
-		var focal := _scene.size.y*0.5/tan(deg_to_rad(camera.fov)*0.5)
+		var focal := _scene.get_visible_rect().size.y*0.5/tan(deg_to_rad(camera.fov)*0.5)
 		for i in 8:
 			var delta := orient.transposed()*(active.transform * box.get_endpoint(i) - target)
 			var extent := maxf(absf(delta.x)/(347.0 if horizontal else 316.0),absf(delta.y)/218.0)

@@ -19,6 +19,8 @@
   "suites": [
     "studios",
     "sky",
+    "propulsion_hardware",
+    "cryogenic_day",
     "drafting_ui",
     "mount_input",
     "flyline_ui",

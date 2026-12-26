@@ -78,17 +78,25 @@ func _profile(c: Color) -> void:
 	var dark := Color("172939")
 	draw_set_transform(Vector2(27, 25))
 	match part.shape:
-		"engine", "jet", "booster":
-			if part.engine.has("feeds"):
-				var oxidizer: String = part.engine.feeds.keys()[1]
-				draw_rect(Rect2(7, -9, 3, 11), Catalog.species_color(oxidizer))
-			draw_rect(Rect2(-10, -14, 20, 4), c)
-			draw_rect(Rect2(-7, -9, 14, 6), steel)
-			draw_rect(Rect2(-8, -8, 3, 11), shadow)
-			draw_rect(Rect2(-4, -4, 8, 7), c)
-			draw_colored_polygon(PackedVector2Array([Vector2(-4, 1), Vector2(4, 1), Vector2(10, 13), Vector2(-10, 13)]), steel)
-			draw_rect(Rect2(-11, 12, 22, 3), shadow)
-		"tank", "fuselage", "cabin", "sphere":
+		"engine", "thruster", "booster":
+			_motor(c)
+		"jet":
+			draw_circle(Vector2.ZERO, 15, steel, true, -1.0, true)
+			draw_circle(Vector2.ZERO, 13, dark, true, -1.0, true)
+			for i in 12:
+				var blade := TAU * i / 12.0
+				draw_line(Vector2.RIGHT.rotated(blade) * 4, Vector2.RIGHT.rotated(blade + 0.28) * 11, shadow, 2, true)
+			draw_circle(Vector2.ZERO, 4, c, true, -1.0, true)
+		"tank", "sphere":
+			var radius := 13 if part.shape == "sphere" else 10
+			draw_style_box(UI.box(shadow, radius), Rect2(-radius, -15, 2 * radius, 30))
+			draw_style_box(UI.box(steel, radius), Rect2(1 - radius, -15, 2 * radius - 5, 29))
+			_band(-10, 10, radius, steel)
+			_band(-6, 6, radius, c)
+			for y in [-11, 9]:
+				_band(y, y + 2, radius + 1, Color("7c8990"))
+			draw_line(Vector2(-radius + 2, -11), Vector2(-radius + 2, 10), steel, 1.4, true)
+		"fuselage", "cabin":
 			draw_style_box(UI.box(steel, 7), Rect2(-10, -15, 20, 30))
 			draw_rect(Rect2(-10, -8, 20, 16), c)
 			draw_rect(Rect2(5, -12, 4, 24), Color(0.06, 0.13, 0.19, 0.36))
@@ -125,3 +133,63 @@ func _profile(c: Color) -> void:
 			draw_line(Vector2(-13, 0), Vector2(13, 0), steel, 2)
 			draw_line(Vector2(0, -12), Vector2(0, 12), steel, 2)
 	draw_set_transform(Vector2.ZERO)
+
+
+# Small catalogue silhouettes use vector paths and interpolated highlights.
+# They stay sharp at fractional scales without rendering a scene per row.
+func _band(top: float, bottom: float, radius: float, metal: Color) -> void:
+	var shine := metal.lightened(0.52)
+	var shade := metal.darkened(0.52)
+	var seam := -0.37 * radius
+	draw_polygon(PackedVector2Array([Vector2(-radius, top), Vector2(seam, top),
+		Vector2(seam, bottom), Vector2(-radius, bottom)]), PackedColorArray([metal, shine, shine, metal]))
+	draw_polygon(PackedVector2Array([Vector2(seam, top), Vector2(radius, top),
+		Vector2(radius, bottom), Vector2(seam, bottom)]), PackedColorArray([shine, shade, shade, shine]))
+
+
+func _motor(color: Color) -> void:
+	var steel := Color("bdc8ce")
+	var bronze := Color("be7f54")
+	var steering: bool = part.shape == "thruster"
+	var extended: bool = part.specs.get("cycle") == "closed expander"
+	var wide := 8 if steering else 12
+	var top := -4 if extended else 0
+	var colors := [color, steel]
+	if part.engine.has("feeds"):
+		colors = part.engine.feeds.keys().map(Catalog.species_color)
+	if part.shape == "booster":
+		_band(-16, 0, 9, steel)
+		_band(-9, -4, 9, color)
+		wide = 8
+	else:
+		for i in 2:
+			var x := (i * 2 - 1) * (wide - 3)
+			draw_line(Vector2(x, -14), Vector2(x, top - 4), steel, 2.0, true)
+			draw_line(Vector2(x, top - 4), Vector2(0, top - 1), steel, 1.6, true)
+			draw_circle(Vector2(x, top - 5), 3.2, steel, true, -1.0, true)
+			draw_circle(Vector2(x, top - 5), 2.3, colors[i], true, -1.0, true)
+		_band(-15, -12, wide, steel)
+		_band(top - 8, top - 1, 4, bronze if steering else steel)
+	_band(top - 2, top + 1, 3, bronze)
+	var edge := PackedVector2Array()
+	var metal := Color("8d9398") if extended else steel
+	for i in 13:
+		edge.append(Vector2(2, top).bezier_interpolate(Vector2(2, top + 3),
+			Vector2(wide - 1, 6), Vector2(wide, 14), i / 12.0))
+	for side in [-1, 1]:
+		var line := PackedVector2Array()
+		for point in edge:
+			line.append(Vector2(point.x * side, point.y))
+		var face := line.duplicate()
+		face.append(Vector2(0, 14))
+		face.append(Vector2(0, top))
+		var shades := PackedColorArray()
+		for i in line.size():
+			var tint := bronze if extended and line[i].y < 3 else metal
+			shades.append(tint.darkened(0.25 if side < 0 else 0.62))
+		shades.append(metal.lightened(0.34))
+		shades.append(metal.lightened(0.34))
+		draw_polygon(face, shades)
+		draw_polyline(line, metal, 1.0, true)
+	_band(13, 15, wide + 0.5, steel)
+	draw_line(Vector2(-wide, 15), Vector2(wide, 15), Color("6b6462"), 1.0, true)

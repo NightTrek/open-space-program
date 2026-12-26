@@ -2,6 +2,7 @@ extends RefCounted
 ## Preflight analysis reuses the same mass, connection, stock and motor data
 ## as a live craft. Full-throttle estimates are separate from trajectory solves.
 const Catalog = preload("res://core/parts/catalog.gd")
+const Craft := preload("res://core/rigid/craft.gd")
 const Propulsion = preload("res://core/rigid/propulsion.gd")
 const Assembly = preload("res://core/rigid/assembly.gd")
 const GRAVITY := 9.375
@@ -15,6 +16,8 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 		"com_m": Vector3.ZERO, "force_n": Vector3.ZERO, "torque_nm": Vector3.ZERO, "wing_m2": 0.0,
 		"flow_kg_s": 0.0, "dv_mps": 0.0, "burn_s": 0.0, "up_mps2": 0.0, "gear": 0,
 		"engines": 0, "cost_mcr": 0, "stages": [], "tanks": {}, "problems": [], "inertia": [], "propellants": {}}
+	var events := Craft.Budget.sequence(rows, Assembly.children)
+	result.vacuum = Craft.vacuum_budget(rows, events)
 	if props.is_empty():
 		result.problems.append("Place the first part to begin.")
 		return result
@@ -23,7 +26,6 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 	result.fuel_kg = props.fuel
 	result.com_m = props.at
 	result.inertia = props.tensor.duplicate()
-	var order := {}
 	var active := {}
 	var transforms := {}
 	for p in design.parts:
@@ -38,36 +40,26 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 		for surface in part.surfaces:
 			if surface.control != "yaw":
 				result.wing_m2 += surface.area_m2
-		if not p.enabled or (part.engine.is_empty() and not part.specs.has("release_ns")):
-			continue
-		if not order.has(p.stage):
-			order[p.stage] = []
-		order[p.stage].append(p.id)
-	var stages := order.keys()
-	stages.sort()
 	result.propellants = Propulsion.Readings.project(rows, {})
-	for step in stages:
-		var drops := {}
-		for id in order[step]:
-			if not rows.has(id):
-				continue
-			var node: Dictionary = rows[id]
-			if node.d.specs.has("release_ns") and node.r.parent != 0:
-				for k in Assembly.children(rows, id):
-					drops[k] = true
-			elif not node.d.engine.is_empty():
-				active[id] = true
-		for id in drops:
+	var departed := {}
+	for event in events:
+		var step: int = event.index
+		for id in event.ignite:
+			active[id] = true
+		for id in event.drop:
+			var tank: Dictionary = rows[id]
+			if tank.r.fuel_kg > 0.0:
+				departed[tank.d.propellant] = {"id": id, "stage": step}
 			rows.erase(id)
 			active.erase(id)
-		var stage := _performance(rows, transforms, active, pressure_pa, density, step)
+		var stage := _performance(rows, transforms, active, pressure_pa, density, step, departed)
 		stage.index = step
-		stage.detached = drops.size()
+		stage.detached = event.drop.size()
 		result.stages.append(stage)
 		result.dv_mps += stage.dv_mps
 		result.burn_s += stage.burn_s
 		result.problems.append_array(stage.problems)
-		if step == stages[0]:
+		if result.stages.size() == 1:
 			for key in ["thrust_n", "force_n", "torque_nm", "flow_kg_s", "twr", "up_mps2", "engines"]:
 				result[key] = stage[key]
 	if result.engines == 0:
@@ -78,7 +70,7 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 
 
 static func _performance(rows: Dictionary, transforms: Dictionary, active: Dictionary,
-		pressure_pa: float, density: float, step: int) -> Dictionary:
+		pressure_pa: float, density: float, step: int, departed: Dictionary) -> Dictionary:
 	var props := Assembly.properties(rows)
 	var result := {"thrust_n": 0.0, "twr": 0.0, "flow_kg_s": 0.0, "engines": 0, "burn_s": 0.0,
 		"mass_kg": props.get("kg", 0.0), "up_mps2": -GRAVITY, "dv_mps": 0.0, "problems": [],
@@ -98,11 +90,18 @@ static func _performance(rows: Dictionary, transforms: Dictionary, active: Dicti
 		var row: Dictionary = rows[id]
 		var engine: Dictionary = feeds.engines[id]
 		if not engine.missing.is_empty():
+			# The player still sees the complete stack. If the only suitable
+			# tank goes away, name its release instead of claiming it is absent.
+			for feed in engine.missing:
+				if engine.shortages[feed].cause == "missing" and departed.has(feed):
+					var lost: Dictionary = departed[feed]
+					engine.shortages[feed] = {"cause": "separated", "tank": lost.id,
+						"reason": "%s #%d leaves at stage %d." % [Catalog.species_name(feed), lost.id, lost.stage],
+						"remedy": "Keep a tank with this motor."}
 			if row.r.stage == step:
-				var names := []
 				for feed in engine.missing:
-					names.append(Catalog.species_name(feed))
-				result.problems.append("%s #%d needs %s." % [row.d.name, id, " and ".join(names)])
+					var fault: Dictionary = engine.shortages[feed]
+					result.problems.append("%s #%d · %s %s" % [row.d.name, id, fault.reason, fault.remedy])
 			continue
 		if engine.thrust_n <= 0.0:
 			result.problems.append("%s #%d cannot run here." % [row.d.name, id])

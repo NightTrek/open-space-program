@@ -82,8 +82,26 @@ func _clear_filters() -> void:
 func show_set(id: String) -> void:
 	var model := Catalog.get_part(id)
 	_clear_filters()
-	$Search.text = str(roundi(model.radius_m * 200.0))
+	if model.engine.has("feeds"):
+		$Search.text = "%.2fm" % (2.0 * model.radius_m)
+	elif model.propellant == "jet":
+		# The tank tag includes airframe reservoirs as well as drop tanks.
+		$Search.text = "tank"
+	else:
+		category = "Tanks"
+		$Category.select(Catalog.categories().find(category) + 1)
 	$Fuel.select(Catalog.PROPELLANTS.keys().find(model.propellant) + 1)
+	picked = ""
+	_filter_propellant($Fuel.selected)
+
+
+func show_motors(id: String) -> void:
+	_clear_filters()
+	var profile: String = Catalog.get_part(id).propellant
+	# All powerplants have this catalogue tag. Liquid boosters can draw
+	# from the same line as a main engine despite their separate category.
+	$Search.text = "motor"
+	$Fuel.select(Catalog.PROPELLANTS.keys().find(profile) + 1)
 	picked = ""
 	_filter_propellant($Fuel.selected)
 
@@ -116,9 +134,15 @@ func _render() -> void:
 		var entry: Dictionary = results[start + i] if start + i < total else {}
 		_rows[i].bind(entry, not entry.is_empty() and picked == entry.id, entry.get("id", "") in library.favourites)
 	_empty.visible = total == 0
-	$ClearFilters.visible = total <= 3
-	_set_hint.visible = total > 0 and total <= 3 and Catalog.PROPELLANTS.get(propellant, {}).get("separate", false)
-	_set_hint.text = "Attach both tanks above the engine. Adjust their fills separately. Check Flight estimates for the first cutoff."
+	$ClearFilters.visible = total < Catalog.all().size() or pinned
+	_pages.visible = not $ClearFilters.visible or total <= 3
+	$ClearFilters.position = Vector2(14, 404) if total <= 3 else Vector2(68, 461)
+	$ClearFilters.size = Vector2(284, 36) if total <= 3 else Vector2(176, 33)
+	$ClearFilters.text = "Browse all parts" if total <= 3 else "Clear   ·   %d–%d of %d" % [
+		start + 1, mini(total, start + _rows.size()), total]
+	_set_hint.visible = total == 3 and Catalog.PROPELLANTS.get(propellant, {}).get("separate", false) \
+		and results[0].fuel_kg > 0 and results[1].fuel_kg > 0 and results[2].engine.has("feeds")
+	_set_hint.text = "Connect both tanks on the same side of the release collar. Open Flight estimates to check usable fuel and vacuum Δv."
 	$Prev.disabled = start == 0
 	$Next.disabled = start + _rows.size() >= total
 	_pages.text = "%d – %d   of   %d" % [start + 1, mini(total, start + _rows.size()), total] if total else "0 parts"

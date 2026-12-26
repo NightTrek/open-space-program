@@ -43,9 +43,14 @@ func _line(index: int, species: String, data: Dictionary, planned: bool) -> void
 	var flow := ("%.4f" if rate > 0.0 and rate < 0.1 else "%.2f") % rate
 	UI.text(self, Rect2(294, y, 210, 27), flow + " kg/s", 15, UI.TEXT, true).name = "Rate%d" % index
 	var copy := "%.2f kg left of %.2f kg" % [kg, total] if planned else "%.2f / %.2f kg" % [kg, total]
-	UI.text(self, Rect2(0, y + 26, 420, 25), copy, 14, UI.SUB).name = "Amount%d" % index
-	var fraction := "%.1f%%" % (100.0 * kg / total) if total > 0 else "—"
-	UI.text(self, Rect2(419, y + 26, 85, 25), fraction, 14, UI.SUB, true)
+	if data.shortages.has(species):
+		var fault: Dictionary = data.shortages[species]
+		var reason: String = fault.reason + (" " + fault.remedy if planned else "")
+		UI.text(self, Rect2(0, y + 26, 504, 25), reason, 14, UI.SUN).name = "Reason%d" % index
+	else:
+		UI.text(self, Rect2(0, y + 26, 420, 25), copy, 14, UI.SUB).name = "Amount%d" % index
+		var fraction := "%.1f%%" % (100.0 * kg / total) if total > 0 else "—"
+		UI.text(self, Rect2(419, y + 26, 85, 25), fraction, 14, UI.SUB, true)
 	bar(self, Rect2(0, y + 56, 504, 7), kg, total, color)
 
 
@@ -90,12 +95,23 @@ func present(id: int, info: Dictionary, forecast := {}) -> void:
 			first = "Balanced   ·   " + first
 		_value("Limiting", 317, "Limiting supply", first, UI.SUN if caution else UI.SEA)
 	var note := "Connected tanks   ·   " + ", ".join(info.tanks.map(func(n): return "#%d" % n))
-	if info.missing:
-		note = "Check fill and tank type. A closed release collar blocks the feed."
-	elif not info.enabled:
-		note = "Enable this motor in Adjust before launching a new design."
+	if not info.enabled:
+		note = "To use this motor, select it in the workshop and click Part isolated in Adjust."
+	elif info.missing:
+		note = "Both components must reach this motor. If either runs out, flow stops in both lines."
+		if not info.separate:
+			var fault: Dictionary = info.shortages[info.missing.front()]
+			note = fault.reason + (" " + fault.remedy if planned else "")
+	elif info.balance:
+		var b: Dictionary = info.balance
+		note = "This motor alone leaves %.2f kg %s. " % [b.left_kg, Catalog.species_name(b.surplus).to_lower()]
+		if planned:
+			note += "Add %.2f kg %s to balance the mixture." % [b.add_kg, Catalog.species_name(b.need).to_lower()]
+		else:
+			note += "Other motors may use the excess."
 	elif not info.tanks:
 		note = "No matching tanks connected."
 	var footer := UI.text(self, Rect2(0, 354, 504, 46), note, 14, UI.SUB)
+	footer.name = "Note"
 	footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	footer.tooltip_text = note

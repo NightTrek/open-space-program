@@ -19,6 +19,12 @@ const PROPELLANTS := {
 		"mixture": {"ethanol": 1.0, "oxygen": 1.5}, "separate": true},
 	"propane_oxygen": {"name": "Propane and oxygen", "short": "C₃H₈ + LOX",
 		"mixture": {"propane": 1.0, "oxygen": 3.0}, "separate": true},
+	"hydrogen": {"name": "Liquid hydrogen", "density_kg_m3": 70.8, "mixture": {"hydrogen": 1.0}, "role": "fuel"},
+	"methane": {"name": "Liquid methane", "density_kg_m3": 423.0, "mixture": {"methane": 1.0}, "role": "fuel"},
+	"hydrogen_oxygen": {"name": "Hydrogen and oxygen", "short": "LH₂ + LOX",
+		"mixture": {"hydrogen": 1.0, "oxygen": 6.0}, "separate": true},
+	"methane_oxygen": {"name": "Methane and oxygen", "short": "CH₄ + LOX",
+		"mixture": {"methane": 1.0, "oxygen": 3.2}, "separate": true},
 }
 const SERIES_RATIO := 1e-3
 

@@ -21,7 +21,7 @@ static func _stores(rows: Dictionary, out: Dictionary) -> Dictionary:
 		_add(out.contents_kg, stock)
 		_add(out.loaded_kg, loaded)
 		out.tanks[a.r.id] = {"name": a.d.name, "region": a.region, "enabled": a.r.enabled,
-			"contents_kg": stock, "loaded_kg": loaded, "capacity_kg": a.d.fuel_kg, "profile": a.d.propellant}
+			"remaining_kg": a.r.fuel_kg, "contents_kg": stock, "loaded_kg": loaded, "capacity_kg": a.d.fuel_kg, "profile": a.d.propellant}
 		if not a.r.enabled:
 			continue
 		if not pools.has(a.pool):
@@ -38,13 +38,54 @@ static func _tied(a: float, b: float) -> bool:
 	return absf(a - b) <= 1e-10 * maxf(a, b)
 
 
-static func _engine(a: Dictionary, pools: Dictionary) -> Dictionary:
+# A pack may contain oxygen but never exports its oxidizer separately. Keep
+# the first stable example of each cause so the inspector can name a part.
+static func _shortage(a: Dictionary, feed: String, tanks: Dictionary) -> Dictionary:
+	var examples := {}
+	var label := Mixtures.species_name(feed)
+	for id in tanks:
+		var tank: Dictionary = tanks[id]
+		var cause: String
+		if tank.profile != feed:
+			if tank.contents_kg.get(feed, 0.0) <= 0.0:
+				continue
+			cause = "sealed"
+		elif tank.remaining_kg == 0.0:
+			cause = "empty"
+		elif tank.region != a.region:
+			cause = "isolated"
+		elif not tank.enabled:
+			cause = "closed"
+		else:
+			continue
+		if not examples.has(cause):
+			examples[cause] = id
+	for cause in ["closed", "isolated", "empty", "sealed"]:
+		if not examples.has(cause):
+			continue
+		var id: int = examples[cause]
+		var reason := "%s #%d %s." % [label, id, cause]
+		var remedy: String
+		match cause:
+			"closed": remedy = "Enable the tank in Adjust."
+			"isolated": remedy = "Move the tank across the collar."
+			"empty": remedy = "Increase its fill in Adjust."
+			"sealed":
+				reason = "%s sealed in pack #%d." % [label, id]
+				remedy = "Add a separate tank."
+		return {"cause": cause, "tank": id, "reason": reason, "remedy": remedy}
+	return {"cause": "missing", "tank": 0, "reason": "Missing %s." % label,
+		"remedy": "Add a matching tank."}
+
+
+static func _engine(a: Dictionary, pools: Dictionary, tanks: Dictionary) -> Dictionary:
 	var e: Dictionary = a.d.engine
 	var feeds: Dictionary = e.get("feeds", {a.d.propellant: 1.0})
 	var info := {"name": a.d.name, "region": a.region, "stage": a.r.stage,
 		"enabled": a.r.enabled, "lit": a.r.lit, "profile": a.d.propellant,
 		"mixture": e.get("mixture", feeds).duplicate(), "separate": e.has("feeds"),
-		"available_kg": INF, "limiting": [], "missing": [], "stock_kg": {}, "loaded_kg": {},
+		"available_kg": INF, "limiting": [], "missing": [], "shortages": {}, "balance": {},
+		"stock_kg": {}, "loaded_kg": {},
 		"tanks": [], "thrust_n": 0.0, "flow_kg_s": {}, "rated_kg_s": 0.0}
 	var budgets := {}
 	for feed in feeds:
@@ -55,11 +96,20 @@ static func _engine(a: Dictionary, pools: Dictionary) -> Dictionary:
 		info.tanks.append_array(source.get("tanks", []))
 		if kg == 0.0:
 			info.missing.append(feed)
+			info.shortages[feed] = _shortage(a, feed, tanks)
 		budgets[feed] = kg / feeds[feed]
 		info.available_kg = minf(info.available_kg, budgets[feed])
 	for feed in budgets:
 		if _tied(budgets[feed], info.available_kg):
 			info.limiting.append(feed)
+	# A fill suggestion is local to this motor. Only the stage projection
+	# can assign residual mass when other engines share the same oxygen.
+	if info.separate and feeds.size() == 2 and info.missing.is_empty() and info.limiting.size() == 1:
+		var need: String = info.limiting.front()
+		var surplus: String = feeds.keys()[1] if feeds.keys()[0] == need else feeds.keys()[0]
+		var gap: float = budgets[surplus] - budgets[need]
+		info.balance = {"need": need, "add_kg": gap * feeds[need],
+			"surplus": surplus, "left_kg": gap * feeds[surplus]}
 	return info
 
 
@@ -69,7 +119,7 @@ static func project(rows: Dictionary, groups: Dictionary) -> Dictionary:
 	var pools := _stores(rows, out)
 	for a in rows.values():
 		if not a.d.engine.is_empty():
-			var info := _engine(a, pools)
+			var info := _engine(a, pools, out.tanks)
 			out.engines[a.r.id] = info
 			if a.r.enabled and a.r.lit:
 				for feed in info.missing:

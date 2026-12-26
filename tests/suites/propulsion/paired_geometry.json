@@ -2,18 +2,24 @@
   "suite": "paired_geometry",
   "script": "paired_geometry.gd",
   "phases": [
-    {"id": "paired_geometry", "checks": 228}
+    {"id": "paired_geometry", "checks": 551}
   ],
   "rendered": [
     "STUDIO.paired.contrast.motors",
     "STUDIO.paired.contrast.stripes",
+    "STUDIO.paired.contrast.cryogenic",
     "STUDIO.paired.contrast.nozzles",
-    "STUDIO.paired.contrast.powered"
+    "STUDIO.paired.contrast.powered",
+    "STUDIO.paired.contrast.sundew",
+    "STUDIO.paired.contrast.juniper"
   ],
   "screenshots": {
     "STUDIO.paired.render.motors": "paired_motors.png",
     "STUDIO.paired.render.stripes": "paired_stripes.png",
+    "STUDIO.paired.render.cryogenic": "paired_cryogenic.png",
     "STUDIO.paired.render.nozzles": "paired_nozzles.png",
-    "STUDIO.paired.render.powered": "paired_powered.png"
+    "STUDIO.paired.render.powered": "paired_powered.png",
+    "STUDIO.paired.render.sundew": "paired_sundew.png",
+    "STUDIO.paired.render.juniper": "paired_juniper.png"
   }
 }

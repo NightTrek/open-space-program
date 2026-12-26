@@ -74,7 +74,11 @@ func _climb() -> void:
 	check("ascent.resumed", line.active() and line.computer().active(), true)
 	if failed:
 		return
-	await _jump("105")
+	# Guide starts playback. The number of physics ticks before Pause
+	# depends on the display. Visit the same ascent epoch on every run.
+	await _jump(String.num(105.0 - line.clock_s, 16))
+	check("ascent.epoch", line.clock_s, 105.0)
+	check("ascent.craft_epoch", line.active().state.elapsed_s, 105.0)
 	check("ascent.departure", line.current().events.any(func(e): return e.kind == "Liftoff"), true)
 	check("ascent.split", line.current().events.any(func(e): return e.kind == "Separated"), true)
 	check("ascent.pieces", line.pieces().size(), 2)

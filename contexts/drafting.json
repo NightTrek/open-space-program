@@ -32,6 +32,8 @@
     "hangar_day",
     "propulsion",
     "propellant_day",
+    "cryogenic_day",
+    "propulsion_hardware",
     "paired_orbit",
     "paired_geometry",
     "load_day",

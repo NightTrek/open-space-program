@@ -1,0 +1,7 @@
+{
+  "suite": "cryogenic",
+  "script": "cryogenic.gd",
+  "phases": [
+    {"id": "cryogenic", "checks": 327}
+  ]
+}

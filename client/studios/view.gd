@@ -2,6 +2,8 @@ extends Control
 ## A camera, visible fittings and the active draft. The editor owns every
 ## structural transaction. This surface returns craft-local pick results.
 
+const Resolution := preload("res://client/studios/resolution.gd")
+
 signal selected_part(id: int)
 signal selected_mount(id: int, name: String)
 signal selected_surface(id: int, local_point: Vector3, local_normal: Vector3)
@@ -50,9 +52,7 @@ func _ready() -> void:
 	_scene.own_world_3d = true
 	_scene.handle_input_locally = false
 	_scene.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var gpu := RenderingServer.get_video_adapter_name().to_lower()
-	if not ("llvmpipe" in gpu or "softpipe" in gpu or "swiftshader" in gpu):
-		_scene.msaa_3d = Viewport.MSAA_2X
+	_scene.msaa_3d = Viewport.MSAA_4X
 	_screen.add_child(_scene)
 	camera = Camera3D.new()
 	camera.fov = 37
@@ -66,6 +66,7 @@ func _ready() -> void:
 	guides.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(guides)
 	resized.connect(_resize)
+	get_viewport().size_changed.connect(_resize)
 	visibility_changed.connect(_reveal)
 	mouse_exited.connect(_exit_hover)
 	_resize()
@@ -76,11 +77,13 @@ func _ready() -> void:
 func _resize() -> void:
 	if not _scene or size.x < 1 or size.y < 1:
 		return
-	_screen.size = size
-	_scene.size = Vector2i(size)
+	var layout_changed := guides.size != size
+	Resolution.fit(self, size, _screen, _scene)
 	guides.size = size
-	if room:
+	if room and layout_changed:
 		_fit()
+	elif room:
+		_scene.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _reveal() -> void:

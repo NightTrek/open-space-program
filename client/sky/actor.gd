@@ -39,7 +39,7 @@ func assemble(craft: Craft, kits: Assets, effects: Effects) -> void:
 		if not d.gear.is_empty():
 			_gears.append(row)
 		if not d.engine.is_empty():
-			var effect := effects.flame()
+			var effect := effects.exhaust(d.propellant)
 			jets[row.id] = effect
 			add_child(effect)
 		if d.shape == "chute":

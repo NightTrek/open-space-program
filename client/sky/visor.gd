@@ -65,7 +65,7 @@ func set_active(on: bool) -> void:
 
 
 func sync(camera: Camera3D, s: Dictionary, frame: Basis, nose: Vector3, offset: Vector2) -> void:
-	var focal: float = camera.get_viewport().size.y*0.5/tan(deg_to_rad(camera.fov)*0.5)
+	var focal: float = camera.get_viewport().get_visible_rect().size.y*0.5/tan(deg_to_rad(camera.fov)*0.5)
 	var k := 0.658 / focal
 	bezel.scale = Vector3(k,k,0.658/850.0)
 	var spin := F.cross(s.environment.rotation_rps,s.position_m)
