@@ -871,6 +871,8 @@ func _operate(key: String) -> void:
 			mate = ""
 			symmetry = "single"
 			open_tab("Attach")
+			# Copy and Move disappear when the Attach tab opens.
+			$Installed.grab_focus()
 			return
 	changed.emit()
 

@@ -12,6 +12,12 @@ func _hidden(names: Array) -> bool:
 	return names.all(func(key): return not app.inspector.get_node(key).is_visible_in_tree())
 
 
+func _usable_focus(in_inspector: bool) -> bool:
+	var focus := root.gui_get_focus_owner()
+	return focus != null and focus.is_visible_in_tree() and focus.focus_mode != Control.FOCUS_NONE and \
+		not (focus is BaseButton and focus.disabled) and app.inspector.is_ancestor_of(focus) == in_inspector
+
+
 func _fits() -> bool:
 	var bounds := Rect2(Vector2.ZERO, app.inspector.size)
 	var used: Array[Rect2] = []
@@ -93,6 +99,23 @@ func _catalog_offsets() -> void:
 	check("placement.offsets_close", _hidden(["StandOff", "Twist"]) and _fits(), true)
 
 
+func _branch_keys() -> void:
+	var inspector = app.inspector
+	var before := store.bench.snapshot()
+	await text_in("Inspector/StandOff", "1.5")
+	await text_in("Inspector/Twist", "30")
+	await text_in("Inspector/Ignition", "7")
+	for action in ["Copy", "Move"]:
+		await click("Inspector/Adjust")
+		inspector.get_node(action).grab_focus()
+		await press(KEY_ENTER)
+		check("placement.%s_key_focus" % action.to_lower(), _usable_focus(true), true)
+		check("placement.%s_preferences" % action.to_lower(), _shown(["StandOff", "Twist", "Ignition"]) and
+			inspector.get_node("StandOff").text == "1.5" and inspector.get_node("Twist").text == "30" and
+			inspector.get_node("Ignition").text == "7" and inspector.get_node("Commit").text.begins_with(action) and
+			app.ghosts.size() == 1 and store.bench.snapshot() == before and _fits(), true)
+
+
 func run() -> void:
 	app = Builder.new()
 	root.add_child(app)
@@ -143,6 +166,7 @@ func run() -> void:
 	check("placement.undo", store.bench.snapshot() == before, true)
 	await click("Inspector/Adjust")
 	await click("Inspector/Copy")
+	check("placement.copy_click_focus", _usable_focus(true), true)
 	# Live branch copies preview the root and commit all descendants.
 	check("placement.copy", _shown(["Socket", "Commit"]) and _fits() and
 		app.ghosts.size() == 1 and inspector.candidate.count == 2, true)
@@ -151,7 +175,9 @@ func run() -> void:
 	check("placement.copy_reset", app.ghosts.is_empty() and _hidden(MOUNTS + FIT), true)
 	await click("Inspector/Adjust")
 	await click("Inspector/Move")
+	check("placement.move_click_focus", _usable_focus(true), true)
 	check("placement.move_offsets", _shown(["StandOff", "Twist"]) and _fits(), true)
+	await _branch_keys()
 	await click("Inspector/ResetFit")
 	var pair := store.capture_assembly("Lower stage", 6)
 	check("placement.reuse", inspector.set_assembly(store, pair) and _fits(), true)
@@ -173,6 +199,12 @@ func run() -> void:
 	var fallback := root.gui_get_focus_owner()
 	check("placement.blank_focus", fallback != null and fallback.is_visible_in_tree() and
 		fallback.focus_mode != Control.FOCUS_NONE and not inspector.is_ancestor_of(fallback), true)
+	inspector.set_assembly(store, pair)
+	await press(KEY_ENTER)
+	check("placement.blank_cancel_key", _usable_focus(false) and inspector.assembly_id == 0 and app.ghosts.is_empty(), true)
+	inspector.set_assembly(store, pair)
+	await click("Inspector/CancelAssembly")
+	check("placement.blank_cancel_click", _usable_focus(false) and inspector.assembly_id == 0 and app.ghosts.is_empty(), true)
 	await text_in("Browse/Search", "pod")
 	await click("Browse/Part0")
 	check("placement.root", _shown(["Ignition", "Commit"]) and _hidden(MOUNTS + ["Twist", "StandOff"]) and _fits(), true)
