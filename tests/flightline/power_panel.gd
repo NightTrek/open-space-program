@@ -285,6 +285,58 @@ func _guided_gear() -> void:
 		return _cue(id).is_empty() or _cue(id).contains("ascent guidance")), [])
 
 
+func _engage_circuit() -> void:
+	await press(KEY_R)
+	await click("Aircraft/Circuit")
+	await click("Aircraft/Engage")
+	await press(KEY_R)
+
+
+func _powered_swift() -> void:
+	var launch := Workshop.new()
+	line = launch.line
+	check("swift.launch", launch.library.example("swift") and launch.rollout(), true)
+	app.present(launch)
+	# Stage from the deck while Circuit still owns the unstaged aircraft.
+	await _engage_circuit()
+	var stage: Button = panel.get_node("Stage")
+	check("swift.unstaged", line.control_owner() == "aircraft" and line.active().state.stage == 0
+		and stage.is_visible_in_tree() and not stage.disabled and stage.text.begins_with("Stage 0"), true)
+	check("swift.stage_warning", stage.accessibility_name == "Stage 0" and _cue("Stage").contains("Shortcut Enter")
+		and _cue("Stage").contains("releases the aircraft pilot") and not _cue("Stage").contains("cuts throttle"), true)
+	await click("Power/Stage")
+	check("swift.stage_release", [line.control_owner(), line.aircraft().active(), line.active().state.stage,
+		stage.disabled, stage.text, _cue("Stage")], ["manual", false, -1, true, "Staging complete", "No remaining stage actions."])
+
+	# Engagement alone leaves throttle at zero. Let the pilot power the jet.
+	await _engage_circuit()
+	await jump("1")
+	var s: Dictionary = line.active().state
+	check("swift.powered", line.control_owner() == "aircraft" and line.clock_s == 1.0 and app.rate == 0.0
+		and s.controls.throttle > 0.0 and s.thrust_n > 0.0 and s.burned_kg > 0.0, true)
+	check("swift.gear_warning", _cue("Gear").contains("releases the aircraft pilot")
+		and _cue("Gear").contains("keeps the throttle setting"), true)
+	var gear: float = s.controls.gear
+	var throttle: float = s.controls.throttle
+	var before := [line.clock_s, s.fuel_kg, s.stage]
+	await click("Power/Gear")
+	check("swift.gear_release", [line.control_owner(), line.aircraft().active(), s.controls.gear,
+		_marked("Gear")], ["manual", false, 1.0 - gear, gear == 0.0])
+	check("swift.gear_power", [s.controls.throttle, panel.get_node("Throttle").value, line.clock_s, s.fuel_kg,
+		s.stage], [throttle, throttle, before[0], before[1], before[2]])
+	check("swift.gear_cleared", _cue("Gear").contains("Gear command") and not _cue("Gear").contains("aircraft pilot"), true)
+
+	# Re-engage at the same instant. Cut must release the pilot and close the throttle.
+	await _engage_circuit()
+	check("swift.cut_ready", line.control_owner() == "aircraft" and s.controls.throttle > 0.0 and s.thrust_n > 0.0
+		and _cue("Cut").contains("releases the aircraft pilot") and not _cue("Cut").contains("keeps the throttle"), true)
+	await click("Power/Cut")
+	check("swift.cut_release", [line.control_owner(), line.aircraft().active(), s.controls.throttle,
+		panel.get_node("Throttle").value, s.thrust_n], ["manual", false, 0.0, 0.0, 0.0])
+	check("swift.cut_still", [line.clock_s, s.fuel_kg, s.stage], before)
+	check("swift.cut_cleared", _cue("Cut"), "Cut throttle. Lit solid motors keep burning. Shortcut X.")
+
+
 func run() -> void:
 	var workshop := Workshop.new()
 	line = workshop.line
@@ -298,6 +350,7 @@ func run() -> void:
 	await _release()
 	await _aircraft(workshop)
 	await _guided_gear()
+	await _powered_swift()
 	app.queue_free()
 	await process_frame
 	print("DONE ", count)
