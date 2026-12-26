@@ -5,7 +5,7 @@ const NAME := "Aster\u2028Western shore return with secondary payload"
 
 
 func _contrast(ink: Color, fill: Color) -> float:
-	var a := ink.srgb_to_linear().get_luminance()
+	var a := fill.blend(ink).srgb_to_linear().get_luminance()
 	var b := fill.srgb_to_linear().get_luminance()
 	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
 
