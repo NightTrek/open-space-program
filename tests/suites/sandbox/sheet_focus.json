@@ -1,0 +1,5 @@
+{
+  "suite": "sheet_focus",
+  "script": "sandbox/sheet_focus.gd",
+  "phases": [{"id": "sheet_focus", "checks": 59}]
+}
