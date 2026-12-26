@@ -38,8 +38,15 @@ def card(name, root=ROOT):
     # requirement once, separately from the minimum number of phase checks.
     observations = suite.evidence.difference(image.case for image in suite.images)
     command = f"python3 tools/check.py --suite {name}"
+    # check.run also invokes workload() when this phase is present. It
+    # records measurements separately from registered checks and images.
+    workloads = []
+    if any(phase.name == "bench" for phase in suite.phases):
+        workloads.append({"script": "bench/run.gd", "args": ["--smoke"], "report": "berth",
+                          "headless": "unsupported", "rendered": "smoke"})
     return {
         "status": "planned",
+        "workloads": workloads,
         "suite": name,
         "manifest": "tests/suites/" + suite.manifest,
         "script": script.relative_to(root).as_posix(),
@@ -63,14 +70,19 @@ def readable(plan):
     lines.extend([f"Script    {plan['script']}", f"Manifest  {plan['manifest']}"])
     domains = ", ".join(f"{owner['name']} ({owner['id']})" for owner in plan["owners"])
     lines.append("Domains   " + (domains or "No domain mapping"))
-    profile = (f"{len(plan['phases'])} processes in order, one shared disposable profile"
-               if plan["shared_profile"] else "One process with a disposable profile")
+    profile = (f"{len(plan['phases'])} registered phases in order, one shared disposable profile"
+               if plan["shared_profile"] else "1 registered phase with a disposable profile")
     minimum = plan["minimum_checks"]
     lines.extend(["", f"{profile}    •    Minimum {minimum} {'check' if minimum == 1 else 'checks'}"])
     for phase in plan["phases"]:
         lines.append(f"  [ ] {phase['id']}    minimum {phase['minimum_checks']}")
     lines.extend(["", "Expected rendered evidence"])
-    if not plan["rendered_observations"] and not plan["screenshots"]:
+    for workload in plan["workloads"]:
+        invocation = " ".join([workload["script"], "--", *workload["args"]])
+        lines.append(f"  [ ] Separate cold berth workload    {invocation}")
+        lines.append(f"      Headless reports {workload['headless']} without frame times.")
+        lines.append(f"      Rendered reports {workload['rendered']} with frame_ms and percentiles under {workload['report']}.")
+    if not plan["workloads"] and not plan["rendered_observations"] and not plan["screenshots"]:
         lines.append("  None declared")
     for case in plan["rendered_observations"]:
         lines.append(f"  [ ] {case}    observation")

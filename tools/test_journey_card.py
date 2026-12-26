@@ -103,6 +103,22 @@ class JourneyCardTests(unittest.TestCase):
         for image in plan["screenshots"]:
             self.assertNotIn(image["case"], plan["rendered_observations"])
 
+    def test_bench_includes_a_separate_cold_workload(self):
+        plan = card("bench")
+        text = readable(plan)
+        self.assertIn("1 registered phase", text)
+        self.assertNotIn("One process", text)
+        self.assertIn("bench/run.gd -- --smoke", text)
+        self.assertIn("unsupported", text)
+        self.assertIn("frame_ms", text)
+        self.assertEqual(plan["workloads"], [{
+            "script": "bench/run.gd", "args": ["--smoke"], "report": "berth",
+            "headless": "unsupported", "rendered": "smoke"
+        }])
+        self.assertEqual(plan["minimum_checks"], 1)
+        self.assertEqual(card("descent_root")["workloads"], [])
+        self.assertEqual(card("sandbox_day")["workloads"], [])
+
     def test_unknown_suite(self):
         result = self.cli("no_such_suite", "--json")
         self.assertNotEqual(result.returncode, 0)
