@@ -16,7 +16,7 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, powered ascent, map, orbital atlas, burn planner, docking, flight selection, save and backup")
+		print("SELF-TEST PASS | sandbox bays, powered ascent, map, orbital atlas, burn planner, descent, docking, flight selection, save and backup")
 		tree.quit()
 
 
@@ -31,7 +31,9 @@ static func _journey(app, tree: SceneTree) -> String:
 		["Range/Power/Full", "Range"], ["Range/Power/Stage", "Range"],
 		["Range/Time/Jump", "Range"], ["Range/Map", "Range"],
 		["Range/Chart/System", "Range"], ["Range/Atlas/Console/System", "Range"],
-		["Range/Atlas/Console/Back", "Range"], ["Range/Burns", "Range"], ["Planner/Return", "Range"],
+		["Range/Atlas/Console/Back", "Range"],
+		["Range/Landing", "Range"], ["Range/Descent/Here", "Range"], ["Range/Descent/Back", "Range"],
+		["Range/Burns", "Range"], ["Planner/Return", "Range"],
 		["Nav/Save", "Range"], ["Nav/Workshop", "Workshop"],
 		["Nav/Backup", "Workshop"], ["Nav/Restore", "Range"],
 		["Range/Flights", "Range"], ["Range/Report/Focus0", "Range"],
@@ -91,6 +93,13 @@ static func _journey(app, tree: SceneTree) -> String:
 					return "Atlas did not return to the local map"
 				if app.session.line.snapshot() != before_map:
 					return "Inspecting the orbital atlas changed the flight"
+			"Range/Descent/Here":
+				var report: Dictionary = app.get_node("Range/Descent").reading
+				if not report.ok or report.primary != "vela" or not report.site or report.target.distance_m > 0.001:
+					return "Could not mark the ground beneath the rocket"
+			"Range/Descent/Back":
+				if not app.panels.Range.chart.visible or app.session.line.snapshot() != before_map:
+					return "Surveying a site changed the camera or the flight"
 			"Range/Burns":
 				var desk := app.get_node_or_null("Range/Planner") as Control
 				if not desk or not desk.is_visible_in_tree() or app.panels.Range.chart.visible:

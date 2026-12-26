@@ -42,6 +42,10 @@
     "clock_span",
     "surface_reading",
     "coupled_rotation",
-    "coupled_burns"
+    "coupled_burns",
+    "descent",
+    "descent_firing",
+    "surface_math",
+    "descent_day"
   ]
 }

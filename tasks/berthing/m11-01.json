@@ -11,5 +11,11 @@
     "tests/berthing.gd",
     "tests/suites/engineering/berthing.json"
   ],
-  "accept": "Measure thrust, moving collar geometry, swept impact, rebound and latch with installed hardware, conserving pair momentum and accounting for dissipated energy."
+  "accept": "Measure thrust, moving collar geometry, swept impact, rebound and latch with installed hardware, conserving pair momentum and accounting for dissipated energy.",
+  "status": "done",
+  "evidence": {
+    "revision": "3688bdac666ed5b17fd421c1f56b01c3c238d6b8",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "The swept collar, rebound, capture and release simulations passed in the full 12,481 headless and 13,096 rendered checks. The rigid-body pair conserved momentum and reported losses at contact."
+  }
 }

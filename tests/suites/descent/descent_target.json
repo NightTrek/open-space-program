@@ -1,0 +1,22 @@
+{
+  "suite": "descent_target",
+  "script": "descent/target.gd",
+  "phases": [
+    {
+      "id": "site_input",
+      "checks": 7
+    },
+    {
+      "id": "site_inclined",
+      "checks": 20
+    },
+    {
+      "id": "site_polar",
+      "checks": 20
+    },
+    {
+      "id": "site_wrap",
+      "checks": 20
+    }
+  ]
+}

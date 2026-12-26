@@ -24,6 +24,8 @@
     "paired_orbit",
     "atlas_day",
     "cruise_day",
-    "docking_day"
+    "docking_day",
+    "descent_pages",
+    "descent_day"
   ]
 }

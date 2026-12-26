@@ -13,6 +13,7 @@ const NavigationMap = preload("res://client/flightline/navigation_map.gd")
 const Planner = preload("res://client/flightline/planner.gd")
 const Report = preload("res://client/flightline/report.gd")
 const Docking = preload("res://client/flightline/docking.gd")
+const Descent = preload("res://client/descent/desk.gd")
 const AXES := {KEY_W: ["pitch", 1.0], KEY_S: ["pitch", -1.0], KEY_A: ["roll", -1.0],
 	KEY_D: ["roll", 1.0], KEY_Q: ["yaw", -1.0], KEY_E: ["yaw", 1.0]}
 const SHORTCUTS := {KEY_Z:"Full", KEY_X:"Cut", KEY_G:"Gear", KEY_B:"Brake",
@@ -58,14 +59,16 @@ func _ready() -> void:
 	_title = UI.text(self, Rect2(29, 86, 185, 32), "", 18)
 	_phase = UI.text(self, Rect2(216, 86, 104, 32), "", 15, UI.SEA)
 	_clock = UI.text(self, Rect2(322, 86, 140, 32), "", 15)
-	UI.button(self, "Camera", Rect2(467, 86, 126, 32), "Chase", _camera, false, 14)
-	UI.button(self, "Fit", Rect2(599, 86, 48, 32), "Fit", _frame, false, 14)
-	UI.button(self, "Flights", Rect2(653, 86, 98, 32), "Flights", _open.bind("flights"), false, 14)
+	UI.button(self, "Camera", Rect2(467, 86, 114, 32), "Chase", _camera, false, 14)
+	UI.button(self, "Fit", Rect2(587, 86, 46, 32), "Fit", _frame, false, 14)
+	UI.button(self, "Flights", Rect2(639, 86, 92, 32), "Flights", _open.bind("flights"), false, 14)
 	$Flights.tooltip_text = "Switch flights, open docking or practice with two new vehicles."
-	UI.button(self, "Measure", Rect2(757, 86, 98, 32), "Sensors", _open.bind("sensors"), false, 14)
-	UI.button(self, "Map", Rect2(861, 86, 84, 32), "Map   M", _map, false, 14)
-	UI.button(self, "Burns", Rect2(951, 86, 123, 32), "Burns   N", _plan, false, 14)
-	UI.button(self, "Workshop", Rect2(1080, 86, 174, 32), "Assembly bay", navigate.emit.bind("Workshop"), false, 14)
+	UI.button(self, "Measure", Rect2(737, 86, 85, 32), "Sensors", _open.bind("sensors"), false, 14)
+	UI.button(self, "Map", Rect2(828, 86, 74, 32), "Map   M", _map, false, 14)
+	UI.button(self, "Burns", Rect2(908, 86, 90, 32), "Burns   N", _plan, false, 14)
+	UI.button(self, "Landing", Rect2(1004, 86, 108, 32), "Descent   L", _descent, false, 14)
+	$Landing.tooltip_text = "Survey the ground track, inspect hull clearance and rehearse a landing."
+	UI.button(self, "Workshop", Rect2(1118, 86, 136, 32), "Assembly bay", navigate.emit.bind("Workshop"), false, 14)
 	_mount(_gauges, "Attitude", Rect2(14, 133, 237, 506))
 	_mount(_power, "Power", Rect2(1029, 133, 237, 506))
 	_mount(_transport, "Time", Rect2(14, 650, 1252, 136))
@@ -168,6 +171,10 @@ func _map() -> void:
 
 func _atlas() -> void:
 	pages.open(self, "Atlas", NavigationMap)
+
+
+func _descent() -> void:
+	pages.open(self, "Descent", Descent)
 
 
 func _plan() -> void:
@@ -386,6 +393,8 @@ func _input(event: InputEvent) -> void:
 		_map()
 	elif key == KEY_N:
 		_plan()
+	elif key == KEY_L:
+		_descent()
 	else:
 		return
 	get_viewport().set_input_as_handled()

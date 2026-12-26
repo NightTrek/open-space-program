@@ -52,6 +52,7 @@
     "navigation_edges",
     "closest_pass",
     "berthing_frames",
-    "orbit_repetition"
+    "orbit_repetition",
+    "descent_day"
   ]
 }

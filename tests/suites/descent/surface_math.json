@@ -1,0 +1,10 @@
+{
+  "suite": "surface_math",
+  "script": "descent/surface_math.gd",
+  "phases": [
+    {
+      "id": "surface_math",
+      "checks": 83
+    }
+  ]
+}

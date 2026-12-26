@@ -23,5 +23,11 @@
     "tests/suites/engineering/coupled_recovery.json",
     "tests/suites/engineering/coupled_burns.json"
   ],
-  "accept": "Advance distinct launches once per range slice through transfers, powered flight, capture, release and gravity changes. Restore working joints and reject damaged ownership or state."
+  "accept": "Advance distinct launches once per range slice through transfers, powered flight, capture, release and gravity changes. Restore working joints and reject damaged ownership or state.",
+  "status": "done",
+  "evidence": {
+    "revision": "3688bdac666ed5b17fd421c1f56b01c3c238d6b8",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Powered flight, large clock jumps, frame changes, stale ownership and exact checkpoint recovery passed. The two independent rollouts stayed on the same clock through capture and release."
+  }
 }
