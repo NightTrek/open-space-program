@@ -2,8 +2,15 @@ extends Control
 ## Global tools live above the editor and flight desk. Both share one clock.
 const UI = preload("res://client/program/palette.gd")
 signal action(id: String)
-const BAR := Color("091829")
-const SELECTED := Color("153b41")
+const BAR := Color("202326")
+const RULE := Color("454c52")
+const STEEL := Color("30353a")
+const TEXT := Color("f3f5f6")
+const MUTED := Color("c2cbd1")
+const GOLD := Color("ffcb62")
+const LIME := Color("bcf181")
+const PRIMARY := Color("abd26a")
+const DARK := Color("16191b")
 var _clock: Label
 var _hint: Label
 var _message: Label
@@ -15,6 +22,32 @@ var _last_count := -1
 var _expires := 0
 
 
+# The strip and its paused centre share the same button states. Reserve the
+# raised face for saving the session and resuming a selected flight.
+static func style(button: Button, fill := Color.TRANSPARENT, ink := TEXT) -> void:
+	var primary := fill == PRIMARY
+	var face := UI.box(fill, 4)
+	if primary:
+		face.border_width_top = 1
+		face.content_margin_top = 0
+		face.border_color = fill.lightened(0.24)
+		face.shadow_color = Color("0d0e10b0")
+		face.shadow_size = 1
+		face.shadow_offset.y = 1
+	var hover := fill.lightened(0.07) if primary else Color("3b4248")
+	var pressed := fill.darkened(0.17) if primary else DARK
+	button.add_theme_stylebox_override("normal", face)
+	button.add_theme_stylebox_override("hover", UI.box(hover, 4))
+	button.add_theme_stylebox_override("pressed", UI.box(pressed, 4))
+	button.add_theme_stylebox_override("disabled", UI.box(Color(BAR, 0), 4))
+	var ring := UI.box(Color.TRANSPARENT, 4, DARK if primary else GOLD)
+	ring.set_border_width_all(2)
+	button.add_theme_stylebox_override("focus", ring)
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(key, DARK if primary else ink)
+	button.add_theme_color_override("font_disabled_color", Color("9ba5ab"))
+
+
 func _ready() -> void:
 	size = Vector2(1280, 72)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -23,24 +56,25 @@ func _ready() -> void:
 	centre.accessibility_name = "Flight centre"
 	centre.tooltip_text = "Flight centre   F1   /   Choose a bay or resume a vehicle"
 	centre.accessibility_description = centre.tooltip_text
-	centre.add_theme_stylebox_override("normal", UI.box(Color.TRANSPARENT))
-	centre.add_theme_stylebox_override("hover", UI.box(Color("1d586659")))
-	centre.add_theme_stylebox_override("pressed", UI.box(Color("21605d80")))
-	UI.text(centre, Rect2(56, 0, 115, 24), "OPEN ORBIT", 13, UI.SEA)
+	style(centre)
+	# Let the orbital mark drawn by the strip show through on hover.
+	centre.add_theme_stylebox_override("hover", UI.box(Color("f3f5f610"), 4))
+	centre.add_theme_stylebox_override("pressed", UI.box(Color("00000033"), 4))
+	UI.text(centre, Rect2(56, 0, 115, 24), "OPEN ORBIT", 13, GOLD)
 	UI.text(centre, Rect2(56, 22, 115, 28), "Flight centre", 16)
 	_button("Workshop", 196, 114, "Assembly", "Return to the active design")
 	_button("Range", 316, 110, "Flight range", "Resume the focused flight. Use Flights to change vehicles.")
 	_button("New", 451, 115, "New rocket", "Start a blank design in this bay and keep the current design in the library")
 	_button("Rotate", 573, 116, "Rotate copy", "Edit a copy of this design in the other orientation")
-	_button("Save", 931, 95, "Save", "Save both bays and all flights. The last valid save becomes the backup.")
+	_button("Save", 931, 95, "Save all", "Save both bays and all flights. The last valid save becomes the backup.")
 	_button("Restore", 1033, 106, "Restore", "Restore the last saved workshop and pause all flights")
 	_button("Backup", 1146, 110, "Load backup", "Restore the previous valid save. The current file stays on disk.")
-	UI.paint($Save, UI.SEA, UI.DARK)
-	_focus = UI.text(self, Rect2(453, 15, 235, 42), "", 15, UI.SUB)
+	style($Save, PRIMARY)
+	_focus = UI.text(self, Rect2(453, 15, 235, 42), "", 15, MUTED)
 	_focus.hide()
-	_clock = UI.text(self, Rect2(705, 30, 210, 28), "", 17, UI.TEXT)
-	_hint = UI.text(self, Rect2(705, 12, 210, 20), "", 12, UI.SEA)
-	_message = UI.text(self, Rect2(699, 3, 222, 66), "", 14, UI.SUN)
+	_clock = UI.text(self, Rect2(705, 31, 210, 28), "", 17, TEXT)
+	_hint = UI.text(self, Rect2(705, 10, 210, 21), "", 14, MUTED)
+	_message = UI.text(self, Rect2(699, 3, 222, 66), "", 14, GOLD)
 	for label in [_clock, _hint, _message]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -52,29 +86,30 @@ func _ready() -> void:
 func _button(id: String, x: int, width: int, title: String, tip: String) -> void:
 	var button := UI.button(self, id, Rect2(x, 15, width, 42), title, action.emit.bind(id), false, 15)
 	button.tooltip_text = tip
-	UI.paint(button, Color("182e43"))
+	button.accessibility_description = tip
+	style(button)
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BAR)
-	draw_line(Vector2(0, 71), Vector2(1280, 71), UI.EDGE)
-	for x in [183, 438]:
-		draw_line(Vector2(x, 19), Vector2(x, 53), UI.EDGE)
+	draw_line(Vector2(0, 71), Vector2(1280, 71), RULE)
+	for x in [183, 438, 922]:
+		draw_line(Vector2(x, 21), Vector2(x, 51), RULE)
 	# Tilted orbital track around a lit limb.
 	var center := Vector2(37, 35)
-	draw_circle(center, 15.0, Color("267674"), true, -1.0, true)
-	draw_circle(center + Vector2(3.5, 2.5), 12.5, Color("0d2f42"), true, -1.0, true)
+	draw_circle(center, 14.0, Color("86939a"), true, -1.0, true)
+	draw_circle(center + Vector2(3.5, 2.5), 12.5, BAR, true, -1.0, true)
 	draw_set_transform(center, -0.55)
 	var points := PackedVector2Array()
 	for i in 57:
 		var t := -0.89 + 4.93 * i / 56.0
 		points.append(Vector2(23.0 * cos(t), 8.5 * sin(t)))
-	draw_polyline(points, UI.SEA, 1.7, true)
-	draw_circle(Vector2(19, -5), 3.2, UI.SUN, true, -1.0, true)
+	draw_polyline(points, TEXT, 1.7, true)
+	draw_circle(Vector2(19, -5), 3.2, GOLD, true, -1.0, true)
 	draw_set_transform(Vector2.ZERO)
 	if _active:
 		var at: Control = get_node(_active)
-		draw_line(Vector2(at.position.x + 7, 70), Vector2(at.position.x + at.size.x - 7, 70), UI.SEA, 3.0)
+		draw_line(Vector2(at.position.x + 14, 70), Vector2(at.position.x + at.size.x - 14, 70), LIME, 2.0)
 
 
 func present(page: String, bay: String, line) -> void:
@@ -82,7 +117,7 @@ func present(page: String, bay: String, line) -> void:
 		_active = page
 		for button in [$Workshop, $Range]:
 			var selected: bool = button.name == page
-			UI.paint(button, SELECTED if selected else BAR, UI.SEA if selected else UI.SUB)
+			style(button, Color.TRANSPARENT, LIME if selected else MUTED)
 		$New.visible = page == "Workshop"
 		$Rotate.visible = page == "Workshop"
 		_focus.visible = page == "Range"
@@ -98,7 +133,7 @@ func present(page: String, bay: String, line) -> void:
 		_focus.tooltip_text = _focus.text
 	if _last_count != line.flights.size():
 		_last_count = line.flights.size()
-		_hint.text = "RANGE   /   %d %s" % [_last_count, "FLIGHT" if _last_count == 1 else "FLIGHTS"]
+		_hint.text = "%d %s" % [_last_count, "flight" if _last_count == 1 else "flights"]
 	if _last_second != floori(line.clock_s):
 		_last_second = floori(line.clock_s)
 		_clock.text = UI.clock(line.clock_s)
