@@ -2,21 +2,17 @@ extends Node3D
 ## Planet-locked near scenery in the active craft's moving tangent frame.
 
 const F = preload("res://core/rigid/frame.gd")
-const Effects = preload("res://client/sky/effects.gd")
-const Platform = preload("res://client/flight_art/platform.gd")
-const Strip = preload("res://client/sky/strip.gd")
+const Facility = preload("res://client/sky/facility.gd")
+const LaunchFrame = preload("res://client/sky/launch_frame.gd")
 const Islands = preload("res://client/sky/archipelago.gd")
 const Surfaces = preload("res://client/worlds/surfaces.gd")
 
-var site := Node3D.new()
+var site := Facility.new()
 var atmosphere := ShaderMaterial.new()
 var _islands: MeshInstance3D
 var _env := Environment.new()
-var _paint := ShaderMaterial.new()
 var _weather: Texture2D
-var _pad: MeshInstance3D
-var _vapor: MeshInstance3D
-var _runway: Strip
+var _reference := Vector3.ZERO
 var _key := DirectionalLight3D.new()
 var _rim := DirectionalLight3D.new()
 var _altitude := 0.0
@@ -44,26 +40,17 @@ func build(camera: Camera3D) -> void:
 	_rim.light_color = Color("8acaff")
 	add_child(_key)
 	add_child(_rim)
-	_paint.shader = Effects.PAINT
-	site.name = "LaunchSite"
+	site.build(_weather)
 	add_child(site)
 
 
-func _build_deck() -> void:
-	var pier := Platform.new()
-	pier.build()
-	_pad = pier.finish("LaunchTower",_paint)
-	site.add_child(_pad)
-	_vapor = Effects.vapor(_weather)
-	site.add_child(_vapor)
-
-
-func sync(s: Dictionary, frame: Basis, origin: Array, height: float, epoch_s: float) -> void:
+func sync(s: Dictionary, frame: Basis, origin: Array, height: float, epoch_s: float, placement = null) -> void:
 	var e: Dictionary = s.environment
 	_altitude = F.norm(origin) - e.radius_m
-	var spin := F.spin(F.IDENTITY,e.rotation_rps,s.elapsed_s)
+	var display_s: float = epoch_s + s.partial_tick / float(s.hz)
+	var spin := F.spin(F.IDENTITY,e.rotation_rps,display_s)
 	var base := F.rotate(spin,[0.0,e.radius_m,0.0])
-	var shift := frame*F.vector(F.add(base,origin,-1.0))
+	_reference = frame*F.vector(F.add(base,origin,-1.0))
 	_geographic = (frame * F.basis(spin)).transposed()
 	var home := Surfaces.System.primary(e)
 	var sun := frame * Surfaces.light(home, epoch_s, origin)
@@ -82,50 +69,30 @@ func sync(s: Dictionary, frame: Basis, origin: Array, height: float, epoch_s: fl
 	atmosphere.set_shader_parameter("geographic",_geographic)
 	atmosphere.set_shader_parameter("air",smoothstep(0,0.68,e.density_kg_m3))
 	atmosphere.set_shader_parameter("has_ground",e.surface)
-	atmosphere.set_shader_parameter("clock",fmod(s.elapsed_s,65536.0))
-	site.visible = home == "vela" and e.surface and shift.length() < 29800.0
-	_tide = 0.0
-	site.transform = Transform3D(_geographic.transposed(),shift)
-	if not site.visible:
+	atmosphere.set_shader_parameter("clock",fmod(display_s,65536.0))
+	if placement == null:
+		placement = LaunchFrame.sample(s, origin, home, display_s)
+	var waterline := site.sync(s, frame, height, display_s, placement)
+	_tide = waterline if home == "vela" else 0.0
+	# The original coastal landmarks stay on their own meridian. A new
+	# facility changes neither the geography nor the surrounding islands.
+	var coast: bool = home == "vela" and e.surface and _reference.length() < 29800.0
+	if _islands:
+		_islands.visible = coast
+	if not coast:
 		return
 	if not _islands:
 		_islands = Islands.new().build(_weather)
-		site.add_child(_islands)
-	var horizontal: bool = s.bay == "horizontal"
-	if horizontal and not _runway:
-		_runway = Strip.new()
-		_runway.build(_paint,_weather)
-		site.add_child(_runway)
-	if not horizontal and not _pad:
-		_build_deck()
-	if _runway:
-		_runway.visible = horizontal
-	if _pad:
-		_pad.visible = not horizontal
-		_vapor.visible = false
-	var local := _geographic * -shift
-	if horizontal:
-		_runway.sync(e.radius_m,F.vector(e.wind_mps),s.elapsed_s)
-		var shore := Vector2(maxf(0,absf(local.x)-34.0),maxf(0,absf(local.z-Strip.CENTRE)-Strip.LENGTH*0.5))
-		_tide = (1.0-smoothstep(0.0,170.0,shore.length())) * 5.2
-	else:
-		_pad.scale = Vector3.ONE*height
-		_tide = height * 0.185 * (1.0-smoothstep(0.0,height*4.0,Vector2(local.x,local.z).length()))
-		var power := smoothstep(0.0,1.0,s.thrust_n/maxf(1.0,s.mass_kg*9.375))
-		power *= 1.0-smoothstep(0.63,2.1,local.length()/height)
-		_vapor.visible = power > 0.0
-		if _vapor.visible:
-			_vapor.scale = _pad.scale
-			_vapor.material_override.set_shader_parameter("clock_s",fmod(s.elapsed_s,65536.0))
-			_vapor.material_override.set_shader_parameter("power",power)
-	_islands.position.y = -_tide
+		add_child(_islands)
+	var fixed := _geographic.transposed()
+	_islands.transform = Transform3D(fixed, _reference - fixed.y * _tide)
 	_islands.material_override.set_shader_parameter("sun",sun)
 	_islands.material_override.set_shader_parameter("radius_m",e.radius_m)
 
 
 func observe(camera: Camera3D, focus_m: float) -> void:
 	var at := camera.position
-	var footprint := _geographic * (at - site.position)
+	var footprint := _geographic * (at - _reference)
 	atmosphere.set_shader_parameter("height_m",_altitude + at.y)
 	atmosphere.set_shader_parameter("tide_m",_tide)
 	atmosphere.set_shader_parameter("shore",Vector2(footprint.x,footprint.z))

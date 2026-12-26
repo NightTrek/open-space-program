@@ -20,7 +20,8 @@
     "core/rigid/propulsion.gd": "Evaluate enabled drives for assembly estimates and realize their thrust on the physical body.",
     "core/rigid/gravity_field.gd": "Provide a flight-specific translation between inertial origins without coupling dynamics to a planetary catalog.",
     "core/rigid/steering_authority.gd": "Sample a detached moment estimate for the actual wheels, nozzles, fuel and current centre of mass. Check installed actuator identities on restore.",
-    "core/rigid/steering_drive.gd": "Pass steering axes and optional independent valve demands to the ordinary physical solver."
+    "core/rigid/steering_drive.gd": "Pass steering axes and optional independent valve demands to the ordinary physical solver.",
+    "core/rigid/pad.gd": "Resolve a body-fixed launch point and heading into a physical local frame at an absolute epoch."
   },
   "consumes": {
     "catalogue": "Fetch dry mass, tank capacity, force curves and aerodynamic sections.",
@@ -59,6 +60,7 @@
     "aeronautics",
     "air_data",
     "aircraft_range",
-    "anchored_air"
+    "anchored_air",
+    "pad_kinematics"
   ]
 }

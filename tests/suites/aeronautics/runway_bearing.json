@@ -1,0 +1,9 @@
+{
+  "suite": "runway_bearing",
+  "script": "aeronautics/runway_bearing.gd",
+  "phases": [
+    {"id": "strip_geometry", "checks": 99},
+    {"id": "strip_northeast", "checks": 64},
+    {"id": "strip_west", "checks": 64}
+  ]
+}

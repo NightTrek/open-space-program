@@ -1,0 +1,18 @@
+{
+  "suite": "pass_ui",
+  "script": "astrodynamics/pass_ui.gd",
+  "phases": [
+    {
+      "id": "pass_ui",
+      "checks": 99
+    }
+  ],
+  "rendered": [
+    "ATLAS.visible.passes",
+    "ATLAS.visible.stationary"
+  ],
+  "screenshots": {
+    "ATLAS.png.passes": "atlas_passes.png",
+    "ATLAS.png.stationary": "atlas_stationary.png"
+  }
+}

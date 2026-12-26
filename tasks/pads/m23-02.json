@@ -1,0 +1,17 @@
+{
+  "id": "M23-02",
+  "goal": "SAVE-01",
+  "needs": [
+    "M23-01"
+  ],
+  "paths": [
+    "core/flightline/placement.gd",
+    "core/flightline/runway.gd",
+    "core/flightline/workshop.gd",
+    "core/flightline/records.gd",
+    "docs/proposals/pad-records.md",
+    "tests/flightline/pads.gd",
+    "tests/suites/range/launch_pads.json"
+  ],
+  "accept": "Record the next pad separately from every launch and preserve a launch across staging and frame changes. Restore previous checkpoint versions and reject malformed history before adoption."
+}

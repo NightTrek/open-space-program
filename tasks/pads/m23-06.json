@@ -1,0 +1,21 @@
+{
+  "id": "M23-06",
+  "goal": "QA-04",
+  "needs": [
+    "M23-02",
+    "M23-05",
+    "M23-00"
+  ],
+  "paths": [
+    "client/sky/facility.gd",
+    "client/sky/launch_frame.gd",
+    "client/sky/runway.gdshader",
+    "client/sky/strip.gd",
+    "client/sky/view.gd",
+    "contexts/studios.json",
+    "tests/sky/pad_hardware.gd",
+    "tests/suites/engineering/pad_hardware.json",
+    "docs/proposals/pad-hardware.md"
+  ],
+  "accept": "Align a launch facility, landmark scales, markings and camera with the live flight at a common display epoch. Inspect the result after separation, across the date line, at the poles and after reload."
+}

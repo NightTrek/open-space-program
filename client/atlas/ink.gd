@@ -80,7 +80,7 @@ func _worlds() -> void:
 	var active = plot.atlas
 	for body in plot.bodies:
 		var b: Dictionary = System.BODIES[body.id]
-		var selected: bool = body.id == active.target_id
+		var selected: bool = active.selects_body(body.id)
 		var point: Vector2 = body.at
 		var tint := PLAN if selected else BLUE
 		if b.parent == active.focus_id:
@@ -94,8 +94,9 @@ func _worlds() -> void:
 				draw_polyline(points, Color(tint, 0.41 if selected else 0.22), 1.25, true)
 		if b.parent and selected:
 			_ring(point, System.sphere(body.id) * plot.scale_px, Color(PLAN, 0.50))
-		if body.id == "vela" and body.radius > 15.0:
-			_ring(point, body.radius + 80000.0 * plot.scale_px, Color(BLUE, 0.43))
+		var air: float = active.atmosphere_m(body.id)
+		if air > 0.0 and body.radius > 15.0:
+			_ring(point, body.radius + air * plot.scale_px, Color(BLUE, 0.43))
 		if not _inside(point, 11):
 			continue
 		if body.radius < 4.0:
@@ -111,7 +112,7 @@ func _world_labels() -> void:
 	for body in plot.bodies:
 		if not _inside(body.at, 5):
 			continue
-		var tint := PLAN if body.id == plot.atlas.target_id else MAP
+		var tint := PLAN if plot.atlas.selects_body(body.id) else MAP
 		if body.radius < 105.0:
 			_badge(body.at, body.id.capitalize(), tint, body.id, maxf(19.0, body.radius + 10.0))
 
@@ -134,7 +135,7 @@ func _path(path: Dictionary) -> void:
 	var peer: bool = path.role == "peer"
 	var main: bool = plan or (not peer and not plot.atlas.proposed.legs)
 	var base := PLAN if plan else (PEER if peer else UI.SEA)
-	if peer and plot.atlas.target_id != "peer-%d" % path.index:
+	if peer and plot.atlas.target_index != path.index:
 		base.a = 0.54
 	var width := 2.45 if main else 1.6
 	var at: Vector2 = plot.project(points[0].position_m)
@@ -144,7 +145,8 @@ func _path(path: Dictionary) -> void:
 		var next: Vector2 = plot.project(point.position_m)
 		var behind: bool = plot.hidden(point.position_m, next)
 		var tint := Color(base, 0.47) if behind else base
-		if point.primary == "vela" and point.altitude_m < 80000.0 and not peer and not plan:
+		var air: float = plot.atlas.atmosphere_m(point.primary) if not peer and not plan else 0.0
+		if air > 0.0 and point.altitude_m < air:
 			tint = UI.RED
 		if not (behind and i % 2 == 0) and not (peer and i % 4 == 0) and not (plan and i % 6 == 0):
 			_segment(at, next, tint, width)

@@ -1,0 +1,19 @@
+{
+  "id": "M24-02",
+  "goal": "SIM-01",
+  "needs": [
+    "M24-01"
+  ],
+  "paths": [
+    "core/flightline/frame_history.gd",
+    "core/flightline/flight.gd",
+    "core/flightline/runway.gd",
+    "core/flightline/records.gd",
+    "core/astrodynamics/origins.gd",
+    "tests/flightline/frames.gd",
+    "tests/suites/range/frame_ancestry.json",
+    "contexts/range.json",
+    "docs/proposals/flight-frames.md"
+  ],
+  "accept": "Track each moving piece from its original launch through separation and gravity changes. Restore its solved state and epoch independently and reject contradictory ancestry without mutating the live range."
+}

@@ -1,0 +1,21 @@
+{
+  "id": "M23-05",
+  "goal": "YARD-02",
+  "needs": [
+    "M23-02"
+  ],
+  "paths": [
+    "client/drafting/builder.gd",
+    "client/drafting/overlay.gd",
+    "client/drafting/pad_angles.gd",
+    "client/drafting/pad_editor.gd",
+    "client/drafting/pad_plot.gd",
+    "client/drafting/sites.gd",
+    "client/sandbox/main.gd",
+    "contexts/drafting.json",
+    "tests/drafting/pad.gd",
+    "tests/suites/drafting/pad_ui.json",
+    "docs/proposals/pad-editor.md"
+  ],
+  "accept": "Choose and confirm the next point on a map and compass or with typed coordinates, including both poles, both bays and the date line. Retain the existing design and the previous selection when cancelled."
+}

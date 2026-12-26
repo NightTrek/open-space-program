@@ -86,57 +86,19 @@ static func _controllers(flight: Flight, raw: Dictionary, legacy_id: int) -> boo
 		and flight.burns.matches_trace(flight.events)
 
 
-# Track the frame of the parent at the moment of separation. A coast
-# can carry later pieces into different spheres. Never accept a changed
-# atmosphere, an invented world or a crossing with the wrong source.
-static func _frames(bodies: Array, events: Array, original: Dictionary, trial_mu: Variant, origin: String) -> bool:
+static func _frames(bodies: Array, events: Array, original: Dictionary, trial_mu: Variant,
+		origin: Dictionary) -> Flight.History:
 	var local := {}
 	if trial_mu != null:
 		# A custom two-body trial has one explicit field. It cannot
 		# acquire an atlas path, or change gas and geometry on reload.
 		if events.front().kind != "In formation" or not time_valid(trial_mu):
-			return false
+			return null
 		local = Craft.O.environment({"mu": trial_mu})
 		if not local or Reference.System.primary(local):
-			return false
-	var roots := []
-	for body in bodies:
-		var root_id := 0
-		for member in body.state.parts:
-			if not member.parent:
-				root_id = member.id
-				break
-		if not root_id:
-			return false
-		roots.append(root_id)
-	var origins := {0: origin}
-	var owners := {roots[0]: 0}
-	for event in events:
-		var piece: int = event.body
-		if event.kind == "Separated":
-			var root_id: int = roots[piece]
-			var ancestor: int = original[root_id].parent
-			while ancestor and not owners.has(ancestor):
-				ancestor = original[ancestor].parent
-			if not ancestor or origins.has(piece):
-				return false
-			origins[piece] = origins[owners[ancestor]]
-			owners[root_id] = piece
-		if not origins.has(piece):
-			return false
-		if local and event.kind.begins_with(Reference.PREFIX):
-			return false
-		var primary := Reference.successor(origins[piece], event.kind)
-		if not primary:
-			return false
-		origins[piece] = primary
-	for i in bodies.size():
-		if not origins.has(i):
-			return false
-		var expected := local if local else Reference.System.environment(origins[i])
-		if bodies[i].state.environment != expected:
-			return false
-	return true
+			return null
+	var history := Flight.History.new(origin, trial_mu != null)
+	return history if history.replay(bodies, events, original, local) else null
 
 
 static func read(raw: Variant, epoch: float, legacy_id := 0) -> Flight:
@@ -214,14 +176,19 @@ static func read(raw: Variant, epoch: float, legacy_id := 0) -> Flight:
 		return null
 	if origin != Flight.Origins.HOME and (legacy_id or events.front().kind == "In formation"):
 		return null
-	if not _frames(bodies, events, original, raw.get("trial_mu"), origin.body_id):
+	var point := Flight.Placement.read(raw.get("pad", Flight.Placement.DEFAULT))
+	if not point or (point != Flight.Placement.DEFAULT and (legacy_id or events.front().kind == "In formation")):
+		return null
+	var history := _frames(bodies, events, original, raw.get("trial_mu"), origin)
+	if not history:
 		return null
 	var flight := Flight.new()
 	flight.origin = origin.duplicate(true)
+	flight.pad = point
 	flight.blueprint = plan.snapshot()
 	flight.epoch_s = raw.epoch_s
 	flight.trial_mu = raw.get("trial_mu")
 	flight.bodies = bodies
 	flight.events = events
-	flight.bind_flight_path()
+	flight.bind_flight_path(history)
 	return flight if _controllers(flight, raw, legacy_id) else null

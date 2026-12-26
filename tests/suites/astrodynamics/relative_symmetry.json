@@ -1,0 +1,5 @@
+{
+  "suite": "relative_symmetry",
+  "script": "astrodynamics/relative_symmetry.gd",
+  "phases": [{"id": "relative_symmetry", "checks": 41}]
+}

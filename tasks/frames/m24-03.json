@@ -1,0 +1,39 @@
+{
+  "id": "M24-03",
+  "goal": "NAV-03",
+  "needs": [
+    "M24-02"
+  ],
+  "paths": [
+    "core/astrodynamics/forecast.gd",
+    "core/astrodynamics/relative.gd",
+    "core/astrodynamics/relative_arc.gd",
+    "core/astrodynamics/relative_frames.gd",
+    "core/astrodynamics/range_extrema.gd",
+    "core/astrodynamics/powered_pass.gd",
+    "core/astrodynamics/pass_report.gd",
+    "core/astrodynamics/pass_arc.gd",
+    "tests/astrodynamics/forecast_identity.gd",
+    "tests/astrodynamics/relative_frames.gd",
+    "tests/astrodynamics/relative_forecast.gd",
+    "tests/astrodynamics/relative_guards.gd",
+    "tests/astrodynamics/relative_symmetry.gd",
+    "tests/astrodynamics/pass_report.gd",
+    "tests/astrodynamics/pass_report_guards.gd",
+    "tests/astrodynamics/pass_report_orbits.gd",
+    "tests/astrodynamics/pass_report_spire.gd",
+    "tests/suites/astrodynamics/forecast_identity.json",
+    "tests/suites/astrodynamics/relative_frames.json",
+    "tests/suites/astrodynamics/relative_forecast.json",
+    "tests/suites/astrodynamics/relative_guards.json",
+    "tests/suites/astrodynamics/relative_symmetry.json",
+    "tests/suites/astrodynamics/pass_report.json",
+    "tests/suites/astrodynamics/pass_report_guards.json",
+    "tests/suites/astrodynamics/pass_report_orbits.json",
+    "tests/suites/astrodynamics/pass_report_spire.json",
+    "contexts/astrodynamics.json",
+    "docs/proposals/relative-frames.md",
+    "docs/proposals/pass-report.md"
+  ],
+  "accept": "Compare simultaneous trajectories in different frames. Return measured minima, peaks, motion discontinuities and unresolved intervals independently of plot density. Preserve numerical error estimates and distinguish editions, stationary motion, hidden passes and cancellation."
+}

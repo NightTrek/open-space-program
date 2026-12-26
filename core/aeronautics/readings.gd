@@ -46,17 +46,34 @@ static func _warnings(d: Dictionary) -> Array:
 	return notes
 
 
-static func view(craft: Craft, run: Dictionary, status: String, reason: String, draft: Dictionary) -> Dictionary:
+static func _preview(run: Dictionary, draft: Dictionary, environment: Dictionary, pad: Dictionary) -> Dictionary:
+	if not run:
+		return Course.settings(draft, environment, pad)
+	if not draft:
+		return run.options
+	# Editing one field leaves the live approach and its strip intact.
+	var settings: Dictionary = run.options.duplicate()
+	settings.merge(draft, true)
+	if draft.get("runway") is Dictionary:
+		settings.runway = run.options.runway.duplicate()
+		settings.runway.merge(draft.runway, true)
+	return Course.settings(settings)
+
+
+static func view(craft: Craft, run: Dictionary, status: String, reason: String,
+		draft: Dictionary, pad := {}) -> Dictionary:
 	if not craft or craft.state.is_empty():
 		return {}
 	var s := craft.state
-	var current: Dictionary = run.options if run else Course.settings({})
-	var trial: Dictionary = Course.settings(draft) if draft else current
+	# In manual flight the preview is the reference strip. An active
+	# controller retains its own saved target while a pilot edits a draft.
+	var trial := _preview(run, draft, s.environment, pad)
 	if not trial:
 		return {}
+	var current: Dictionary = run.options if run else trial
 	var wing := AirData.profile(craft)
-	var site: Dictionary = current.runway if run else trial.runway
-	var out := AirData.sample(craft, site, wing)
+	var out := AirData.sample(craft, current.runway, wing)
+	out.runway_deg = Course.Runway.bearing_deg(current.runway)
 	var surfaces := Surfaces.new(craft, out.air, s.controls.flap, s.controls.gear)
 	var slope := deg_to_rad(trial.slope_deg)
 	var cruise := Trim.solve(craft, trial.airspeed_mps, {"altitude_m": trial.altitude_m,

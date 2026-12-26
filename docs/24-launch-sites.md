@@ -36,4 +36,4 @@ The [reproducible player journey](../tests/flightline/site_day.gd) pauses at ign
 
 The orbit heights in this example are measured from each body's reference sphere and rounded to the nearest metre. These are results for one design, target and staging sequence. You can choose other hardware and targets.
 
-This edition has one reference pad per world in the fictional Vela system. The [site and save proposal](proposals/launch-sites.md) describes the interface for future catalog editions and the [time proposal](proposals/site-time.md) explains how ships launched at different times see the same rotating surface.
+Each world in this edition has a reference point. [Choose a different pad, runway or launch bearing](26-geographic-launches.md) from either assembly bay. The [site and save proposal](proposals/launch-sites.md) describes the interface for future catalog editions and the [time proposal](proposals/site-time.md) explains how ships launched at different times see the same rotating surface.

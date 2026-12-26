@@ -12,7 +12,7 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 
 1. The **Vertical bay** opens on Spire. Choose **New rocket** for a blank design or **Roll out** to take Spire to the launch deck.
 2. Keep the 150 km target and press **Guide to orbit**. The computer uses the same engines and propellant as manual flight. Watch ignition and separation at **1×** or accelerate with **5×** and **25×**. You can also pause and **Advance** by a chosen number of seconds.
-3. When guidance reports **Orbit established**, press **M**. Check the high and low points of the orbit. Open **Flights** to switch to the released stage.
+3. When guidance reports **Orbit established**, press **M**. Check the high and low points of the orbit. Choose **Open atlas → Target → All passes** to [measure approach times](docs/27-passes.md). Open **Flights** to switch to the released stage.
 4. Press **N** to plan a burn. Drag a handle to change the velocity, rehearse on a copy of the ship and compare the fuel estimate with the [actual result](docs/14-maneuvers.md).
 5. To leave Vela, open **M → Open atlas**. [Compare departure windows](docs/22-routes.md) or [rehearse a transfer to Skein](docs/16-atlas.md), review the two burns and return to Vela. For a longer flight, try [the three-burn route to Orra](docs/25-interplanetary.md).
 6. From a 120 km orbit around Skein, choose **Descent** or **L**. [Pick a landing site](docs/18-landing.md), compare two rehearsals and fly to first contact.
@@ -25,7 +25,7 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 
 ## Build your own vehicle
 
-Choose **Site** in either bay to [compare launch conditions on Vela, Skein and Orra](docs/24-launch-sites.md). Fly the same hardware from each surface and switch between flights on one clock.
+Choose **Site** in either bay to [compare launch conditions on Vela, Skein and Orra](docs/24-launch-sites.md). [Set the launch coordinates and true bearing](docs/26-geographic-launches.md), fly the same hardware from several sites and switch between flights on one clock.
 
 Search 504 parts in 19 categories. Build [Alder](docs/proposals/cryogenic-stages.md#build-and-fly-alder) to fly a methane first stage and a hydrogen upper stage. Drag a part to a connector, adjust its position and change its firing order. The flight model uses the installed equipment to calculate forces, torque, fuel draw and the changing centre of mass. Every detached stage has its own motion.
 
@@ -67,7 +67,7 @@ See `reports/checks.json`, `reports/rendered.json`, the [rendering workload](ben
 
 ## Design and engineering references
 
-The original design chapters describe the longer-term vision. Chapters 13 through 21 cover the playable sandbox.
+The original design chapters describe the longer-term vision. The playable sandbox guides start with chapter 13.
 
 - [01 · The game and its first playable mission](docs/01-vision.md)
 - [02 · Shipyard, staging and launch readiness](docs/02-yard.md)
@@ -94,6 +94,8 @@ The original design chapters describe the longer-term vision. Chapters 13 throug
 - [23 · Fly a circuit from the aircraft bay](docs/23-aircraft.md)
 - [24 · Launch from different worlds in one sandbox](docs/24-launch-sites.md)
 - [25 · Plan an interplanetary flight from a parking orbit](docs/25-interplanetary.md)
+- [26 · Choose a launch point and fly a polar orbit](docs/26-geographic-launches.md)
+- [27 · Measure a close pass](docs/27-passes.md)
 
 ## License and provenance
 

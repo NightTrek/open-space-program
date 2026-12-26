@@ -33,11 +33,13 @@ func _reject(message: String) -> bool:
 	return false
 
 
-func engage(craft: Craft, request: String, options := {}) -> bool:
+func engage(craft: Craft, request: String, options := {}, pad := {}) -> bool:
 	if not craft or craft.state.is_empty() or request not in Course.MODES:
 		return _reject("Choose a prepared vehicle and a flight path.")
-	var settings := Course.settings(options)
+	var settings := Course.settings(options, craft.state.environment, pad)
 	if not settings:
+		if pad and not Course.Runway.from_pad(craft.state.environment, pad):
+			return _reject("Select a surface with a valid runway position and bearing.")
 		return _reject("Use finite settings, positive airspeeds and a descending approach angle.")
 	_wing = AirData.profile(craft)
 	var s := craft.state
@@ -171,8 +173,8 @@ func snapshot() -> Dictionary:
 	return _run.duplicate(true)
 
 
-func view(craft: Craft, draft := {}) -> Dictionary:
-	return Readings.view(craft, _run, status, reason, draft)
+func view(craft: Craft, draft := {}, pad := {}) -> Dictionary:
+	return Readings.view(craft, _run, status, reason, draft, pad)
 
 
 func restore(data: Variant, craft: Craft) -> bool:

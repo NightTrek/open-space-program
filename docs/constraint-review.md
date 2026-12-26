@@ -96,3 +96,16 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Three-burn search fields, direction labels and partial results | [Parking orbit comparison](proposals/parking-survey.md) | Pending |
 | Optional measured residual corrections for the capture burn | [Rehearsed capture alternatives](proposals/capture-search.md) | Pending |
 | Independent capture directories, completion diagnostics and optional timing hints | [Parallel game checks](proposals/runner-performance.md) | Pending |
+| Physical launch frames, initial attitudes and resting contacts | [Pad kinematics](proposals/pad-kinematics.md) | Pending |
+| Surface coordinates, compass input and polar convention | [Location editor](proposals/pad-editor.md) | Pending |
+| Future placement, geographic launch history and default saves | [Geographic rollouts](proposals/pad-records.md) | Pending |
+| Aircraft guidance and strip axes on the rotating body | [Runway bearing](proposals/runway-bearing.md) | Pending |
+| Rocket bearing, local poles, coast plane and steering saturation | [Launch guidance](proposals/rocket-pad.md) | Pending |
+| Launch facilities, visual frames and runway markings | [Launch hardware](proposals/pad-hardware.md) | Pending |
+| Shared scene handoff and visual epoch for facilities | [Near-scene host](proposals/launch-scenery-bridge.md) | Pending |
+| Reference epochs, system editions and translation providers | [Navigation frames](proposals/navigation-frames.md) | Pending |
+| Display order, body labels and suggested destinations | [Body targets](proposals/destinations.md) | Pending |
+| Current gravity source, release ancestry and fractional clock readings | [Flight frames](proposals/flight-frames.md) | Pending |
+| Relative states, turn bracketing and motion envelopes | [Relative motion](proposals/relative-frames.md) | Pending |
+| Physical events, resolved passes and uncertainty | [Pass reports](proposals/pass-report.md) | Pending |
+| Interactive range analysis, precision suggestions and pin timing | [Pass chart](proposals/pass-view.md) | Pending |

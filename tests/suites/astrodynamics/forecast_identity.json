@@ -1,0 +1,12 @@
+{
+  "suite": "forecast_identity",
+  "script": "astrodynamics/forecast_identity.gd",
+  "phases": [
+    {
+      "id": "forecast_identity",
+      "checks": 46
+    }
+  ],
+  "rendered": [],
+  "screenshots": {}
+}

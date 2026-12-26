@@ -7,26 +7,35 @@ signal play_requested(enabled: bool)
 signal plan_requested(epoch_s: float, peer)
 signal proposal_requested(proposal: Dictionary)
 
+const Destinations = preload("res://core/astrodynamics/destinations.gd")
 const Forecast = preload("res://core/astrodynamics/forecast.gd")
 const Relative = preload("res://core/astrodynamics/relative.gd")
 const Elements = preload("res://core/astrodynamics/elements.gd")
 const WindowSolver = preload("res://core/astrodynamics/window.gd")
 const Routes = preload("res://client/atlas/routes.gd")
 const Refinement = preload("res://client/atlas/refinement.gd")
+const PassView = preload("res://client/atlas/pass_view.gd")
 const Plot = preload("res://client/atlas/plot.gd")
 const Console = preload("res://client/atlas/console.gd")
 const System = Forecast.System
 const Coast = Forecast.Coast
 const F = System.F
+# Keep the body tree and all queries in the same catalogue edition.
+var frames := Destinations.Frames.vela()
+var destinations := Destinations.new(frames, Forecast.Origins.HOME)
+var _air := {}
 var plot := Plot.new()
 var console := Console.new()
 var ship
 var peers := []
 var _flight_ids := {}
+var _keys := {}
+var _passes: PassView
 var peer_paths := []
 var primary := ""
 var focus_id := ""
 var target_id := ""
+var target_index := -1
 var frame_mode := "local"
 var clock_s := 0.0
 var span_s := 0.0
@@ -53,6 +62,10 @@ var _queue
 
 
 func _ready() -> void:
+	for id in destinations.ids():
+		var env := Forecast.Origins.frame_environment(destinations.key(id))
+		if env:
+			_air[id] = System.Orbit.boundary(env)
 	size = Vector2(1280, 724)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var background := ColorRect.new()
@@ -69,6 +82,10 @@ func _ready() -> void:
 	console.atlas = self
 	add_child(console)
 	visibility_changed.connect(_visibility)
+
+
+func atmosphere_m(id: String) -> float:
+	return _air.get(id, 0.0)
 
 
 func _visibility() -> void:
@@ -88,11 +105,14 @@ func _exit_tree() -> void:
 
 func _cancel() -> void:
 	_close_routes()
+	_close_passes()
 	for job in _jobs:
 		job.cancel()
 
 
 func working() -> bool:
+	if _passes and _passes.visible and _passes.working():
+		return true
 	if _routes and _routes.visible and _routes.working():
 		return true
 	return _jobs.any(func(job): return not job.cancelled())
@@ -130,14 +150,16 @@ func flight_number(index: int) -> int:
 	return _flight_ids.get(peers[index], index + 1)
 
 
-func present(craft, others: Array, epoch_s: float, burns, playing: bool, flight_ids: Dictionary = {}) -> void:
+func present(craft, others: Array, epoch_s: float, burns, playing: bool,
+		flight_ids: Dictionary = {}, frame_keys: Dictionary = {}) -> void:
 	if not craft or craft.state.is_empty():
 		return
 	var initial: bool = ship != craft
 	var old_target = target_peer()
 	var new_peers := []
 	var ids := flight_ids.duplicate()
-	var stamp := [_signature(craft), epoch_s, burns, playing, ids]
+	var keys := frame_keys.duplicate(true)
+	var stamp := [_signature(craft), epoch_s, burns, playing, ids, keys]
 	for other in others:
 		if other and other != craft and other not in new_peers and not other.state.is_empty():
 			new_peers.append(other)
@@ -157,14 +179,29 @@ func present(craft, others: Array, epoch_s: float, burns, playing: bool, flight_
 	running = playing
 	reading = draft
 	var previous := primary
-	primary = System.primary(craft.state.environment)
+	# A missing or mismatched catalogue can still show the local conic.
+	# Never borrow another edition's transfer tables or relative motion.
+	_keys = {}
+	for actor in [ship] + new_peers:
+		if keys.has(actor):
+			var declared: Variant = keys[actor]
+			if declared is Dictionary and declared.is_empty():
+				_keys[actor] = {}
+			elif frames.has(declared) and Forecast.Origins.frame_environment(declared) == actor.state.environment:
+				_keys[actor] = declared
+			else:
+				_keys[actor] = {}
+				warning = "The supplied frame differs from the flight. Its trajectory is shown in isolation."
+	var key: Variant = _keys.get(ship)
+	primary = System.primary(craft.state.environment) if key == null else key.get("body_id", "")
 	if not primary:
 		primary = "local"
 	var changed: bool = peers != new_peers or ids != _flight_ids
 	_flight_ids = ids
 	peers = new_peers
 	if initial or previous != primary:
-		target_id = "skein" if primary == "vela" else "vela"
+		target_index = -1
+		target_id = destinations.suggested(primary)
 		focus_id = primary
 		frame_mode = "local"
 		trail = []
@@ -172,7 +209,8 @@ func present(craft, others: Array, epoch_s: float, burns, playing: bool, flight_
 		pinned = false
 		cursor_s = 0.0
 	elif changed and old_target:
-		target_id = "peer-%d" % peers.find(old_target) if old_target in peers else primary
+		target_index = peers.find(old_target)
+		target_id = "peer-%d" % target_index if target_index >= 0 else primary
 	if not _manual_span:
 		var arc := Coast.new()
 		if not arc.read(craft.state):
@@ -203,40 +241,50 @@ func _observe() -> void:
 
 
 func target_peer():
-	if not target_id.begins_with("peer-"):
-		return null
-	var i := target_id.trim_prefix("peer-").to_int()
-	return peers[i] if i >= 0 and i < peers.size() else null
+	return peers[target_index] if target_index >= 0 and target_index < peers.size() else null
 
 
 func target():
-	var peer = target_peer()
-	if peer:
-		return peer_paths[peers.find(peer)]
-	return target_id
+	return peer_paths[target_index] if target_peer() else target_id
+
+
+func selects_body(id: String) -> bool:
+	return target_index < 0 and target_id == id
 
 
 func choose_target(value: Variant) -> void:
-	var id := "peer-%d" % value if value is int else str(value)
-	if id == target_id:
-		return
+	# A flight index and a body's string ID occupy separate namespaces.
+	# Preserve the legacy display token without ever parsing it as input.
+	if value is int:
+		if value < 0 or value >= peers.size() or target_index == value:
+			return
+		target_index = value
+		target_id = "peer-%d" % value
+	else:
+		if not destinations.has(value) or selects_body(value):
+			return
+		target_index = -1
+		target_id = value
 	_cancel()
-	target_id = id
 	solution = {}
 	warning = ""
 	_rebuild(false)
 
 
 func _rebuild(reframe: bool) -> void:
+	_close_passes()
+	# Finished forecasts can still be in use by a pass worker. Replace
+	# them as a set so rebuilding the chart never mutates a reader's path.
+	coast = Forecast.new(_keys.get(ship))
+	proposed = Forecast.new(_keys.get(ship))
+	peer_paths = []
 	if not coast.build(ship.state, clock_s, span_s):
 		warning = coast.reason
 		return
-	peer_paths = []
 	for peer in peers:
-		var path := Forecast.new()
+		var path := Forecast.new(_keys.get(peer))
 		path.build(peer.state, clock_s, span_s)
 		peer_paths.append(path)
-	proposed = Forecast.new()
 	var plans: Array = solution.get("nodes", reading.get("nodes", []))
 	if solution.get("finite", false):
 		if not proposed.rehearse(ship.state, clock_s, span_s, solution):
@@ -292,7 +340,7 @@ func orbit_snapshot() -> Dictionary:
 func _sample() -> void:
 	rows.clear()
 	marks.clear()
-	var transit := focus_id == "star"
+	var transit := focus_id == destinations.root_id
 	for i in peer_paths.size():
 		var series: Array = peer_paths[i].paths(45 if running else 90, focus_id, cursor_s, transit)
 		for path in series:
@@ -316,7 +364,7 @@ func _sample() -> void:
 					mark.title = "Depart" if event.index == 0 else ("Capture" if event.index + 1 == solution.nodes.size() else "Correct")
 				mark.destination = event.get("destination", "")
 				marks.append(mark)
-		nearest = Relative.closest(forecast, target(), series) if forecast.end_s > 0.0 else {}
+		nearest = Relative.closest(forecast, target(), series) if forecast.end_s > 0.0 and can_scan() else {}
 	if nodes:
 		for key in ["ascending", "descending"]:
 			var n: Dictionary = nodes[key]
@@ -324,7 +372,7 @@ func _sample() -> void:
 				var point := coast.at(n.time_s, focus_id)
 				point.kind = "AN" if key == "ascending" else "DN"
 				marks.append(point)
-	if nearest and nearest.interior and not target_id == primary:
+	if nearest and nearest.interior and not selects_body(primary):
 		var pass_by := prediction().at(nearest.time_s, focus_id)
 		if pass_by:
 			pass_by.kind = "CLOSEST"
@@ -337,12 +385,12 @@ func focus(mode: String) -> void:
 	frame_mode = mode
 	match mode:
 		"system":
-			focus_id = "star"
+			focus_id = destinations.root_id
 		"target":
 			var peer = target_peer()
-			focus_id = System.primary(peer.state.environment) if peer else target_id
+			focus_id = peer_paths[peers.find(peer)].primary if peer else target_id
 		"moons":
-			focus_id = "vela"
+			focus_id = destinations.home_id
 		_:
 			focus_id = primary
 	_sample()
@@ -382,8 +430,12 @@ func plan() -> void:
 		plan_requested.emit(when, target_peer())
 
 
+func delay_s() -> float:
+	return cursor_s - coast.pending_s
+
+
 func jump() -> void:
-	var delay: float = coast.world_s + cursor_s - clock_s
+	var delay := delay_s()
 	if delay > 0.0:
 		advance.emit(delay)
 
@@ -396,10 +448,66 @@ func _sibling() -> bool:
 
 
 func can_compare() -> bool:
-	return System.BODIES.has(target_id) and (System.BODIES[target_id].parent == primary or _sibling())
+	return target_index < 0 and System.BODIES.has(target_id) and (System.BODIES[target_id].parent == primary or _sibling())
+
+
+func can_scan() -> bool:
+	if not prediction().legs or not frames.has(prediction().initial_key()):
+		return false
+	if target_peer():
+		return frames.has(target().initial_key())
+	return destinations.has(target_id)
+
+
+func open_passes() -> void:
+	if not can_scan() or working():
+		return
+	if running:
+		play_requested.emit(false)
+	_cancel()
+	if not _passes:
+		_passes = PassView.new()
+		_passes.name = "Passes"
+		_passes.hide()
+		_passes.closed.connect(_close_passes)
+		_passes.pinned.connect(_pin_pass)
+		add_child(_passes)
+	var peer = target_peer()
+	var title: String = ship.state.name
+	if _flight_ids.has(ship):
+		title += "  #%s" % _flight_ids[ship]
+	var interval := 0.0
+	if peer:
+		title += "   →   %s  #%d" % [peer.state.name, flight_number(peers.find(peer))]
+		# Each observer has integrated up to the shared range clock minus
+		# its own pending time. Avoid subtracting two large epochs.
+		interval = prediction().peer_offset_s(target())
+	else:
+		title += "   →   " + destinations.label(target_id)
+	var kind := "Ballistic coast"
+	if prediction() == proposed:
+		kind = "Measured burns" if solution.get("finite", false) else "Impulse plan"
+	plot.hide()
+	console.hide()
+	_passes.present(frames, prediction(), target(), interval, title, kind)
+
+
+func _close_passes() -> void:
+	if _passes and _passes.visible:
+		_passes.dismiss()
+		plot.show()
+		console.show()
+		console.refresh()
+
+
+func _pin_pass(time_s: float) -> void:
+	_close_passes()
+	inspect(time_s, true)
 
 
 func compare(altitude_m: float, earliest_s: float) -> void:
+	if primary == "local" or target_index >= 0:
+		return
 	if running:
 		play_requested.emit(false)
 	_cancel()
@@ -439,6 +547,8 @@ func _accept_route(offer: Dictionary) -> void:
 
 
 func find_window(altitude_m: float, earliest_s: float) -> void:
+	if primary == "local" or target_index >= 0:
+		return
 	if running:
 		play_requested.emit(false)
 	_cancel()
@@ -484,6 +594,9 @@ func review() -> void:
 
 func keyboard(event: InputEventKey) -> void:
 	if not event.pressed or event.echo or not is_visible_in_tree():
+		return
+	if _passes and _passes.visible:
+		_passes.keyboard(event)
 		return
 	if _routes and _routes.visible:
 		_routes.keyboard(event)

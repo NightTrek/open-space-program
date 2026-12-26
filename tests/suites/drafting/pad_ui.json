@@ -1,0 +1,12 @@
+{
+  "suite": "pad_ui",
+  "script": "drafting/pad.gd",
+  "phases": [
+    {"id": "pad_ui", "checks": 91}
+  ],
+  "screenshots": {
+    "PAD_UI.render.pad_ui_selector": "pad_ui_selector.png",
+    "PAD_UI.render.pad_ui_draft": "pad_ui_draft.png",
+    "PAD_UI.render.pad_ui_pole": "pad_ui_pole.png"
+  }
+}

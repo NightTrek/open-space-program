@@ -8,6 +8,8 @@ const Assets = preload("res://client/studios/assets.gd")
 const Catalog = preload("res://core/parts/catalog.gd")
 const UI = preload("res://client/program/palette.gd")
 const Row = preload("res://client/drafting/part_row.gd")
+const PadEditor = preload("res://client/drafting/pad_editor.gd")
+const Angles = preload("res://client/drafting/pad_angles.gd")
 const Sites = preload("res://client/drafting/sites.gd")
 signal action(id: String, key: Variant)
 var mode := ""
@@ -96,9 +98,14 @@ func _refresh() -> void:
 	_subtitle.position = _panel.position + Vector2(22, 53)
 	$Close.position = _panel.position + Vector2(_panel.size.x - 98, 17)
 	_head.size.x = 444
+	_head.tooltip_text = ""
 	_head.add_theme_font_size_override("font_size", 23)
 	$Close.focus_next = NodePath()
 	$Close.focus_previous = NodePath()
+	$Close.focus_neighbor_bottom = NodePath()
+	$Close.focus_neighbor_top = NodePath()
+	$Close.focus_neighbor_left = NodePath()
+	$Close.focus_neighbor_right = NodePath()
 	match mode:
 		"Model": _inspection()
 		"Files": _files()
@@ -108,6 +115,7 @@ func _refresh() -> void:
 		"Feeds": _feeds()
 		"Vacuum": _vacuum()
 		"Sites": _sites()
+		"Pad": _pad()
 	_subtitle.tooltip_text = _subtitle.text
 
 
@@ -116,16 +124,20 @@ func _turn(offset: int) -> void:
 	_refresh()
 
 
-func _arrows(total: int, rows: int) -> void:
-	_button("PrevPage", Rect2(366, 627, 107, 39), "‹   Previous", _turn.bind(-rows)).disabled = _first == 0
+func _arrows(total: int, rows: int, y := 627) -> void:
+	_button("PrevPage", Rect2(366, y, 107, 39), "‹   Previous", _turn.bind(-rows)).disabled = _first == 0
 	_line("%d – %d   of   %d" % [_first + 1, mini(_first + rows, total), total] if total else "No files",
-		Rect2(540, 627, 185, 39), UI.SUB).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_button("NextPage", Rect2(792, 627, 105, 39), "Next   ›", _turn.bind(rows)).disabled = _first + rows >= total
+		Rect2(540, y, 185, 39), UI.SUB).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_button("NextPage", Rect2(792, y, 105, 39), "Next   ›", _turn.bind(rows)).disabled = _first + rows >= total
 
 
 func _take(id: String, key: Variant) -> void:
 	hide()
 	action.emit(id, key)
+
+
+func _shared_label(item: Dictionary) -> bool:
+	return record.options.any(func(other): return other.label == item.label and other.key != item.key)
 
 
 func _sites() -> void:
@@ -140,24 +152,54 @@ func _sites() -> void:
 		var selected: bool = item.key == site.key
 		var button := _button("Site%d" % index, Rect2(367, 169 + i * 139, 529, 125), "",
 			_take.bind("site", item.key))
-		var duplicate_label := options.any(func(other): return other.label == item.label and other.key != item.key)
-		Sites.card(button, item, Sites.estimate(design, item), selected, duplicate_label)
+		Sites.card(button, item, Sites.estimate(design, item), selected, _shared_label(item))
 		if selected or not focus:
 			focus = button
+	if site.has("pad"):
+		var origin: String = "%s   ·   %s" % [site.label, Sites.identity(site)] if _shared_label(site) else site.label
+		_line("%s   /   Current point" % origin, Rect2(369, 584, 326, 24), UI.SUB, false, 14).name = "SiteOrigin"
+		_line(Angles.summary(site.pad), Rect2(369, 607, 332, 26), UI.SEA, false, 15).name = "SitePoint"
+		_button("EditPad", Rect2(711, 588, 185, 42), "Edit launch point", _edit_pad, true)
 	if options.size() > 3:
-		_arrows(options.size(), 3)
-	else:
+		_arrows(options.size(), 3, 646 if site.has("pad") else 627)
+	elif not site.has("pad"):
 		_line("Estimates use local gravity and static air conditions.", Rect2(369, 610, 523, 36), UI.SUB, false, 15)
 	if focus:
 		var buttons: Array[Control] = [$Close]
 		for item in _items:
 			if item is Button and not item.disabled:
 				buttons.append(item)
-		for i in buttons.size():
-			var b := buttons[i]
-			b.focus_next = b.get_path_to(buttons[(i + 1) % buttons.size()])
-			b.focus_previous = b.get_path_to(buttons[i - 1])
+		Sites.focus_order(buttons)
 		focus.grab_focus()
+
+
+func _edit_pad() -> void:
+	mode = "Pad"
+	_refresh()
+
+
+func _cancel_pad() -> void:
+	mode = "Sites"
+	_refresh()
+	$EditPad.grab_focus()
+
+
+func _pad() -> void:
+	_head.text = "Launch point   /   " + site.label
+	_head.tooltip_text = Sites.identity(site)
+	_subtitle.text = "Applies to new launches. Existing flights stay in place."
+	if _shared_label(site):
+		_subtitle.text = "New launches only   ·   " + Sites.identity(site)
+	var editor := PadEditor.new()
+	editor.name = "Pad"
+	editor.position = Vector2(367, 166)
+	editor.size = Vector2(529, 514)
+	add_child(editor)
+	_items.append(editor)
+	editor.cancelled.connect(_cancel_pad)
+	var key: Dictionary = site.key.duplicate()
+	editor.applied.connect(func(pad): _take("pad", {"key":key, "pad":pad}))
+	editor.present(site.pad, library.bench.bay == "horizontal", $Close)
 
 
 func _files() -> void:

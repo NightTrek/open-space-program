@@ -1,0 +1,13 @@
+{
+  "suite": "runway_display",
+  "script": "aeronautics/runway_display.gd",
+  "phases": [{"id": "strip_display", "checks": 48}],
+  "rendered": [
+    "RUNWAY_UI.contrast.bearing", "RUNWAY_UI.horizon.bearing",
+    "RUNWAY_UI.contrast.bearing_climb", "RUNWAY_UI.horizon.bearing_climb"
+  ],
+  "screenshots": {
+    "RUNWAY_UI.png.bearing": "runway_ui_bearing.png",
+    "RUNWAY_UI.png.bearing_climb": "runway_ui_bearing_climb.png"
+  }
+}

@@ -17,5 +17,11 @@
     "tests/astrodynamics/parking_preview.gd",
     "tests/suites/astrodynamics/parking_preview.json"
   ],
-  "accept": "Solve both physical ejections from an orbit, account for escape duration and compare with independent chart crossings. Preserve retrograde routes and reject encounters with intervening bodies."
+  "accept": "Solve both physical ejections from an orbit, account for escape duration and compare with independent chart crossings. Preserve retrograde routes and reject encounters with intervening bodies.",
+  "status": "done",
+  "evidence": {
+    "revision": "7d1e6bbddd4636568d337c3af0438b6b37546fad",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "The parking-orbit comparisons exercised both ejection branches, timing searches, an intervening-body crossing, prograde and retrograde approaches and scaled systems. The same candidate reached the operational three-burn rehearsal and a live orbit at Orra."
+  }
 }

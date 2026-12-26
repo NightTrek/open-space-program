@@ -1,0 +1,10 @@
+{
+  "suite": "frame_ancestry",
+  "script": "flightline/frames.gd",
+  "phases": [
+    {
+      "id": "frame_ancestry",
+      "checks": 96
+    }
+  ]
+}

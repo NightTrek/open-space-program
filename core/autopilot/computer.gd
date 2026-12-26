@@ -30,7 +30,7 @@ func _reject(message: String) -> bool:
 	return false
 
 
-func engage(craft: Craft, target_m: float, heading_deg: Variant = null) -> bool:
+func engage(craft: Craft, target_m: float, heading_deg: Variant = null, pad := {}) -> bool:
 	if not craft or craft.state.is_empty():
 		return _reject("Prepare a vehicle first.")
 	var s: Dictionary = craft.state
@@ -42,9 +42,13 @@ func engage(craft: Craft, target_m: float, heading_deg: Variant = null) -> bool:
 		return _reject("Load propellant before departure.")
 	var airless := Airless.accepts(s)
 	var axis := []
-	if airless or heading_deg != null:
-		var course := Course.resolve(s, 90.0 if heading_deg == null else heading_deg, craft.launch_epoch_s())
+	if airless or heading_deg != null or pad:
+		if heading_deg == null and not pad:
+			heading_deg = 90.0
+		var course := Course.resolve(s, heading_deg, craft.launch_epoch_s(), pad)
 		if not course:
+			if pad and (heading_deg == null or F.number(heading_deg)):
+				return _reject("Check the selected pad location and bearing for this world.")
 			return _reject("Enter a finite compass heading in degrees.")
 		axis = course.normal
 		if airless:

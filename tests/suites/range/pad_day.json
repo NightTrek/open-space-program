@@ -1,0 +1,50 @@
+{
+  "suite": "pad_day",
+  "script": "flightline/pad_day.gd",
+  "phases": [
+    {
+      "id": "pad_prepare",
+      "checks": 13
+    },
+    {
+      "id": "pad_circuit",
+      "checks": 38
+    },
+    {
+      "id": "pad_final",
+      "checks": 33
+    },
+    {
+      "id": "pad_polar",
+      "checks": 25
+    },
+    {
+      "id": "pad_orbit",
+      "checks": 19
+    }
+  ],
+  "rendered": [
+    "PADDAY.geographic_bay.legible.0",
+    "PADDAY.geographic_bay.legible.1",
+    "PADDAY.geographic_bay.legible.2",
+    "PADDAY.geographic_runway.legible.0",
+    "PADDAY.geographic_runway.legible.1",
+    "PADDAY.geographic_runway.legible.2",
+    "PADDAY.geographic_return.legible.0",
+    "PADDAY.geographic_return.legible.1",
+    "PADDAY.geographic_return.legible.2",
+    "PADDAY.geographic_heading.legible.0",
+    "PADDAY.geographic_heading.legible.1",
+    "PADDAY.geographic_heading.legible.2",
+    "PADDAY.geographic_orbit.legible.0",
+    "PADDAY.geographic_orbit.legible.1",
+    "PADDAY.geographic_orbit.legible.2"
+  ],
+  "screenshots": {
+    "PADDAY.render.geographic_bay": "geographic_bay.png",
+    "PADDAY.render.geographic_runway": "geographic_runway.png",
+    "PADDAY.render.geographic_return": "geographic_return.png",
+    "PADDAY.render.geographic_heading": "geographic_heading.png",
+    "PADDAY.render.geographic_orbit": "geographic_orbit.png"
+  }
+}

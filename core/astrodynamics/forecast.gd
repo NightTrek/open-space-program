@@ -6,17 +6,42 @@ const Firing = preload("res://core/astrodynamics/firing.gd")
 const Patch = preload("res://core/astrodynamics/patch.gd")
 const G = preload("res://core/maneuvers/geometry.gd")
 const System = Patch.System
+const Origins = preload("res://core/astrodynamics/origins.gd")
 const Coast = Patch.Coast
 const F = System.F
 var reason := ""
 var primary := ""
 var world_s := 0.0
+var pending_s := 0.0
+var _range_clock_s := 0.0
 var elapsed_s := 0.0
 var end_s := 0.0
 var total_delta_mps := 0.0
 var legs := []
 var events := []
 var burns := []
+var _source_key: Variant
+
+
+## A range forecast binds the identity it observed. An explicitly empty
+## key denotes an isolated trial, even if its field resembles a real body.
+## Legacy analytics can still construct an unbound forecast with no input.
+func _init(source_key: Variant = null) -> void:
+	_source_key = source_key.duplicate() if source_key is Dictionary else source_key
+
+
+func initial_key() -> Dictionary:
+	if not primary or primary == "local":
+		return {}
+	var key := Origins.HOME.duplicate()
+	key.body_id = primary
+	return key
+
+
+## Time of the peer's first point, measured from this trajectory's first
+## point. Subtract the range clocks before applying fractional solver lag.
+func peer_offset_s(peer: RefCounted) -> float:
+	return (peer._range_clock_s - _range_clock_s) + (pending_s - peer.pending_s)
 
 
 func _reset(error := "") -> bool:
@@ -55,15 +80,26 @@ func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progr
 	if not F.number(phase) or phase < 0.0 or phase >= 1.0:
 		return _reset("Invalid solver phase.")
 	world_s = clock_s
+	_range_clock_s = clock_s
+	pending_s = 0.0
 	if phase > 0.0:
 		if not state.has("tick") or not F.number(state.get("hz")) or state.hz <= 0.0:
 			return _reset("Invalid solver phase.")
-		world_s -= phase / state.hz
+		pending_s = phase / state.hz
+		world_s -= pending_s
 	if not c.read_at_epoch(state, world_s):
 		return _reset("Check the projection interval and current position.")
 	elapsed_s = c.epoch_s
 	var env := Coast.Orbit.environment(state.environment)
-	primary = System.primary(env)
+	if _source_key == null:
+		primary = System.primary(env)
+	elif _source_key is Dictionary and _source_key.is_empty():
+		primary = "local"
+	else:
+		var expected := Origins.frame_environment(_source_key)
+		if not expected or expected != env:
+			return _reset("The flight and the forecast use different gravity frames.")
+		primary = _source_key.body_id
 	if not primary:
 		primary = "local"
 	for i in nodes.size():

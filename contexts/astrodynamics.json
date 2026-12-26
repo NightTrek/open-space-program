@@ -31,7 +31,11 @@
     "core/astrodynamics/departure.gd": "Solve a release from a parking state and follow the physical escape to the moving parent.",
     "core/astrodynamics/parking_transfer.gd": "Price ejection, midcourse correction and arrival between worlds with a common parent.",
     "core/astrodynamics/parking_survey.gd": "Compare editable timings, stream detached progress and prepare a versioned orbit proposal.",
-    "core/astrodynamics/capture_search.gd": "Measure optional final burn adjustments on copied hardware and return the best complete replay."
+    "core/astrodynamics/capture_search.gd": "Measure optional final burn adjustments on copied hardware and return the best complete replay.",
+    "core/astrodynamics/navigation_frames.gd": "Freeze a dated, versioned navigation catalog with explicit moving frames, translations and encounter bounds.",
+    "core/astrodynamics/relative_frames.gd": "Observe simultaneous positions and velocities and distinguish measured extrema, stationary intervals and unresolved observations.",
+    "core/astrodynamics/pass_report.gd": "Build a plottable report from simultaneous measurements and extrema on detached forecasts.",
+    "core/astrodynamics/destinations.gd": "List chart targets in a stable home-first order for one edition without sampling ephemerides."
   },
   "consumes": {
     "flight": "Read the active celestial constants and conic kernels.",
@@ -83,6 +87,21 @@
     "capture_cancel",
     "capture_search",
     "parking_ui",
-    "parking_day"
+    "parking_day",
+    "navigation_frames",
+    "navigation_tracks",
+    "navigation_ephemeris",
+    "relative_frames",
+    "relative_forecast",
+    "relative_guards",
+    "relative_symmetry",
+    "forecast_identity",
+    "pass_report",
+    "pass_report_guards",
+    "pass_report_orbits",
+    "pass_report_spire",
+    "pass_ui",
+    "pass_day",
+    "destinations"
   ]
 }

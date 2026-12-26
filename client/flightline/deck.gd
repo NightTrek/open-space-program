@@ -276,7 +276,7 @@ func refresh(backlog := false) -> void:
 	if chart.visible:
 		chart.present(craft, line.pieces())
 	elif not backlog or Time.get_ticks_usec() >= _picture_due:
-		sky.present(craft, line.pieces())
+		sky.present(craft, line.pieces(), line.current())
 		if backlog and not _drawing and DisplayServer.get_name() != "headless":
 			_drawing = true
 			RenderingServer.frame_pre_draw.connect(_before_picture, CONNECT_ONE_SHOT)

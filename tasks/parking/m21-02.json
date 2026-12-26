@@ -23,5 +23,11 @@
     "tests/astrodynamics/capture_search.gd",
     "tests/suites/astrodynamics/capture_search.json"
   ],
-  "accept": "Stream detached cell results, choose a midcourse time, prevent stale adoption, compare capture adjustments on a real flight copy, and verify independent controller receipts against a three-command forecast."
+  "accept": "Stream detached cell results, choose a midcourse time, prevent stale adoption, compare capture adjustments on a real flight copy, and verify independent controller receipts against a three-command forecast.",
+  "status": "done",
+  "evidence": {
+    "revision": "7d1e6bbddd4636568d337c3af0438b6b37546fad",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "A fourth-column route with its correction at 55% reproduced the measured three-impulse outcome on a detached stack. A 0.0051 m/s adjustment reduced the expected arrival altitude error from 50.63 m to 35.40 m. Replaced and cancelled requests could not arm a previous schedule."
+  }
 }

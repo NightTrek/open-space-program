@@ -3,6 +3,7 @@ extends RefCounted
 const Catalog = preload("res://core/parts/catalog.gd")
 const F = preload("res://core/rigid/frame.gd")
 const O = preload("res://core/rigid/orbit.gd")
+const Pad = preload("res://core/rigid/pad.gd")
 const Assembly = preload("res://core/rigid/assembly.gd")
 const Layout = preload("res://core/rigid/layout.gd")
 const Budget := preload("res://core/propellants/budget.gd")
@@ -309,11 +310,11 @@ func _start(design: Dictionary, initial: Dictionary) -> bool:
 	return true
 
 
-## Build the default pad pose first to measure the full stack's clearance.
-## Rotate it into the inertial frame at rollout, using the same body rates
-## as a tied-down craft. Explicit custom poses and restored states never
-## go through this path.
-func configure_on_surface(design: Dictionary, environment: Dictionary, epoch_s: float) -> bool:
+## Resolve the loaded vehicle on the reference pad to measure clearance.
+## A rigid rotation to a different site preserves every local support gap.
+## Explicit custom poses and restored states never go through this path.
+func configure_on_surface(design: Dictionary, environment: Dictionary, epoch_s: float,
+		lat_rad := 0.0, lon_rad := 0.0, azimuth_rad := PI / 2.0) -> bool:
 	if not is_finite(epoch_s):
 		return _reject("Expected a finite launch epoch.")
 	var candidate = get_script().new(_library)
@@ -323,14 +324,24 @@ func configure_on_surface(design: Dictionary, environment: Dictionary, epoch_s: 
 	if not s.environment.surface:
 		return _reject("This body has no launch surface.")
 	var spin: Array = s.environment.rotation_rps
-	if epoch_s != 0.0 and spin != F.ZERO:
+	var placed := lat_rad != 0.0 or lon_rad != 0.0 or azimuth_rad != PI / 2.0
+	if not placed and (epoch_s == 0.0 or spin == F.ZERO):
+		return _adopt(candidate)
+	if placed:
+		var axes := Pad.frame(s.environment, epoch_s, lat_rad, lon_rad, azimuth_rad)
+		if axes.is_empty():
+			return _reject("Expected a finite surface location, bearing and spin at this epoch.")
+		s.position_m = F.scale(axes.up, s.position_m[1])
+		s.attitude_q = axes.horizontal_q if s.bay == "horizontal" else axes.vertical_q
+	else:
+		# Preserve the original operation order for all default rollouts.
 		if not is_finite(epoch_s * F.norm(spin)):
 			return _reject("The rotation at this launch time cannot be represented.")
 		s.position_m = F.rotate(F.spin(F.IDENTITY, spin, epoch_s), s.position_m)
 		s.attitude_q = F.spin(s.attitude_q, s.angular_rps, epoch_s)
-		s.velocity_mps = F.cross(spin, s.position_m)
-		s.angular_rps = F.rotate(F.conjugate(s.attitude_q), spin)
-		candidate._readouts()
+	s.velocity_mps = F.cross(spin, s.position_m)
+	s.angular_rps = F.rotate(F.conjugate(s.attitude_q), spin)
+	candidate._readouts()
 	return _adopt(candidate)
 
 

@@ -62,10 +62,13 @@ func _picker_mount(picker: OptionButton, id: String, rect: Rect2, changed: Calla
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var home: String = atlas.destinations.label(atlas.destinations.home_id) + " system"
 	for i in 3:
 		var id: String = ["Local", "Moons", "System"][i]
-		_button(id, Rect2(228 + i * 119, 12, 113, 36), ["Local orbit", "Vela system", "All worlds"][i],
+		_button(id, Rect2(228 + i * 119, 12, 113, 36), ["Local orbit", home, "All worlds"][i],
 			atlas.focus.bind(id.to_lower()))
+	_buttons.Moons.clip_text = true
+	_buttons.Moons.tooltip_text = home
 	for i in 3:
 		var view: String = ["Orbit", "Plane", "Edge"][i]
 		_button("View" + view, Rect2(610 + i * 74, 12, 68, 36), ["3D", "Plane", "Edge"][i], atlas.plot.orient.bind(view))
@@ -79,7 +82,9 @@ func _ready() -> void:
 		_button(TABS[i], Rect2(942 + i * 104, 124, 99, 34), TABS[i], tab.bind(TABS[i]))
 	_button("AN", Rect2(942, 426, 150, 34), "Ascending", _node.bind("ascending"))
 	_button("DN", Rect2(1100, 426, 150, 34), "Descending", _node.bind("descending"))
-	_button("Nearest", Rect2(942, 472, WIDTH, 35), "Pin closest pass", _closest)
+	_button("Nearest", Rect2(942, 472, 150, 35), "Pin closest pass", _closest)
+	_button("Passes", Rect2(1100, 472, 150, 35), "All passes", atlas.open_passes,
+		"Plot relative distance, inspect each minimum and peak, and pin a time on the map.")
 	_edit("Altitude", Rect2(942, 198, 150, 33), "120", "Desired capture altitude in kilometres")
 	_edit("Earliest", Rect2(1100, 198, 150, 33), "0", "Minimum seconds before the departure window")
 	_button("Find", Rect2(942, 242, 174, 34), "Find transfer window", _solve)
@@ -144,8 +149,10 @@ func _target(index: int) -> void:
 
 func destinations() -> void:
 	_picker.clear()
-	for id in ["vela", "skein", "orra", "star"]:
-		_picker.add_item("Target   /   " + id.capitalize())
+	for id in atlas.destinations.ids():
+		var label: String = atlas.destinations.label(id)
+		_picker.add_item("Target   /   " + label)
+		_picker.set_item_tooltip(_picker.item_count - 1, "%s  [%s]" % [label, id])
 		_picker.set_item_metadata(_picker.item_count - 1, id)
 	for i in atlas.peers.size():
 		_picker.add_item("Flight %02d   /   %s" % [atlas.flight_number(i), atlas.peers[i].state.name])
@@ -198,7 +205,7 @@ func tab(id: String) -> void:
 	section = id
 	for which in TABS:
 		UI.paint(_buttons[which], Color("1c494a") if id == which else Color("172e41"), UI.SEA if id == which else UI.SUB)
-	for key in ["AN", "DN", "Nearest"]:
+	for key in ["AN", "DN", "Nearest", "Passes"]:
 		_buttons[key].visible = id == "Target"
 	for key in ["Find", "Compare", "Refine", "Review"]:
 		_buttons[key].visible = id == "Transfer"
@@ -216,7 +223,7 @@ func refresh() -> void:
 		return
 	for i in _picker.item_count:
 		var item = _picker.get_item_metadata(i)
-		if (item is String and item == atlas.target_id) or (item is int and atlas.target_id == "peer-%d" % item):
+		if (item is String and atlas.selects_body(item)) or (item is int and item == atlas.target_index):
 			_picker.select(i)
 			break
 	for key in ["Local", "Moons", "System"]:
@@ -226,13 +233,14 @@ func refresh() -> void:
 	_buttons.Plan.disabled = atlas.reading.is_empty()
 	_buttons.Plan.text = ("Plan burn at pin   N" if atlas.cursor_s > 0 else "Plan burn now   N") if atlas.reading else "Select a primary flight to plan"
 	_buttons.Play.text = "Pause   Space" if atlas.running else "Play   Space"
-	_buttons.Advance.disabled = not atlas.pinned or atlas.cursor_s <= 0.0
+	_buttons.Advance.disabled = not atlas.pinned or atlas.delay_s() <= 0.0
 	_buttons.Nearest.disabled = atlas.nearest.is_empty()
+	_buttons.Passes.disabled = busy or not atlas.can_scan()
 	for key in ["AN", "DN"]:
 		var event: Dictionary = atlas.nodes.get("ascending" if key == "AN" else "descending", {})
 		_buttons[key].disabled = not event or event.time_s > atlas.coast.legs.front().finish_s
 		_buttons[key].text = key + ("  " + Titles.delay(event.time_s) if not _buttons[key].disabled else "   —")
-	_buttons.Find.disabled = busy
+	_buttons.Find.disabled = busy or atlas.primary == "local" or atlas.target_index >= 0
 	_buttons.Compare.disabled = busy or not atlas.can_compare()
 	_buttons.Refine.disabled = not atlas.solution or atlas.solution.get("finite", false)
 	var label := "Fly rehearsal"
@@ -304,7 +312,7 @@ func _target_view() -> void:
 	var target = atlas.target()
 	var title: String = atlas.target_peer().state.name if atlas.target_peer() else atlas.target_id.capitalize()
 	_text(944, 191, title, 18, UI.SUN, WIDTH)
-	var measurement := Relative.read(atlas.prediction(), target, atlas.cursor_s)
+	var measurement := Relative.read(atlas.prediction(), target, atlas.cursor_s) if atlas.can_scan() else {}
 	_row(222, "Center range", _distance(measurement.get("distance_m")))
 	_row(247, "Relative speed", "%.2f m/s" % measurement.speed_mps if measurement else "—")
 	_row(272, "Closing rate", "%+.2f m/s" % measurement.closure_mps if measurement else "—")
@@ -391,7 +399,9 @@ func _draw() -> void:
 		_transfer_view()
 	_timeline()
 	var notice := "Drag to pan. Right-drag to rotate. Wheel to zoom. Click a path to pin."
-	if atlas.ship.state.phase in ["pad", "runway", "secured"]:
+	if atlas.primary == "local":
+		notice = "Local forecast only. A shared system edition is needed to compare trajectories."
+	elif atlas.ship.state.phase in ["pad", "runway", "secured"]:
 		notice = "On the surface. Launch to inspect a free trajectory."
 	elif atlas.solution.get("finite", false) and not atlas.solution.converged:
 		notice = "This trial missed the requested orbit. Review altitude and speed errors before using the burns."

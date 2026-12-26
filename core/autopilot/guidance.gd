@@ -107,5 +107,8 @@ static func steer(s: Dictionary, target: Array, perf: Dictionary) -> Dictionary:
 			var accel: float = gain * gain * turn[i] - 2.0 * gain * s.angular_rps[i]
 			var last: float = s.controls.pitch if i == 0 else -s.controls.yaw
 			var other: float = s.torque_nm[i] - torque * last
-			stick[i] = clampf((accel * s.inertia_kg_m2[i] - 0.96 * other) / torque, -1.0, 1.0)
-	return {"angle": angle, "spin": F.norm(s.angular_rps), "pitch": stick[0], "yaw": -stick[2]}
+			stick[i] = (accel * s.inertia_kg_m2[i] - 0.96 * other) / torque
+	# A gimbal has one cone of travel. Preserve the requested torque
+	# direction when both axes saturate during an off-axis pitch-over.
+	var scale := maxf(1.0, F.norm(stick))
+	return {"angle": angle, "spin": F.norm(s.angular_rps), "pitch": stick[0] / scale, "yaw": -stick[2] / scale}

@@ -3,6 +3,7 @@ extends RefCounted
 ## selected identity. The component catalog owns motor performance curves.
 const Catalog = preload("res://core/parts/catalog.gd")
 const Review = preload("res://core/drafting/review.gd")
+const Angles = preload("res://client/drafting/pad_angles.gd")
 const UI = preload("res://client/program/palette.gd")
 
 
@@ -50,8 +51,9 @@ static func identity(site: Dictionary) -> String:
 
 
 static func description(site: Dictionary) -> String:
-	return "%s   ·   %s\n%s    /    %s    /    %s" % [
+	var text := "%s   ·   %s\n%s    /    %s    /    %s" % [
 		site.label, identity(site), gravity(site), pressure(site), density(site)]
+	return text + "\n" + Angles.summary(site.pad) if site.has("pad") else text
 
 
 static func card(button: Button, site: Dictionary, stats: Dictionary, current: bool, duplicate_label: bool) -> void:
@@ -79,3 +81,18 @@ static func card(button: Button, site: Dictionary, stats: Dictionary, current: b
 	UI.text(button, Rect2(17, 89, 494, 27), note, 14, UI.SUN if warning else UI.SUB).name = "Note"
 	button.tooltip_text = "%s\n%s" % [description(site), note]
 	button.accessibility_name = "%s, %s. Thrust to weight %s. %s" % [state, description(site), ratio(stats), note]
+
+
+## Keep keyboard focus inside the current page. The underlying assembly
+## also contains buttons in these directions, including Roll out.
+static func focus_order(controls: Array) -> void:
+	for i in controls.size():
+		var b: Control = controls[i]
+		var previous := b.get_path_to(controls[i - 1])
+		var next := b.get_path_to(controls[(i + 1) % controls.size()])
+		b.focus_previous = previous
+		b.focus_next = next
+		b.focus_neighbor_top = previous
+		b.focus_neighbor_bottom = next
+		b.focus_neighbor_left = previous
+		b.focus_neighbor_right = next

@@ -4,6 +4,7 @@ extends Control
 
 const Craft = preload("res://core/rigid/craft.gd")
 const F = preload("res://core/rigid/frame.gd")
+const LaunchFrame = preload("res://client/sky/launch_frame.gd")
 const World = preload("res://client/sky/world.gd")
 const Actor = preload("res://client/sky/actor.gd")
 const Assets = preload("res://client/studios/assets.gd")
@@ -26,6 +27,7 @@ var _effects := Effects.new()
 var _craft: Craft
 var _others := []
 var _height := 0.0
+var _launch := {}
 var _angle := Vector2.ZERO
 var _zoom := 1.0
 var _drag := false
@@ -58,7 +60,7 @@ func _ready() -> void:
 	visibility_changed.connect(_reveal)
 	_resize()
 	if _craft:
-		present(_craft,_others)
+		_present(_craft, _others, true)
 
 
 func _resize() -> void:
@@ -125,16 +127,33 @@ func _changed(craft: Craft) -> bool:
 	var s := craft.state
 	# Commands may change an actuator while the clock is paused. Restore
 	# replaces the parts array even when the new epoch matches this one.
-	var sample := [s.tick,s.partial_tick,s.controls,s.stage,s.thrust_n]
+	var sample := [s.tick, s.partial_tick, s.controls, s.stage, s.thrust_n]
+	if craft == _craft:
+		# Only the observer supplies the location, rotation and wind.
+		sample.append(craft.launch_epoch_s())
+		sample.append(s.environment.duplicate(true))
 	var changed: bool = not actors.has(key) or not is_same(actors[key].rows,s.parts) or _samples[key] != sample
 	_samples[key] = sample
 	return changed
 
 
-func present(craft: Craft, others: Array = []) -> void:
+## Pass the launch that owns the focused vehicle, including when a
+## detached stage is selected. Legacy callers get the reference facility.
+func present(craft: Craft, others: Array = [], flight = null) -> void:
 	if not craft or craft.state.is_empty():
 		return
-	var change := _craft != craft
+	var next := LaunchFrame.read(flight)
+	var changed := next != _launch
+	if changed:
+		_launch = next
+		_height = 0.0
+		if flight and _launch.bay == "vertical" and _launch.body_id:
+			_height = LaunchFrame.height(flight.blueprint, _kits)
+	_present(craft, others, changed)
+
+
+func _present(craft: Craft, others: Array, rebound: bool) -> void:
+	var change := _craft != craft or rebound
 	_craft = craft
 	_others = others
 	if not is_node_ready():
@@ -151,8 +170,13 @@ func present(craft: Craft, others: Array = []) -> void:
 	updates += 1
 	var s := craft.state
 	var origin := _position(s)
-	var up := F.vector(F.scale(origin,1.0/F.norm(origin))).normalized()
-	var frame := Basis(Quaternion(up,Vector3.UP))
+	var epoch_s := World.Surfaces.at(craft)
+	if _launch:
+		epoch_s = _launch.epoch_s + s.tick / float(s.hz)
+	var display_s: float = epoch_s + s.partial_tick / float(s.hz)
+	var body := World.Surfaces.System.primary(s.environment)
+	var placement := LaunchFrame.sample(s, origin, body, display_s, _launch)
+	var frame := LaunchFrame.tangent(origin, placement if _launch else {})
 	_frame = frame
 	var new_flight := not actors.has(craft.get_instance_id())
 	active = _body(craft,origin,frame)
@@ -164,9 +188,9 @@ func present(craft: Craft, others: Array = []) -> void:
 			actors[key].free()
 			actors.erase(key)
 			_samples.erase(key)
-	if new_flight or _height == 0.0 or s.tick == 0:
+	if _height == 0.0 or (_launch.is_empty() and (new_flight or s.tick == 0)):
 		_height = maxf(active.hull.size.y,active.hull.size.x*2.15)
-	_world.sync(s, frame, origin, _height, World.Surfaces.at(craft))
+	_world.sync(s, frame, origin, _height, epoch_s, placement)
 	if change:
 		frame_all()
 	else:

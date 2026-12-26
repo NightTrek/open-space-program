@@ -9,8 +9,9 @@ const COUPLED := "vela-workshop/3"
 const STEERING := "vela-workshop/4"
 const AIRCRAFT := "vela-workshop/5"
 const SITES := "vela-workshop/6"
+const PADS := "vela-workshop/7"
 const SCHEMAS := {LEGACY: Runway.LEGACY, VERSION: Runway.VERSION, COUPLED: Runway.COUPLED,
-	STEERING: Runway.STEERING, AIRCRAFT: Runway.AIRCRAFT, SITES: Runway.SITES}
+	STEERING: Runway.STEERING, AIRCRAFT: Runway.AIRCRAFT, SITES: Runway.SITES, PADS: Runway.PADS}
 var library := Library.new()
 var line := Runway.new()
 var reason := ""
@@ -26,6 +27,12 @@ func launch_site() -> Dictionary:
 
 func select_site(key: Variant) -> bool:
 	var accepted := line.select_site(key)
+	reason = line.reason
+	return accepted
+
+
+func place_pad(key: Variant, pad: Variant) -> bool:
+	var accepted := line.place_pad(key, pad)
 	reason = line.reason
 	return accepted
 

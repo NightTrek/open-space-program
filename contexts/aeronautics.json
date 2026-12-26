@@ -16,7 +16,8 @@
     ]
   },
   "api": {
-    "core/aeronautics/pilot.gd": "Read a detached instrument sample, request an automatic path and advance, release or restore one aircraft."
+    "core/aeronautics/pilot.gd": "Read a detached instrument sample, request an automatic path and advance, release or restore one aircraft.",
+    "core/aeronautics/runway.gd": "Describe a fixed runway, read its oriented coordinates and transform its axes into the current inertial frame."
   },
   "consumes": {
     "dynamics": "Read the mounted controls, rotating atmosphere and wheel contacts. Actuate through the same forces and variable mass model as a manual flight.",
@@ -27,6 +28,8 @@
     "air_data",
     "aeronautics_ui",
     "aircraft_range",
-    "airfield_day"
+    "airfield_day",
+    "runway_bearing",
+    "runway_display"
   ]
 }

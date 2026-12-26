@@ -1,0 +1,23 @@
+{
+  "id": "M24-01",
+  "goal": "NAV-03",
+  "needs": [
+    "M23-07"
+  ],
+  "paths": [
+    "core/astrodynamics/navigation_frames.gd",
+    "core/astrodynamics/navigation_ephemeris.gd",
+    "core/astrodynamics/destinations.gd",
+    "tests/astrodynamics/navigation_frames.gd",
+    "tests/astrodynamics/navigation_ephemeris.gd",
+    "tests/astrodynamics/navigation_tracks.gd",
+    "tests/astrodynamics/destinations.gd",
+    "tests/suites/astrodynamics/navigation_frames.json",
+    "tests/suites/astrodynamics/navigation_ephemeris.json",
+    "tests/suites/astrodynamics/navigation_tracks.json",
+    "tests/suites/astrodynamics/destinations.json",
+    "docs/proposals/navigation-frames.md",
+    "docs/proposals/destinations.md"
+  ],
+  "accept": "Translate position and velocity in a frozen system edition. Check deep nested origins, unknown editions, split-time ephemerides, motion bounds and stable home-first menus without running orbital callbacks for the picker."
+}

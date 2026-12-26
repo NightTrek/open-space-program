@@ -1,0 +1,18 @@
+{
+  "id": "M23-04",
+  "goal": "SIM-02",
+  "needs": [
+    "M23-01"
+  ],
+  "paths": [
+    "core/autopilot/computer.gd",
+    "core/autopilot/course.gd",
+    "core/autopilot/guidance.gd",
+    "core/autopilot/readings.gd",
+    "tests/autopilot/pad_bearing.gd",
+    "tests/suites/autopilot/rocket_pad.json",
+    "docs/proposals/rocket-pad.md",
+    "contexts/guidance.json"
+  ],
+  "accept": "Use the true pad bearing for a grounded ascent, support explicit alternate planes, preserve a coupled steering request during saturation, and replay powered polar flights to a full revolution on both airless and atmospheric bodies."
+}

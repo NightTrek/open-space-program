@@ -10,14 +10,18 @@ const AIM := "Attitude  /  "
 const Computer = preload("res://core/autopilot/computer.gd")
 const BurnQueue = preload("res://core/maneuvers/queue.gd")
 const BurnTrack = preload("res://core/astrodynamics/burn_track.gd")
+const Placement = preload("res://core/flightline/placement.gd")
 const Origins = preload("res://core/astrodynamics/origins.gd")
+const History = preload("res://core/flightline/frame_history.gd")
 const Reference = preload("res://core/astrodynamics/reference.gd")
 const Plan = preload("res://core/drafting/plan.gd")
 
 var id := 1
 var blueprint := {}
 var epoch_s := 0.0
+var _history: History
 var origin := Origins.HOME.duplicate()
+var pad := Placement.DEFAULT.duplicate()
 var trial_mu: Variant = null
 var bodies: Array = []
 var events: Array = []
@@ -37,7 +41,8 @@ func _reject(text: String) -> bool:
 	return false
 
 
-func launch(blueprint_data: Dictionary, epoch: float, site: Dictionary = Origins.HOME) -> bool:
+func launch(blueprint_data: Dictionary, epoch: float, site: Dictionary = Origins.HOME,
+		placement: Dictionary = Placement.DEFAULT) -> bool:
 	if not bodies.is_empty():
 		return _reject("Start a separate flight for a new launch.")
 	var plan := Plan.new()
@@ -48,10 +53,14 @@ func launch(blueprint_data: Dictionary, epoch: float, site: Dictionary = Origins
 	var field := Origins.environment(site)
 	if not field:
 		return _reject("Select a known launch site.")
+	var point := Placement.resolve(placement)
+	if not point:
+		return _reject("Check the launch coordinates and true bearing.")
 	var craft := Craft.new()
-	if not craft.configure_on_surface(plan.resolved(), field, epoch):
+	if not craft.configure_on_surface(plan.resolved(), field, epoch, point.lat_rad, point.lon_rad, point.azimuth_rad):
 		return _reject(craft.reason)
 	origin = site.duplicate(true)
+	pad = point
 	blueprint = plan.snapshot()
 	epoch_s = epoch
 	bodies.append(craft)
@@ -60,7 +69,18 @@ func launch(blueprint_data: Dictionary, epoch: float, site: Dictionary = Origins
 	return true
 
 
-func bind_flight_path() -> void:
+func primary_key(piece: int) -> Dictionary:
+	return _history.key(piece) if _history else {}
+
+
+func navigation_frame(piece: int, frames: History.Frames.Context, target: Dictionary) -> Dictionary:
+	if not _history or piece < 0 or piece >= bodies.size():
+		return {}
+	return _history.sample(bodies[piece], piece, id, frames, target)
+
+
+func bind_flight_path(history: History = null) -> void:
+	_history = history if history else History.new(origin, trial_mu != null)
 	var reference := Reference.new(epoch_s)
 	burns.projector = BurnTrack.predict.bind(epoch_s)
 	for craft in bodies:
@@ -87,6 +107,8 @@ static func precedes(a: Dictionary, b: Dictionary) -> bool:
 
 
 func _record(kind: String, time: float, body: int) -> void:
+	if kind.begins_with(Reference.PREFIX):
+		_history.transition(body, kind)
 	var event := {"body": body, "time": time, "kind": kind}
 	# A single step can include events from bodies simulated one after the
 	# other. Preserve source order for simultaneous events on a single body.
@@ -116,6 +138,16 @@ func _air_phase(status: String, at: float) -> void:
 	_record(AIR + status, at, 0)
 
 
+## A facility is fixed to the launch world. Later editor changes cannot
+## move it. An empty value keeps the original equatorial flight path.
+func local_pad(article: Craft) -> Dictionary:
+	if pad == Placement.DEFAULT or not article:
+		return {}
+	if primary_key(bodies.find(article)) != origin:
+		return {}
+	return pad.duplicate()
+
+
 ## Use the same solved sample as the aircraft pilot. A fractional tick
 ## may still bring an immediate phase change on the next integration.
 func _sample_s() -> float:
@@ -132,15 +164,16 @@ func release_aircraft() -> void:
 ## Capture the new pilot's stamp only after the previous owner releases
 ## its actuators, including a burn's throttle or a tracked target's jets.
 func take_aircraft(mode: String, options: Dictionary) -> bool:
+	var strip := local_pad(bodies[0])
 	if steering_count():
 		var trial := Aircraft.new()
-		if not trial.engage(bodies[0], mode, options):
+		if not trial.engage(bodies[0], mode, options, strip):
 			return _reject(trial.reason)
 		_stop_burn()
 		pilot.cancel(bodies[0])
 		release_attitude()
 		release_aircraft()
-	if not aircraft.engage(bodies[0], mode, options):
+	if not aircraft.engage(bodies[0], mode, options, strip):
 		return _reject(aircraft.reason)
 	_air_phase(aircraft.status, _sample_s())
 	reason = ""
@@ -162,7 +195,7 @@ func take_heading(candidate: Attitude) -> void:
 
 func guide(target_m: float, heading_deg: Variant = null) -> bool:
 	var candidate := Computer.new()
-	if not candidate.engage(bodies[0], target_m, heading_deg):
+	if not candidate.engage(bodies[0], target_m, heading_deg, local_pad(bodies[0])):
 		return _reject(candidate.reason)
 	_stop_burn()
 	release_attitude()
@@ -247,6 +280,7 @@ func _stage(piece: int) -> bool:
 	_record("Stage %d" % event, body.state.elapsed_s, piece)
 	for fragment in out:
 		fragment.command("secure_on_contact", 1.0)
+		_history.inherit_frame(bodies.size(), piece)
 		_record("Separated", fragment.state.elapsed_s, bodies.size())
 		bodies.append(fragment)
 	return not tracking or attitude.refresh(body) or _reject(attitude.reason)
@@ -354,8 +388,10 @@ func snapshot() -> Dictionary:
 	var out := {"id": id, "blueprint": blueprint.duplicate(true), "epoch_s": epoch_s,
 		"pilot": pilot.snapshot(), "burns": burns.snapshot(),
 		"bodies": bodies.map(func(craft): return craft.snapshot()), "events": events.duplicate(true)}
-	if origin != Origins.HOME:
+	if origin != Origins.HOME or pad != Placement.DEFAULT:
 		out.origin = origin.duplicate(true)
+	if pad != Placement.DEFAULT:
+		out.pad = pad.duplicate()
 	if attitude.active():
 		out.attitude = attitude.snapshot()
 	if aircraft.active():
