@@ -1,0 +1,32 @@
+{
+  "id": "M21-03",
+  "goal": "QA-04",
+  "needs": [
+    "M21-02"
+  ],
+  "paths": [
+    "client/atlas/atlas.gd",
+    "client/atlas/console.gd",
+    "client/atlas/refinement.gd",
+    "client/atlas/route_job.gd",
+    "client/atlas/route_grid.gd",
+    "client/atlas/route_layout.gd",
+    "client/atlas/routes.gd",
+    "docs/22-routes.md",
+    "docs/25-interplanetary.md",
+    "docs/constraint-review.md",
+    "docs/assets/parking_compare.png",
+    "docs/assets/parking_arrival.png",
+    "docs/assets/parking_cruise_orbit.png",
+    "contexts/range.json",
+    "README.md",
+    "project.godot",
+    "tests/astrodynamics/survey_ui.gd",
+    "tests/suites/astrodynamics/survey_ui.json",
+    "tests/astrodynamics/parking_ui.gd",
+    "tests/suites/astrodynamics/parking_ui.json",
+    "tests/astrodynamics/parking_day.gd",
+    "tests/suites/astrodynamics/parking_day.json"
+  ],
+  "accept": "Select a route on the orbital atlas, compare prograde and retrograde approaches, edit the correction point, rehearse and explicitly arm. Fly the stock rocket to Orra through four sandbox processes including a restart during thrust. Verify the retained moon route and reverse comparison from Orra."
+}

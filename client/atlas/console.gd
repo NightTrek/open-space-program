@@ -84,7 +84,7 @@ func _ready() -> void:
 	_edit("Earliest", Rect2(1100, 198, 150, 33), "0", "Minimum seconds before the departure window")
 	_button("Find", Rect2(942, 242, 174, 34), "Find transfer window", _solve)
 	_button("Compare", Rect2(1124, 242, 126, 34), "Compare", _compare,
-		"Compare departure and coast times for a moon of the current primary.")
+		"Compare routes to a moon or another world orbiting the same parent.")
 	_button("Refine", Rect2(942, 472, 150, 35), "Fly rehearsal", atlas.refine,
 		"Test the burns on a copy of the ship and refine the trajectory. The live clock and fuel stay unchanged.")
 	_button("Review", Rect2(1100, 472, 150, 35), "Review burns", atlas.review,

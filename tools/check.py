@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 from evidence import (collect_images, combine, copy_images, save_report, validate_berth,
@@ -63,9 +64,18 @@ def diagnose(cases, minimum, code, output):
     issues = validate_cases(cases, minimum)
     if code:
         issues.append(f"exit code {code}")
-    if f"DONE {len(cases)}" not in output.splitlines():
-        issues.append("missing or inconsistent completion marker")
-    issues.extend(line for line in output.splitlines() if "ERROR:" in line)
+    completed = False
+    for line in output.splitlines():
+        if line == "DONE" or line.startswith(("DONE ", "DONE\t")):
+            if completed or line != f"DONE {len(cases)}":
+                issues.append("duplicate or inconsistent completion marker")
+            completed = True
+        elif completed and line.startswith("CASE "):
+            issues.append("case after completion marker")
+        if "ERROR:" in line:
+            issues.append(line)
+    if not completed:
+        issues.append("missing completion marker")
     return issues
 
 
@@ -77,10 +87,22 @@ def timeout_failure(phase, stop):
     return {"phase": phase, "problems": [str(stop)], "log": output}
 
 
+# Forward the executable search path, locale and display configuration.
+# A game process does not need the contributor's shell or CI environment.
+CHILD_ENV = {
+    "PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "LD_LIBRARY_PATH",
+    "LANG", "LANGUAGE", "TZ", "DISPLAY", "XAUTHORITY", "WAYLAND_DISPLAY",
+    "XDG_RUNTIME_DIR", "XDG_DATA_DIRS", "LIBGL_ALWAYS_SOFTWARE", "LP_NUM_THREADS",
+    "DRI_PRIME", "GALLIUM_DRIVER", "MESA_LOADER_DRIVER_OVERRIDE", "VK_DRIVER_FILES",
+    "MESA_SHADER_CACHE_DISABLE", "MESA_SHADER_CACHE_MAX_SIZE", "__NV_PRIME_RENDER_OFFLOAD",
+    "__GLX_VENDOR_LIBRARY_NAME", "GODOT_SILENCE_ROOT_WARNING",
+}
+
+
 def profile(home):
-    return dict(os.environ, HOME=home, XDG_DATA_HOME=home, XDG_CONFIG_HOME=home,
-                XDG_CACHE_HOME=home, APPDATA=home, USERPROFILE=home,
-                LOCALAPPDATA=home)
+    env = {k: v for k, v in os.environ.items() if k in CHILD_ENV or k.startswith("LC_")}
+    return dict(env, HOME=home, XDG_DATA_HOME=home, XDG_CONFIG_HOME=home, XDG_CACHE_HOME=home,
+                APPDATA=home, USERPROFILE=home, LOCALAPPDATA=home, TMPDIR=home, TEMP=home, TMP=home)
 
 
 def run_phase(phase, minimum, renderer, env, timeout, project=ROOT):
@@ -89,6 +111,8 @@ def run_phase(phase, minimum, renderer, env, timeout, project=ROOT):
     result = {"cases": [], "errors": []}
     start = time.perf_counter()
     output = ""
+    problems = []
+    code = None
     try:
         source_file(project / "tests", suite.script)
         args = [GODOT, *renderer, "--path", str(project), "-s", "tests/" + suite.script, "--", phase]
@@ -96,21 +120,33 @@ def run_phase(phase, minimum, renderer, env, timeout, project=ROOT):
             args.append("--preview")
         proc = subprocess.run(args, env=env, text=True, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, timeout=timeout)
-        output = proc.stdout
-        for line in output.splitlines():
-            if line.startswith("CASE "):
-                case = decode_json(line[5:])
-                case["phase"] = phase
-                result["cases"].append(case)
-            elif line.startswith("BENCH "):
-                result["bench"] = decode_json(line[6:])
-        problems = diagnose(result["cases"], minimum, proc.returncode, output)
-        if problems:
-            result["errors"].append({"phase": phase, "problems": problems, "log": output})
+        output, code = proc.stdout, proc.returncode
     except subprocess.TimeoutExpired as stop:
-        result["errors"].append(timeout_failure(phase, stop))
-    except (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError) as err:
-        result["errors"].append({"phase": phase, "problems": [str(err)], "log": output})
+        failure = timeout_failure(phase, stop)
+        output = failure["log"]
+        problems.extend(failure["problems"])
+    except (OSError, ValueError, subprocess.SubprocessError) as err:
+        problems.append(str(err))
+
+    # Decode partial output too. A timeout is always a failure, even if a
+    # script printed all its assertions and then hung during shutdown.
+    if output or code is not None:
+        for number, line in enumerate(output.splitlines(), 1):
+            try:
+                if line.startswith("CASE "):
+                    case = decode_json(line[5:])
+                    if not isinstance(case, dict):
+                        raise ValueError("expected a case object")
+                    case["phase"] = phase
+                    result["cases"].append(case)
+                elif line.startswith("BENCH "):
+                    result["bench"] = decode_json(line[6:])
+            except ValueError as exc:
+                # A malformed record must not conceal a later failed case.
+                problems.append(f"line {number}: {exc}")
+        problems.extend(diagnose(result["cases"], minimum, code, output))
+    if problems:
+        result["errors"].append({"phase": phase, "problems": problems, "log": output})
     elapsed = time.perf_counter() - start
     result["seconds"] = elapsed
     summary = f"{phase}: {len(result['cases'])} checks {'FAILED' if result['errors'] else 'passed'} ({elapsed:.2f} s)"
@@ -125,39 +161,93 @@ def run_phase(phase, minimum, renderer, env, timeout, project=ROOT):
     return result
 
 
-def execute(phases, renderer, home, jobs, timeout, project=ROOT, image_dir=None):
+def timing_hints(path, phases, engine, rendered):
+    """Treat an old report as scheduling input only. Never follow paths in it."""
+    if path is None:
+        return {}
+    try:
+        if path.is_symlink() or not path.is_file():
+            raise ValueError
+        data = decode_json(path.read_text(encoding="utf-8"))
+        if (not isinstance(data, dict) or data.get("ok") is not True or data.get("errors") != []
+                or data.get("registry") != REGISTRY.revision or data.get("engine") != engine
+                or data.get("rendered") is not rendered):
+            raise ValueError
+        durations = data.get("durations_s")
+        if (not isinstance(durations, dict) or not phases.keys() <= durations.keys()
+                or not durations.keys() <= REGISTRY.phases.keys()
+                or any(type(t) not in (int, float) or t < 0 for t in durations.values())
+                or not math.isfinite(sum(durations.values()))):
+            raise ValueError
+        return {name: durations[name] for name in phases}
+    except (OSError, ValueError, OverflowError):
+        print("Ignoring unavailable or incompatible timing hints. Using registry order.", file=sys.stderr)
+        return {}
+
+
+def execute(phases, renderer, home, jobs, timeout, project=ROOT, image_dir=None, *, timings=None):
     """Run independent scripts in parallel, maintaining the order of every save chain."""
-    groups = REGISTRY.journeys(phases)
+    groups = REGISTRY.journeys(phases).items()
+    if jobs > 1 and timings:
+        # Sort only complete save chains. Stable ties and the report itself
+        # retain registry order, regardless of which worker finishes first.
+        groups = sorted(groups, key=lambda group: -sum(timings[phase] for phase in group[1]))
+    rendered = "--headless" not in renderer
+    worker = threading.local()
+
+    def view():
+        # A platform without directory symlinks copies the inputs once per
+        # active worker. Each journey starts with a new reports directory.
+        if not hasattr(worker, "project"):
+            worker.project = fresh_project(Path(tempfile.mkdtemp(dir=staging)), project)
+        else:
+            (worker.project / "reports").mkdir()
+        return worker.project
 
     def journey(item):
         owner, names = item
         with tempfile.TemporaryDirectory(dir=home) as folder:
-            env = profile(folder)
-            records = {name: run_phase(name, phases[name], renderer, env, timeout, project) for name in names}
+            user = Path(folder) / "profile"
+            user.mkdir()
+            env = profile(str(user))
+            root = project
+            if rendered:
+                root = view()
+                env["MESA_SHADER_CACHE_DIR"] = str(cache)
+            records = {name: run_phase(name, phases[name], renderer, env, timeout, root) for name in names}
             if image_dir is not None:
                 last = records[names[-1]]
                 try:
-                    last["screenshots"] = collect_images(REGISTRY.suites[owner], project, Path(folder), image_dir)
+                    last["screenshots"] = collect_images(REGISTRY.suites[owner], root, user, image_dir)
                 except (OSError, ValueError) as exc:
-                    print(f"{owner}: {exc}", file=sys.stderr)
+                    print(f"{owner}: capture FAILED, {exc}", file=sys.stderr)
                     last["errors"].append({"phase": names[-1], "problems": [str(exc)]})
+            if rendered:
+                # Discard unregistered files as well as published captures.
+                captures = root / "reports"
+                if captures.exists() or captures.is_symlink():
+                    captures.rename(Path(folder) / "captures")
             return records
 
     completed = {}
-    with ThreadPoolExecutor(max_workers=jobs) as pool:
-        for records in pool.map(journey, groups.items()):
-            completed.update(records)
+    with tempfile.TemporaryDirectory(dir=home) as staging:
+        if rendered:
+            cache = Path(staging) / "mesa"
+            cache.mkdir()
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            for records in pool.map(journey, groups):
+                completed.update(records)
     return {name: completed[name] for name in phases}
 
 
-def fresh_project(parent: Path) -> Path:
+def fresh_project(parent: Path, source_root: Path = ROOT) -> Path:
     """A fresh res://reports namespace keeps rendered jobs independent and excludes stale PNGs."""
     project = parent / "project"
     project.mkdir()
     (project / "reports").mkdir()
     # Share immutable input directories on local filesystems. Copy if the
     # platform does not grant symlink privileges.
-    for source in ROOT.iterdir():
+    for source in source_root.iterdir():
         if source.name.startswith(".") or source.name in {"build", "reports"} or source.is_symlink():
             continue
         target = project / source.name
@@ -184,7 +274,7 @@ def workload(renderer, project, env, timeout, rendered):
     return record
 
 
-def run(rendered=False, suite=None, jobs=1, timeout=45, *, shard=None, path=None):
+def run(rendered=False, suite=None, jobs=1, timeout=45, *, shard=None, path=None, timings=None):
     phases = selected_phases(suite, shard)
     output_path = path or report_file(rendered, suite, shard)
     images = output_path.with_suffix(".images") if path or shard or suite else output_path.parent
@@ -203,8 +293,9 @@ def run(rendered=False, suite=None, jobs=1, timeout=45, *, shard=None, path=None
             if not report["engine"].startswith("4.7.2.stable"):
                 raise ValueError(f"Expected Godot 4.7.2 stable, got {report['engine']}")
             renderer = ["--audio-driver", "Dummy"] if rendered else ["--headless"]
-            project = fresh_project(Path(home)) if rendered else ROOT
-            records = execute(phases, renderer, home, jobs, timeout, project, images if rendered else None)
+            hints = timing_hints(timings, phases, report["engine"], rendered) if jobs > 1 else {}
+            records = execute(phases, renderer, home, jobs, timeout, ROOT, images if rendered else None,
+                              timings=hints)
             for phase, record in records.items():
                 report["cases"].extend(record["cases"])
                 report["errors"].extend(record["errors"])
@@ -215,6 +306,8 @@ def run(rendered=False, suite=None, jobs=1, timeout=45, *, shard=None, path=None
                     report["bench"] = record["bench"]
             if "bench" in phases:
                 phase = "workload"
+                # Preserve the berth benchmark's separate, cold environment.
+                project = fresh_project(Path(home), ROOT) if rendered else ROOT
                 report["berth"] = workload(renderer, project, env, timeout, rendered)
             if not report["errors"]:
                 validate_run(REGISTRY, report, phases)
@@ -260,6 +353,8 @@ def main(args=None):
     parser.add_argument("--report", type=Path, help="Override the output JSON path. Images go in a sibling .images folder.")
     parser.add_argument("--jobs", "-j", type=int, default=1,
                         help="Parallel game processes. Phases of a saved journey always run in order.")
+    parser.add_argument("--timings", type=Path, metavar="REPORT",
+                        help="Use previous durations with --jobs to start long journeys first. Reruns every phase.")
     parser.add_argument("--phase-timeout", type=float, default=45,
                         help="Seconds per game process. Set 0 to disable the existing 45 s watchdog.")
     options = parser.parse_args(args)
@@ -284,7 +379,7 @@ def main(args=None):
             print(json.dumps({"registry": REGISTRY.revision, "suites": rows}, indent=2))
             return 0
         return run(options.rendered, options.suite, options.jobs, options.phase_timeout or None,
-                   shard=options.shard, path=options.report)
+                   shard=options.shard, path=options.report, timings=options.timings)
     except (OSError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 1

@@ -1,0 +1,21 @@
+{
+  "id": "M21-01",
+  "goal": "NAV-03",
+  "needs": [
+    "M20-03"
+  ],
+  "paths": [
+    "core/astrodynamics/departure.gd",
+    "core/astrodynamics/parking_transfer.gd",
+    "docs/proposals/parking-transfer.md",
+    "tests/astrodynamics/departure_velocity.gd",
+    "tests/suites/astrodynamics/departure_velocity.json",
+    "tests/astrodynamics/parking_transfer.gd",
+    "tests/suites/astrodynamics/parking_transfer.json",
+    "tests/astrodynamics/parking_sense.gd",
+    "tests/suites/astrodynamics/parking_sense.json",
+    "tests/astrodynamics/parking_preview.gd",
+    "tests/suites/astrodynamics/parking_preview.json"
+  ],
+  "accept": "Solve both physical ejections from an orbit, account for escape duration and compare with independent chart crossings. Preserve retrograde routes and reject encounters with intervening bodies."
+}

@@ -1,0 +1,5 @@
+{
+  "suite": "departure_velocity",
+  "script": "astrodynamics/departure_velocity.gd",
+  "phases": [{"id": "departure_velocity", "checks": 170}]
+}

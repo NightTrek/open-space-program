@@ -1,0 +1,5 @@
+{
+  "suite": "parking_spire",
+  "script": "astrodynamics/parking_spire.gd",
+  "phases": [{"id": "parking_spire", "checks": 42}]
+}

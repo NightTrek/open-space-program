@@ -1,0 +1,27 @@
+{
+  "id": "M21-02",
+  "goal": "NAV-03",
+  "needs": [
+    "M21-01"
+  ],
+  "paths": [
+    "core/astrodynamics/parking_survey.gd",
+    "core/astrodynamics/capture_search.gd",
+    "contexts/astrodynamics.json",
+    "docs/proposals/parking-survey.md",
+    "docs/proposals/capture-search.md",
+    "tests/astrodynamics/parking_spire.gd",
+    "tests/suites/astrodynamics/parking_spire.json",
+    "tests/astrodynamics/parking_survey.gd",
+    "tests/suites/astrodynamics/parking_survey.json",
+    "tests/astrodynamics/parking_guards.gd",
+    "tests/suites/astrodynamics/parking_guards.json",
+    "tests/astrodynamics/capture_cancel.gd",
+    "tests/suites/astrodynamics/capture_cancel.json",
+    "tests/astrodynamics/capture_trials.gd",
+    "tests/suites/astrodynamics/capture_trials.json",
+    "tests/astrodynamics/capture_search.gd",
+    "tests/suites/astrodynamics/capture_search.json"
+  ],
+  "accept": "Stream detached cell results, choose a midcourse time, prevent stale adoption, compare capture adjustments on a real flight copy, and verify independent controller receipts against a three-command forecast."
+}

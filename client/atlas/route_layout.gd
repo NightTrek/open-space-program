@@ -22,7 +22,7 @@ func _label(key: String, rect: Rect2, value: String, px := 15, ink := UI.TEXT, r
 
 
 func _input_field(id: String, text: String, x: int, tip: String) -> void:
-	_label("", Rect2(x, 76, 182, 23), text, 14, UI.SUB)
+	_label(id + "Label", Rect2(x, 76, 182, 23), text, 14, UI.SUB)
 	var field := Fields.field(self, id, Rect2(x, 104, 170, 35), "seconds", "", 16)
 	field.tooltip_text = tip
 	field.text_changed.connect(func(_value): inputs_changed.emit())
@@ -31,7 +31,7 @@ func _input_field(id: String, text: String, x: int, tip: String) -> void:
 
 
 func _row(id: String, caption: String, y: int, ink := UI.TEXT) -> void:
-	_label("", Rect2(924, y, 132, 24), caption, 14, UI.SUB)
+	_label(id + "Label", Rect2(924, y, 132, 24), caption, 14, UI.SUB)
 	_label(id, Rect2(1056, y, 190, 24), "—", 16, ink, true)
 
 
@@ -63,7 +63,7 @@ func _ready() -> void:
 	grid.size = Vector2(844, 366)
 	add_child(grid)
 	_label("", Rect2(33, 575, 838, 23), "•  Two paths in cell      ↑  Above available Δv      —  No valid encounter in this search", 14, UI.SUB)
-	_label("", Rect2(33, 601, 838, 23), "Brighter cells cost less. Choose a cell to inspect the timing of both burns.", 14, UI.SUB)
+	_label("Legend", Rect2(33, 601, 838, 23), "Brighter cells cost less. Choose a cell to inspect the timing of both burns.", 14, UI.SUB)
 	UI.panel(self, Rect2(901, 160, 365, 475))
 	_label("", Rect2(924, 165, 310, 29), "SELECTED PATH", 14, UI.SEA)
 	_label("Cost", Rect2(922, 191, 320, 49), "—", 30)
@@ -75,13 +75,44 @@ func _ready() -> void:
 	_row("LastBurn", "Capture Δv", 407)
 	_row("Periapsis", "Low point", 436)
 	_row("Direction", "Transfer sense", 465)
+	_row("Escape", "Exit sphere", 292)
+	_row("Correction", "Correction Δv", 392)
 	_button("Alternate", Rect2(924, 502, 321, 34), "Other path", "Inspect the other direction of travel for these times.")
 	_button("Cheapest", Rect2(924, 543, 154, 34), "Lowest Δv", "Select the lowest-cost result across this grid.")
 	_button("Soonest", Rect2(1087, 543, 158, 34), "First arrival", "Select the earliest completed capture across this grid.")
 	_button("Preview", Rect2(924, 585, 321, 38), "Show on atlas", "Replay the estimated burns without editing the live schedule.", true)
 	UI.panel(self, Rect2(14, 645, 1252, 65))
-	_label("Notice", Rect2(32, 650, 1214, 27), "", 16)
-	_label("", Rect2(32, 677, 1214, 26), "Impulse estimates only. Use Fly rehearsal on the atlas to test engine duration, propellant and pointing.", 14, UI.SUB)
+	_label("Notice", Rect2(32, 650, 1015, 27), "", 16)
+	_label("", Rect2(32, 677, 1015, 26), "Impulse estimates only. Use Fly rehearsal on the atlas to test engine duration, propellant and pointing.", 14, UI.SUB)
+	_label("CourseLabel", Rect2(1060, 648, 186, 21), "Correction  /  % of coast", 14, UI.SUB)
+	var course := Fields.field(self, "Course", Rect2(1060, 671, 186, 32), "percent", "", 15)
+	course.tooltip_text = "Place the midcourse burn between escape and destination entry. 50 is halfway."
+	course.text_changed.connect(func(_value): inputs_changed.emit())
+	course.text_submitted.connect(func(_value): course.release_focus())
+	_fields.Course = course
+
+
+func _configure(sibling: bool) -> void:
+	var offsets := {"Departure": 277, "Entry": 306, "Capture": 335, "InitialBurn": 378,
+		"LastBurn": 407, "Periapsis": 436, "Direction": 465}
+	if sibling:
+		offsets = {"Departure": 268, "Escape": 293, "Entry": 318, "Capture": 343,
+			"InitialBurn": 368, "Correction": 393, "LastBurn": 418, "Periapsis": 443, "Direction": 468}
+	for key in ["Departure", "Escape", "Entry", "Capture", "InitialBurn", "Correction", "LastBurn", "Periapsis", "Direction"]:
+		for suffix in ["", "Label"]:
+			var item := get_node(key + suffix) as Label
+			item.visible = key in offsets
+			if item.visible:
+				item.position.y = offsets[key]
+	$DurationLabel.text = "After escape  /  s" if sibling else "First coast  /  s"
+	$Duration.tooltip_text = "First row in seconds from escape to destination sphere entry." if sibling else \
+		"Elapsed seconds from departure to sphere entry in the first row."
+	$Legend.text = "The coast runs from escape to entry. The three burns are departure, correction and capture." if sibling else \
+		"Brighter cells cost less. Choose a cell to inspect the timing of both burns."
+	$Course.visible = sibling
+	$CourseLabel.visible = sibling
+	$Notice.size.x = 1015 if sibling else 1214
+	grid.from_escape = sibling
 
 
 func _notice(message: String, tint := UI.SUB) -> void:

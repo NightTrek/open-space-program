@@ -1,0 +1,5 @@
+{
+  "suite": "capture_cancel",
+  "script": "astrodynamics/capture_cancel.gd",
+  "phases": [{"id": "capture_cancel", "checks": 13}]
+}

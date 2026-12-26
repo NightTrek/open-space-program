@@ -388,15 +388,22 @@ func jump() -> void:
 		advance.emit(delay)
 
 
+func _sibling() -> bool:
+	var current: Dictionary = System.BODIES.get(primary, {})
+	var target_body: Dictionary = System.BODIES.get(target_id, {})
+	return target_id != primary and not current.is_empty() and not target_body.is_empty() \
+		and not current.parent.is_empty() and current.parent == target_body.parent
+
+
 func can_compare() -> bool:
-	return System.BODIES.has(target_id) and System.BODIES[target_id].parent == primary
+	return System.BODIES.has(target_id) and (System.BODIES[target_id].parent == primary or _sibling())
 
 
 func compare(altitude_m: float, earliest_s: float) -> void:
 	if running:
 		play_requested.emit(false)
 	_cancel()
-	var survey := Routes.Survey.new()
+	var survey: Routes.Survey = Routes.Parking.new() if _sibling() else Routes.Survey.new()
 	_revision += 1
 	var revision := str(_revision)
 	if not is_finite(earliest_s) or earliest_s < 0.0:

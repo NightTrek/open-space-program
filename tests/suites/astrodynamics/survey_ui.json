@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "survey_ui",
-      "checks": 45
+      "checks": 46
     }
   ],
   "rendered": [

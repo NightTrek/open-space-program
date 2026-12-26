@@ -1,0 +1,5 @@
+{
+  "suite": "capture_search",
+  "script": "astrodynamics/capture_search.gd",
+  "phases": [{"id": "capture_search", "checks": 38}]
+}

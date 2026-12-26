@@ -11,6 +11,12 @@ See [journey declarations](proposals/suites.md) for standalone tests, multi-sess
 
 **One command from a clean checkout** runs the current gate. Use python3 tools/verify.py with the standard Godot 4.7.2 stable executable on PATH or set GODOT to its full path. The Python harness requires only the standard library. The verified environment is Linux. A zero exit is required. Inspect reports/checks.json for the Godot results. The task graph, coordination tests and runner tests run first and report separately to the console.
 
+## Parallel local runs
+
+On a machine with spare cores use `python3 tools/verify.py --jobs 2 --phase-timeout 0`. Keep the normal watchdog if it suits the machine. Each save journey remains in order. Other journeys can run alongside it. Add `--rendered` for screenshots on a display. Give concurrent invocations their own `--report` paths.
+
+For a repeat run, `--timings reports/checks.json` can start longer journeys earlier. Match the report to the engine, registry and display mode. Only durations guide submission. Every selected phase runs again. See [parallel checks](proposals/runner-performance.md) for a measured example, fallback behavior, shader caching and the limits of process isolation.
+
 ## M1 integration gate
 
 The original 227 M0 assertions still run. Added suites cover 52 motion, 66 capture, 36 instrument and one compound berth geometry check. Five integrated phases add 54 assertions, including a missed approach, a fresh process for lock and payment, reopening the receipt, a direct approach with invalid saves, and a guided flight with keyboard confirmation and a training reset. Each process boots the production scene for its UI journey. Only the test save slot is redirected. The rendered option adds three frame captures and independently recalculates the nearest-rank percentiles from the berth smoke test. These are viewport events in the Godot runtime. Platform input drivers, exported builds and actual gamepad hardware still require separate release tests.
