@@ -1,0 +1,13 @@
+{
+  "suite": "estimate_menu",
+  "script": "drafting/estimate_menu.gd",
+  "phases": [
+    {"id": "estimate_menu", "checks": 74}
+  ],
+  "screenshots": {
+    "PROGRAM.render.estimate_spire": "estimate_spire.png",
+    "PROGRAM.render.estimate_properties": "estimate_properties.png",
+    "PROGRAM.render.estimate_empty": "estimate_empty.png",
+    "PROGRAM.render.estimate_stages": "estimate_stages.png"
+  }
+}
