@@ -15,5 +15,11 @@
     "tests/suites/astrodynamics/step_crossing.json",
     "project.godot"
   ],
-  "accept": "Account for ingress and egress within one integrated or passive step. Preserve clocks, ignition, mass, receipts, separated body identity and the path in the absence of a crossing."
+  "accept": "Account for ingress and egress within one integrated or passive step. Preserve clocks, ignition, mass, receipts, separated body identity and the path in the absence of a crossing.",
+  "status": "done",
+  "evidence": {
+    "revision": "ec3503cad30eec437681974dcecc9f4bf522f859",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Both full runs passed including 269 substep checks. Powered and passive transits, two boundary changes in one tick, completed burns, released vehicles and restored frame identity agree. Three desktop packages verified and the extracted Linux product passed."
+  }
 }
