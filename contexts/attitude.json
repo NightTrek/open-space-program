@@ -1,0 +1,32 @@
+{
+  "name": "Attitude control",
+  "owns": "Choose a moving or inertial direction and allocate steering effort to the installed wheels, gimbals and optional jets of one physical body.",
+  "terms": {
+    "heading": "A direction to track, with an optional reference for the roll angle.",
+    "authority": "The moment the installed actuators can supply under current conditions.",
+    "sightline": "The direction from a primary body to another primary at a common epoch.",
+    "sample": "A detached observation used to update the steering effort."
+  },
+  "scopes": {
+    "domain": [
+      "core/attitude"
+    ],
+    "presentation": [
+      "client/attitude"
+    ]
+  },
+  "api": {
+    "core/attitude/controller.gd": "Preview, accept, cancel, advance and restore a steering request for a single free vehicle."
+  },
+  "consumes": {
+    "dynamics": "Use the measured inertia tensor and actual available actuators. Integrate thrust, orientation, translation and propellant draw together."
+  },
+  "suites": [
+    "attitude",
+    "attitude_actuators",
+    "attitude_tracking",
+    "attitude_range",
+    "attitude_ui",
+    "attitude_day"
+  ]
+}

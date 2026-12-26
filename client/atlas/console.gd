@@ -82,7 +82,9 @@ func _ready() -> void:
 	_button("Nearest", Rect2(942, 472, WIDTH, 35), "Pin closest pass", _closest)
 	_edit("Altitude", Rect2(942, 198, 150, 33), "120", "Desired capture altitude in kilometres")
 	_edit("Earliest", Rect2(1100, 198, 150, 33), "0", "Minimum seconds before the departure window")
-	_button("Find", Rect2(942, 242, WIDTH, 34), "Find transfer window", _solve)
+	_button("Find", Rect2(942, 242, 174, 34), "Find transfer window", _solve)
+	_button("Compare", Rect2(1124, 242, 126, 34), "Compare", _compare,
+		"Compare departure and coast times for a moon of the current primary.")
 	_button("Refine", Rect2(942, 472, 150, 35), "Fly rehearsal", atlas.refine,
 		"Test the burns on a copy of the ship and refine the trajectory. The live clock and fuel stay unchanged.")
 	_button("Review", Rect2(1100, 472, 150, 35), "Review burns", atlas.review,
@@ -177,6 +179,10 @@ func _closest() -> void:
 		atlas.inspect(atlas.nearest.time_s, true)
 
 
+func _compare() -> void:
+	atlas.compare(_number("Altitude") * 1000.0, _number("Earliest"))
+
+
 func _solve() -> void:
 	atlas.find_window(_number("Altitude") * 1000.0, _number("Earliest"))
 
@@ -194,7 +200,7 @@ func tab(id: String) -> void:
 		UI.paint(_buttons[which], Color("1c494a") if id == which else Color("172e41"), UI.SEA if id == which else UI.SUB)
 	for key in ["AN", "DN", "Nearest"]:
 		_buttons[key].visible = id == "Target"
-	for key in ["Find", "Refine", "Review"]:
+	for key in ["Find", "Compare", "Refine", "Review"]:
 		_buttons[key].visible = id == "Transfer"
 	for key in ["Altitude", "Earliest"]:
 		_labels[key].visible = id == "Transfer"
@@ -227,8 +233,12 @@ func refresh() -> void:
 		_buttons[key].disabled = not event or event.time_s > atlas.coast.legs.front().finish_s
 		_buttons[key].text = key + ("  " + Titles.delay(event.time_s) if not _buttons[key].disabled else "   —")
 	_buttons.Find.disabled = busy
+	_buttons.Compare.disabled = busy or not atlas.can_compare()
 	_buttons.Refine.disabled = not atlas.solution or atlas.solution.get("finite", false)
-	_buttons.Refine.text = "Cancel trial" if busy else ("Rehearsed" if atlas.solution.get("finite", false) else "Fly rehearsal")
+	var label := "Fly rehearsal"
+	if atlas.solution.get("finite", false):
+		label = "Rehearsed" if atlas.solution.converged else "Off target"
+	_buttons.Refine.text = "Cancel trial" if busy else label
 	_buttons.Review.disabled = not atlas.solution or busy or atlas.reading.is_empty()
 	if not _labels.Time.has_focus():
 		_labels.Time.text = _decimal(atlas.cursor_s)
@@ -334,7 +344,7 @@ func _transfer_view() -> void:
 	var status := "Position error   " + _distance(offer.distance_m) + "   ·   %.3f m/s" % offer.speed_mps
 	if atlas.working():
 		status = "Rehearsing on a copy of the ship…"
-	_text(944, 535, status, 13, UI.SUB, WIDTH)
+	_text(944, 535, status, 13, UI.SUN if offer.finite and not offer.converged else UI.SUB, WIDTH)
 
 
 func _timeline() -> void:
@@ -383,6 +393,8 @@ func _draw() -> void:
 	var notice := "Drag to pan. Right-drag to rotate. Wheel to zoom. Click a path to pin."
 	if atlas.ship.state.phase in ["pad", "runway", "secured"]:
 		notice = "On the surface. Launch to inspect a free trajectory."
+	elif atlas.solution.get("finite", false) and not atlas.solution.converged:
+		notice = "This trial missed the requested orbit. Review altitude and speed errors before using the burns."
 	elif atlas.solution.get("finite", false):
 		notice = "The map follows the rehearsed burns. Review opens the burn planner."
 	elif atlas.solution:

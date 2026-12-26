@@ -2,6 +2,7 @@ extends Control
 const Readings = preload("res://core/flightline/readings.gd")
 const UI = preload("res://client/program/palette.gd")
 const Horizon = preload("res://client/flightline/horizon.gd")
+signal steering
 var horizon := Horizon.new()
 var _values := []
 var _arcs := []
@@ -13,8 +14,9 @@ var _angle: Label
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UI.panel(self, Rect2(0, 0, 237, 506))
-	UI.text(self, Rect2(14, 8, 92, 24), "ATTITUDE", 13, UI.SEA)
-	_course = UI.text(self, Rect2(103, 8, 118, 24), "", 14, UI.TEXT, true)
+	UI.button(self, "Steering", Rect2(10, 5, 105, 27), "Attitude   T", steering.emit, false, 14)
+	$Steering.tooltip_text = "Hold a heading, follow a flight or preview available steering torque."
+	_course = UI.text(self, Rect2(117, 7, 105, 24), "", 14, UI.TEXT, true)
 	horizon.position = Vector2(16, 29)
 	horizon.size = Vector2(204, 182)
 	horizon.mouse_filter = Control.MOUSE_FILTER_IGNORE

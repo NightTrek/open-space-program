@@ -1,0 +1,31 @@
+{
+  "id": "M17-02",
+  "goal": "QA-04",
+  "needs": [
+    "M17-01"
+  ],
+  "paths": [
+    "client/attitude",
+    "client/controls/guidance.gd",
+    "client/flightline/attitude.gd",
+    "client/flightline/deck.gd",
+    "client/flightline/instruments.gd",
+    "client/flightline/power.gd",
+    "client/relaunch/departure.gd",
+    "client/relaunch/presentation.gd",
+    "client/sandbox/checkride.gd",
+    "contexts/interface.json",
+    "contexts/sandbox.json",
+    "contexts/guidance.json",
+    "docs/21-attitude.md",
+    "docs/assets/aim_current.png",
+    "docs/assets/aim_target.png",
+    "project.godot",
+    "README.md",
+    "tests/attitude/mission.gd",
+    "tests/attitude/instrument.gd",
+    "tests/suites/attitude/attitude_day.json",
+    "tests/suites/attitude/attitude_ui.json"
+  ],
+  "accept": "Preview steering, command a reversal, switch to a real target by flight ID and take back the controls through the shipping sandbox. Preserve the active heading and fuel meter across process restarts. Compare the spherical instrument with independent geometry and verify the owner on every control surface."
+}

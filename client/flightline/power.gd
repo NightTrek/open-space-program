@@ -2,6 +2,7 @@ extends Control
 ## Actuator requests belong here. Only the flight aggregate accepts them.
 const UI = preload("res://client/program/palette.gd")
 const Fields = preload("res://client/controls/inputs.gd")
+const Guidance = preload("res://client/controls/guidance.gd")
 signal request(command: String, value: float)
 signal departure
 signal guide(target_m: float)
@@ -90,21 +91,25 @@ func present(line) -> void:
 		"contact_count": s.contact_count, "phase": s.phase, "secure_on_contact": s.secure_on_contact}
 	var pilot = line.computer()
 	var burns = line.burns()
-	var armed: bool = burns != null and burns.active()
-	_guiding = armed or (pilot != null and pilot.active())
-	_flight.text = pilot.status if pilot else "Detached stage"
-	if armed:
-		_flight.text = "Burn   /   " + burns.status
-	elif burns and burns.status not in ["Manual", "Draft"] and not _guiding:
-		_flight.text = burns.status
+	var station := Guidance.read(line)
+	_guiding = station.assisted
+	_flight.text = station.label
+	if station.id == "manual":
+		_flight.text = pilot.status
+		if burns and burns.status not in ["Manual", "Draft"]:
+			_flight.text = burns.status
 	_flight.tooltip_text = _flight.text
-	$Target.editable = pilot != null and not _guiding
+	$Target.editable = station.can_steer and not _guiding
 	if pilot and pilot.active():
 		$Target.text = String.num(pilot.state.target_m / 1000.0)
-	$Guide.disabled = pilot == null
+	$Guide.disabled = not station.can_steer
 	$Guide.text = "Take manual control" if _guiding else "Guide to orbit"
 	$Guide.tooltip_text = "Stop guidance and take manual control" if _guiding else \
 		"Launch and attempt a circular orbit at the specified altitude using the fitted engines"
+	if station.id == "locked":
+		$Guide.tooltip_text = "Release the joint in Flights to resume independent steering."
+	elif station.id == "berthing":
+		$Guide.tooltip_text = "End the pair and give this vehicle manual control."
 	UI.paint($Guide, UI.SUN if _guiding else UI.SEA, UI.DARK)
 	_throttle.value = s.controls.throttle
 	_percent.text = "%d %%" % roundi(_throttle.value * 100)

@@ -24,7 +24,9 @@
     "core/astrodynamics/finite.gd": "Rehearse a transfer on isolated copies of a vehicle and its pilot.",
     "core/astrodynamics/reference.gd": "Supply a flight with translations between moving gravitational origins.",
     "core/astrodynamics/burn_track.gd": "Project a draft into one plotting frame with local burn axes.",
-    "core/astrodynamics/encounter.gd": "Scan a parent-centred coast against a bounded ephemeris for the earliest ingress."
+    "core/astrodynamics/encounter.gd": "Scan a parent-centred coast against a bounded ephemeris for the earliest ingress.",
+    "core/astrodynamics/moving_transfer.gd": "Rank impulsive transfers to a bounded ephemeris in either direction.",
+    "core/astrodynamics/survey.gd": "Prepare detached timing grids and replay selected routes on the current system."
   },
   "consumes": {
     "flight": "Read the active celestial constants and conic kernels.",
@@ -59,6 +61,11 @@
     "trial_cancel",
     "step_crossing",
     "moving_encounter",
-    "return_day"
+    "return_day",
+    "moving_transfer",
+    "transfer_pole",
+    "survey",
+    "survey_ui",
+    "survey_day"
   ]
 }

@@ -11,6 +11,7 @@ const Forecast = preload("res://core/astrodynamics/forecast.gd")
 const Relative = preload("res://core/astrodynamics/relative.gd")
 const Elements = preload("res://core/astrodynamics/elements.gd")
 const WindowSolver = preload("res://core/astrodynamics/window.gd")
+const Routes = preload("res://client/atlas/routes.gd")
 const Refinement = preload("res://client/atlas/refinement.gd")
 const Plot = preload("res://client/atlas/plot.gd")
 const Console = preload("res://client/atlas/console.gd")
@@ -45,6 +46,8 @@ var warning := ""
 var trail := []
 var _stamp := []
 var _jobs := []
+var _routes: Routes
+var _revision := 0
 var _manual_span := false
 var _queue
 
@@ -84,11 +87,14 @@ func _exit_tree() -> void:
 
 
 func _cancel() -> void:
+	_close_routes()
 	for job in _jobs:
 		job.cancel()
 
 
 func working() -> bool:
+	if _routes and _routes.visible and _routes.working():
+		return true
 	return _jobs.any(func(job): return not job.cancelled())
 
 
@@ -117,7 +123,7 @@ func _process(_delta: float) -> void:
 func _signature(actor) -> Array:
 	var s: Dictionary = actor.state
 	return [actor, s.tick, s.hz, s.position_m.duplicate(), s.velocity_mps.duplicate(), s.phase,
-		s.environment.duplicate(true), s.thrust_n, s.contact_count]
+		s.environment.duplicate(true), s.thrust_n, s.contact_count, s.mass_kg, s.partial_tick]
 
 
 func flight_number(index: int) -> int:
@@ -137,7 +143,8 @@ func present(craft, others: Array, epoch_s: float, burns, playing: bool, flight_
 			new_peers.append(other)
 			stamp.append(_signature(other))
 	var draft: Dictionary = burns.view(craft) if burns else {}
-	stamp.append_array([draft.get("nodes", []), draft.get("progress", {}), draft.get("armed", false)])
+	stamp.append_array([draft.get("nodes", []), draft.get("progress", {}), draft.get("armed", false),
+		draft.get("available_mps"), draft.get("exhaust_mps")])
 	if stamp == _stamp:
 		return
 	_stamp = stamp
@@ -381,16 +388,63 @@ func jump() -> void:
 		advance.emit(delay)
 
 
+func can_compare() -> bool:
+	return System.BODIES.has(target_id) and System.BODIES[target_id].parent == primary
+
+
+func compare(altitude_m: float, earliest_s: float) -> void:
+	if running:
+		play_requested.emit(false)
+	_cancel()
+	var survey := Routes.Survey.new()
+	_revision += 1
+	var revision := str(_revision)
+	if not is_finite(earliest_s) or earliest_s < 0.0:
+		warning = "Choose a nonnegative earliest departure."
+	elif not survey.prepare(ship.state, clock_s, target_id, altitude_m, reading, revision):
+		warning = survey.reason
+	else:
+		if not _routes:
+			_routes = Routes.new()
+			_routes.name = "Routes"
+			_routes.hide()
+			_routes.closed.connect(_close_routes)
+			_routes.preview.connect(_accept_route)
+			add_child(_routes)
+		plot.hide()
+		console.hide()
+		_routes.present(survey, earliest_s, ship.state.name)
+		return
+	console.refresh()
+
+
+func _close_routes() -> void:
+	if _routes and _routes.visible:
+		_routes.dismiss()
+		plot.show()
+		console.show()
+		console.refresh()
+
+
+func _accept_route(offer: Dictionary) -> void:
+	_close_routes()
+	_display(offer)
+
+
 func find_window(altitude_m: float, earliest_s: float) -> void:
 	if running:
 		play_requested.emit(false)
 	_cancel()
 	solution = {}
 	warning = ""
-	var offer := WindowSolver.solve(ship.state, clock_s, target_id, altitude_m, earliest_s, reading)
+	_display(WindowSolver.solve(ship.state, clock_s, target_id, altitude_m, earliest_s, reading))
+
+
+func _display(offer: Dictionary) -> void:
+	warning = ""
 	if offer.ok:
 		solution = offer
-		var r: float = System.BODIES[target_id].radius_m + altitude_m
+		var r: float = System.BODIES[target_id].radius_m + offer.target_altitude_m
 		var period := TAU * sqrt(r * r * r / System.BODIES[target_id].mu)
 		span_s = solution.arrival_s - coast.elapsed_s + period
 		pinned = true
@@ -423,6 +477,9 @@ func review() -> void:
 
 func keyboard(event: InputEventKey) -> void:
 	if not event.pressed or event.echo or not is_visible_in_tree():
+		return
+	if _routes and _routes.visible:
+		_routes.keyboard(event)
 		return
 	var field := get_viewport().gui_get_focus_owner()
 	if field is LineEdit:

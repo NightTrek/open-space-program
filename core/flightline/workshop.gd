@@ -6,7 +6,8 @@ const Runway = preload("res://core/flightline/runway.gd")
 const LEGACY := "vela-workshop/1"
 const VERSION := "vela-workshop/2"
 const COUPLED := "vela-workshop/3"
-const SCHEMAS := {LEGACY: Runway.LEGACY, VERSION: Runway.VERSION, COUPLED: Runway.COUPLED}
+const STEERING := "vela-workshop/4"
+const SCHEMAS := {LEGACY: Runway.LEGACY, VERSION: Runway.VERSION, COUPLED: Runway.COUPLED, STEERING: Runway.STEERING}
 var library := Library.new()
 var line := Runway.new()
 var reason := ""
@@ -36,7 +37,7 @@ func edit_current() -> bool:
 
 func snapshot() -> Dictionary:
 	var range_state := line.snapshot()
-	var schema := COUPLED if range_state.schema == Runway.COUPLED else VERSION
+	var schema: String = SCHEMAS.find_key(range_state.schema)
 	return {"schema": schema, "library": library.snapshot(), "line": range_state}
 
 

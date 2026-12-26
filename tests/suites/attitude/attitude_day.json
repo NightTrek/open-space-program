@@ -1,0 +1,30 @@
+{
+  "suite": "attitude_day",
+  "script": "attitude/mission.gd",
+  "phases": [
+    {
+      "id": "steer_start",
+      "checks": 28
+    },
+    {
+      "id": "steer_target",
+      "checks": 27
+    },
+    {
+      "id": "steer_end",
+      "checks": 27
+    }
+  ],
+  "rendered": [
+    "POINTING.aim_current.legible.0",
+    "POINTING.aim_current.legible.1",
+    "POINTING.aim_current.legible.2",
+    "POINTING.aim_target.legible.0",
+    "POINTING.aim_target.legible.1",
+    "POINTING.aim_target.legible.2"
+  ],
+  "screenshots": {
+    "POINTING.render.aim_current": "aim_current.png",
+    "POINTING.render.aim_target": "aim_target.png"
+  }
+}

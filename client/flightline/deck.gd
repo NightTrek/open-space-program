@@ -6,6 +6,7 @@ const UI = preload("res://client/program/palette.gd")
 const Exterior = preload("res://client/sky/view.gd")
 const Chart = preload("res://client/projection/chart.gd")
 const Instruments = preload("res://client/flightline/instruments.gd")
+const SteeringPage = preload("res://client/flightline/attitude.gd")
 const Power = preload("res://client/flightline/power.gd")
 const Transport = preload("res://client/flightline/time_strip.gd")
 const Pages = preload("res://client/flightline/pages.gd")
@@ -76,6 +77,7 @@ func _ready() -> void:
 	_mount(_transport, "Time", Rect2(14, 650, 1252, 136))
 	_mount(_report, "Report", Rect2(0, 0, 1280, 800))
 	_power.request.connect(command)
+	_gauges.steering.connect(_steer)
 	_power.guide.connect(_guide)
 	_power.departure.connect(_depart)
 	_power.message.connect(_issue)
@@ -175,6 +177,10 @@ func _map() -> void:
 
 func _atlas() -> void:
 	pages.open(self, "Atlas", NavigationMap)
+
+
+func _steer() -> void:
+	pages.open(self, "Pointing", SteeringPage)
 
 
 func _depart() -> void:
@@ -405,6 +411,8 @@ func _input(event: InputEvent) -> void:
 		_descent()
 	elif key == KEY_H:
 		_depart()
+	elif key == KEY_T:
+		_steer()
 	else:
 		return
 	get_viewport().set_input_as_handled()

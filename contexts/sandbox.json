@@ -29,6 +29,8 @@
     "descent_day",
     "approach_day",
     "load_day",
-    "return_day"
+    "return_day",
+    "attitude_day",
+    "survey_day"
   ]
 }

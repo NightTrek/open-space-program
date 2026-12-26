@@ -71,12 +71,12 @@ static func solve(state: Dictionary, clock_s: float, destination: String, altitu
 		var escape := Ejection.homeward(orbit, source, epoch, earliest_s, peri)
 		if not escape:
 			return G.reject("No outward crossing to that parking orbit on this pass.")
-		return _proposal(state, clock_s, orbit, destination, altitude_m, drive, escape)
+		return preview(state, clock_s, orbit, destination, altitude_m, drive, escape)
 	if b.parent == System.BODIES[source].parent:
 		var sibling := Interplanetary.solve(orbit, source, destination, epoch, earliest_s, peri)
 		if not sibling:
 			return G.reject("No continuous planetary transfer on this alignment. Try a later window.")
-		return _proposal(state, clock_s, orbit, destination, altitude_m, drive, sibling)
+		return preview(state, clock_s, orbit, destination, altitude_m, drive, sibling)
 	if b.parent != source:
 		return G.reject("Return to the parent body before starting this transfer.")
 	var first := orbit.at(earliest_s)
@@ -108,11 +108,11 @@ static func solve(state: Dictionary, clock_s: float, destination: String, altitu
 	var local := Patch.arc(hit.position_m, hit.velocity_mps, destination, hit.epoch_s)
 	if not local or not local.events.has("PE"):
 		return G.reject("The approach intersects the selected body or misses periapsis.")
-	return _proposal(state, clock_s, orbit, destination, altitude_m, drive, {"initial": initial,
+	return preview(state, clock_s, orbit, destination, altitude_m, drive, {"initial": initial,
 		"time_s": delay, "velocity_mps": transfer.launch, "coast": local, "hit": hit})
 
 
-static func _proposal(state: Dictionary, clock_s: float, orbit: Coast, destination: String, altitude_m: float,
+static func preview(state: Dictionary, clock_s: float, orbit: Coast, destination: String, altitude_m: float,
 		drive: Dictionary, transfer: Dictionary) -> Dictionary:
 	var initial: Dictionary = transfer.initial
 	var dv := F.add(transfer.velocity_mps, initial.velocity_mps, -1.0)

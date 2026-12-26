@@ -28,5 +28,11 @@
     "docs/assets/courier_canopy.png",
     "tests/relaunch/recovery.gd"
   ],
-  "accept": "Choose a hardware example in the real workshop and fly it to stable home orbit after a landing and a second launch. Exercise the bearing controls, inspect fuel and steering and restore checkpoints between stages of the same voyage. Continue through a separate atmospheric recovery, compare the measured descent to the local drag balance and restore both the orbital and landed checkpoints."
+  "accept": "Choose a hardware example in the real workshop and fly it to stable home orbit after a landing and a second launch. Exercise the bearing controls, inspect fuel and steering and restore checkpoints between stages of the same voyage. Continue through a separate atmospheric recovery, compare the measured descent to the local drag balance and restore both the orbital and landed checkpoints.",
+  "status": "done",
+  "evidence": {
+    "revision": "35ea7c3cb93f31554ecbd50d7dc80bd55fedcc6a",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Seven Courier sessions flew to Skein, landed, launched again, returned to Vela orbit and flew a canopy descent to 6.093 m/s contact with 11.453 kg left. Checked the current and previous saved generations. Full 14,914 headless and 15,605 rendered assertions plus both self-tests and the extracted Linux package passed."
+  }
 }

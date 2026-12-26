@@ -1,0 +1,10 @@
+{
+  "suite": "survey",
+  "script": "astrodynamics/survey.gd",
+  "phases": [
+    {
+      "id": "survey",
+      "checks": 41
+    }
+  ]
+}

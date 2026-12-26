@@ -1,0 +1,35 @@
+{
+  "id": "M17-01",
+  "goal": "SIM-02",
+  "needs": [
+    "M16-02",
+    "M9-08"
+  ],
+  "paths": [
+    "core/rigid/steering_authority.gd",
+    "core/rigid/steering_drive.gd",
+    "core/attitude",
+    "core/flightline/approach.gd",
+    "core/flightline/flight.gd",
+    "core/flightline/formation.gd",
+    "core/flightline/pointing.gd",
+    "core/flightline/records.gd",
+    "core/flightline/runway.gd",
+    "core/flightline/workshop.gd",
+    "contexts/attitude.json",
+    "contexts/dynamics.json",
+    "contexts/range.json",
+    "docs/constraint-review.md",
+    "docs/proposals/attitude.md",
+    "docs/12-domains.md",
+    "tests/attitude/pilot.gd",
+    "tests/attitude/actuators.gd",
+    "tests/attitude/tracking.gd",
+    "tests/attitude/range.gd",
+    "tests/suites/attitude/attitude.json",
+    "tests/suites/attitude/attitude_actuators.json",
+    "tests/suites/attitude/attitude_tracking.json",
+    "tests/suites/attitude/attitude_range.json"
+  ],
+  "accept": "Track an inertial or moving direction with real installed actuators. Preserve physical limits, propellant and rotating mass. Synchronize companions across mixed clocks, save and restore the active pilot and prove automatic and manual handovers."
+}

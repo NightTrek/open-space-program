@@ -1,0 +1,5 @@
+{
+  "suite": "moving_transfer",
+  "script": "astrodynamics/moving_transfer.gd",
+  "phases": [{"id": "moving_transfer", "checks": 113}]
+}

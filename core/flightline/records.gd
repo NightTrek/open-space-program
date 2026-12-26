@@ -18,6 +18,24 @@ static func index_valid(value: Variant) -> bool:
 	return value >= 0 if value is int else time_valid(value) and value < 9223372036854775808.0 and value == int(value)
 
 
+static func _steering(flight: Flight, raw: Dictionary) -> bool:
+	# A target ID in the live controller must also match the last accepted
+	# command. A valid but unrelated companion cannot impersonate it.
+	var last := ""
+	for i in range(flight.events.size() - 1, -1, -1):
+		var event: Dictionary = flight.events[i]
+		if event.kind.begins_with(Flight.AIM):
+			if event.body != 0:
+				return false
+			last = event.kind
+			break
+	if not raw.has("attitude"):
+		return last.is_empty() or last == Flight.AIM + "Released"
+	if not flight.attitude.restore(raw.attitude, flight.bodies[0]):
+		return false
+	return flight.attitude.active() and last == flight.steering_label()
+
+
 static func _controllers(flight: Flight, raw: Dictionary, legacy_id: int) -> bool:
 	var primary: Craft = flight.bodies[0]
 	if not flight.pilot.restore(raw.get("pilot", {}), primary):
@@ -27,7 +45,7 @@ static func _controllers(flight: Flight, raw: Dictionary, legacy_id: int) -> boo
 		for event in flight.events:
 			if BurnQueue.owns_event(event.kind):
 				return false
-		return not raw.has("burns") and not raw.has("id")
+		return not raw.has("burns") and not raw.has("id") and not raw.has("attitude")
 	if not index_valid(raw.get("id")) or raw.id < 1:
 		return false
 	flight.id = int(raw.id)
@@ -35,7 +53,7 @@ static func _controllers(flight: Flight, raw: Dictionary, legacy_id: int) -> boo
 		return false
 	if not raw.get("burns") is Dictionary or not raw.burns or not flight.burns.restore(raw.burns, primary):
 		return false
-	return not (flight.pilot.active() and flight.burns.active()) and flight.burns.matches_trace(flight.events)
+	return _steering(flight, raw) and flight.steering_count() <= 1 and flight.burns.matches_trace(flight.events)
 
 
 # Track the frame of the parent at the moment of separation. A coast

@@ -18,7 +18,9 @@
     "core/rigid/assembly.gd": "Resolve blueprint poses, inertial properties and reachable hardware.",
     "core/rigid/actuators.gd": "Read current control angles and powered outlets without exposing motor records.",
     "core/rigid/propulsion.gd": "Evaluate enabled drives for assembly estimates and realize their thrust on the physical body.",
-    "core/rigid/gravity_field.gd": "Provide a flight-specific translation between inertial origins without coupling dynamics to a planetary catalog."
+    "core/rigid/gravity_field.gd": "Provide a flight-specific translation between inertial origins without coupling dynamics to a planetary catalog.",
+    "core/rigid/steering_authority.gd": "Sample a detached moment estimate for the actual wheels, nozzles, fuel and current centre of mass. Check installed actuator identities on restore.",
+    "core/rigid/steering_drive.gd": "Pass steering axes and optional independent valve demands to the ordinary physical solver."
   },
   "consumes": {
     "catalogue": "Fetch dry mass, tank capacity, force curves and aerodynamic sections.",
@@ -50,6 +52,9 @@
     "standoff",
     "approach_plan",
     "load_paths",
-    "step_crossing"
+    "step_crossing",
+    "attitude",
+    "attitude_actuators",
+    "attitude_tracking"
   ]
 }
