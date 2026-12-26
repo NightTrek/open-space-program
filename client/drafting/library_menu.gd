@@ -145,11 +145,13 @@ static func _create(desk, y: float) -> void:
 
 static func _recovery(desk, y: float) -> void:
 	_rule(desk, y)
-	desk._line("Recover the entire workshop, including all flights.", Rect2(LEFT, y + 12, 550, 40), MUTED, false, 14)
+	var warning := "Replace the entire workshop, including all flights, with the prior save."
+	desk._line(warning, Rect2(LEFT, y + 12, 550, 40), MUTED, false, 14)
 	var backup: Button = desk._button("Backup", Rect2(LEFT + WIDTH - 150, y + 12, 150, 40), "Load prior save",
 		desk._take.bind("backup", 0))
-	_paint(backup, Color.TRANSPARENT, MUTED)
-	backup.tooltip_text = "Replace the workshop and all flights with the previous checkpoint."
+	_paint(backup, Color.TRANSPARENT, AMBER)
+	backup.accessibility_name = backup.text + ". " + warning
+	backup.tooltip_text = warning
 
 
 static func populate(desk, first: int) -> void:

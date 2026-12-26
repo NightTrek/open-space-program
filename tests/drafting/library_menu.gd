@@ -30,6 +30,19 @@ func _text_fits(item: Control) -> bool:
 	return font.get_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= item.size.x
 
 
+func _analysis_frame() -> Array:
+	# The two panels share their shade, heading, subtitle and Close controls.
+	await click("Workshop/Analysis")
+	if not menu.visible or menu.get("mode") != "Analysis":
+		return []
+	var heading: Label = menu.get_node("Heading")
+	var subtitle: Label = menu.get_node("Subtitle")
+	var panel: Panel = menu.get("_panel")
+	return [menu.get("_shade").color, panel.get_rect(), panel.get_theme_stylebox("panel").bg_color,
+		heading.get_rect(), heading.get_theme_font_size("font_size"), heading.get_theme_color("font_color"),
+		subtitle.get_rect(), subtitle.get_theme_color("font_color"), menu.get_node("Close").get_rect()]
+
+
 func _presentation() -> void:
 	# Check a full page, including both page controls and every creation action.
 	var sheet: Panel = menu.get("_panel")
@@ -39,6 +52,13 @@ func _presentation() -> void:
 	var backup: Button = menu.get_node("Backup")
 	check("library.saved_first", last.get_rect().end.y <= menu.get_node("BlankRocket").position.y and
 		last.get_rect().end.y <= example.position.y and example.get_rect().end.y <= backup.position.y, true)
+	var warning := "Replace the entire workshop, including all flights, with the prior save."
+	check("library.backup_warning", menu.get_children().any(func(item):
+		return item is Label and item.is_visible_in_tree() and item.text == warning and _text_fits(item)), true)
+	check("library.backup_accessible", backup.accessibility_name.begins_with(backup.text) and
+		backup.accessibility_name.contains(warning) and backup.tooltip_text.contains(warning), true)
+	var ink := backup.get_theme_color("font_color")
+	check("library.backup_ink", ink.r > ink.g and ink.g > ink.b, true)
 	var flat := true
 	var rings := true
 	var readable := true
@@ -115,6 +135,12 @@ func _journey() -> void:
 	var title := "Long prototype " + "W".repeat(48)
 	library.bench.rename_design(title)
 	library.file(true)
+	await click(FILES)
+	var subtitle: Label = menu.get_node("Subtitle")
+	check("library.long_subtitle", subtitle.tooltip_text.ends_with(title) and not _text_fits(subtitle) and
+		subtitle.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS and
+		subtitle.get_rect().end.x <= menu.get_node("Assemblies").position.x, true)
+	await press(KEY_ESCAPE)
 	library.bench.rename_design("Bench revision")
 	before = app.session.snapshot()
 	await click(FILES)
@@ -174,9 +200,14 @@ func run() -> void:
 	root.add_child(app)
 	await process_frame
 	menu = app.get_node("Workshop/Overlay")
+	var original := await _analysis_frame()
+	await press(KEY_ESCAPE)
 	await _journey()
 	if not failed:
 		await _multiline_title()
 		_presentation()
+		await press(KEY_ESCAPE)
+		var current := await _analysis_frame()
+		check("library.analysis_reset", not original.is_empty() and current == original, true)
 	print("DONE ", count)
 	quit(1 if failed else 0)
