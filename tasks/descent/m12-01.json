@@ -1,0 +1,32 @@
+{
+  "id": "M12-01",
+  "goal": "WORLD-02",
+  "needs": [
+    "M11-03"
+  ],
+  "paths": [
+    "core/descent",
+    "contexts/descent.json",
+    "contexts/astrodynamics.json",
+    "contexts/maneuvers.json",
+    "contexts/dynamics.json",
+    "docs/proposals/descent.md",
+    "docs/constraint-review.md",
+    "tests/descent/alignment.gd",
+    "tests/descent/arcs.gd",
+    "tests/descent/cases.gd",
+    "tests/descent/contact_root.gd",
+    "tests/descent/footprint.gd",
+    "tests/descent/landing.gd",
+    "tests/descent/surface_math.gd",
+    "tests/descent/target.gd",
+    "tests/suites/descent/descent.json",
+    "tests/suites/descent/descent_alignment.json",
+    "tests/suites/descent/descent_arcs.json",
+    "tests/suites/descent/descent_firing.json",
+    "tests/suites/descent/descent_root.json",
+    "tests/suites/descent/descent_target.json",
+    "tests/suites/descent/surface_math.json"
+  ],
+  "accept": "Predict first contact of the actual hardware against a rotating sphere. Plan an airless descent from orbit and refine the release against the measured miss from a selected site."
+}

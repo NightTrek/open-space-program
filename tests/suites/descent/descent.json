@@ -1,0 +1,10 @@
+{
+  "suite": "descent",
+  "script": "descent/footprint.gd",
+  "phases": [
+    {
+      "id": "descent",
+      "checks": 129
+    }
+  ]
+}

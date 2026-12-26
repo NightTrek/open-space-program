@@ -1,0 +1,10 @@
+{
+  "suite": "descent_pages",
+  "script": "descent/pages.gd",
+  "phases": [
+    {
+      "id": "descent_pages",
+      "checks": 24
+    }
+  ]
+}

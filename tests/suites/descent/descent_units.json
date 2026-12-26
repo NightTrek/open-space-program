@@ -1,0 +1,10 @@
+{
+  "suite": "descent_units",
+  "script": "descent/units.gd",
+  "phases": [
+    {
+      "id": "descent_units",
+      "checks": 14
+    }
+  ]
+}

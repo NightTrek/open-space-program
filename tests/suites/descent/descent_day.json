@@ -1,0 +1,54 @@
+{
+  "suite": "descent_day",
+  "script": "descent/flight.gd",
+  "phases": [
+    {
+      "id": "descent_orbit",
+      "checks": 11
+    },
+    {
+      "id": "descent_aim",
+      "checks": 27
+    },
+    {
+      "id": "descent_release",
+      "checks": 27
+    },
+    {
+      "id": "descent_brake",
+      "checks": 15
+    },
+    {
+      "id": "descent_trim",
+      "checks": 13
+    },
+    {
+      "id": "descent_ground",
+      "checks": 21
+    }
+  ],
+  "rendered": [
+    "DESCENT_DAY.descent_target.legible.0",
+    "DESCENT_DAY.descent_target.legible.1",
+    "DESCENT_DAY.descent_target.legible.2",
+    "DESCENT_DAY.descent_orbit.legible.0",
+    "DESCENT_DAY.descent_orbit.legible.1",
+    "DESCENT_DAY.descent_orbit.legible.2",
+    "DESCENT_DAY.descent_braking.legible.0",
+    "DESCENT_DAY.descent_braking.legible.1",
+    "DESCENT_DAY.descent_braking.legible.2",
+    "DESCENT_DAY.descent_trim.legible.0",
+    "DESCENT_DAY.descent_trim.legible.1",
+    "DESCENT_DAY.descent_trim.legible.2",
+    "DESCENT_DAY.descent_secured.legible.0",
+    "DESCENT_DAY.descent_secured.legible.1",
+    "DESCENT_DAY.descent_secured.legible.2"
+  ],
+  "screenshots": {
+    "DESCENT_DAY.render.descent_target": "descent_target.png",
+    "DESCENT_DAY.render.descent_orbit": "descent_orbit.png",
+    "DESCENT_DAY.render.descent_braking": "descent_braking.png",
+    "DESCENT_DAY.render.descent_trim": "descent_trim.png",
+    "DESCENT_DAY.render.descent_secured": "descent_secured.png"
+  }
+}
