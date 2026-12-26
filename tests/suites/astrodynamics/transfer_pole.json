@@ -1,0 +1,5 @@
+{
+  "suite": "transfer_pole",
+  "script": "astrodynamics/transfer_pole.gd",
+  "phases": [{"id": "transfer_pole", "checks": 16}]
+}

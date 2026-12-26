@@ -1,0 +1,18 @@
+{
+  "suite": "survey_ui",
+  "script": "astrodynamics/survey_ui.gd",
+  "phases": [
+    {
+      "id": "survey_ui",
+      "checks": 45
+    }
+  ],
+  "rendered": [
+    "ATLAS.visible.routes",
+    "ATLAS.visible.route_projection"
+  ],
+  "screenshots": {
+    "ATLAS.png.routes": "atlas_routes.png",
+    "ATLAS.png.route_projection": "atlas_route_projection.png"
+  }
+}

@@ -37,7 +37,7 @@ func ready() -> bool:
 	if not Pair.Frames.comparable(pair.primary, pair.target):
 		return false
 	for flight in [lead, receiver]:
-		if flight.pilot.active() or flight.burns.active():
+		if flight.steering_count():
 			return false
 	return true
 

@@ -17,6 +17,10 @@
     "program",
     "drafting_ui",
     "mount_input",
-    "flyline_ui"
+    "flyline_ui",
+    "attitude_ui",
+    "attitude_day",
+    "survey_ui",
+    "survey_day"
   ]
 }

@@ -14,11 +14,12 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 2. Keep the 150 km target and press **Guide to orbit**. The computer uses the same engines and propellant as manual flight. Watch ignition and separation at **1×** or accelerate with **5×** and **25×**. You can also pause and **Advance** by a chosen number of seconds.
 3. When guidance reports **Orbit established**, press **M**. Check the high and low points of the orbit. Open **Flights** to switch to the released stage.
 4. Press **N** to plan a burn. Drag a handle to change the velocity, rehearse on a copy of the ship and compare the fuel estimate with the [actual result](docs/14-maneuvers.md).
-5. To leave Vela, open **M → Open atlas**. [Rehearse a transfer to Skein](docs/16-atlas.md), review the two burns and return to Vela. For a longer flight, try the three-burn route to Orra.
+5. To leave Vela, open **M → Open atlas**. [Compare departure windows](docs/22-routes.md) or [rehearse a transfer to Skein](docs/16-atlas.md), review the two burns and return to Vela. For a longer flight, try the three-burn route to Orra.
 6. From a 120 km orbit around Skein, choose **Descent** or **L**. [Pick a landing site](docs/18-landing.md), compare two rehearsals and fly to first contact.
 7. Choose **Library → Courier** for a [round trip with a surface stop](docs/20-return.md). Press **H** to set a launch bearing and fly the same upper stage back to orbit.
 8. Choose **Flights → Practice docking** to [bring two spacecraft together](docs/17-docking.md). Rehearse a two-burn approach from 800 m, switch to the port camera, lock and release.
-9. Choose **Assembly → Aircraft bay** to try Swift while the rocket remains in orbit. **Save** records every vehicle and design. **Restore** loads your last checkpoint. **Load backup** opens the preceding valid checkpoint.
+9. Press **T** to [control the orientation of a ship](docs/21-attitude.md). Set a heading or track another vehicle, read available torque and see how much propellant a turn uses.
+10. Choose **Assembly → Aircraft bay** to try Swift while the rocket remains in orbit. **Save** records every vehicle and design. **Restore** loads your last checkpoint. **Load backup** opens the preceding valid checkpoint.
 
 ![Aster above the atmosphere after staging, pictured in the running sandbox](docs/assets/sandbox_release.png)
 
@@ -64,7 +65,7 @@ See `reports/checks.json`, `reports/rendered.json`, the [rendering workload](ben
 
 ## Design and engineering references
 
-The original design chapters describe the longer-term vision. Chapters 13 through 18 cover the playable sandbox.
+The original design chapters describe the longer-term vision. Chapters 13 through 21 cover the playable sandbox.
 
 - [01 · The game and its first playable mission](docs/01-vision.md)
 - [02 · Shipyard, staging and launch readiness](docs/02-yard.md)
@@ -86,6 +87,8 @@ The original design chapters describe the longer-term vision. Chapters 13 throug
 - [18 · Pick a landing site on Skein](docs/18-landing.md)
 - [19 · Follow the forces through a vehicle](docs/19-loads.md)
 - [20 · Bring Courier home](docs/20-return.md)
+- [21 · Steer by a heading or another vehicle](docs/21-attitude.md)
+- [22 · Compare departure windows and fly a selected route](docs/22-routes.md)
 
 ## License and provenance
 

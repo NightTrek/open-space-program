@@ -1,0 +1,5 @@
+{
+  "suite": "attitude",
+  "script": "attitude/pilot.gd",
+  "phases": [{"id": "attitude", "checks": 177}]
+}

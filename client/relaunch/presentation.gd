@@ -88,7 +88,7 @@ func _availability(s: Dictionary, pilot, schedule, flying: bool) -> void:
 		$Hint.text = "The selected orbit stays fixed while the local horizon rotates."
 
 
-func present(ship, pilot, schedule, rate: float, jumping: bool, issue: String) -> void:
+func present(ship, pilot, schedule, rate: float, jumping: bool, issue: String, station: Dictionary) -> void:
 	var s: Dictionary = ship.state
 	var active: bool = pilot != null and pilot.active()
 	var armed: bool = schedule != null and schedule.active()
@@ -120,6 +120,16 @@ func present(ship, pilot, schedule, rate: float, jumping: bool, issue: String) -
 		$Status.text = schedule.status
 		$Cue.text = "Scheduled maneuvers active"
 		note = "Guide to orbit will interrupt the active maneuver sequence."
+	elif station.id == "locked":
+		$Guide.disabled = true
+		$Status.text = station.label
+		$Cue.text = "The vehicles share a joint."
+		note = "Release the joint in Flights before requesting independent steering."
+	elif station.assisted:
+		$Manual.disabled = false
+		$Status.text = station.label
+		$Cue.text = "Another controller is active."
+		note = "Guide to orbit will replace the active steering controller."
 	elif pilot.reason:
 		note = pilot.reason
 	elif s.phase == "orbit":
@@ -133,4 +143,4 @@ func present(ship, pilot, schedule, rate: float, jumping: bool, issue: String) -
 		note = "Activate a fueled engine stage before arming airless departure."
 	$Status.tooltip_text = $Status.text
 	$Notice.text = issue if issue else note
-	$Notice.add_theme_color_override("font_color", UI.SUN if issue or active or armed else UI.SUB)
+	$Notice.add_theme_color_override("font_color", UI.SUN if issue or station.assisted or station.id == "locked" else UI.SUB)

@@ -87,7 +87,7 @@ func spent_kg() -> float:
 
 
 func _state(flight: Flight) -> Array:
-	return [flight.epoch_s, flight.bodies[0].snapshot(), flight.burns.snapshot(), flight.pilot.snapshot()]
+	return [flight.epoch_s, flight.bodies[0].snapshot(), flight.burns.snapshot(), flight.pilot.snapshot(), flight.attitude.snapshot()]
 
 
 func _capture() -> Dictionary:
@@ -193,5 +193,5 @@ func departure() -> Dictionary:
 	var budget := Drive.read(_actual.primary)
 	return {"usable_kg": budget.usable_kg, "available_mps": budget.available_mps,
 		"thrust_n": budget.thrust_n, "count": _a.burns.snapshot().nodes.size(),
-		"automatic": _a.burns.active() or _a.pilot.active(),
-		"target_pilot": _b.burns.active() or _b.pilot.active()}
+		"automatic": _a.steering_count() > 0,
+		"target_pilot": _b.steering_count() > 0}

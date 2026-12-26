@@ -28,7 +28,8 @@
     "astrodynamics": "Bind each rollout to its own launch epoch and restore its frame transition history.",
     "berthing": "Associate approaches with stable launch IDs and advance both bodies on the common clock.",
     "descent": "Open the surface guidance console and relay explicit pilot commands.",
-    "load_paths": "View signed reactions measured during flight, staging and free coasts."
+    "load_paths": "View signed reactions measured during flight, staging and free coasts.",
+    "attitude": "Synchronize target samples between launches and keep steering commands exclusive to the active controller."
   },
   "suites": [
     "flightline",
@@ -62,6 +63,10 @@
     "step_crossing",
     "relaunch_authority",
     "relaunch_controls",
-    "return_day"
+    "return_day",
+    "attitude_range",
+    "attitude_ui",
+    "attitude_day",
+    "survey_day"
   ]
 }

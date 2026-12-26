@@ -1,0 +1,34 @@
+{
+  "suite": "survey_day",
+  "script": "astrodynamics/survey_day.gd",
+  "phases": [
+    {
+      "id": "route_select",
+      "checks": 30
+    },
+    {
+      "id": "route_execute",
+      "checks": 7
+    },
+    {
+      "id": "route_verify",
+      "checks": 15
+    }
+  ],
+  "rendered": [
+    "ROUTES.survey_grid.legible.0",
+    "ROUTES.survey_grid.legible.1",
+    "ROUTES.survey_grid.legible.2",
+    "ROUTES.survey_finite.legible.0",
+    "ROUTES.survey_finite.legible.1",
+    "ROUTES.survey_finite.legible.2",
+    "ROUTES.survey_orbit.legible.0",
+    "ROUTES.survey_orbit.legible.1",
+    "ROUTES.survey_orbit.legible.2"
+  ],
+  "screenshots": {
+    "ROUTES.render.survey_grid": "survey_grid.png",
+    "ROUTES.render.survey_finite": "survey_finite.png",
+    "ROUTES.render.survey_orbit": "survey_orbit.png"
+  }
+}

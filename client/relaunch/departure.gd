@@ -1,6 +1,7 @@
 extends "res://client/relaunch/presentation.gd"
 ## Arming, starting time and taking manual control are separate actions.
 ## Only the shared range can dispatch a command to the selected vehicle.
+const Guidance = preload("res://client/controls/guidance.gd")
 signal back
 signal advance(seconds: float)
 signal play_requested(enabled: bool)
@@ -81,7 +82,7 @@ func sync_flight(issue := "") -> void:
 		$Height.text = String.num(program.target_m/1000.0, 6)
 		$Bearing.text = String.num(reading.plan.heading_deg, 3)
 	_controller = pilot
-	present(ship, pilot, line.burns(), _deck.rate, _deck.busy(), issue)
+	present(ship, pilot, line.burns(), _deck.rate, _deck.busy(), issue, Guidance.read(line))
 
 
 func _guide() -> void:

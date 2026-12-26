@@ -1,0 +1,17 @@
+{
+  "suite": "attitude_ui",
+  "script": "attitude/instrument.gd",
+  "phases": [{"id": "attitude_ui", "checks": 63}],
+  "rendered": [
+    "STEER_UI.color.bearing", "STEER_UI.orientation.bearing",
+    "STEER_UI.color.reverse", "STEER_UI.orientation.reverse",
+    "STEER_UI.color.steering", "STEER_UI.orientation.steering",
+    "STEER_UI.color.target", "STEER_UI.orientation.target"
+  ],
+  "screenshots": {
+    "STEER_UI.png.bearing": "attitude_bearing.png",
+    "STEER_UI.png.reverse": "attitude_reverse.png",
+    "STEER_UI.png.steering": "attitude_steering.png",
+    "STEER_UI.png.target": "attitude_target.png"
+  }
+}

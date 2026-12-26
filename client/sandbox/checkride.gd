@@ -16,7 +16,7 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, load paths, launch heading, powered ascent, map, orbital atlas, burn planner, descent, docking, approach planner, flight selection, save and backup")
+		print("SELF-TEST PASS | sandbox bays, load paths, launch heading, powered ascent, attitude, map, orbital atlas, route comparison, burn planner, descent, docking, approach planner, flight selection, save and backup")
 		tree.quit()
 
 
@@ -37,9 +37,12 @@ static func _journey(app, tree: SceneTree) -> String:
 		["Range/Time/Jump", "Range"],
 		["Range/Measure", "Range"], ["Range/Report/Focus6", "Range"], ["Range/Report/Structure", "Range"],
 		["Range/LoadPaths/Applied", "Range"], ["Range/LoadPaths/Sources/aero", "Range"],
-		["Range/LoadPaths/Back", "Range"], ["Range/Map", "Range"],
+		["Range/LoadPaths/Back", "Range"], ["Range/Attitude/Steering", "Range"],
+		["Range/Pointing/Prograde", "Range"], ["Range/Pointing/Return", "Range"],
+		["Range/Map", "Range"],
 		["Range/Chart/System", "Range"], ["Range/Atlas/Console/System", "Range"],
-		["Range/Atlas/Console/Back", "Range"],
+		["Range/Atlas/Console/Transfer", "Range"], ["Range/Atlas/Console/Compare", "Range"],
+		["Range/Atlas/Routes/Back", "Range"], ["Range/Atlas/Console/Back", "Range"],
 		["Range/Landing", "Range"], ["Range/Descent/Here", "Range"], ["Range/Descent/Back", "Range"],
 		["Range/Burns", "Range"], ["Planner/Return", "Range"],
 		["Nav/Save", "Range"], ["Nav/Workshop", "Workshop"],
@@ -112,6 +115,9 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Range/Atlas/Console/System":
 				if app.get_node("Range/Atlas").frame_mode != "system":
 					return "Atlas did not switch to the full system"
+			"Range/Atlas/Routes/Back":
+				if app.get_node("Range/Atlas/Routes").visible or app.session.line.snapshot() != before_map:
+					return "A transfer comparison changed the flight"
 			"Range/Atlas/Console/Back":
 				if not app.panels.Range.chart.visible or app.get_node("Range/Atlas").visible:
 					return "Atlas did not return to the local map"

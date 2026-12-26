@@ -84,3 +84,5 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Optional load recording, spatial reactions and release impulses | [Attachment loads](proposals/load-paths.md) | Pending |
 | Local launch bearings, finite ascent on airless bodies and the Courier test voyage | [Orbital departure](proposals/relaunch.md) | Pending |
 | Gravity transitions inside a tick, ephemeris bounds and split epochs | [Moving encounters](proposals/moving-encounters.md) | Pending |
+| Optional heading control, measured torque and simultaneous sightlines | [Attitude assistance](proposals/attitude.md) | Pending |
+| Moving destinations, trial directions, search grids and cost ranking | [Transfer comparison](proposals/moving-transfers.md) | Pending |

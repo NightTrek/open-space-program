@@ -2,6 +2,7 @@ extends RefCounted
 ## Physical vehicles share a local range clock. Each flight owns the immutable
 ## blueprint it launched with. Every release adds a separately integrated body.
 const Flight = preload("res://core/flightline/flight.gd")
+const Pointing = preload("res://core/flightline/pointing.gd")
 const Records = preload("res://core/flightline/records.gd")
 const Craft = preload("res://core/rigid/craft.gd")
 const BurnQueue = preload("res://core/maneuvers/queue.gd")
@@ -11,6 +12,7 @@ const Pair = Berths.Pair
 const LEGACY := "flightline/1"
 const VERSION := "flightline/2"
 const COUPLED := "flightline/3"
+const STEERING := "flightline/4"
 var serial := 0
 var flights := []
 var selected := -1
@@ -69,6 +71,11 @@ func retire(index: int) -> bool:
 	var link := _formation(flights[index].id)
 	if link and not _berths.end(link):
 		return _reject(_berths.reason)
+	# Cancel before removing the target. A later launch can occupy the
+	# same array index, but is a different physical article.
+	for watcher in flights:
+		if watcher.attitude.target_id == flights[index].id:
+			watcher.release_attitude()
 	flights.remove_at(index)
 	if index < selected:
 		selected -= 1
@@ -81,6 +88,59 @@ func retire(index: int) -> bool:
 
 func computer():
 	return current().pilot if selected >= 0 and focus == 0 else null
+
+
+## One description of who can command the selected body, shared by
+## the flight controls and every full-width instrument.
+func control_owner() -> String:
+	if selected < 0:
+		return "none"
+	if focus:
+		return "detached"
+	var link := _formation()
+	if link:
+		return "locked" if link.locked else "berthing"
+	if current().pilot.active():
+		return "ascent"
+	if current().burns.active():
+		return "burn"
+	return "attitude" if current().attitude.active() else "manual"
+
+
+func attitude() -> Flight.Attitude:
+	return current().attitude if selected >= 0 and focus == 0 else null
+
+
+func attitude_targets() -> Array:
+	return Pointing.companions(current() if focus == 0 else null, flights)
+
+
+func steer(action: String, args: Dictionary = {}) -> bool:
+	if not attitude():
+		return _reject("Select a primary vehicle for steering.")
+	match action:
+		"engage":
+			# Validate against the same-time pair before changing either
+			# flight. Only an accepted request may transfer control.
+			var candidate := Pointing.prepare(current(), flights, args)
+			if not candidate.active():
+				return _reject(candidate.reason)
+			var link := _formation()
+			if link and not _berths.end(link):
+				return _reject(_berths.reason)
+			current().take_heading(candidate)
+		"cancel":
+			if args:
+				return _reject("Cancelling steering takes no arguments.")
+			current().release_attitude()
+		"damping":
+			if args.size() != 1 or not Craft.F.number(args.get("value")) or args.value < 0.0 or args.value > 1.0:
+				return _reject("Choose a normalized damping value.")
+			return command("damping", args.value)
+		_:
+			return _reject("Choose a steering command.")
+	reason = ""
+	return true
 
 
 func burns() -> BurnQueue:
@@ -200,8 +260,8 @@ func _step(seconds: float, finish: float, absolute: bool) -> bool:
 		reason = ""
 		return true
 	for flight in flights:
-		if flight.pilot.active() and flight.burns.active():
-			return _reject("Conflicting flight controls. Choose manual control to reset both.")
+		if flight.steering_count() > 1:
+			return _reject("Conflicting flight controls. Choose manual control to reset the pilots.")
 		var link := _formation(flight.id)
 		if link and not link.ready():
 			return _reject("Check the two approach vehicles, controllers and gravity frame.")
@@ -212,11 +272,26 @@ func _step(seconds: float, finish: float, absolute: bool) -> bool:
 				else body.state.tick + seconds * body.state.hz
 			if end_tick >= 9223372036854775808.0:
 				return _reject("The flight clock cannot represent that instant.")
+	var tracking := Pointing.new(flights)
+	if not tracking.active() or seconds == 0.0:
+		return _slice(seconds, finish, absolute, tracking)
+	# Absolute stops keep all controllers on the same solved epoch, even
+	# when the new launch started halfway through a companion's tick.
+	while clock_s < finish:
+		var end := tracking.until(finish)
+		if end <= clock_s:
+			return _reject("The tracking interval is below range clock precision.")
+		if not _slice(end - clock_s, end, true, tracking):
+			return false
+	return true
+
+
+func _slice(seconds: float, finish: float, absolute: bool, tracking: Pointing) -> bool:
 	for flight in flights:
 		var link := _formation(flight.id)
 		if link and flight == link.lead and not link.advance(seconds, finish, absolute):
 			return _reject(link.pair.reason)
-		if not flight.advance(seconds, finish - flight.epoch_s if absolute else -1.0, link != null):
+		if not flight.advance(seconds, finish - flight.epoch_s if absolute else -1.0, link != null, tracking.sample(flight)):
 			return _reject(flight.reason)
 	clock_s = finish
 	reason = ""
@@ -229,13 +304,18 @@ func snapshot() -> Dictionary:
 	if _berths.history:
 		out.schema = COUPLED
 		out.berths = _berths.snapshot(flights)
+	for entry in out.flights:
+		if entry.has("attitude"):
+			out.schema = STEERING
+			break
 	return out
 
 
 func restore(raw: Variant) -> bool:
-	if not raw is Dictionary or raw.get("schema") not in [COUPLED, VERSION, LEGACY]:
+	if not raw is Dictionary or raw.get("schema") not in [STEERING, COUPLED, VERSION, LEGACY]:
 		return false
-	var coupled: bool = raw.schema == COUPLED
+	var steering: bool = raw.schema == STEERING
+	var coupled: bool = raw.schema == COUPLED or (steering and raw.has("berths"))
 	if coupled != raw.has("berths"):
 		return false
 	var legacy: bool = raw.schema == LEGACY
@@ -265,6 +345,12 @@ func restore(raw: Variant) -> bool:
 		loaded.append(restored)
 	if not loaded.is_empty() and raw.focus >= loaded[int(raw.selected)].bodies.size():
 		return false
+	var owns_stick := false
+	for f in loaded:
+		if f.attitude.active():
+			owns_stick = true
+	if steering != owns_stick or not Pointing.new(loaded).valid():
+		return _reject("Saved attitude controllers disagree with the active launches.")
 	var berths := Berths.new()
 	if not berths.read(loaded, raw.get("berths", []), coupled):
 		return _reject("The saved approaches must match both launch histories and their physical vehicles.")

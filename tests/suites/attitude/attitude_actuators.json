@@ -1,0 +1,5 @@
+{
+  "suite": "attitude_actuators",
+  "script": "attitude/actuators.gd",
+  "phases": [{"id": "attitude_actuators", "checks": 73}]
+}

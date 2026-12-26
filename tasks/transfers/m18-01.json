@@ -1,0 +1,21 @@
+{
+  "id": "M18-01",
+  "goal": "NAV-03",
+  "needs": [
+    "M15-02"
+  ],
+  "paths": [
+    "core/astrodynamics/moving_transfer.gd",
+    "core/astrodynamics/transfer_aim.gd",
+    "core/astrodynamics/survey.gd",
+    "core/astrodynamics/window.gd",
+    "docs/proposals/moving-transfers.md",
+    "tests/astrodynamics/moving_transfer.gd",
+    "tests/astrodynamics/transfer_pole.gd",
+    "tests/astrodynamics/survey.gd",
+    "tests/suites/astrodynamics/moving_transfer.json",
+    "tests/suites/astrodynamics/transfer_pole.json",
+    "tests/suites/astrodynamics/survey.json"
+  ],
+  "accept": "Compare both directions through moving gravity boundaries with variable departure and coast times. Rank paths by cost and time, preserve the thrust and launch clocks, and independently replay all successful impulses from an inclined parking orbit."
+}

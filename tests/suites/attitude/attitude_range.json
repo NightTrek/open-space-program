@@ -1,0 +1,18 @@
+{
+  "suite": "attitude_range",
+  "script": "attitude/range.gd",
+  "phases": [
+    {
+      "id": "pointing_controls",
+      "checks": 140
+    },
+    {
+      "id": "pointing_clock",
+      "checks": 155
+    },
+    {
+      "id": "pointing_records",
+      "checks": 30
+    }
+  ]
+}

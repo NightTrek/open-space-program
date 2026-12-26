@@ -1,0 +1,32 @@
+{
+  "id": "M18-02",
+  "goal": "QA-04",
+  "needs": [
+    "M18-01",
+    "M17-02"
+  ],
+  "paths": [
+    "client/atlas/atlas.gd",
+    "client/atlas/console.gd",
+    "client/atlas/route_job.gd",
+    "client/atlas/route_layout.gd",
+    "client/atlas/route_grid.gd",
+    "client/atlas/routes.gd",
+    "client/sandbox/checkride.gd",
+    "contexts/interface.json",
+    "contexts/sandbox.json",
+    "contexts/range.json",
+    "docs/22-routes.md",
+    "docs/assets/survey_grid.png",
+    "docs/assets/survey_orbit.png",
+    "project.godot",
+    "README.md",
+    "tests/astrodynamics/survey_ui.gd",
+    "tests/astrodynamics/survey_day.gd",
+    "tests/suites/astrodynamics/survey_ui.json",
+    "tests/suites/astrodynamics/survey_day.json",
+    "docs/constraint-review.md",
+    "contexts/astrodynamics.json"
+  ],
+  "accept": "Through the actual sandbox, compare transfer times, refine around a cell, inspect both paths, rehearse thrust, explicitly arm a plan and save under power. Recover and verify the flown capture against the measured orbit and mass. Cancel stale searches safely."
+}
