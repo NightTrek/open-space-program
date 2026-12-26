@@ -80,9 +80,9 @@ func _record(kind: String, time: float, body: int) -> void:
 		events.insert(events.bsearch_custom(event, precedes, false), event)
 
 
-func guide(target_m: float) -> bool:
+func guide(target_m: float, heading_deg: Variant = null) -> bool:
 	var candidate := Computer.new()
-	if not candidate.engage(bodies[0], target_m):
+	if not candidate.engage(bodies[0], target_m, heading_deg):
 		return _reject(candidate.reason)
 	_stop_burn()
 	pilot = candidate

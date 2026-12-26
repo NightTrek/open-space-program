@@ -3,6 +3,7 @@ extends Control
 const UI = preload("res://client/program/palette.gd")
 const Fields = preload("res://client/controls/inputs.gd")
 signal request(command: String, value: float)
+signal departure
 signal guide(target_m: float)
 signal message(text: String)
 var _flight: Label
@@ -21,7 +22,9 @@ func _button(id: String, x: int, y: int, w: int, label: String) -> void:
 
 func _ready() -> void:
 	UI.panel(self, Rect2(0, 0, 237, 506))
-	UI.text(self, Rect2(14, 8, 191, 24), "GUIDANCE", 13, UI.SEA)
+	UI.text(self, Rect2(14, 7, 85, 24), "GUIDANCE", 13, UI.SEA)
+	UI.button(self, "Departure", Rect2(101, 5, 122, 27), "Departure   H", departure.emit, false, 13)
+	$Departure.tooltip_text = "Choose a launch bearing and altitude or fly a guided departure from a moon."
 	_flight = UI.text(self, Rect2(14, 30, 210, 26), "", 16)
 	Fields.field(self, "Target", Rect2(14, 61, 107, 35), "km", "150")
 	UI.text(self, Rect2(129, 61, 94, 35), "km orbit", 14, UI.SUB)

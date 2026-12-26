@@ -6,7 +6,8 @@ const VERSION := "assembly-halls/1"
 const EXAMPLES := {
 	"dart": "Dart   /   Sounding rocket",
 	"spire": "Spire   /   Two stage",
-	"swift": "Swift   /   Research jet"
+	"swift": "Swift   /   Research jet",
+	"courier": "Courier   /   Skein return"
 }
 var bench := Plan.new()
 var files := {}
@@ -49,10 +50,10 @@ static func _airframe() -> Plan:
 	return p
 
 
-static func _rocket(staged: bool) -> Plan:
+static func _rocket(staged: bool, capsule := "pod", title := "") -> Plan:
 	var p := Plan.new()
-	p.new_design("vertical", "Spire" if staged else "Dart")
-	p.place("pod")
+	p.new_design("vertical", title if title else ("Spire" if staged else "Dart"))
+	p.place(capsule)
 	var head := p.selected
 	p.place("veil_400", head, "top")
 	p.place("drum", head)
@@ -70,7 +71,11 @@ static func _rocket(staged: bool) -> Plan:
 func example(key: String) -> bool:
 	if not EXAMPLES.has(key):
 		return _fail("Choose a design from the library.")
-	var sample := _airframe() if key == "swift" else _rocket(key == "spire")
+	var sample: Plan
+	match key:
+		"swift": sample = _airframe()
+		"courier": sample = _rocket(true, "bunk", "Courier")
+		_: sample = _rocket(key == "spire")
 	bench = Plan.new()
 	if not bench.restore(sample.snapshot()):
 		return _fail(bench.reason)

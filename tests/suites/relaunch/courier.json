@@ -1,0 +1,10 @@
+{
+  "suite": "courier",
+  "script": "relaunch/courier.gd",
+  "phases": [
+    {
+      "id": "courier",
+      "checks": 27
+    }
+  ]
+}

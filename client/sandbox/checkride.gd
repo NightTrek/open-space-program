@@ -16,7 +16,7 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, load paths, powered ascent, map, orbital atlas, burn planner, descent, docking, approach planner, flight selection, save and backup")
+		print("SELF-TEST PASS | sandbox bays, load paths, launch heading, powered ascent, map, orbital atlas, burn planner, descent, docking, approach planner, flight selection, save and backup")
 		tree.quit()
 
 
@@ -32,6 +32,7 @@ static func _journey(app, tree: SceneTree) -> String:
 		["Nav/Save", "Workshop"], ["Workshop/Fly", "Range"],
 		["Range/Measure", "Range"], ["Range/Report/Focus6", "Range"], ["Range/Report/Structure", "Range"],
 		["Range/LoadPaths/Watch", "Range"], ["Range/LoadPaths/Back", "Range"],
+		["Range/Power/Departure", "Range"], ["Range/Departure/West", "Range"], ["Range/Departure/Back", "Range"],
 		["Range/Power/Full", "Range"], ["Range/Power/Stage", "Range"],
 		["Range/Time/Jump", "Range"],
 		["Range/Measure", "Range"], ["Range/Report/Focus6", "Range"], ["Range/Report/Structure", "Range"],
@@ -90,6 +91,10 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Workshop/Fly":
 				if not app.panels.Range.sky.visible or app.panels.Range.chart.visible:
 					return "Rollout opened the previous vehicle's map"
+			"Range/Departure/West":
+				var climb = app.get_node("Range/Departure")
+				if not climb.is_visible_in_tree() or climb.reading.plan.heading_deg != 270.0 or app.session.line.computer().active():
+					return "Could not preview a westbound launch"
 			"Range/Time/Jump":
 				while app.panels.Range.busy():
 					await tree.physics_frame

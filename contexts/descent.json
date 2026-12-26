@@ -38,6 +38,7 @@
     "descent_controls",
     "descent_pages",
     "descent_day",
-    "descent_units"
+    "descent_units",
+    "return_day"
   ]
 }
