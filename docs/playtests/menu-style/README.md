@@ -9,7 +9,7 @@ The green **Vertical bay** tab includes an underline. It stays selected while ke
 | Control | Appearance | Player cue |
 | --- | --- | --- |
 | Frame and button | Graphite `#282c30`, steel `#42494f` | Raised edge and shadow, inset on press |
-| Action | Green `#426522` | Light text on Save and Roll out |
+| Primary action | Yellow-green `#abd26a` | Dark text on Save and Roll out |
 | Selection | Dark green `#344d2e`, lime `#bcf181` | Underline on the active bay and stripe on the chosen part |
 | Keyboard focus | Amber `#ffcb62` on dark controls | Two-pixel outline, dark outline on bright buttons |
 
@@ -26,8 +26,14 @@ python3 tools/check.py --suite menu_style --rendered --phase-timeout 0
 
 The test opens the real workshop, focuses Library, presses Enter, checks Close, then presses Escape. The snapshot must be unchanged. It selects two parts in succession and switches bays. Inspect the workshop, library and selection captures. The checks calculate contrast from the sRGB theme colors for Library, Save, Category and Adjust at rest, on hover, pressed and disabled. They do not measure text over every scene or certify the whole interface.
 
+## Docking picker
+
+The shared primary button also appears in the docking collar picker. On the first pass, the right instrument band in that scene had 38 bright samples at 1280 × 800. The existing rendered check requires more than 38. The lighter primary surface with dark text produced 230 bright samples at the same size. The test and thresholds are unchanged. The menu suite also checks at least 3:1 contrast for the primary surface against the panel at rest, on hover and while pressed.
+
+Run `python3 tools/check.py --suite berthing_ui --rendered --phase-timeout 0` on a display that lets the game open at its native 1280 × 800. Check the right side of the **Use these collars** button in the port picker capture.
+
 ## Combined view
 
-The images here are original Godot 4.7.2 captures on Linux at 1180 × 737 using software rendering. They include [the flight centre](https://github.com/NightTrek/open-space-program/pull/84) at `d8e36671` and [the new design library](https://github.com/NightTrek/open-space-program/pull/86). Individual branches may show different navigation or library content. To reproduce the two Spire choices on the combined tree, run the rendered `library_menu` suite as well.
+The images here are original Godot 4.7.2 captures on Linux at 1180 × 737 using software rendering. They include [the flight centre](https://github.com/NightTrek/open-space-program/pull/84) at `31fbe8de` and [the new design library](https://github.com/NightTrek/open-space-program/pull/86) at `b57ae14a`. Individual branches may show different navigation or library content. To reproduce the two Spire choices on the combined tree, run the rendered `library_menu` suite as well.
 
-![Library with a saved Spire on the left and the stock example on the right](library.png)
+![Library with the filed Spire in the numbered list and the example beneath it](library.png)

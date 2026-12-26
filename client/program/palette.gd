@@ -10,6 +10,7 @@ const SUN := Color("ffbf72")
 const EDGE := Color("42494f")
 const RED := Color("ff926f")
 const ACTION := Color("426522")
+const PRIMARY := Color("abd26a")
 const SELECTED := Color("344d2e")
 const LIME := Color("bcf181")
 const ROW := Color("353b40")
@@ -75,8 +76,7 @@ static func paint(button: Button, fill := EDGE, color := TEXT) -> void:
 	# Map the existing primary button pair here so chart and instrument
 	# markers keep their original SEA color.
 	if fill == SEA and color == DARK:
-		fill = ACTION
-		color = TEXT
+		fill = PRIMARY
 	var bright := fill.get_luminance() > 0.45
 	button.add_theme_stylebox_override("normal", _face(fill))
 	button.add_theme_stylebox_override("hover", _face(fill.lightened(0.065)))

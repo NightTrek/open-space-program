@@ -49,6 +49,12 @@ func run() -> void:
 	var green: Color = save.get_theme_stylebox("normal").bg_color
 	check("menu.neutral", steel.s < 0.20, true)
 	check("menu.action", green.g > green.r and green.g > green.b, true)
+	# Primary controls must stand out even without their text. The docking
+	# picker is also rendered over charcoal when it covers an instrument.
+	var panel := preload("res://client/program/palette.gd").PANEL
+	for state in ["normal", "hover", "pressed"]:
+		var fill: Color = save.get_theme_stylebox(state).bg_color
+		check("menu.action_surface." + state, _contrast(fill, panel) >= 3.0, true)
 	var focus: Color = files.get_theme_stylebox("focus").border_color
 	check("menu.amber", focus.r > focus.g and focus.g > focus.b, true)
 	check("menu.entry", title.get_theme_stylebox("focus").border_color == focus, true)
