@@ -100,9 +100,7 @@ func _ready() -> void:
 	_throttle.max_value = 1.0
 	_throttle.step = 0.001
 	_throttle.add_theme_stylebox_override("focus", UI.focus_ring())
-	_throttle.value_changed.connect(func(value):
-		if not _sync:
-			request.emit("throttle", value))
+	_throttle.value_changed.connect(_request_throttle)
 	add_child(_throttle)
 	_button("Full", 14, 204, 101, "Full   Z")
 	_button("Cut", 122, 204, 101, "Cut   X")
@@ -123,6 +121,15 @@ func _ready() -> void:
 		mark.color = UI.LIME
 		mark.mouse_filter = MOUSE_FILTER_IGNORE
 		get_node(key).add_child(mark)
+
+
+func _request_throttle(value: float) -> void:
+	if _sync or _state.is_empty():
+		return
+	request.emit("throttle", value)
+	# The deck refreshes synchronously on acceptance. On rejection (e.g. a
+	# locked docking joint), the last displayed command remains authoritative.
+	_throttle.set_value_no_signal(_state.controls.throttle)
 
 
 func activate(key: String) -> void:
@@ -173,6 +180,15 @@ func _buttons(s: Dictionary, station: Dictionary) -> void:
 		# to the player. A throttle command still applies its own value.
 		takeover = "\nIf accepted, this releases the aircraft pilot."
 		power_note = takeover
+	elif station.id == "burn":
+		power_note = "\nIf accepted, this stops the scheduled maneuver."
+		takeover = "\nIf accepted, this stops the scheduled maneuver\nand cuts throttle. Lit solid motors keep burning."
+	elif station.id == "berthing":
+		takeover = "\nIf accepted, this ends the docking pair\nand cuts throttle on both vehicles."
+		power_note = "\nIf accepted, this ends the docking pair.\nOnly this vehicle receives the new setting."
+	elif station.id == "locked":
+		takeover = "\nDocked. Release the joint in Flights first."
+		power_note = takeover
 	_describe(_throttle, "Throttle", "Adjust throttle. Shortcut Z for full, X to cut." + power_note)
 	_describe($Full, "Full throttle", "Set throttle to full. Shortcut Z." + power_note)
 	_describe($Cut, "Cut throttle", "Cut throttle. Lit solid motors keep burning. Shortcut X." + power_note)
@@ -184,9 +200,7 @@ func _buttons(s: Dictionary, station: Dictionary) -> void:
 		detail = "Release the joint in Flights to resume independent steering."
 	elif station.id == "detached":
 		detail = "Detached stage. Select a primary vehicle in Flights for guidance."
-	elif station.id == "berthing":
-		detail = "End the pair and give this vehicle manual control."
-	elif station.id in ["ascent", "aircraft"]:
+	elif station.id in ["ascent", "aircraft", "burn", "berthing"]:
 		detail = "Take manual control." + takeover
 	_describe($Guide, $Guide.text, detail)
 	$Stage.text = "Stage %d     ↵" % s.stage if s.stage >= 0 else "Staging complete"

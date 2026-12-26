@@ -369,6 +369,107 @@ func _powered_swift() -> void:
 	check("swift.cut_cleared", _cue("Cut"), "Cut throttle. Lit solid motors keep burning. Shortcut X.")
 
 
+func _burn_warning(id: String) -> bool:
+	var tip := _cue(id).to_lower()
+	return (tip.contains("schedule") or tip.contains("maneuver")) and (tip.contains("interrupt")
+		or tip.contains("disarm") or tip.contains("cancel") or tip.contains("stop"))
+
+
+func _scheduled_burn() -> void:
+	var launch := Workshop.new()
+	line = launch.line
+	check("burn.launch", launch.rollout(), true)
+	app.present(launch)
+	await click("Power/Stage")
+	var manual := _cue("Gear")
+	var node := {"epoch_s": 0.0, "forward_mps": 0.0, "outward_mps": 100.0, "normal_mps": 0.0}
+	check("burn.queue", line.burn("add", node) and line.burn("arm") and line.control_owner() == "burn", true)
+	app.refresh()
+	var pending: Array = line.burns().snapshot().nodes
+	check("burn.queued_warning", _burn_warning("Gear"), true)
+	# Before the first tick the same switch disarms without consuming the node.
+	await click("Power/Gear")
+	var draft := line.burns().snapshot()
+	check("burn.queued_release", [line.control_owner(), line.clock_s, draft.nodes, draft.history],
+		["manual", 0.0, pending, []])
+	check("burn.rearm", line.burn("arm"), true)
+	app.refresh()
+	await jump("0.3125")
+	var s: Dictionary = line.active().state
+	check("burn.powered", line.control_owner() == "burn" and app.rate == 0.0 and line.clock_s == 0.3125
+		and s.controls.throttle > 0.0 and s.thrust_n > 0.0 and s.burned_kg > 0.0, true)
+	var firing := line.snapshot()
+	var before := [line.clock_s, s.fuel_kg, s.stage]
+	var gear: Button = panel.get_node("Gear")
+	var hovered := _hover(gear.get_global_rect().get_center())
+	await process_frame
+	check("burn.hover", hovered == gear and line.snapshot() == firing, true)
+	check("burn.gear_warning", _burn_warning("Gear") and _cue("Gear").to_lower().contains("cuts throttle"), true)
+	await click("Power/Gear")
+	check("burn.release", [line.control_owner(), s.controls.gear, s.controls.throttle, s.thrust_n, _cue("Gear")],
+		["manual", 1.0, 0.0, 0.0, manual])
+	var interrupted := line.burns().snapshot()
+	check("burn.interrupted", interrupted.nodes.is_empty() and interrupted.history.size() == 1
+		and interrupted.history[0].outcome == "Interrupted", true)
+	check("burn.still", [line.clock_s, s.fuel_kg, s.stage], before)
+
+	# Repeat at the same instant. A throttle command applies its own setting.
+	check("burn.restore", line.restore(firing), true)
+	app.refresh()
+	check("burn.power_warning", ["Throttle", "Full"].filter(func(id):
+		return not _burn_warning(id) or _cue(id).to_lower().contains("cuts throttle")), [])
+	await click("Power/Full")
+	check("burn.override", [line.control_owner(), line.active().state.controls.throttle, line.clock_s,
+		line.active().state.fuel_kg], ["manual", 1.0, before[0], before[1]])
+
+
+func _move_throttle() -> void:
+	var slider: HSlider = panel.get_node("Throttle")
+	var at := slider.global_position + slider.size * Vector2(0.78, 0.5)
+	_hover(at)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		event.position = at
+		event.pressed = down
+		root.push_input(event, true)
+		await process_frame
+	await physics_frame
+	await process_frame
+
+
+func _paired_throttle() -> void:
+	var shop := Workshop.new()
+	line = shop.line
+	var approach := {"pitch_deg": 0.0, "yaw_deg": 0.0, "roll_deg": 0.0, "right_m": 0.0,
+		"up_m": 0.0, "right_mps": 0.0, "up_mps": 0.0, "closure_mps": 0.07, "gap_m": 0.002, "activate": false}
+	var locked := line.rehearse({}, {}, 2, 2, approach) and line.advance(0.125) and line.control_owner() == "locked"
+	check("pair.locked", locked, true)
+	if not locked:
+		return
+	app.present(shop)
+	await process_frame
+	var commands := ["Gear", "Stage", "Full", "Cut", "Throttle"]
+	check("pair.locked_hints", commands.filter(func(id):
+		return not _cue(id).to_lower().contains("release the joint")), [])
+	var held := line.snapshot()
+	var slider: HSlider = panel.get_node("Throttle")
+	await _move_throttle()
+	check("pair.refused", line.reason == Line.Formation.RELEASE_FIRST and line.snapshot() == held, true)
+	check("pair.thumb", [slider.value, panel.get("_percent").text], [0.0, "0 %"])
+	check("pair.release", line.berth("release") and line.control_owner() == "berthing", true)
+	app.refresh()
+	check("pair.free_hints", commands.filter(func(id):
+		return not _cue(id).to_lower().contains("ends the docking pair")), [])
+	var fuel: float = line.active().state.fuel_kg
+	await _move_throttle()
+	var demand: float = line.active().state.controls.throttle
+	check("pair.accept", line.control_owner() == "manual" and line.berth_ids(1).is_empty()
+		and line.berth_ids(2).is_empty() and demand > 0.5 and slider.value == demand, true)
+	check("pair.still", [line.clock_s, app.rate, line.active().state.fuel_kg], [0.125, 0.0, fuel])
+
+
 func run() -> void:
 	var workshop := Workshop.new()
 	line = workshop.line
@@ -383,6 +484,8 @@ func run() -> void:
 	await _aircraft(workshop)
 	await _guided_gear()
 	await _powered_swift()
+	await _scheduled_burn()
+	await _paired_throttle()
 	app.queue_free()
 	await process_frame
 	print("DONE ", count)
