@@ -15,10 +15,10 @@ import desktop
 
 
 def engine_status(env):
-    """Return a public status and whether the desktop builder accepts the version."""
+    """Mirror the stdout-only release check in check.py."""
     executable = shutil.which(env.get("GODOT", "godot"), path=env.get("PATH", ""))
     if not executable:
-        return "missing", False
+        return "missing"
     try:
         # Even --version can populate font caches. Keep both the working directory
         # and the profile disposable and pass only the loader's environment.
@@ -30,12 +30,27 @@ def engine_status(env):
                 [os.path.abspath(executable), "--version"], env=child, cwd=home, timeout=15,
                 stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL).strip()
     except (OSError, ValueError, subprocess.SubprocessError):
-        return "failed", False
-    # check.py accepts the release prefix. desktop.py also requires a build suffix.
-    required = desktop.VERSION.encode()
-    if not version.startswith(required):
-        return "mismatch", False
-    return "compatible", version.startswith(required + b".")
+        return "failed"
+    return "compatible" if version.startswith(desktop.VERSION.encode()) else "mismatch"
+
+
+def desktop_version_ok(env):
+    """Mirror desktop.build's version query without installing or exporting."""
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            project = Path(folder)
+            (project / "project.godot").write_text("config_version=5\n")
+            home = project / "home"
+            (home / "data").mkdir(parents=True)
+            child = dict(PATH=env["PATH"], HOME=str(home), XDG_DATA_HOME=str(home / "data"),
+                         XDG_CONFIG_HOME=str(home / "config"), XDG_CACHE_HOME=str(home / "cache"))
+            # desktop.run merges stderr and rejects engine errors even on exit 0.
+            version = subprocess.check_output(
+                [env.get("GODOT", "godot"), "--headless", "--path", str(project), "--version"],
+                env=child, timeout=15, text=True, stdin=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+    return "ERROR:" not in version and version.strip().startswith(desktop.VERSION + ".")
 
 
 def template_status(archive):
@@ -52,18 +67,19 @@ def template_status(archive):
 
 def report(env, archive=None):
     python = sys.version_info >= (3, 10)
-    godot, desktop_version = engine_status(env)
+    godot = engine_status(env)
     display = bool(env.get("DISPLAY") or env.get("WAYLAND_DISPLAY"))
     templates = template_status(archive)
     headless = python and godot == "compatible"
-    packaging = python and desktop_version and templates == "verified" and "PATH" in env
+    probe_desktop = python and templates == "verified" and "PATH" in env
+    packaging = probe_desktop and desktop_version_ok(env)
     tips = []
     if not python:
         tips.append("Use Python 3.10 or later.")
     if godot != "compatible":
         tips.append(f"Put standard Godot {desktop.VERSION} on PATH or set GODOT to its absolute path.")
-    elif not desktop_version:
-        tips.append("Desktop packaging also needs a Godot build suffix after the release version.")
+    if probe_desktop and not packaging:
+        tips.append("The desktop version check failed. Use the standard editor without wrapper messages.")
     if not display:
         tips.append("For rendered checks use an X11 or Wayland display. Headless checks need neither.")
     if "PATH" not in env:

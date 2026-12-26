@@ -116,14 +116,41 @@ class DoctorTests(unittest.TestCase):
             self.assertTrue(report["checks"]["headless"]["ready"])
             self.assertIn("tools/desktop.py", self.cli(env, "--templates", archive))
 
-    def test_packaging_uses_the_desktop_pin_and_needs_no_display(self):
+    def packaging_probe(self, banner=""):
         archive = self.root / "private-templates.tpz"
         archive.write_bytes(b"synthetic archive")
         digest = hashlib.sha256(b"synthetic archive").hexdigest()
+        # A wrapper can be compatible with check.py while failing desktop.run.
+        executable = self.root / "private-wrapper"
+        executable.write_text(
+            "#!/bin/sh\n"
+            f"{banner}\n"
+            'if [ "$1" = --headless ]; then\n'
+            '  [ "$#" = 4 ] && [ "$2" = --path ] && [ -f "$3/project.godot" ] || exit 1\n'
+            '  [ "$4" = --version ] && [ "$HOME" = "$3/home" ] || exit 2\n'
+            '  [ "$XDG_DATA_HOME" = "$HOME/data" ] && [ "$XDG_CACHE_HOME" = "$HOME/cache" ] || exit 3\n'
+            '  [ "$XDG_CONFIG_HOME" = "$HOME/config" ] && [ -z "$LD_LIBRARY_PATH$UNRELATED" ] || exit 4\n'
+            'else\n'
+            '  [ "$#" = 1 ] && [ "$1" = --version ] || exit 5\n'
+            'fi\n'
+            'echo 4.7.2.stable.official.private-build\n')
+        executable.chmod(0o700)
+        env = {"GODOT": str(executable), "PATH": str(self.root),
+               "LD_LIBRARY_PATH": "private-loader", "UNRELATED": "private-value"}
         with patch.object(doctor.desktop, "TEMPLATES_SHA256", digest), patch("socket.socket") as network:
-            data = doctor.report({"GODOT": self.engine(), "PATH": str(self.root)}, archive)
+            data = doctor.report(env, archive)
         network.assert_not_called()
         self.assertEqual(data["templates"], "verified")
+        self.assertTrue(data["checks"]["headless"]["ready"])
+        self.assertNotIn("private-", json.dumps(data))
+        return data
+
+    def test_stderr_banner_blocks_only_packaging(self):
+        data = self.packaging_probe('echo "private-status $0" >&2')
+        self.assertFalse(data["checks"]["desktop"]["ready"])
+
+    def test_packaging_uses_the_desktop_pin_and_needs_no_display(self):
+        data = self.packaging_probe()
         self.assertEqual(data["checks"]["desktop"],
                          {"ready": True, "command": 'python3 tools/desktop.py "$TEMPLATES"'})
         self.assertFalse(data["checks"]["rendered"]["ready"])
