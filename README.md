@@ -27,6 +27,8 @@ Search 482 parts in 19 categories. Drag a part to a connector, adjust its positi
 
 The [workshop flight guide](docs/13-engineering.md) gives the seven-part recipe for a first orbit, explains manual controls and takes a jet off the runway. It also describes the current limitations of terrain, heating and contact.
 
+To see what holds the vehicle together, [trace the forces through the stack](docs/19-loads.md). Compare engine thrust with the load at a particular connection and inspect both sides of a stage release.
+
 To try separate fuel and oxidizer tanks, [assemble Waypost](docs/15-propulsion.md). Fly its ethanol booster and propane upper stage, then compare the predicted and measured cost of a burn.
 
 The sandbox is the current player experience. Story, funding and trade are outside this build. The [earlier program experiments](docs/legacy-program.md) remain in source for regression testing and future work.

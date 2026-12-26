@@ -1,0 +1,38 @@
+{
+  "suite": "load_day",
+  "script": "load_paths/inspection.gd",
+  "phases": [
+    {
+      "id": "path_inspect",
+      "checks": 65
+    },
+    {
+      "id": "path_reload",
+      "checks": 20
+    }
+  ],
+  "rendered": [
+    "STRESS.load_stack.legible.0",
+    "STRESS.load_stack.legible.1",
+    "STRESS.load_stack.legible.2",
+    "STRESS.load_plane.legible.0",
+    "STRESS.load_plane.legible.1",
+    "STRESS.load_plane.legible.2",
+    "STRESS.load_air.legible.0",
+    "STRESS.load_air.legible.1",
+    "STRESS.load_air.legible.2",
+    "STRESS.load_engine.legible.0",
+    "STRESS.load_engine.legible.1",
+    "STRESS.load_engine.legible.2",
+    "STRESS.load_split.legible.0",
+    "STRESS.load_split.legible.1",
+    "STRESS.load_split.legible.2"
+  ],
+  "screenshots": {
+    "STRESS.render.load_stack": "load_stack.png",
+    "STRESS.render.load_plane": "load_plane.png",
+    "STRESS.render.load_air": "load_air.png",
+    "STRESS.render.load_engine": "load_engine.png",
+    "STRESS.render.load_split": "load_split.png"
+  }
+}

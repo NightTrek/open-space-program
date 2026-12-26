@@ -1,0 +1,28 @@
+{
+  "name": "Structural diagnostics",
+  "owns": "Traces the connections of an installed part and projects the measured spatial reactions transmitted through its supports.",
+  "terms": {
+    "joint": "A parent and child connection measured on the child side.",
+    "reaction": "The force and moment which keep a branch on the observed rigid motion.",
+    "separation": "An event with impulses on the retained connections of each new body."
+  },
+  "scopes": {
+    "domain": [
+      "core/load_paths"
+    ],
+    "presentation": [
+      "client/load_paths"
+    ]
+  },
+  "api": {
+    "core/load_paths/loads.gd": "Request a design or flight reading, trace a route, inspect contributions and switch transient monitoring on or off."
+  },
+  "consumes": {
+    "dynamics": "Use mass properties, transformed forces, and an optional sample of the last physical step.",
+    "studios": "Reuse assembly mesh transforms for part selection in either hall."
+  },
+  "suites": [
+    "load_paths",
+    "load_day"
+  ]
+}

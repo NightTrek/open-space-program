@@ -16,7 +16,7 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, powered ascent, map, orbital atlas, burn planner, descent, docking, approach planner, flight selection, save and backup")
+		print("SELF-TEST PASS | sandbox bays, load paths, powered ascent, map, orbital atlas, burn planner, descent, docking, approach planner, flight selection, save and backup")
 		tree.quit()
 
 
@@ -27,9 +27,16 @@ static func _journey(app, tree: SceneTree) -> String:
 	var before_pair := {}
 	var steps := [
 		["Workshop/Horizontal", "Workshop"], ["Workshop/Vertical", "Workshop"],
+		["Workshop/Analysis", "Workshop"], ["Workshop/Overlay/Loads", "Workshop"],
+		["Workshop/LoadPaths/Next", "Workshop"], ["Workshop/LoadPaths/Back", "Workshop"],
 		["Nav/Save", "Workshop"], ["Workshop/Fly", "Range"],
+		["Range/Measure", "Range"], ["Range/Report/Focus6", "Range"], ["Range/Report/Structure", "Range"],
+		["Range/LoadPaths/Watch", "Range"], ["Range/LoadPaths/Back", "Range"],
 		["Range/Power/Full", "Range"], ["Range/Power/Stage", "Range"],
-		["Range/Time/Jump", "Range"], ["Range/Map", "Range"],
+		["Range/Time/Jump", "Range"],
+		["Range/Measure", "Range"], ["Range/Report/Focus6", "Range"], ["Range/Report/Structure", "Range"],
+		["Range/LoadPaths/Applied", "Range"], ["Range/LoadPaths/Sources/aero", "Range"],
+		["Range/LoadPaths/Back", "Range"], ["Range/Map", "Range"],
 		["Range/Chart/System", "Range"], ["Range/Atlas/Console/System", "Range"],
 		["Range/Atlas/Console/Back", "Range"],
 		["Range/Landing", "Range"], ["Range/Descent/Here", "Range"], ["Range/Descent/Back", "Range"],
@@ -72,6 +79,14 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Workshop/Vertical":
 				if app.session.library.bench.snapshot() != initial:
 					return "Launcher changed between bays"
+			"Workshop/LoadPaths/Next":
+				var design = app.get_node("Workshop/LoadPaths").model
+				if design.id != 7 or design.chain != [7, 6, 5, 4, 3, 1]:
+					return "Could not trace the engine to the capsule"
+			"Range/LoadPaths/Sources/aero":
+				var desk = app.get_node("Range/LoadPaths")
+				if not desk.model.report.live or desk.model.id != 7 or desk.get_node("Sources").item().force_n[1] >= 0.0:
+					return "Missing aerodynamic load on the climbing stack"
 			"Workshop/Fly":
 				if not app.panels.Range.sky.visible or app.panels.Range.chart.visible:
 					return "Rollout opened the previous vehicle's map"
