@@ -9,13 +9,17 @@ The green **Vertical bay** tab includes an underline. It stays selected while ke
 | Control | Appearance | Player cue |
 | --- | --- | --- |
 | Frame and button | Graphite `#282c30`, steel `#42494f` | Raised edge and shadow, inset on press |
-| Primary action | Yellow-green `#abd26a` | Dark text on Save and Roll out |
+| Primary action | Yellow-green `#abd26a` | Dark text on Roll out before a part preview |
 | Selection | Dark green `#344d2e`, lime `#bcf181` | Underline on the active bay and stripe on the chosen part |
 | Keyboard focus | Amber `#ffcb62` on dark controls | Two-pixel outline, dark outline on bright buttons |
 
 The top navigation and instrument markers keep their own accent colors. This change styles the common controls and the workshop. It preserves tab order, button positions, shortcuts and flight behavior.
 
 ## Check the interaction
+
+Start with Spire on the stand. **Roll out** should have a raised edge and a shadow. Check the hover and pressed states, then move focus to **Save**. The header in the screenshot gives it a raised face. The [Flight centre revision](https://github.com/NightTrek/open-space-program/pull/108) groups **Save all** with **Restore** on the navigation bar. Look for an amber outline as keyboard focus moves between those commands.
+
+The test measures the workshop action against the panel and checks Save separately over the actual header background. Text must reach 4.5:1 contrast. The primary button surface and focus outline must each reach 3:1.
 
 Run the following from the repository root. The second command needs a display.
 
