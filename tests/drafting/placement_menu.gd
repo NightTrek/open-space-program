@@ -116,6 +116,55 @@ func _branch_keys() -> void:
 			app.ghosts.size() == 1 and store.bench.snapshot() == before and _fits(), true)
 
 
+func _type_decimal(field: LineEdit) -> Array:
+	for down in [true, false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.position = field.get_global_rect().get_center()
+		mouse.pressed = down
+		root.push_input(mouse, true)
+		await process_frame
+	var trace := []
+	for ch in "a0.5":
+		for down in [true, false]:
+			var event := InputEventKey.new()
+			event.keycode = ch.to_upper().unicode_at(0)
+			event.ctrl_pressed = ch == "a"
+			event.unicode = ch.unicode_at(0) if down and not event.ctrl_pressed else 0
+			event.pressed = down
+			root.push_input(event, true)
+			await process_frame
+		if ch != "a":
+			trace.append(field.text if field.has_focus() and field.is_visible_in_tree() else "focus lost")
+	return trace
+
+
+func _undo_host() -> void:
+	var inspector = app.inspector
+	var pod := store.bench.snapshot()
+	await text_in("Browse/Search", "drum")
+	await click("Browse/Part0")
+	for key in ["StandOff", "Twist"]:
+		var tag := "placement.pending_" + ("gap" if key == "StandOff" else "twist")
+		var field: LineEdit = inspector.get_node(key)
+		await click("Inspector/Offsets")
+		await text_in("Inspector/" + key, "1.5")
+		await text_in("Inspector/Ignition", "7")
+		await click("Undo")
+		check(tag + ".blank", not store.bench.selected and inspector.choice == "drum" and
+			_shown(["StandOff", "Twist", "Ignition"]) and field.text == "1.5" and _fits(), true)
+		check(tag + ".typing", await _type_decimal(field), ["0", "0.", "0.5"])
+		await click("Redo")
+		check(tag + ".redo", store.bench.snapshot() == pod and field.text == "0.5" and
+			inspector.get_node("Ignition").text == "7" and app.ghosts.size() == 1 and _fits(), true)
+		await click("Undo")
+		await click("Inspector/ResetFit")
+		check(tag + ".reset", _hidden(["StandOff", "Twist", "GapCaption", "TwistCaption"]) and
+			_shown(["Ignition", "Commit"]) and field.text == "0" and inspector.get_node("Ignition").text == "0"
+			and inspector.choice == "drum" and _fits(), true)
+		await click("Redo")
+
+
 func run() -> void:
 	app = Builder.new()
 	root.add_child(app)
@@ -213,6 +262,7 @@ func run() -> void:
 	await press(KEY_ENTER)
 	check("placement.started", store.bench.item(store.bench.selected).get("stage"), 2)
 	check("placement.root_focus", root.gui_get_focus_owner() == inspector.get_node("Attach"), true)
+	await _undo_host()
 	app.queue_free()
 	await process_frame
 	print("DONE ", count)

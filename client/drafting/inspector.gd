@@ -480,7 +480,9 @@ func _attachment_layout(host: bool, pending: bool) -> int:
 	$Ignition.position.y = 168 if restored else 405
 	$AssemblyStages.position.y = 86 if first else 405
 	$Offsets.visible = mounted and not _fit and not _copy
-	var show_offsets := mounted or restored or (first and (_fit != null or _offsets_changed()))
+	# After undoing the only host, zero can be the first digit of a decimal.
+	var editing_offset: bool = $StandOff.has_focus() or $Twist.has_focus()
+	var show_offsets := mounted or restored or (first and (_fit != null or _offsets_changed() or editing_offset))
 	if $Offsets.visible:
 		show_offsets = _catalog_offsets()
 	for caption in [$GapCaption, $TwistCaption]:
