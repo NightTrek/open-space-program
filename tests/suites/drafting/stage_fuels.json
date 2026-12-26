@@ -2,6 +2,6 @@
   "suite": "stage_fuels",
   "script": "drafting/stage_fuels.gd",
   "phases": [
-    {"id": "stage_fuels", "checks": 100}
+    {"id": "stage_fuels", "checks": 102}
   ]
 }

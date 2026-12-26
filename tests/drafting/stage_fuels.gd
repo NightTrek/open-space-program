@@ -116,6 +116,14 @@ func _details(path: String, stage: String, expected: Dictionary) -> bool:
 	return (actual == expected and visible.size() == 3 + 3 * expected.size()) or _issue("amounts", [expected, visible])
 
 
+func _paging_hover(path: String, stage: String) -> bool:
+	var usage: Label = app.get_node(path + "Budget/Stages/Rows/Usable0")
+	var action: Button = app.get_node(path + "StageFuels")
+	return _hover(usage) and usage.get_tooltip().contains("Kerosene   5555.56 kg") \
+		and usage.get_tooltip().contains("Oxygen   14444.44 kg") and _hover(action) \
+		and _details(path, stage, BOOSTER) and action.get_tooltip(action.size * 0.5).is_empty()
+
+
 func _spire_details() -> void:
 	var before: Dictionary = app.session.snapshot().duplicate(true)
 	await click(ANALYSIS)
@@ -133,6 +141,7 @@ func _spire_details() -> void:
 		await press(KEY_ENTER)
 		check("spire.first", _details(MENU, "Stage 0  ·  1 of 2", BOOSTER)
 			and action.text.begins_with("Next") and action.text.contains("Stage 1"), true)
+		check("spire.paging_hover", _paging_hover(MENU, "Stage 0  ·  1 of 2"), true)
 		await _cancel(action)
 		check("spire.cancel", _details(MENU, "Stage 0  ·  1 of 2", BOOSTER), true)
 		await _cancel(app.get_node("Nav/Save"))
@@ -190,6 +199,7 @@ func _flight_details() -> void:
 		await press(KEY_TAB)
 		await press(KEY_ENTER)
 		check("flight.current", _details(MIX, "Stage 0  ·  Now  ·  1 of 2", BOOSTER), true)
+		check("flight.paging_hover", _paging_hover(MIX, "Stage 0  ·  Now  ·  1 of 2"), true)
 		await _edges("StageFuels", "Mixtures/Stores", "Close")
 		await click(MIX + "StageFuels")
 		check("flight.next", _details(MIX, "Stage 1  ·  2 of 2", UPPER), true)

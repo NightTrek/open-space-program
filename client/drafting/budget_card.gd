@@ -104,7 +104,7 @@ func _caption() -> void:
 		_action.text = prefix + "Stage %d propellants   ›" % number
 	_action.accessibility_name = _action.text
 	_action.tooltip_text = "Inspect each stage or hover over its usable and trapped amounts." \
-		if _page < 0 else $Assumptions.text
+		if _page < 0 else ""
 	if _page < 0:
 		_action.accessibility_description = _action.tooltip_text
 
