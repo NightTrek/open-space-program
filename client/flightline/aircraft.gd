@@ -10,7 +10,9 @@ func connect_range(host: Control) -> void:
 
 func sync_flight(issue := "") -> void:
 	var line = _deck.session.line
-	present(line.active(), line.aircraft(), _deck.busy() or _deck.rate > 0.0, issue)
+	var craft = line.active()
+	present(craft, line.aircraft(), _deck.busy() or _deck.rate > 0.0, issue,
+		line.current().local_pad(craft) if craft else {})
 
 
 func _request(action: String, args: Dictionary) -> void:

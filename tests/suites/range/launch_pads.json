@@ -1,0 +1,10 @@
+{
+  "suite": "launch_pads",
+  "script": "flightline/pads.gd",
+  "phases": [
+    {
+      "id": "launch_pads",
+      "checks": 77
+    }
+  ]
+}

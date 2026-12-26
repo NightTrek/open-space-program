@@ -20,16 +20,17 @@ static func _tangent(s: Dictionary, track: Dictionary, axis: Array, epoch: float
 	var angle := atan2(F.dot(track.east, tangent), F.dot(track.north, tangent))
 	var forward := F.rotate(turn, Airless.Pilot.G.unit(tangent))
 	var inherited := F.dot(F.cross(spin, s.position_m), forward)
-	return {"heading_deg": fposmod(rad_to_deg(angle), 360.0), "inclination_deg": Course.inclination(axis),
+	return {"heading_deg": rad_to_deg(Course.compass_rad(angle)), "inclination_deg": Course.inclination(axis),
 		"normal": axis.duplicate(), "forward": forward, "inherited_mps": inherited}
 
 
-static func sample(ship: Craft, pieces: Array, program: Dictionary, target_m: Variant, bearing: Variant) -> Dictionary:
+static func sample(ship: Craft, pieces: Array, program: Dictionary, target_m: Variant, bearing: Variant,
+		pad := {}) -> Dictionary:
 	if not ship or not ship.state:
 		return {}
 	var s := ship.state
 	var epoch := ship.solved_epoch_s()
-	var track := Ground.sample(s, s.environment, epoch)
+	var track := Course.track(s, epoch, pad)
 	if not track:
 		return {}
 	var spent := 0.0
@@ -50,7 +51,7 @@ static func sample(ship: Craft, pieces: Array, program: Dictionary, target_m: Va
 	if rt <= s.environment.radius_m or not is_finite(rt*mu):
 		return out
 	var course := _tangent(s, track, program.normal, epoch) if program \
-		else Course.resolve(s, bearing, ship.launch_epoch_s())
+		else Course.from_track(s, track, epoch, bearing)
 	if not course:
 		return out
 	var first := sqrt(2.0*mu/r*(rt/(r+rt)))

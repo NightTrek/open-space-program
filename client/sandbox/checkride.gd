@@ -16,7 +16,7 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, launch site, load paths, launch heading, powered ascent, attitude, map, orbital atlas, route comparison, burn planner, descent, docking, approach planner, flight selection, save and backup, runway instruments")
+		print("SELF-TEST PASS | sandbox bays, launch site, load paths, launch heading, powered ascent, attitude, map, orbital atlas, pass analysis, route comparison, burn planner, descent, docking, approach planner, flight selection, save and backup, runway instruments")
 		tree.quit()
 
 
@@ -42,7 +42,8 @@ static func _journey(app, tree: SceneTree) -> String:
 		["Range/Pointing/Prograde", "Range"], ["Range/Pointing/Return", "Range"],
 		["Range/Map", "Range"],
 		["Range/Chart/System", "Range"], ["Range/Atlas/Console/System", "Range"],
-		["Range/Atlas/Console/Transfer", "Range"], ["Range/Atlas/Console/Compare", "Range"],
+		["Range/Atlas/Console/Target", "Range"], ["Range/Atlas/Console/Passes", "Range"],
+		["Range/Atlas/Passes/Back", "Range"], ["Range/Atlas/Console/Transfer", "Range"], ["Range/Atlas/Console/Compare", "Range"],
 		["Range/Atlas/Routes/Back", "Range"], ["Range/Atlas/Console/Back", "Range"],
 		["Range/Landing", "Range"], ["Range/Descent/Here", "Range"], ["Range/Descent/Back", "Range"],
 		["Range/Burns", "Range"], ["Planner/Return", "Range"],
@@ -60,7 +61,9 @@ static func _journey(app, tree: SceneTree) -> String:
 		["Range/Flights", "Range"], ["Range/Report/Live", "Range"],
 		["Range/Docking/Pairing/Plan", "Range"], ["Range/Docking/Approach/Back", "Range"],
 		["Range/Docking/Pairing/Cancel", "Range"],
-		["Nav/Workshop", "Workshop"], ["Workshop/Horizontal", "Workshop"], ["Workshop/Fly", "Range"],
+		["Nav/Workshop", "Workshop"], ["Workshop/Horizontal", "Workshop"], ["Workshop/Site", "Workshop"],
+		["Workshop/Overlay/EditPad", "Workshop"], ["Workshop/Overlay/Pad/Apply", "Workshop"],
+		["Workshop/Fly", "Range"],
 		["Range/Power/Runway", "Range"], ["Range/Aircraft/Pattern", "Range"], ["Range/Aircraft/Return", "Range"]]
 	for index in steps.size():
 		var id: String = steps[index][0]
@@ -85,6 +88,23 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Workshop/Vertical":
 				if app.session.library.bench.snapshot() != initial:
 					return "Launcher changed between bays"
+			"Workshop/Overlay/EditPad":
+				var bearing := app.get_node("Workshop/Overlay/Pad/Bearing") as LineEdit
+				if not bearing or not bearing.is_visible_in_tree():
+					return "Could not choose a runway heading"
+				bearing.grab_focus()
+				bearing.select_all()
+				for digit in "37":
+					for down in [true, false]:
+						var key := InputEventKey.new()
+						key.pressed = down
+						key.keycode = digit.unicode_at(0)
+						key.unicode = key.keycode
+						tree.root.push_input(key, true)
+				await tree.process_frame
+			"Workshop/Overlay/Pad/Apply":
+				if absf(rad_to_deg(app.session.launch_site().pad.azimuth_rad) - 37.0) > 1e-8:
+					return "The runway bearing did not reach the rollout"
 			"Workshop/Overlay/Site0":
 				if app.get_node("Workshop/Overlay").visible or app.session.launch_site().key.body_id != "vela":
 					return "The launch sites failed to return to the Vela bay"
@@ -105,6 +125,8 @@ static func _journey(app, tree: SceneTree) -> String:
 				var runway = app.get_node("Range/Aircraft")
 				if not runway.is_visible_in_tree() or runway.reading.is_empty() or app.session.line.aircraft().active():
 					return "The runway preview changed the new flight"
+				if absf(runway.reading.runway_deg - 37.0) > 1e-8:
+					return "Aircraft instruments disagree with the chosen strip"
 			"Range/Aircraft/Return":
 				if not app.panels.Range.sky.visible or app.get_node("Range/Aircraft").visible:
 					return "Runway instruments failed to return control"
@@ -129,6 +151,9 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Range/Atlas/Console/System":
 				if app.get_node("Range/Atlas").frame_mode != "system":
 					return "Atlas did not switch to the full system"
+			"Range/Atlas/Passes/Back":
+				if app.get_node("Range/Atlas/Passes").visible or app.session.line.snapshot() != before_map:
+					return "A pass scan changed the flight"
 			"Range/Atlas/Routes/Back":
 				if app.get_node("Range/Atlas/Routes").visible or app.session.line.snapshot() != before_map:
 					return "A transfer comparison changed the flight"

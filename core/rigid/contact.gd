@@ -82,6 +82,45 @@ static func _impulse(motion: Motion, row: Axis, target: float, lower: float, upp
 	row.lambda = accepted
 
 
+# Seed the normal multipliers together. At a nearly symmetric landing, a
+# zero initial guess loads the first foot in isolation, exciting a roll
+# that a finite number of sequential impulses does not fully remove.
+static func _share_support(motion: Motion, contacts: Array[Constraint], up: Vector3,
+		lever_sum: Vector3, mass: Dictionary) -> void:
+	var normal_speed := up.dot(motion.v)
+	var mean := Vector3.ZERO
+	for c in contacts:
+		if normal_speed + c.normal.lever.dot(motion.w) >= 0.0:
+			# One or more feet are lifting. Keep the individual solve.
+			return
+		mean += c.point
+	if normal_speed >= 0.0:
+		return
+	mean /= contacts.size()
+	# Stopping linear and angular momentum requires a centre of pressure
+	# within the footprint. A separating plane along the required offset
+	# identifies tipping impacts that should keep the individual solve.
+	var spin := F.vector(F.apply(mass.tensor, F.array(motion.w)))
+	var couple: Vector3 = (mean - mass.at).cross(motion.v * mass.kg) - spin
+	# Compare the offset times the stopping impulse to avoid dividing by
+	# a nearly zero closing speed. This only tests the initial guess.
+	var direction := up.cross(couple)
+	var extent := 0.0
+	for c in contacts:
+		extent = maxf(extent, (c.point - mean).dot(direction))
+	if extent * (-normal_speed * mass.kg) < direction.length_squared():
+		return
+	var arm := lever_sum / contacts.size()
+	var rate := F.vector(F.apply(mass.inverse, F.array(arm)))
+	# Effective inverse mass of the rigid patch at its pressure centre.
+	var speed := -(normal_speed + arm.dot(motion.w))
+	var impulse: float = maxf(0.0, speed / (1.0 / mass.kg + arm.dot(rate)))
+	for c in contacts:
+		c.normal.lambda = impulse / contacts.size()
+	motion.v += up * (impulse / mass.kg)
+	motion.w += rate * impulse
+
+
 static func solve(s: Dictionary, rows: Dictionary, mass: Dictionary, dt: float, reach: float, trace := {}) -> void:
 	var supported: bool = s.contact_count > 0
 	s.ground_n = 0.0
@@ -121,9 +160,9 @@ static func solve(s: Dictionary, rows: Dictionary, mass: Dictionary, dt: float, 
 			var item := _constraint(a, r, up, gap, mass, s.controls, dt)
 			if a.d.gear.is_empty():
 				item.speed = 0.0
+			item.point = point
 			if not trace.is_empty():
 				item.part = a.r.id
-				item.point = point
 			contacts.append(item)
 	if contacts.is_empty():
 		return
@@ -141,6 +180,8 @@ static func solve(s: Dictionary, rows: Dictionary, mass: Dictionary, dt: float, 
 		for c in contacts:
 			c.normal.lambda = speed * mass.kg / contacts.size()
 		motion.v = v + up * speed
+	elif not sprung and contacts.size() > 1:
+		_share_support(motion, contacts, up, lever_sum, mass)
 	# Iterations refine the same simultaneous contact constraints. They do
 	# not add elapsed time, motor work or another gravitational impulse.
 	for iteration in (0 if centered else 10):

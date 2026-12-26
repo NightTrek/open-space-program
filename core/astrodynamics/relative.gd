@@ -11,7 +11,7 @@ const F = System.F
 const ROUND_OFF := 64.0 * System.EPS
 
 
-static func _reading(row: Dictionary, target: Variant, origin_s: float, endpoint := {}, details := false) -> Dictionary:
+static func _reading(row: Dictionary, target: Variant, path: Forecast, endpoint := {}, details := false) -> Dictionary:
 	if not row:
 		return {}
 	var p: Array = row.get("local_position_m", row.position_m)
@@ -20,7 +20,7 @@ static func _reading(row: Dictionary, target: Variant, origin_s: float, endpoint
 	if target is String:
 		peer = System.state(target, row.epoch_s, row.primary)
 	elif target is Forecast and not peer:
-		var lag: float = target.world_s - origin_s
+		var lag: float = path.peer_offset_s(target)
 		if row.time_s < lag or row.time_s > lag + target.end_s:
 			return {}
 		peer = target.at(clampf(row.time_s - lag, 0.0, target.end_s), row.primary)
@@ -45,7 +45,7 @@ static func _reading(row: Dictionary, target: Variant, origin_s: float, endpoint
 
 
 static func read(path: Forecast, target: Variant, seconds: float) -> Dictionary:
-	return _reading(path.at(seconds), target, path.world_s)
+	return _reading(path.at(seconds), target, path)
 
 
 static func _minimum(path: Forecast, target: Variant, a: float, b: float) -> Dictionary:
@@ -163,11 +163,11 @@ static func _edge(path: Forecast, target: Variant, a: Dictionary, b: Dictionary,
 	row.primary = a.primary
 	var peer := {}
 	if target is Forecast:
-		var age: float = t - (target.world_s - path.world_s)
+		var age: float = t - path.peer_offset_s(target)
 		peer = b.coast.at(clampf(age - b.start_s, 0.0, b.duration_s))
 		if peer and a.primary != b.primary:
 			peer = System.convert(peer.position_m, peer.velocity_mps, b.primary, a.primary, row.epoch_s)
-	return _reading(row, target, path.world_s, peer, details)
+	return _reading(row, target, path, peer, details)
 
 
 # Search the physical interval, independent of how many line segments
@@ -184,7 +184,7 @@ static func _search(path: Forecast, target: Variant, a: Dictionary, b: Dictionar
 	if a.rate and b.rate and not reduced:
 		var origin := path.at(first)
 		var other: Dictionary = System.state(target, origin.epoch_s, origin.primary) if target is String \
-			else target.at(clampf(first - (target.world_s - path.world_s), 0.0, target.end_s), origin.primary)
+			else target.at(clampf(first - path.peer_offset_s(target), 0.0, target.end_s), origin.primary)
 		var t := _circular(a, b, origin.position_m, other.position_m, last - first)
 		if not is_nan(t):
 			if t > 0.0 and first + t < last:
@@ -193,7 +193,7 @@ static func _search(path: Forecast, target: Variant, a: Dictionary, b: Dictionar
 				best = _closer(best, nearest)
 			return best
 		var windows := Phase.new()
-		var lag: float = target.world_s - path.world_s if target is Forecast else 0.0
+		var lag: float = path.peer_offset_s(target) if target is Forecast else 0.0
 		if windows.prepare(a, b, path.world_s, lag, first, last):
 			var pair := windows.next()
 			while pair:
@@ -211,7 +211,7 @@ static func _search(path: Forecast, target: Variant, a: Dictionary, b: Dictionar
 	var rotating := CoOrbital.new()
 	var shared := rotating.prepare(a, b)
 	if shared and target is Forecast:
-		var moments := rotating.symmetry(a, b, first, last, target.world_s - path.world_s)
+		var moments := rotating.symmetry(a, b, first, last, path.peer_offset_s(target))
 		if moments:
 			for t in moments:
 				if first < t and t < last:
@@ -267,7 +267,7 @@ static func _interval(path: Forecast, target: Variant, left: Dictionary, end: Di
 # segment's actual acceleration bound with the conic or ephemeris bound.
 static func _mixed(path: Forecast, target: Variant, a: Dictionary, b: Dictionary,
 		first: float, last: float, best: Dictionary) -> Dictionary:
-	var lag: float = target.world_s - path.world_s if target is Forecast else 0.0
+	var lag: float = path.peer_offset_s(target) if target is Forecast else 0.0
 	var windows := Phase.new()
 	if not windows.prepare(a, b, path.world_s, lag, first, last):
 		return _piece(path, target, a, b, first, last, lag, best)
@@ -324,7 +324,7 @@ static func _sampled(path: Forecast, target: Variant, points: Array, first: floa
 		if previous and t <= previous.time_s:
 			continue
 		var local: bool = t == point.time_s and (point.primary == point.frame or point.has("local_position_m"))
-		var now := _reading(point, target, path.world_s) if local else read(path, target, t)
+		var now := _reading(point, target, path) if local else read(path, target, t)
 		if not now:
 			previous = {}
 			continue
@@ -344,7 +344,7 @@ static func closest(path: Forecast, target: Variant, curves: Array) -> Dictionar
 	var first := 0.0
 	var last := path.end_s
 	if target is Forecast:
-		var lag: float = target.world_s - path.world_s
+		var lag: float = path.peer_offset_s(target)
 		first = maxf(first, lag)
 		last = minf(last, lag + target.end_s)
 	if last < first:
@@ -367,7 +367,7 @@ static func closest(path: Forecast, target: Variant, curves: Array) -> Dictionar
 		var start := maxf(first, series.points.front().time_s)
 		var finish := minf(last, series.points.back().time_s)
 		if a and target is Forecast:
-			var lag: float = target.world_s - path.world_s
+			var lag: float = path.peer_offset_s(target)
 			for leg in target.legs:
 				var entry := maxf(start, lag + leg.start_s)
 				var exit_s := minf(finish, lag + leg.finish_s)

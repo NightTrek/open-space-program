@@ -9,6 +9,8 @@ var _deck
 var _owner
 var _controller
 var _primary := ""
+var _preset := NAN
+var _preset_text := ""
 var _held := {}
 
 
@@ -54,7 +56,10 @@ func _altitude() -> float:
 	return $Height.text.to_float()*1000.0 if $Height.text.is_valid_float() else NAN
 
 
+## An untouched readout may have fewer decimals than the stored heading.
 func _bearing() -> float:
+	if _preset_text != "" and $Bearing.text == _preset_text:
+		return _preset
 	return $Bearing.text.to_float() if $Bearing.text.is_valid_float() else NAN
 
 
@@ -66,13 +71,16 @@ func sync_flight(issue := "") -> void:
 	var pilot = line.computer()
 	var program: Dictionary = pilot.state if pilot else {}
 	var primary := Launch.System.primary(ship.state.environment)
+	var pad: Dictionary = line.current().local_pad(ship)
 	var replaced: bool = _owner != ship or primary != _primary
 	if replaced:
 		_owner = ship
 		_primary = primary
 		$Height.text = "120" if Launch.Airless.accepts(ship.state) else "150"
-		$Bearing.text = "90"
-	reading = Launch.sample(ship, line.pieces(), program, _altitude(), _bearing())
+		_preset = Launch.Course.default_heading_deg(ship, pad)
+		_preset_text = String.num(_preset, 10).trim_suffix(".0")
+		$Bearing.text = _preset_text
+	reading = Launch.sample(ship, line.pieces(), program, _altitude(), _bearing(), pad)
 	if not reading:
 		$Notice.text = "The selected flight has no local frame."
 		return

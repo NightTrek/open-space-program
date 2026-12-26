@@ -1,0 +1,22 @@
+{
+  "id": "M23-03",
+  "goal": "SIM-02",
+  "needs": [
+    "M23-01"
+  ],
+  "paths": [
+    "client/aeronautics/director.gd",
+    "client/aeronautics/view.gd",
+    "core/aeronautics/course.gd",
+    "core/aeronautics/pilot.gd",
+    "core/aeronautics/readings.gd",
+    "core/aeronautics/runway.gd",
+    "contexts/aeronautics.json",
+    "docs/proposals/runway-bearing.md",
+    "tests/aeronautics/runway_bearing.gd",
+    "tests/aeronautics/runway_display.gd",
+    "tests/suites/aeronautics/runway_bearing.json",
+    "tests/suites/aeronautics/runway_display.json"
+  ],
+  "accept": "Use a rotating strip for approach, cross-track position and cockpit guidance. Restore two physical circuits mid-turn and preserve the original approach when another bearing is selected."
+}

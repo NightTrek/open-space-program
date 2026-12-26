@@ -27,6 +27,7 @@ func _ready() -> void:
 	var bay := Bay.new()
 	bay.message.connect(nav.notify)
 	bay.site_requested.connect(_select_site)
+	bay.pad_requested.connect(_place_pad)
 	bay.rollout.connect(_launch)
 	bay.resume_range.connect(show_page.bind("Range"))
 	bay.backup.connect(read_save.bind(true))
@@ -60,6 +61,14 @@ func _launch(design: Dictionary) -> void:
 func _select_site(key: Dictionary) -> void:
 	if not session.select_site(key):
 		nav.notify(session.reason)
+	panels.Workshop.set_sites(session.sites(), session.launch_site())
+
+
+func _place_pad(key: Dictionary, pad: Dictionary) -> void:
+	if not session.place_pad(key, pad):
+		nav.notify(session.reason)
+	else:
+		nav.notify("Launch point set on %s." % session.launch_site().label)
 	panels.Workshop.set_sites(session.sites(), session.launch_site())
 
 

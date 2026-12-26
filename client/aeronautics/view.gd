@@ -16,7 +16,7 @@ const MODES := ["circuit", "cruise", "approach"]
 const FIELDS := {
 	"Altitude": ["Altitude", "altitude_m", "m", "Height above the reference sphere"],
 	"Airspeed": ["Cruise speed", "airspeed_mps", "m/s", "Target true airspeed in cruise"],
-	"Heading": ["Course", "heading_deg", "°", "Ground course clockwise from grid north, used in Cruise"],
+	"Heading": ["Cruise course", "heading_deg", "°", "Ground course clockwise from true north, used in Cruise"],
 	"Bank": ["Bank", "bank_deg", "°", "Signed circuit bank. A negative angle turns left."],
 	"ApproachSpeed": ["Final speed", "approach_mps", "m/s", "Target true airspeed during approach"],
 	"Slope": ["Descent", "slope_deg", "°", "Downward angle of the approach from horizontal"]}
@@ -37,6 +37,7 @@ var _sent := ""
 var _issue := ""
 var _draft := {}
 var _live := {}
+var _pad := {}
 var _inputs := {}
 var _labels := {}
 var _buttons := {}
@@ -147,12 +148,14 @@ func _time() -> void:
 	_button("NextNote", Rect2(1134, 674, 115, 27), "", _next_note, false, 13)
 
 
-func present(craft, pilot: Pilot, playing := false, issue := "") -> void:
+func present(craft, pilot: Pilot, playing := false, issue := "", pad := {}) -> void:
 	if not craft or craft.state.is_empty():
 		return
 	var current := pilot.mode if pilot else ""
 	var refresh: bool = _craft != craft or _pilot != pilot or (_sent == "engage" and not issue)
-	refresh = refresh or (current != "" and _mode != current)
+	refresh = refresh or (current != "" and _mode != current) or _pad != pad
+	if _pad != pad:
+		_pad = pad.duplicate(true)
 	_craft = craft
 	_pilot = pilot
 	_mode = current
@@ -168,21 +171,28 @@ func present(craft, pilot: Pilot, playing := false, issue := "") -> void:
 func _load() -> void:
 	var run := _pilot.snapshot() if _pilot else {}
 	selected = run.get("mode", "circuit")
-	_live = run.get("options", Pilot.Course.settings({}))
+	_live = run.options if run else Pilot.Course.settings({}, _craft.state.environment, _pad)
 	for key in FIELDS:
-		var n: float = _live[FIELDS[key][1]]
-		_inputs[key].text = str(n).trim_suffix(".0")
+		_inputs[key].text = str(_live[FIELDS[key][1]]).trim_suffix(".0") if _live else ""
 	_notice = 0
 
 
 func _read() -> Dictionary:
+	if not _live:
+		return {}
 	var settings := {}
 	for key in FIELDS:
 		var text: String = _inputs[key].text.strip_edges()
 		if not text.is_valid_float() or not is_finite(text.to_float()):
 			return {}
-		settings[FIELDS[key][1]] = text.to_float()
-	if _live and _live.runway != Pilot.AirData.Runway.DEFAULT:
+		# Preserve the exact bearing of an untouched field, including
+		# values that were rounded for display.
+		var field: String = FIELDS[key][1]
+		var original: float = _live[field]
+		settings[field] = original if text == str(original).trim_suffix(".0") else text.to_float()
+	# Even the historical strip can be a deliberate target when the
+	# departure pad is elsewhere. Never silently replace it on Apply.
+	if _pad or _live.runway != Pilot.AirData.Runway.DEFAULT:
 		settings.runway = _live.runway.duplicate(true)
 	return settings if Pilot.Course.settings(settings) else {}
 
@@ -200,7 +210,19 @@ static func _degrees(value: Variant) -> String:
 func _sync() -> void:
 	_draft = _read()
 	var pilot := _pilot if _pilot else Pilot.new()
-	reading = pilot.view(_craft, _draft)
+	reading = pilot.view(_craft, _draft, _pad)
+	_buttons.Play.text = "Pause   Space" if running else "Play   Space"
+	var stage: int = _craft.state.stage
+	_buttons.Stage.disabled = not _pilot or stage < 0
+	_buttons.Stage.text = "Activate stage %d" % stage if stage >= 0 else (
+		"Engine staged" if reading.get("lit", false) else "No stage available")
+	_buttons.Stage.tooltip_text = "Activate the next stage. This can release hardware and ends guidance."
+	if not reading:
+		_unavailable()
+		return
+	if not _telemetry.visible:
+		_telemetry.show()
+		_director.visible = not _route.visible
 	var preview: bool = not reading.active or _mode != selected or Pilot.Course.settings(_draft) != _live or not _draft
 	for mode in MODES:
 		_paint(mode.capitalize(), selected == mode)
@@ -213,19 +235,36 @@ func _sync() -> void:
 	_labels.Owner.text = (_mode.capitalize() + "    /    " if _mode else "") + reading.status if _pilot else "Detached body"
 	_labels.Clock.text = "T+ %s.%02d" % [UI.clock(reading.elapsed_s), floori(100.0 * fposmod(reading.elapsed_s, 1.0))]
 	_labels.TimeMode.text = "Running" if running else "Paused"
-	_labels.Direction.text = "Bank   + right   /   − left" if selected == "circuit" else (
-		"Course measured from north" if selected == "cruise" else "Intercept the strip from final")
+	var bearing := "Strip  " + _degrees(reading.runway_deg)
+	_labels.Direction.text = bearing + "     + right   /   − left" if selected == "circuit" else (
+		"True course from north" if selected == "cruise" else bearing + "     Intercept on final")
 	_inputs.Heading.editable = selected == "cruise"
-	_buttons.Stage.disabled = not _pilot or reading.stage < 0
-	_buttons.Stage.text = "Activate stage %d" % reading.stage if reading.stage >= 0 else (
-		"Engine staged" if reading.lit else "No stage available")
-	_buttons.Stage.tooltip_text = "Activate the next stage. This can release hardware and ends guidance."
 	_buttons.Engage.text = ("Apply " if reading.active else "Engage ") + selected
 	_buttons.Engage.disabled = not _pilot
 	_buttons.Cancel.disabled = not reading.active
-	_buttons.Play.text = "Pause   Space" if running else "Play   Space"
 	_snapshot(preview)
 	_message(preview)
+
+
+func _unavailable() -> void:
+	# Do not leave a previous aircraft's approach visible after a switch.
+	_director.hide()
+	_route.hide()
+	_telemetry.hide()
+	for key in ["Nose", "Track", "NoseUp", "Slip", "Along", "Across", "Guide", "Legend",
+			"Engines", "Hardware", "Clock", "Direction"]:
+		_labels[key].text = ""
+	_labels.Vessel.text = _craft.state.name
+	_labels.Vessel.tooltip_text = _craft.state.name
+	_labels.Owner.text = _pilot.status if _pilot else "Detached body"
+	_labels.TimeMode.text = "Running" if running else "Paused"
+	_labels.Draft.text = "NO STRIP"
+	_labels.Draft.add_theme_color_override("font_color", UI.SUN)
+	_buttons.Engage.text = "Runway unavailable"
+	_buttons.Engage.disabled = true
+	_buttons.Cancel.disabled = not _pilot or not _pilot.active()
+	_buttons.NextNote.hide()
+	_note("No runway position and bearing are available for this surface.", UI.SUN)
 
 
 func _cue(preview: bool) -> String:
@@ -259,7 +298,7 @@ func _snapshot(preview: bool) -> void:
 		_route.present(r, selected)
 	_telemetry.present(r)
 	_labels.Nose.text = "Heading   " + _degrees(r.heading_deg)
-	_labels.Track.text = "Course   " + _degrees(r.course_deg)
+	_labels.Track.text = "Course   " + _degrees(null if r.status == "Parked" else r.course_deg)
 	_labels.NoseUp.text = "%+.1f°" % (r.pitch_deg if absf(r.pitch_deg) >= 0.05 else 0.0)
 	_labels.Slip.text = "%+.1f°" % (r.beta_deg if absf(r.beta_deg) >= 0.05 else 0.0) if r.airspeed_mps > 0 else "—"
 	_labels.Along.text = UI.distance(r.along_m)

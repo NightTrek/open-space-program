@@ -6,16 +6,19 @@ const System = preload("res://core/astrodynamics/system.gd")
 const HOME := {"system_id": "vela", "version": 1, "body_id": "vela"}
 
 
-static func environment(key: Variant) -> Dictionary:
+## The primary can be a body without a launch surface, including the star.
+static func frame_environment(key: Variant) -> Dictionary:
 	if not key is Dictionary or key.size() != HOME.size() or key.get("system_id") != HOME.system_id \
 			or not System.F.whole(key.get("version")) or key.version != HOME.version \
 			or not key.get("body_id") is String:
 		return {}
-	var body: Dictionary = System.BODIES.get(key.body_id, {})
-	# The root in this edition of the Vela catalog is its star.
-	if not body or not body.parent:
+	return System.environment(key.body_id)
+
+
+static func environment(key: Variant) -> Dictionary:
+	var env := frame_environment(key)
+	if not env or not System.BODIES[key.body_id].parent:
 		return {}
-	var env := System.environment(key.body_id)
 	return env if env.get("surface", false) else {}
 
 

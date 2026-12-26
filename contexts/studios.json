@@ -3,7 +3,8 @@
   "owns": "Draws the workshop and test flights from the installed graph, camera pose and physical readings.",
   "terms": {
     "ghost": "A proposed placement drawn without adding mass.",
-    "pick": "The part or connector under the pointer in the local craft frame."
+    "pick": "The part or connector under the pointer in the local craft frame.",
+    "launch blueprint": "A frozen design. The presentation reads installed poses through drafting's Joints to keep the launch facilities fixed after separation."
   },
   "scopes": {
     "presentation": [
@@ -27,6 +28,7 @@
     "hangar_day",
     "paired_geometry",
     "surface_reading",
-    "worlds"
+    "worlds",
+    "pad_hardware"
   ]
 }

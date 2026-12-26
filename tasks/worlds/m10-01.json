@@ -2,7 +2,8 @@
   "id": "M10-01",
   "goal": "SIM-03",
   "needs": [
-    "M9-03"
+    "M9-03",
+    "M23-00"
   ],
   "paths": [
     "core/worlds",

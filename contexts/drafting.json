@@ -16,7 +16,8 @@
   },
   "api": {
     "core/drafting/plan.gd": "Select, preview, attach, reposition and serialize a connected vehicle.",
-    "core/drafting/library.gd": "Work with examples, pin hardware and recall filed designs."
+    "core/drafting/library.gd": "Work with examples, pin hardware and recall filed designs.",
+    "core/drafting/joints.gd": "Unpack stored part poses for a stable view of the launch facilities after separation."
   },
   "consumes": {
     "catalogue": "Look up connectors and installed equipment by ID.",
@@ -39,6 +40,7 @@
     "load_day",
     "courier",
     "return_day",
-    "site_ui"
+    "site_ui",
+    "pad_ui"
   ]
 }

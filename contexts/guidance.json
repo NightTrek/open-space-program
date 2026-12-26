@@ -34,6 +34,7 @@
     "relaunch_readings",
     "relaunch_controls",
     "return_day",
-    "attitude_day"
+    "attitude_day",
+    "rocket_pad"
   ]
 }

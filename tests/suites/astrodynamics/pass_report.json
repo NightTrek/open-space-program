@@ -1,0 +1,5 @@
+{
+  "suite": "pass_report",
+  "script": "astrodynamics/pass_report.gd",
+  "phases": [{"id": "pass_report", "checks": 71}]
+}

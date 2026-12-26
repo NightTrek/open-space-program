@@ -50,9 +50,11 @@ static func _departure(a: Dictionary, b: Dictionary, offset: float, reach: float
 static func _fourth(arc: Dictionary) -> float:
 	if not arc.has("coast") or arc.get("polynomial", false):
 		return 0.0
-	var origin: Dictionary = arc.coast.initial
-	var r: float = arc.radius
-	var mu: float = arc.mu
+	return conic_fourth(arc.coast.initial, arc.radius, arc.mu)
+
+
+## Bound the fourth derivative of a two-body position on radii >= r.
+static func conic_fourth(origin: Dictionary, r: float, mu: float) -> float:
 	var r0 := F.norm(origin.position_m)
 	var speed2 := F.dot(origin.velocity_mps, origin.velocity_mps) + maxf(0.0, 2.0 * mu * (1.0 / r - 1.0 / r0))
 	return 2.0 * mu * mu / r ** 5 + 24.0 * mu * speed2 / r ** 4

@@ -15,6 +15,7 @@ Press **M** and choose **Open atlas**. Switch to **Vela system** to see the moon
 | Examine another flight or world | Choose it in the target list, then **Focus** |
 | Extend or shorten the prediction | Edit **Span** in seconds or hold Shift while scrolling |
 | Inspect a future point | Click the curve, select an event or drag the ruler |
+| [Inspect all close passes](27-passes.md) | Choose a body or flight, then **Target → All passes** |
 | Pin an exact time | Enter a **Delay** in seconds and press Enter |
 | Return the cursor to the ship | **Now** |
 | Recenter or return to flight | **F** to refit, **Esc** to leave |

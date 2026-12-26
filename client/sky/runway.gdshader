@@ -4,6 +4,7 @@ uniform float radius_m;
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 uniform vec2 size_m;
 uniform float centre_z;
+uniform ivec4 digits = ivec4(63, 111, 91, 7);
 
 void vertex() {
 	vec2 horizontal = VERTEX.xz + vec2(0.0,centre_z);
@@ -48,8 +49,8 @@ void fragment() {
 	white += paint(vec2(x-13.0,run-162.0),vec2(1.19,5.6));
 	white += paint(vec2(mod(x,4.0)-2.0,run-16.5),vec2(1.22,7.97)) * step(3.0,x) * step(x,24.0);
 	white += paint(vec2(x,run-5.0),vec2(26.0,0.72));
-	// 36 on the forward threshold, 18 on the reverse.
-	int mask = UV.y > 0.5 ? (p.x < 0.0 ? 79 : 125) : (p.x < 0.0 ? 6 : 127);
+	// Read either designation while facing down the strip from its threshold.
+	int mask = UV.y > 0.5 ? (p.x < 0.0 ? digits.x : digits.y) : (p.x < 0.0 ? digits.z : digits.w);
 	white += stencil(vec2(p.x-sign(p.x)*3.59,run-35.0),mask);
 	float amber = paint(vec2(x-30.5,0.0),vec2(0.21,1.0));
 	amber += paint(vec2(x-32.83,mod(x+run,4.0)-2.0),vec2(1.06,1.0));

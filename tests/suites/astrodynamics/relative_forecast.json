@@ -1,0 +1,5 @@
+{
+  "suite": "relative_forecast",
+  "script": "astrodynamics/relative_forecast.gd",
+  "phases": [{"id": "relative_forecast", "checks": 85}]
+}

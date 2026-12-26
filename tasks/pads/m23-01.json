@@ -1,0 +1,17 @@
+{
+  "id": "M23-01",
+  "goal": "SIM-02",
+  "needs": [
+    "M22-01"
+  ],
+  "paths": [
+    "core/rigid/body.gd",
+    "core/rigid/contact.gd",
+    "core/rigid/pad.gd",
+    "contexts/dynamics.json",
+    "docs/proposals/pad-kinematics.md",
+    "tests/rigid/pad.gd",
+    "tests/suites/dynamics/pad_kinematics.json"
+  ],
+  "accept": "Orient real aircraft and rockets at a chosen latitude, longitude and bearing. Verify motion at tilted poles and arbitrary epochs, moving ground, a resting vehicle and default flight compatibility."
+}

@@ -1,0 +1,28 @@
+{
+  "suite": "pad_hardware",
+  "script": "sky/pad_hardware.gd",
+  "phases": [
+    {
+      "id": "pad_hardware",
+      "checks": 206
+    }
+  ],
+  "rendered": [
+    "SKY.detail.pad_rocket",
+    "SKY.detail.pad_ascent",
+    "SKY.detail.pad_runway",
+    "SKY.detail.pad_07",
+    "SKY.detail.pad_25",
+    "SKY.detail.pad_pilot",
+    "SKY.markings.pad_07",
+    "SKY.markings.pad_25"
+  ],
+  "screenshots": {
+    "SKY.png.pad_rocket": "sky_pad_rocket.png",
+    "SKY.png.pad_ascent": "sky_pad_ascent.png",
+    "SKY.png.pad_runway": "sky_pad_runway.png",
+    "SKY.png.pad_07": "sky_pad_07.png",
+    "SKY.png.pad_25": "sky_pad_25.png",
+    "SKY.png.pad_pilot": "sky_pad_pilot.png"
+  }
+}

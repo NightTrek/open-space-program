@@ -1,11 +1,12 @@
 extends Node3D
-## An offshore airfield on the solver's launch meridian.
+## Physical dimensions follow the aircraft pilot's strip. Forward is −Z.
 
 const G = preload("res://client/flight_art/geometry.gd")
 const S = preload("res://client/sky/runway.gdshader")
 const LENGTH := 2100.0
 const WIDTH := 68.0
 const FRONT := 76.0
+const DIGITS := [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
 const CENTRE := FRONT - 0.5*LENGTH
 var _radar: MeshInstance3D
 var _sock: MeshInstance3D
@@ -106,9 +107,21 @@ func _hangar(dock: G, p: Vector3) -> void:
 			dock.box(p+Vector3(-15+5*k,5.9,side*21),Vector3(0.56,12,0.65),G.WHITE)
 
 
-func sync(radius: float, wind: Vector3, clock: float) -> void:
+## A true bearing rounded to the nearest ten degrees. North is 36.
+static func numbers(angle_rad: float) -> Vector2i:
+	var tenth := roundi(fposmod(rad_to_deg(angle_rad), 360.0) / 10.0)
+	return Vector2i((tenth + 35) % 36 + 1, (tenth + 17) % 36 + 1)
+
+
+func sync(radius: float, wind: Vector3, clock: float, angle_rad := PI / 2.0) -> void:
+	var labels := numbers(angle_rad)
+	_tarmac.set_shader_parameter("digits", Vector4i(DIGITS[labels.x / 10], DIGITS[labels.x % 10],
+		DIGITS[labels.y / 10], DIGITS[labels.y % 10]))
 	_tarmac.set_shader_parameter("radius_m",radius)
 	$Fittings.material_override.set_shader_parameter("radius_m",radius)
+	# Keep the mast fittings on the same curved plane as their supports.
+	_radar.position.y = 29.0 - Vector2(_radar.position.x, _radar.position.z).length_squared() / (2.0 * radius)
+	_sock.position.y = 9.91 - Vector2(_sock.position.x, _sock.position.z).length_squared() / (2.0 * radius)
 	_radar.rotation.y = fmod(clock*0.66,TAU)
 	var heading := atan2(wind.x,wind.z)
 	var lean := PI - atan2(Vector2(wind.x,wind.z).length(),1.62)

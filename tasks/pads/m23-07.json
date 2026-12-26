@@ -1,0 +1,31 @@
+{
+  "id": "M23-07",
+  "goal": "QA-04",
+  "needs": [
+    "M23-03",
+    "M23-04",
+    "M23-06"
+  ],
+  "paths": [
+    "client/flightline/aircraft.gd",
+    "client/flightline/deck.gd",
+    "client/relaunch/departure.gd",
+    "client/sandbox/checkride.gd",
+    "core/flightline/berths.gd",
+    "core/flightline/flight.gd",
+    "contexts/range.json",
+    "docs/constraint-review.md",
+    "tests/flightline/pad_day.gd",
+    "tests/suites/range/pad_day.json",
+    "project.godot",
+    "README.md",
+    "docs/13-engineering.md",
+    "docs/24-launch-sites.md",
+    "docs/26-geographic-launches.md",
+    "docs/assets/geographic_bay.png",
+    "docs/assets/geographic_return.png",
+    "docs/assets/geographic_heading.png",
+    "docs/assets/geographic_orbit.png"
+  ],
+  "accept": "Fly Swift back to its own strip while changing the next rollout to a polar launch. Resume under power and reach polar orbit with the other vehicles secured. Inspect the map and restore both disk generations across five application sessions."
+}

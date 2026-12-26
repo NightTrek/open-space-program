@@ -117,7 +117,8 @@ func guide(link: Formation, flight: Flight, target_m: float, heading_deg: Varian
 	if link.locked:
 		return _reject(Formation.RELEASE_FIRST)
 	var computer := Flight.Computer.new()
-	if not computer.engage(flight.bodies[0], target_m, heading_deg):
+	var ship: Flight.Craft = flight.bodies[0]
+	if not computer.engage(ship, target_m, heading_deg, flight.local_pad(ship)):
 		return _reject(computer.reason)
 	return end(link)
 

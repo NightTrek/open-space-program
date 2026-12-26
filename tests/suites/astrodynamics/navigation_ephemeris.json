@@ -1,0 +1,5 @@
+{
+  "suite": "navigation_ephemeris",
+  "script": "astrodynamics/navigation_ephemeris.gd",
+  "phases": [{"id": "navigation_ephemeris", "checks": 48}]
+}

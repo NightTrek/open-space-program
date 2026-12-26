@@ -1,0 +1,33 @@
+{
+  "id": "M24-04",
+  "goal": "QA-04",
+  "needs": [
+    "M24-03"
+  ],
+  "paths": [
+    "client/atlas/atlas.gd",
+    "client/atlas/console.gd",
+    "client/atlas/ink.gd",
+    "client/atlas/plot.gd",
+    "client/atlas/pass_view.gd",
+    "client/atlas/pass_layout.gd",
+    "client/atlas/pass_plot.gd",
+    "client/atlas/pass_job.gd",
+    "client/flightline/navigation_map.gd",
+    "client/sandbox/checkride.gd",
+    "tests/astrodynamics/pass_ui.gd",
+    "tests/astrodynamics/pass_day.gd",
+    "tests/suites/astrodynamics/pass_ui.json",
+    "tests/suites/astrodynamics/pass_day.json",
+    "README.md",
+    "project.godot",
+    "docs/16-atlas.md",
+    "docs/27-passes.md",
+    "docs/constraint-review.md",
+    "docs/proposals/pass-view.md",
+    "docs/assets/passes_orbit.png",
+    "docs/assets/passes_transfer.png",
+    "docs/assets/passes_pair.png"
+  ],
+  "accept": "Inspect repeated close passes, a real rehearsal and two different launches in four sessions. Pin an observed turn, measure the physical separation at one clock, check both disk generations and exercise cancellation and typed body targets through the sandbox controls."
+}

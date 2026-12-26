@@ -10,14 +10,22 @@ const ROUTE := ["Launch roll", "Rotate", "Climb", "Cruise", "Crosswind", "Downwi
 	"Final", "Flare", "Rollout", "Parked"]
 
 
-static func settings(options: Dictionary) -> Dictionary:
+static func settings(options: Dictionary, environment := {}, pad := {}) -> Dictionary:
 	var chosen := DEFAULT.duplicate(true)
 	chosen.merge(options, true)
-	if chosen.size() != DEFAULT.size():
+	if chosen.size() != DEFAULT.size() or not chosen.runway is Dictionary:
 		return {}
+	if pad:
+		var strip := Runway.from_pad(environment, pad)
+		if not strip:
+			return {}
+		strip.merge(chosen.runway, true)
+		chosen.runway = strip
 	chosen.runway = Runway.resolve(chosen.runway)
 	if not chosen.runway:
 		return {}
+	if pad and not options.has("heading_deg"):
+		chosen.heading_deg = Runway.bearing_deg(chosen.runway)
 	for field in DEFAULT:
 		if field != "runway" and not F.number(chosen[field]):
 			return {}

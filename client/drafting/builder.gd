@@ -14,6 +14,7 @@ const LoadPanel = preload("res://client/load_paths/panel.gd")
 const Loads = preload("res://core/load_paths/loads.gd")
 signal rollout(blueprint: Dictionary)
 signal site_requested(key: Dictionary)
+signal pad_requested(key: Dictionary, pad: Dictionary)
 signal resume_range
 signal backup
 signal message(text: String)
@@ -144,7 +145,7 @@ func _choose_site() -> void:
 
 
 func _overlay_closed() -> void:
-	if popup.mode == "Sites" and $Site.is_visible_in_tree():
+	if popup.mode in ["Sites", "Pad"] and $Site.is_visible_in_tree():
 		$Site.grab_focus()
 
 
@@ -353,6 +354,9 @@ func _inspect() -> void:
 
 func _action(id: String, key: Variant) -> void:
 	match id:
+		"pad":
+			pad_requested.emit(key.key.duplicate(true), key.pad.duplicate(true))
+			return
 		"site":
 			site_requested.emit(key.duplicate(true))
 			return

@@ -75,7 +75,7 @@ Changing bays files the active design and resumes the most recent design in the 
 
 The solver integrates translation, attitude, angular rates and actual propellant draw. Changing the hardware changes mass distribution, moment arms, propulsion, drag, lift, contact forces and available control authority. A separated stage becomes its own physical body. The camera, predicted orbit and structural overlays read these measurements. Catalog ratings can also describe hardware for systems still under development. The example flight does not pay credits, consume a warehouse item or earn research.
 
-The engineering range currently uses a smooth spherical contact surface. Visible hills, the pier and the launch tower do not collide with vehicles. Bodies are integrated independently. Heating and loading are measurements, and no stress threshold automatically destroys a design. The guidance computer is tuned for eastbound launchers. Aircraft and unusual assemblies may require manual control. See the [open review record](constraint-review.md) for the corresponding model choices.
+The engineering range currently uses a smooth spherical contact surface. Visible hills, the pier and the launch tower do not collide with vehicles. Bodies are integrated independently. Heating and loading are measurements, and no stress threshold automatically destroys a design. The guidance computer follows the [launch bearing](26-geographic-launches.md) at the pad. Press **H** to select a different flight plane. Aircraft and unusual assemblies may require manual control. See the [open review record](constraint-review.md) for the corresponding model choices.
 
 ## Reproduce the journey
 

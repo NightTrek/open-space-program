@@ -1,0 +1,38 @@
+{
+  "suite": "pass_day",
+  "script": "astrodynamics/pass_day.gd",
+  "phases": [
+    {
+      "id": "pass_orbit",
+      "checks": 26
+    },
+    {
+      "id": "pass_transfer",
+      "checks": 23
+    },
+    {
+      "id": "pass_peer",
+      "checks": 12
+    },
+    {
+      "id": "pass_restore",
+      "checks": 30
+    }
+  ],
+  "rendered": [
+    "PASSES.passes_orbit.legible.0",
+    "PASSES.passes_orbit.legible.1",
+    "PASSES.passes_orbit.legible.2",
+    "PASSES.passes_transfer.legible.0",
+    "PASSES.passes_transfer.legible.1",
+    "PASSES.passes_transfer.legible.2",
+    "PASSES.passes_pair.legible.0",
+    "PASSES.passes_pair.legible.1",
+    "PASSES.passes_pair.legible.2"
+  ],
+  "screenshots": {
+    "PASSES.render.passes_orbit": "passes_orbit.png",
+    "PASSES.render.passes_transfer": "passes_transfer.png",
+    "PASSES.render.passes_pair": "passes_pair.png"
+  }
+}

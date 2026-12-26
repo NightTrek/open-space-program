@@ -1,0 +1,9 @@
+{
+  "suite": "rocket_pad",
+  "script": "autopilot/pad_bearing.gd",
+  "phases": [
+    {"id": "rocket_geometry", "checks": 174},
+    {"id": "rocket_spire", "checks": 39},
+    {"id": "rocket_dart", "checks": 39}
+  ]
+}

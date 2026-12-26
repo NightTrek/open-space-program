@@ -44,11 +44,10 @@ func _cue(key: String, inverse: Array, world: Array) -> void:
 func present(s: Dictionary, reading: Dictionary) -> void:
 	_r = reading
 	var back := F.conjugate(s.attitude_q)
-	var frame := F.spin(F.IDENTITY, s.environment.rotation_rps, s.tick / float(s.hz))
 	var site: Dictionary = reading.options.runway
-	var up := F.rotate(frame, site.up)
-	var ahead := F.rotate(frame, site.forward)
-	var side := F.cross(ahead, up)
+	var up: Array = reading.runway_axes.up
+	var ahead: Array = reading.runway_axes.forward
+	var side: Array = reading.runway_axes.right
 	var radius: float = s.environment.radius_m
 	var near_site := F.dot(up, reading.up) > 0.0
 	_surface.set_shader_parameter("near_site", near_site)

@@ -15,7 +15,9 @@ const COUPLED := "flightline/3"
 const STEERING := "flightline/4"
 const AIRCRAFT := "flightline/5"
 const SITES := "flightline/6"
+const PADS := "flightline/7"
 const Origins = Flight.Origins
+const Placement = Flight.Placement
 var serial := 0
 var flights := []
 var selected := -1
@@ -28,6 +30,9 @@ var _site := Origins.HOME.duplicate()
 # chooses another site, retain explicit identities even if they later
 # return home and retire their other flights.
 var _record_origins := false
+var _pad := Placement.DEFAULT.duplicate()
+var _record_pads := false
+var _frames := Flight.History.Frames.vela()
 
 
 func _reject(text: String) -> bool:
@@ -65,8 +70,16 @@ func select(index: int, piece := 0) -> bool:
 
 ## Resolve the selected piece. A stage may still orbit the launch world
 ## after the primary has crossed into a different gravitational frame.
+func primary_key() -> Dictionary:
+	return current().primary_key(focus) if active() else {}
+
+
 func primary_id() -> String:
-	return Flight.Reference.System.primary(active().state.environment) if active() else ""
+	return primary_key().get("body_id", "")
+
+
+func navigation_frame(target := {}) -> Dictionary:
+	return current().navigation_frame(focus, _frames, target) if active() else {}
 
 
 func current() -> Flight:
@@ -260,13 +273,30 @@ func burn(action: String, args: Dictionary = {}) -> bool:
 ## The selected site applies only to future launches. Existing bodies
 ## keep their reference frame and immutable origin through later changes.
 func launch_site() -> Dictionary:
-	return Origins.describe(_site)
+	var result := Origins.describe(_site)
+	result.pad = _pad.duplicate()
+	return result
+
+
+func place_pad(key: Variant, pad: Variant) -> bool:
+	var point := Placement.resolve(pad)
+	if not key is Dictionary or key != _site or not Origins.environment(key):
+		return _reject("Select the body again before placing this launch point.")
+	if not point:
+		return _reject("Check the launch coordinates and true bearing.")
+	_pad = point
+	_record_pads = _record_pads or _pad != Placement.DEFAULT
+	_record_origins = _record_origins or _record_pads
+	reason = ""
+	return true
 
 
 func select_site(key: Variant) -> bool:
 	var selected_site := Origins.describe(key)
 	if not selected_site:
 		return _reject("The launch site or its catalog edition is not available.")
+	if _site != selected_site.key:
+		_pad = Placement.DEFAULT.duplicate()
 	_site = selected_site.key
 	_record_origins = _record_origins or _site != Origins.HOME
 	reason = ""
@@ -277,7 +307,7 @@ func launch(blueprint_data: Dictionary) -> bool:
 	if serial == 0x7fffffffffffffff:
 		return _reject("The launch counter cannot represent another flight.")
 	var flight := Flight.new()
-	if not flight.launch(blueprint_data, clock_s, _site):
+	if not flight.launch(blueprint_data, clock_s, _site, _pad):
 		return _reject(flight.reason)
 	serial += 1
 	flight.id = serial
@@ -377,13 +407,24 @@ func snapshot() -> Dictionary:
 		out.site = _site.duplicate(true)
 		for i in flights.size():
 			out.flights[i].origin = flights[i].origin.duplicate(true)
+	if _record_pads:
+		out.schema = PADS
+		out.pad = _pad.duplicate()
+		for i in flights.size():
+			out.flights[i].pad = flights[i].pad.duplicate()
 	return out
 
 
 func restore(raw: Variant) -> bool:
-	if not raw is Dictionary or raw.get("schema") not in [SITES, AIRCRAFT, STEERING, COUPLED, VERSION, LEGACY]:
+	if not raw is Dictionary or raw.get("schema") not in [PADS, SITES, AIRCRAFT, STEERING, COUPLED, VERSION, LEGACY]:
 		return false
-	var multiple: bool = raw.schema == SITES
+	var placed: bool = raw.schema == PADS
+	if placed != raw.has("pad"):
+		return false
+	var point := Placement.read(raw.get("pad", Placement.DEFAULT))
+	if not point:
+		return _reject("The saved launch coordinates are invalid.")
+	var multiple: bool = placed or raw.schema == SITES
 	if multiple != raw.has("site"):
 		return false
 	var next_site := Origins.describe(raw.get("site", Origins.HOME))
@@ -412,6 +453,8 @@ func restore(raw: Variant) -> bool:
 	for entry in raw.flights:
 		if not entry is Dictionary or multiple != entry.has("origin"):
 			return _reject("A saved flight is missing its original launch site or uses the wrong format.")
+		if placed != entry.has("pad"):
+			return _reject("The saved flight has incompatible launch coordinates.")
 		var restored := Records.read(entry, raw.clock_s, loaded.size() + 1 if legacy else 0)
 		if not restored:
 			return _reject("Flight history does not match the assembled vehicles.")
@@ -439,6 +482,8 @@ func restore(raw: Variant) -> bool:
 		return _reject("The saved approaches must match both launch histories and their physical vehicles.")
 	_berths = berths
 	_site = next_site.key
+	_pad = point
+	_record_pads = placed
 	_record_origins = multiple
 	flights = loaded
 	serial = counter

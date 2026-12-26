@@ -1,0 +1,5 @@
+{
+  "suite": "navigation_frames",
+  "script": "astrodynamics/navigation_frames.gd",
+  "phases": [{"id": "navigation_frames", "checks": 63}]
+}

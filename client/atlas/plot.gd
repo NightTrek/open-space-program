@@ -126,10 +126,10 @@ func hidden(p: Array, at: Vector2) -> bool:
 # position before normalization so a change of map focus cannot shift the
 # apparent light. A direction at the star's centre is undefined.
 func _sunlight(frame: String, epoch_s: float, p := F.ZERO) -> Dictionary:
-	var light := System.state("star", epoch_s, frame)
+	var light := System.state(atlas.destinations.root_id, epoch_s, frame)
 	var ray := F.add(light.position_m, p, -1.0) if light else F.ZERO
 	var distance := F.norm(ray)
-	var radius: float = System.BODIES.star.radius_m
+	var radius: float = System.BODIES[atlas.destinations.root_id].radius_m
 	return {"sun": F.scale(ray, 1.0 / distance) if distance else F.ZERO.duplicate(),
 		"sun_distance_m": distance, "sun_radius_rad": asin(minf(1.0, radius / distance)) if distance else 0.0}
 

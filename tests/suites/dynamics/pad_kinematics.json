@@ -1,0 +1,7 @@
+{
+  "suite": "pad_kinematics",
+  "script": "rigid/pad.gd",
+  "phases": [
+    {"id": "pad_kinematics", "checks": 362}
+  ]
+}
