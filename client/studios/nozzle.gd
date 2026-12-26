@@ -141,13 +141,15 @@ func _pipe(points: Array, radius: float, tint: Color, sides := 12) -> void:
 		normals = outward
 
 
-# Radial bearing covers. Match the physical pipe section even on very
-# slender engines whose unit height is several times the radial distance.
+# Match the pipe's circular section in physical space. Bearing caps are
+# radial, but a coolant coupling faces along the normal of a tapered bell.
 func _cover(start: Vector3, axis: Vector3, radius: float, depth: float, tint: Color, sides := 24) -> void:
 	var center := start + axis * depth
 	_pipe([start, center], radius, tint, sides)
-	var up := Vector3.UP * _aspect * radius
-	var across := axis.cross(Vector3.UP) * radius
+	var stretch := Vector3(1.0, _aspect, 1.0)
+	var normal := (axis / stretch).normalized()
+	var across := normal.cross(Vector3.UP).normalized() * radius
+	var up := across.cross(normal) * stretch
 	var point := center + up
 	for i in sides:
 		var theta := TAU * (i + 1) / sides

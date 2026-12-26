@@ -200,13 +200,18 @@ func _cryogenic(h: float, throat: float, split: bool) -> void:
 		if i == 0:
 			_hoop(exit, 0.075, 0.042, OXIDE, 96)
 			var elbow := port * 0.486 + Vector3.UP * (base - 0.145)
-			var seat := port * (exit.x + 0.092) + Vector3.UP * exit.y
+			# Turn the coupling to meet the jacket squarely. A radial pipe
+			# would cut through the liner at the lower edge of the joint.
+			var jacket := port * exit.x + Vector3.UP * exit.y
+			var axis := (port + Vector3.UP * exit.z * _aspect).normalized()
+			axis.y *= _aspect
+			var seat := jacket + axis * 0.132
 			_pipe([port * 0.61 + Vector3.UP * (base + 0.05), port * 0.61 + Vector3.UP * (base - 0.076),
-				elbow, seat, port * exit.x + Vector3.UP * exit.y], 0.041, INOX, 16)
+				elbow, seat, jacket + axis * 0.024], 0.041, INOX, 16)
 			for t in [0.30, 0.74]:
 				_pipe([elbow.lerp(seat, t - 0.035), elbow.lerp(seat, t + 0.035)], 0.048, OXIDE, 16)
 				_pipe([elbow.lerp(seat, t - 0.012), elbow.lerp(seat, t + 0.012)], 0.05, NICKEL, 16)
-			_cover(port * exit.x + Vector3.UP * exit.y, port, 0.063, 0.071, NICKEL, 16)
+			_cover(jacket - axis * 0.005, axis, 0.063, 0.076, NICKEL, 16)
 		else:
 			_pipe([port * 0.61 + Vector3.UP * (base + 0.05), port * 0.61 + Vector3.UP * (base - 0.093),
 				port * 0.434 + Vector3.UP * (base - 0.094), port * 0.276 + Vector3.UP * 0.816], 0.069, INOX, 16)

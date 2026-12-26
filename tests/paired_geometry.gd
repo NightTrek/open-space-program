@@ -18,6 +18,35 @@ func _mouth(mesh: Mesh) -> float:
 	return edge
 
 
+# Read the fitted bore itself, including its taper between the sampled
+# rings. External fittings must terminate outside this inner surface.
+func _clear_liner(mesh: Mesh) -> bool:
+	var a := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var colors: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var bore := {}
+	var liner := Assets.Paired.BORE.a8
+	for i in points.size():
+		if colors[i].a8 == liner:
+			var p := points[i]
+			bore[p.y] = Vector2(p.x, p.z).length()
+	var levels := bore.keys()
+	if levels.size() < 2:
+		return false
+	levels.sort()
+	for i in points.size():
+		var p := points[i]
+		if colors[i].a8 == liner or p.y <= levels.front() or p.y >= levels.back():
+			continue
+		var j := levels.bsearch(p.y)
+		var lo: float = levels[j - 1]
+		var hi: float = levels[j]
+		var radius: float = remap(p.y, lo, hi, bore[lo], bore[hi])
+		if Vector2(p.x, p.z).length() < radius - 1e-5:
+			return false
+	return true
+
+
 func _tinted(colors: PackedColorArray, tint: Color) -> bool:
 	for c in colors:
 		if absf(c.r - tint.r) < 0.005 and absf(c.g - tint.g) < 0.005 and absf(c.b - tint.b) < 0.005:
@@ -101,12 +130,15 @@ func _profiles() -> void:
 	# A raised fitting must not stretch the round exit into an ellipse
 	# when the shared recipe is baked to the catalogue dimensions.
 	var distorted := []
+	var obstructed := []
 	var shells := []
 	var effects := FlightView.Effects.new()
 	for p in Catalog.all().values():
 		if p.shape not in ["engine", "thruster", "booster"]:
 			continue
 		var mesh := kits.mesh_for(p)
+		if not _clear_liner(mesh):
+			obstructed.append(p.id)
 		var plume := effects.exhaust(p.propellant)
 		var tone: Variant = plume.material_override.get_shader_parameter("fuel_tint")
 		if not tone is Color or tone.a <= 0.0:
@@ -119,6 +151,7 @@ func _profiles() -> void:
 		if radii.distance_to(Vector2.ONE * Assets.nozzle_radius(p)) >= 1e-5:
 			distorted.append(p.id)
 	check("paired.round_exits", distorted, [])
+	check("paired.clear_liners", obstructed, [])
 	check("paired.smooth_plumes", shells, [])
 	check("paired.cycles", engines.keys(), MOUTHS.keys())
 	check("paired.fluids", tanks.keys(), ["ethanol", "propane", "oxygen", "nitrous", "hydrogen", "methane"])
