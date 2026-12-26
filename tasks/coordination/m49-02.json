@@ -9,5 +9,11 @@
   "paths": [
     "verification/claims"
   ],
-  "accept": "Check a general exclusion argument and exhaust a documented finite model. State the bounds, compare each modeled transition with the real ledger and show a small counterexample when the atomic check is deliberately split."
+  "accept": "Check a general exclusion argument and exhaust a documented finite model. State the bounds, compare each modeled transition with the real ledger and show a small counterexample when the atomic check is deliberately split.",
+  "status": "done",
+  "evidence": {
+    "revision": "7022a8aa579254d124e891eca134c16473cc450f",
+    "command": "python3 -B verification/claims/test_claims.py && python3 -B verification/claims/check.py && python3 -B verification/run.py --prove",
+    "result": "Prefix and serial-commit obligations P1 through P4 passed on the stated model. Explored 31,407 states and 102,828 transitions, including rollback. All 486 reachable state and command pairs matched SQLite. A split check and write exposed an overlapping grant in eight steps."
+  }
 }
