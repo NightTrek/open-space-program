@@ -1,0 +1,25 @@
+{
+  "suite": "oriel_day",
+  "script": "flightline/oriel/journey.gd",
+  "phases": [
+    {"id": "oriel_launch", "checks": 40},
+    {"id": "oriel_turn", "checks": 77},
+    {"id": "oriel_practice", "checks": 76}
+  ],
+  "rendered": [
+    "ORIEL_DAY.oriel_bearing.legible.0",
+    "ORIEL_DAY.oriel_bearing.legible.1",
+    "ORIEL_DAY.oriel_bearing.legible.2",
+    "ORIEL_DAY.oriel_watch.legible.0",
+    "ORIEL_DAY.oriel_watch.legible.1",
+    "ORIEL_DAY.oriel_watch.legible.2",
+    "ORIEL_DAY.oriel_return.legible.0",
+    "ORIEL_DAY.oriel_return.legible.1",
+    "ORIEL_DAY.oriel_return.legible.2"
+  ],
+  "screenshots": {
+    "ORIEL_DAY.render.oriel_bearing": "oriel_bearing.png",
+    "ORIEL_DAY.render.oriel_watch": "oriel_watch.png",
+    "ORIEL_DAY.render.oriel_return": "oriel_return.png"
+  }
+}

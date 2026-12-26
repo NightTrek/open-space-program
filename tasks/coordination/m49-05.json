@@ -13,5 +13,11 @@
     "tools/test_claim_generations.py",
     "docs/proposals/claim-generations.md"
   ],
-  "accept": "Demonstrate the stale release on the old API, then retain the newer record under a checked release. Test contenders from separate processes, rollback, migration, old rows and indexed folder claims. Document the compatibility path and the limits of local coordination."
+  "accept": "Demonstrate the stale release on the old API, then retain the newer record under a checked release. Test contenders from separate processes, rollback, migration, old rows and indexed folder claims. Document the compatibility path and the limits of local coordination.",
+  "status": "done",
+  "evidence": {
+    "revision": "7022a8aa579254d124e891eca134c16473cc450f",
+    "command": "python3 -B tools/test_claim_generations.py && python3 -B tools/test_tasks.py && python3 -B verification/run.py --prove",
+    "result": "Ten receipt tests and 22 task tests passed. Three guarded retry cases were checked against SQLite and G1 held for distinct acquisitions checked by updated clients. Label-only retries and reused generations remain explicit counterexamples. Legacy unguarded behavior is unchanged."
+  }
 }

@@ -25,6 +25,8 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 
 ![Aster above the atmosphere after staging, pictured in the running sandbox](docs/assets/sandbox_release.png)
 
+Press **I** in flight to [ask Oriel for a bearing](docs/survey-pilot.md). Mark a place below the vehicle or watch the direction back to the launch site as you fly.
+
 ## Build your own vehicle
 
 Choose **Site** in either bay to [compare launch conditions on Vela, Skein and Orra](docs/24-launch-sites.md). [Set the launch coordinates and true bearing](docs/26-geographic-launches.md), fly the same hardware from several sites and switch between flights on one clock.

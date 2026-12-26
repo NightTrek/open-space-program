@@ -24,6 +24,8 @@ const SHORTCUTS := {KEY_Z:"Full", KEY_X:"Cut", KEY_G:"Gear", KEY_B:"Brake",
 	KEY_F:"Flap", KEY_P:"Chute", KEY_ENTER:"Stage"}
 signal navigate(page: String)
 signal message(text: String)
+var survey_pilot := false
+var _oriel
 var session: Workshop
 var rate := 0.0
 var sky := Exterior.new()
@@ -83,6 +85,8 @@ func _ready() -> void:
 	_power.runway.connect(_aircraft)
 	_power.departure.connect(_depart)
 	_power.message.connect(_issue)
+	if survey_pilot:
+		_transport.offer_pilot(_survey)
 	_transport.message.connect(_issue)
 	_transport.request.connect(command)
 	_transport.set_speed.connect(set_speed)
@@ -109,6 +113,8 @@ func _visibility() -> void:
 		pause()
 		_report.hide()
 		pages.put_away()
+		if _oriel:
+			_oriel.discard()
 
 
 func present(workshop: Workshop) -> void:
@@ -179,6 +185,11 @@ func _map() -> void:
 
 func _atlas() -> void:
 	pages.open(self, "Atlas", NavigationMap)
+
+
+func _survey() -> void:
+	if survey_pilot:
+		_oriel = pages.open(self, "Oriel", load("res://client/flightline/oriel/page.gd"))
 
 
 func _steer() -> void:
@@ -283,6 +294,8 @@ func refresh(backlog := false) -> void:
 	_gauges.present(craft)
 	_power.present(line)
 	_transport.present(craft, rate, _goal, line.clock_s)
+	if _oriel:
+		_transport.survey(_oriel.callout(line))
 	var log: Array = line.current().events
 	if _last_event != log.size():
 		_last_event = log.size()
@@ -388,6 +401,10 @@ func _input(event: InputEvent) -> void:
 			focus.release_focus()
 			get_viewport().set_input_as_handled()
 		return
+	# Let the focused pilot button consume activation without also staging
+	# or changing the clock. Focus is cleared when the panel hides.
+	if survey_pilot and focus == _transport.pilot and key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		return
 	if AXES.has(key):
 		if event.pressed:
 			_held[key] = true
@@ -421,6 +438,8 @@ func _input(event: InputEvent) -> void:
 		_depart()
 	elif key == KEY_T:
 		_steer()
+	elif key == KEY_I and survey_pilot and not event.is_command_or_control_pressed() and not event.alt_pressed:
+		_survey()
 	else:
 		return
 	get_viewport().set_input_as_handled()
