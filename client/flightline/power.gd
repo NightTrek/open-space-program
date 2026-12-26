@@ -87,15 +87,12 @@ func _ready() -> void:
 	_throttle.max_value = 1.0
 	_throttle.step = 0.001
 	_throttle.add_theme_stylebox_override("focus", UI.focus_ring())
-	_describe(_throttle, "Throttle", "Adjust throttle. Shortcut Z for full, X to cut.")
 	_throttle.value_changed.connect(func(value):
 		if not _sync:
 			request.emit("throttle", value))
 	add_child(_throttle)
 	_button("Full", 14, 204, 101, "Full   Z")
 	_button("Cut", 122, 204, 101, "Cut   X")
-	_describe($Full, "Full throttle", "Set throttle to full. Shortcut Z.")
-	_describe($Cut, "Cut throttle", "Cut throttle. Lit solid motors keep burning. Shortcut X.")
 	for button in [$Runway, $Departure, $Full, $Cut]:
 		_quiet(button)
 	_thrust = UI.text(self, Rect2(14, 244, 209, 24), "", 15)
@@ -151,6 +148,16 @@ func _buttons(s: Dictionary, station: Dictionary) -> void:
 		return
 	_display = current
 	_emphasize("manual" if _guiding else ("stage" if s.bay == "horizontal" else "orbit"))
+	# Manual takeover from ascent resets throttle before the accepted command
+	# runs. A throttle request then applies its own setting.
+	var takeover := ""
+	var power_note := ""
+	if station.id == "ascent":
+		takeover = "\nIf accepted, this cancels ascent guidance and cuts throttle.\nLit solid motors keep burning."
+		power_note = "\nIf accepted, this cancels ascent guidance."
+	_describe(_throttle, "Throttle", "Adjust throttle. Shortcut Z for full, X to cut." + power_note)
+	_describe($Full, "Full throttle", "Set throttle to full. Shortcut Z." + power_note)
+	_describe($Cut, "Cut throttle", "Cut throttle. Lit solid motors keep burning. Shortcut X." + power_note)
 	$Guide.disabled = not station.can_steer
 	$Guide.text = "Take manual control" if _guiding else "Guide to orbit"
 	var detail := "Stop guidance and take manual control." if _guiding else \
@@ -161,29 +168,35 @@ func _buttons(s: Dictionary, station: Dictionary) -> void:
 		detail = "Detached stage. Select a primary vehicle in Flights for guidance."
 	elif station.id == "berthing":
 		detail = "End the pair and give this vehicle manual control."
+	elif station.id == "ascent":
+		detail = "Take manual control." + takeover
 	_describe($Guide, $Guide.text, detail)
 	$Stage.text = "Stage %d     ↵" % s.stage if s.stage >= 0 else "Staging complete"
 	$Stage.disabled = s.stage < 0
 	if $Stage.disabled:
 		_describe($Stage, $Stage.text, "No remaining stage actions.")
 	else:
-		_describe($Stage, "Stage %d" % s.stage, "Activate the next engines and release collars. Shortcut Enter.")
+		_describe($Stage, "Stage %d" % s.stage, "Activate the next engines and release collars. Shortcut Enter." + takeover)
 
 	# These are command settings. A vehicle may have no corresponding hardware.
 	for key in KEYS:
 		var amount := roundi(c[key.to_lower()] * 100)
-		_describe(get_node(key), key, "%s command %d%%. Shortcut %s to toggle." % [key, amount, KEYS[key]])
-	_describe($Damp, "Damp rotation", "Damping command %d%%. Toggle angular damping." % roundi(c.damping * 100))
+		detail = "%s command %d%%. Shortcut %s to toggle." % [key, amount, KEYS[key]]
+		_describe(get_node(key), key, detail + takeover)
+	detail = "Damping command %d%%. Toggle angular damping." % roundi(c.damping * 100)
+	_describe($Damp, "Damp rotation", detail + takeover)
 	$Chute.text = "Cut chute   P" if c.parachute else "Chute   P"
-	_describe($Chute, "Cut chute" if c.parachute else "Chute", "Parachute command on. Shortcut P to cut."
-		if c.parachute else "Parachute command off. Shortcut P to deploy.")
+	detail = "Parachute command on. Shortcut P to cut." if c.parachute else "Parachute command off. Shortcut P to deploy."
+	_describe($Chute, "Cut chute" if c.parachute else "Chute", detail + takeover)
 	$Secure.text = "Release" if s.secured else ("On contact" if s.secure_on_contact else "Secure")
 	detail = "Capture on contact armed. Select to disarm." if s.secure_on_contact else "Arm capture on contact."
 	if s.secured:
 		detail = "Secured. Release this vehicle."
 	elif grounded:
 		detail = "Tie down at rest when propulsion is off."
-	_describe($Secure, $Secure.text, detail)
+	else:
+		detail += " Capture requires propulsion off."
+	_describe($Secure, $Secure.text, detail + takeover)
 	var active := [c.gear, c.flap, c.damping, c.brake, c.parachute, s.secured or s.secure_on_contact]
 	for i in SWITCHES.size():
 		get_node(SWITCHES[i] + "/Active").visible = bool(active[i])

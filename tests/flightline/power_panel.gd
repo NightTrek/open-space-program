@@ -35,6 +35,11 @@ func _marked(id: String) -> bool:
 	return mark and mark.is_visible_in_tree() and mark.size.y >= 2 and mark.mouse_filter == Control.MOUSE_FILTER_IGNORE
 
 
+func _cue(id: String) -> String:
+	var item: Control = panel.get_node(id)
+	return item.tooltip_text if item.tooltip_text == item.accessibility_description else ""
+
+
 func _hover(position: Vector2) -> Control:
 	var motion := InputEventMouseMotion.new()
 	motion.position = position
@@ -173,8 +178,12 @@ func _release() -> void:
 	var s: Dictionary = line.active().state
 	check("instruments", panel.get("_thrust").text == "%.2f kN   •   %.1f kg/s" % [s.thrust_n * 0.001, s.flow_kg_s] and
 		panel.get("_fuel").text == "%.1f kg propellant" % s.fuel_kg, true)
+	check("capture.off", _cue("Secure").contains("Arm capture on contact") and
+		_cue("Secure").contains("propulsion off"), true)
 	await click("Power/Secure")
 	check("arm", s.secure_on_contact and _marked("Secure") and panel.get_node("Secure").text == "On contact", true)
+	check("capture.armed", _cue("Secure").contains("Select to disarm") and
+		_cue("Secure").contains("propulsion off"), true)
 	await click("Power/Secure")
 	check("disarm", not s.secure_on_contact and not _marked("Secure"), true)
 	await click("Power/Stage")
@@ -222,6 +231,42 @@ func _aircraft(workshop: Workshop) -> void:
 	check("swift_again", line.selected == 1 and _marked("Damp") and not panel.get_node("Stage").disabled, true)
 	await click("Power/Damp")
 	check("damp_off", line.active().state.controls.damping == 0.0 and not _marked("Damp"), true)
+	await press(KEY_R)
+	await click("Aircraft/Circuit")
+	await click("Aircraft/Stage")
+	await click("Aircraft/Engage")
+	await press(KEY_R)
+	check("other_pilot", line.control_owner() == "aircraft" and _cue("Gear").contains("command")
+		and not _cue("Gear").contains("ascent"), true)
+
+
+func _guided_gear() -> void:
+	# A fresh Spire has no landing gear, but its Gear command still takes control.
+	var launch := Workshop.new()
+	line = launch.line
+	check("ascent.launch", launch.rollout(), true)
+	app.present(launch)
+	_tap("Power/Guide")
+	_tap("Time/Speed0")
+	await jump("1")
+	var s: Dictionary = line.active().state
+	check("ascent.powered", line.control_owner() == "ascent" and app.rate == 0.0 and line.clock_s == 1.0 and
+		s.thrust_n > 0.0 and s.controls.throttle == 1.0 and s.controls.gear == 1.0, true)
+	var switches := ["Gear", "Flap", "Damp", "Brake", "Chute", "Secure", "Stage", "Guide"]
+	check("ascent.switches", switches.filter(func(id):
+		var detail := _cue(id)
+		return not (detail.contains("If accepted") and detail.contains("cancels ascent guidance and cuts throttle")
+			and detail.contains("Lit solid motors keep burning"))), [])
+	check("ascent.power", ["Throttle", "Full", "Cut"].filter(func(id):
+		var detail := _cue(id)
+		return not detail.contains("cancels ascent guidance") or detail.contains("and cuts throttle")), [])
+	var before := [line.clock_s, s.stage, s.fuel_kg, line.pieces().size()]
+	await click("Power/Gear")
+	check("ascent.gear", [line.control_owner(), line.computer().active(), s.controls.gear, s.controls.throttle,
+		_marked("Gear"), panel.get_node("Target").editable], ["manual", false, 0.0, 0.0, false, true])
+	check("ascent.still", [line.clock_s, s.stage, s.fuel_kg, line.pieces().size()], before)
+	check("ascent.manual", (switches + ["Full", "Cut", "Throttle"]).filter(func(id):
+		return _cue(id).is_empty() or _cue(id).contains("ascent guidance")), [])
 
 
 func run() -> void:
@@ -236,6 +281,7 @@ func run() -> void:
 	await _pad()
 	await _release()
 	await _aircraft(workshop)
+	await _guided_gear()
 	app.queue_free()
 	await process_frame
 	print("DONE ", count)
