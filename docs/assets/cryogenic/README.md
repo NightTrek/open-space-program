@@ -29,22 +29,28 @@ The Sundew screenshot shows the 3,456 × 2,160 game canvas in a 3,840 × 2,160 w
 
 ## Uninterrupted and resumed measurements
 
-The flight used the built-in 150 km guide and an armed maneuver at T+560 s with 40 m/s forward, 0 outward and 9 normal. The rehearsal and the live burn both used **70.663737937 kg** and delivered **304,529.856231 N·s**. An ideal instantaneous step would cost 67.303199526 kg. The propulsion model accounts for the complete throttle and spool history. The upper stage used 10.09482 kg of hydrogen and 60.56892 kg of oxygen.
+The flight used the built-in 150 km guide and an armed maneuver at T+560 s with 40 m/s forward, 0 outward and 9 normal. The rehearsal and the live burn both used **70.663764065 kg** and delivered **304,529.960800 N·s**. An ideal instantaneous step would cost 67.303199526 kg. The propulsion model accounts for the complete throttle and spool history. The upper stage used 10.09482 kg of hydrogen and 60.56894 kg of oxygen.
 
 | Quantity | At Save | First tick after Save | End of comparison |
 | --- | ---: | ---: | ---: |
 | Tick at 120 Hz | 67,245 | 67,246 | 69,645 |
 | Thrust, N | 14,392.005 | 18,928.923 | 0 |
-| Hydrogen, kg | 801.703118 | 801.698196 | 792.139357 |
-| Oxygen, kg | 4,810.218708 | 4,810.189175 | 4,752.836139 |
-| Usable, kg | 5,611.921826 | 5,611.887370 | 5,544.975496 |
+| Hydrogen, kg | 801.703118 | 801.698196 | 792.139353 |
+| Oxygen, kg | 4,810.218708 | 4,810.189174 | 4,752.836117 |
+| Usable, kg | 5,611.921826 | 5,611.887370 | 5,544.975470 |
 | Remaining vacuum Δv, m/s | 6,359.416 | 6,359.395 | 6,318.614 |
 | Periapsis, km | 150.000371 | 150.000340 | 150.000109 |
-| Apoapsis, km | 153.808741 | 153.843788 | 227.672917 |
+| Apoapsis, km | 153.808741 | 153.843788 | 227.672946 |
 
 The two UI journeys agree exactly at these three epochs, including Vela-centred inertial position and velocity, cumulative debit and impulse. The tick comparison uses separate recorders restored from the armed, pre-ignition state and the actual mid-burn save respectively. Both match the live UI at their start, first tick and last tick. They compare position, velocity, attitude, angular rate, mass debit, impulse, thrust, flow, individual tanks, spool and throttle at every tick. `PROGRAM.cryo.first_divergent_tick` returned `-1` and `PROGRAM.cryo.one_receipt` returned `1`. No random seed is involved.
 
 An independent check recomputed the two apsides from the recorded state vectors using orbital energy and the eccentricity vector. Vela's radius is 1,600,000 m and its gravitational parameter is 2.4 × 10¹³ m³/s². Differences from the instrument were below 0.000001 m at all three samples. The ideal Δv cross-check uses 4,500 m/s × ln(1 + usable kg / 1,805 kg) for this upper stage.
+
+### Restoring earlier flights
+
+The measurements above use the maneuver controller from `6867421`. Its per-substep impulse measurement changes the last digits of some guided burns. Starting from the same armed flight on `57ee4f0`, the first change in reported progress came at tick 67,201, in steering commands at 67,207, and in thrust and trajectory at 67,237. The complete burn on the newer controller used 0.00002613 kg more propellant. With the controller held fixed, the handoff propulsion code and M9-08 matched on every sample from tick 67,200 through 69,645, including controls and receipts.
+
+The original Waypost and Alder mid-burn saves from `1ddddb7` and `57ee4f0` restored all 627 and 621 recorded values respectively. On the newer controller, the remaining Waypost rehearsal differs from the old test profile's forecast by 0.00000419 kg and 0.01247 N·s. Both versions of the propulsion code show this difference. Rehearsing from either restored save predicted the subsequent 20 seconds exactly. The source and packed games both retained a single receipt through another save and reload.
 
 ## How to repeat the checks
 
