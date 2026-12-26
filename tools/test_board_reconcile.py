@@ -67,6 +67,66 @@ class Reconciliation(unittest.TestCase):
         rows.append(notice(14, "release", 2))
         self.assertNotIn("multiple_claimants", reasons(reconcile(TASKS, rows, [ISSUE], [])))
 
+    def test_mixed_id_and_login_resolve_before_replay(self):
+        complete = dict(id=5, login="private-person")
+        partial = dict(login="PRIVATE-PERSON")
+        for first, last in ((complete, partial), (partial, complete)):
+            for event in ("release", "handoff", "claim"):
+                with self.subTest(first_has_id="id" in first, event=event):
+                    rows = [dict(notice(1, "claim"), user=first), dict(notice(2, event), user=last)]
+                    result = reconcile(TASKS, rows, [ISSUE], [])
+                    self.assertEqual(result, reconcile(TASKS, rows[::-1] * 2, [ISSUE], []))
+                    self.assertNotIn("unmatched_" + event, reasons(result))
+                    self.assertNotIn("multiple_claimants", reasons(result))
+                    self.assertEqual("in_progress_without_activity" in reasons(result), event != "claim")
+                    self.assertNotIn("private-", json.dumps(result))
+
+    def test_reused_login_cannot_merge_or_release_distinct_accounts(self):
+        rows = [dict(notice(1, "claim"), user=dict(id=5, login="private-alias")),
+                dict(notice(2, "claim"), user=dict(id=6, login="PRIVATE-ALIAS")),
+                dict(notice(3, "release"), user=dict(login="private-alias")),
+                dict(notice(4, "claim"), user=dict(login="private-alias"))]
+        result = reconcile(TASKS, rows, [ISSUE], [])
+        self.assertEqual(result, reconcile(TASKS, rows[::-1], [ISSUE], []))
+        overlap, = [r for r in result["review"] if r["reason"] == "multiple_claimants"]
+        self.assertEqual((overlap["count"], overlap["comments"]), (2, [1, 2]))
+        self.assertEqual([r["comment"] for r in result["review"] if r["reason"] == "ambiguous_claimant"],
+                         [3, 4])
+        self.assertNotIn("unmatched_release", reasons(result))
+        self.assertNotIn("private-", json.dumps(result))
+
+    def test_plain_task_thread_link_is_visible_but_never_a_review(self):
+        row = dict(notice(8, "review"), body="See https://github.com/NightTrek/open-space-program/pull/87")
+        result = reconcile(TASKS, [row], [ISSUE], [DRAFT])
+        self.assertIn(dict(reason="untagged_pull_link", comment=8, pull=87, task=TASK, issue=34),
+                      result["review"])
+        self.assertTrue({"pull_link_unseen_on_board", "review", "review_time_unknown"}.isdisjoint(reasons(result)))
+        for elsewhere in ("29", "35"):
+            result = reconcile(TASKS, [dict(row, issue_url=board.API + elsewhere)], [ISSUE], [DRAFT])
+            self.assertIn("pull_link_unseen_on_board", reasons(result))
+            self.assertNotIn("untagged_pull_link", reasons(result))
+
+    def test_ambiguous_notice_or_missing_feed_cannot_establish_a_stale_label(self):
+        ambiguous = notice(2, "release", extra="Open-Orbit-Update claim")
+        wanted = dict(ISSUE, labels=["help wanted"])
+        for rows, issue, pulls in [([ambiguous], ISSUE, []), ([notice(1, "claim"), ambiguous], wanted, []),
+                                   ([notice(1, "claim")], wanted, None)]:
+            with self.subTest(label=issue["labels"], missing_pulls=pulls is None):
+                result = reconcile(TASKS, rows, [issue], pulls)
+                self.assertIn("activity_unknown", reasons(result))
+                self.assertTrue({"help_wanted_with_activity", "in_progress_without_activity"}.isdisjoint(
+                    reasons(result)))
+
+    def test_issue_specific_uncertainty_and_incomplete_labels(self):
+        issues = [ISSUE, dict(ISSUE, number=35)]
+        result = reconcile(TASKS, [notice(3, "unknown")], issues, [])
+        self.assertIn(dict(reason="activity_unknown", issue=34), result["review"])
+        self.assertIn(dict(reason="in_progress_without_activity", issue=35), result["review"])
+        for labels, reason in [(None, "missing_labels"), (["in progress", {}], "invalid_labels")]:
+            result = reconcile(TASKS, [], [dict(ISSUE, labels=labels)], [])
+            self.assertIn(reason, reasons(result))
+            self.assertNotIn("in_progress_without_activity", reasons(result))
+
     def test_review_links_and_later_activity(self):
         review = dict(notice(12, "review", issue=29, extra="PR #87"),
                       created_at="2026-03-05T13:00:00+01:00")

@@ -6,6 +6,7 @@ Include comment user.id or user.login, issue labels and state, pull state, draft
 body and updated_at. Review times use comment created_at. Numeric comment IDs
 order notices as in board.py. Edits and gaps may be invisible in these snapshots.
 Only the same account's release or handoff ends its claim in this review list.
+Login-only notices can match one observed account ID. Reused logins stay ambiguous.
 Counts exclude invalid rows, conflicting copies and PRs in the issue export.
 """
 import argparse
@@ -92,13 +93,11 @@ def index(rows, kind, report):
 
 def claimant(row):
     user = row.get("user") or row.get("author")
-    if isinstance(user, dict):
-        if type(user.get("id")) is int and user["id"] > 0:
-            return user["id"]
-        login = user.get("login")
-        if isinstance(login, str) and login.strip():
-            return login.casefold()
-    return None
+    if not isinstance(user, dict):
+        return None, None
+    account, login = user.get("id"), user.get("login")
+    return (account if type(account) is int and account > 0 else None,
+            login.strip().casefold() if isinstance(login, str) and login.strip() else None)
 
 
 def links(body, kind):
@@ -147,9 +146,9 @@ def check_issues(threads, issues, active, uncertain, report):
             continue
         names = {name.casefold() for name in names}
         if number in active and "help wanted" in names:
-            report("help_wanted_with_activity", issue=number)
+            report("activity_unknown" if number in uncertain else "help_wanted_with_activity", issue=number)
         if number not in active and "in progress" in names:
-            report("activity_unknown" if uncertain else "in_progress_without_activity", issue=number)
+            report("activity_unknown" if number in uncertain else "in_progress_without_activity", issue=number)
 
 
 def reconcile(tasks, comments=None, issues=None, pulls=None):
@@ -163,18 +162,33 @@ def reconcile(tasks, comments=None, issues=None, pulls=None):
     comments = index(comments, "comment", report)
     issues = index(issues, "issue", report)
     pulls = index(pulls, "pull", report)
-    uncertain = bool(review)  # Missing, invalid or conflicting export rows.
+    incomplete = bool(review)  # Missing, invalid or conflicting export rows.
+    uncertain = set()
     report("export_coverage_unverified")
     counts = dict(comments=len(comments), issues=len(issues), pulls=len(pulls))
+    # Resolve login-only rows against the entire local snapshot before replaying notices.
+    addresses = {board.API + str(issue) for issue in threads.values()} | {board.API + "29"}
+    aliases = defaultdict(set)
+    for row in comments.values():
+        address = row.get("issue_url")
+        if isinstance(address, str) and address in addresses and isinstance(row.get("body"), str):
+            account, login = claimant(row)
+            if account and login:
+                aliases[login].add(account)
     claims, board_links = defaultdict(dict), defaultdict(set)
+    untagged = {}
     latest, reviews, linked_reviews = {}, {}, {}
     for number, row in sorted(comments.items()):
         body = row.get("body")
         if not isinstance(body, str) or not isinstance(row.get("issue_url"), str):
             report("invalid_comment", comment=number)
-            uncertain = True
+            incomplete = True
             continue
         keys = set(marker_lines(body))
+        if not keys and row["issue_url"] in addresses and row["issue_url"] != board.API + "29":
+            # Plain links on a task thread provide context but never establish a review.
+            for pull in links(body, "pull"):
+                untagged[row["issue_url"], pull] = number
         if keys - tasks.keys():
             report("unknown_task", comment=number, count=len(keys - tasks.keys()))
         event, _ = board._notice(body)
@@ -190,6 +204,7 @@ def reconcile(tasks, comments=None, issues=None, pulls=None):
             board_links[key].update(refs_to_pulls)
             if not event:
                 report("ambiguous_notice", **refs)
+                uncertain.add(issue)
                 continue
             latest[key] = number
             if event == "review":
@@ -199,10 +214,16 @@ def reconcile(tasks, comments=None, issues=None, pulls=None):
             if event in ("review", "handoff", "release", "complete"):
                 report(event, **refs)
             if event in ("claim", "release", "handoff"):
-                actor = claimant(row)
+                actor, login = claimant(row)
+                if actor is None and login:
+                    if len(aliases[login]) > 1:
+                        report("ambiguous_claimant", **refs)
+                        uncertain.add(issue)
+                        continue
+                    actor = next(iter(aliases[login]), login)
                 if actor is None:
                     report("missing_claimant", **refs)
-                    uncertain = True
+                    uncertain.add(issue)
                 elif event == "claim":
                     claims[key][actor] = number
                 elif claims[key].pop(actor, None) is None:
@@ -214,13 +235,13 @@ def reconcile(tasks, comments=None, issues=None, pulls=None):
             continue
         if row.get("state") != "open":
             report("unknown_pull_state", pull=number)
-            uncertain = True
+            incomplete = True
             continue
         try:
             keys = announce(row)
         except ValueError:
             report("invalid_pull", pull=number)
-            uncertain = True
+            incomplete = True
             continue
         kind = "draft" if row.get("draft") is True else "pull"
         if type(row.get("draft")) is not bool:
@@ -239,7 +260,11 @@ def reconcile(tasks, comments=None, issues=None, pulls=None):
             if str(issue) not in links(row.get("body") or "", "issue"):
                 report(kind + "_missing_issue_link", **refs)
             if str(number) not in board_links[key] and has_comments:
-                report("pull_link_unseen_on_board", **refs)
+                plain = untagged.get((board.API + str(issue), str(number)))
+                if plain:
+                    report("untagged_pull_link", comment=plain, **refs)
+                else:
+                    report("pull_link_unseen_on_board", **refs)
             comment = linked_reviews.get((key, str(number)))
             if comment:
                 reviewed = timestamp(comments[comment].get("created_at"))
@@ -259,6 +284,8 @@ def reconcile(tasks, comments=None, issues=None, pulls=None):
             report("multiple_claimants", comments=sorted(claims[key].values()), count=len(claims[key]), **refs)
 
     active.update(key for key, by_user in claims.items() if by_user)
+    if incomplete:
+        uncertain.update(threads.values())
     check_issues(threads, issues, {threads[key] for key in active}, uncertain, report)
     return dict(counts=counts, review=review)
 
