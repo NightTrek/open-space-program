@@ -1,5 +1,6 @@
 extends Control
 ## One instrument. The view and its worker own no flight controls.
+const Decimal = preload("res://client/controls/decimal.gd")
 const UI = preload("res://client/program/palette.gd")
 const Fields = preload("res://client/controls/inputs.gd")
 const Plot = preload("res://client/atlas/pass_plot.gd")
@@ -108,5 +109,4 @@ func _notice(copy: String, tint := UI.SUB) -> void:
 
 
 func _value(id: String) -> float:
-	var text: String = _fields[id].text.strip_edges()
-	return text.to_float() if text.is_valid_float() else NAN
+	return Decimal.read(_fields[id].text)

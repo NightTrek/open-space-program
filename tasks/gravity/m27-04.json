@@ -1,0 +1,26 @@
+{
+  "id": "M27-04",
+  "goal": "QA-04",
+  "needs": [
+    "M27-03"
+  ],
+  "paths": [
+    "tests/astrodynamics/gravity_day.gd",
+    "tests/suites/astrodynamics/gravity_day.json",
+    "client/flightline/time_strip.gd",
+    "tests/flightline/interval.gd",
+    "tests/suites/range/range_interval.json",
+    "client/sandbox/checkride.gd",
+    "contexts/range.json",
+    "README.md",
+    "project.godot",
+    "docs/16-atlas.md",
+    "docs/29-gravity.md",
+    "docs/constraint-review.md",
+    "docs/assets/gravity_entry.png",
+    "docs/assets/gravity_contact.png",
+    "docs/assets/gravity_flyby.png",
+    "docs/assets/gravity_witness.png"
+  ],
+  "accept": "Fly the unchanged plan through a predicted impact time using four sandbox sessions. Verify the independently rehearsed height and final orbit, a precise clock jump, both saved generations and the desktop checkride. Distinguish the diagnostic model from the live one in the player guide."
+}

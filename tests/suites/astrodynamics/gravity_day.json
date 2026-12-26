@@ -1,0 +1,42 @@
+{
+  "suite": "gravity_day",
+  "script": "astrodynamics/gravity_day.gd",
+  "phases": [
+    {
+      "id": "gravity_trial",
+      "checks": 54
+    },
+    {
+      "id": "gravity_firing",
+      "checks": 6
+    },
+    {
+      "id": "gravity_witness",
+      "checks": 14
+    },
+    {
+      "id": "gravity_arrival",
+      "checks": 14
+    }
+  ],
+  "rendered": [
+    "GRAVITY.gravity_entry.legible.0",
+    "GRAVITY.gravity_entry.legible.1",
+    "GRAVITY.gravity_entry.legible.2",
+    "GRAVITY.gravity_contact.legible.0",
+    "GRAVITY.gravity_contact.legible.1",
+    "GRAVITY.gravity_contact.legible.2",
+    "GRAVITY.gravity_flyby.legible.0",
+    "GRAVITY.gravity_flyby.legible.1",
+    "GRAVITY.gravity_flyby.legible.2",
+    "GRAVITY.gravity_witness.legible.0",
+    "GRAVITY.gravity_witness.legible.1",
+    "GRAVITY.gravity_witness.legible.2"
+  ],
+  "screenshots": {
+    "GRAVITY.render.gravity_entry": "gravity_entry.png",
+    "GRAVITY.render.gravity_contact": "gravity_contact.png",
+    "GRAVITY.render.gravity_flyby": "gravity_flyby.png",
+    "GRAVITY.render.gravity_witness": "gravity_witness.png"
+  }
+}

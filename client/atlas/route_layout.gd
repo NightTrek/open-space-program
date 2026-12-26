@@ -1,5 +1,6 @@
 extends Control
 ## Transfer time grid and a read-only receipt for a selected arc.
+const Decimal = preload("res://client/controls/decimal.gd")
 const UI = preload("res://client/program/palette.gd")
 const Fields = preload("res://client/controls/inputs.gd")
 const Grid = preload("res://client/atlas/route_grid.gd")
@@ -128,5 +129,4 @@ func _set_values(start: Dictionary) -> void:
 
 
 func _read_field(id: String) -> float:
-	var entered: String = _fields[id].text.strip_edges()
-	return entered.to_float() if entered.is_valid_float() else NAN
+	return Decimal.read(_fields[id].text)

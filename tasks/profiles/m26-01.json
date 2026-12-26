@@ -15,5 +15,11 @@
     "contexts/dynamics.json",
     "docs/proposals/rigid-profile.md"
   ],
-  "accept": "Reuse solved mass geometry during a physics step. Compare flight states, wheel contacts, reaction moments and stored values byte for byte with the original solution on unchanged hardware. Document measured speed, working memory and cases that do not improve."
+  "accept": "Reuse solved mass geometry during a physics step. Compare flight states, wheel contacts, reaction moments and stored values byte for byte with the original solution on unchanged hardware. Document measured speed, working memory and cases that do not improve.",
+  "status": "done",
+  "evidence": {
+    "revision": "afe9bcd076705ce4cbd029fd37ea13052b9a0523",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "All 129 solver_exact checks passed in each mode. The comparison covered mass geometry, inertia, acceleration, wheel contact, reaction loads and state restoration. A separate replay across both solver and planning changes matched 2,336 ordered records."
+  }
 }

@@ -1,0 +1,12 @@
+{
+  "suite": "range_interval",
+  "script": "flightline/interval.gd",
+  "phases": [
+    {
+      "id": "range_interval",
+      "checks": 25
+    }
+  ],
+  "rendered": [],
+  "screenshots": {}
+}

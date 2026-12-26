@@ -1,0 +1,5 @@
+{
+  "suite": "restricted_binary",
+  "script": "astrodynamics/restricted_binary.gd",
+  "phases": [{"id": "restricted_binary", "checks": 122}]
+}

@@ -97,6 +97,7 @@ The original design chapters describe the longer-term vision. The playable sandb
 - [26 · Choose a launch point and fly a polar orbit](docs/26-geographic-launches.md)
 - [27 · Measure a close pass](docs/27-passes.md)
 - [28 · Save a stage and use it again](docs/28-assemblies.md)
+- [29 · Compare gravity along a transfer](docs/29-gravity.md)
 
 ## License and provenance
 

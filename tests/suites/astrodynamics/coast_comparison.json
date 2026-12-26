@@ -1,0 +1,5 @@
+{
+  "suite": "coast_comparison",
+  "script": "astrodynamics/coast_comparison.gd",
+  "phases": [{"id": "coast_comparison", "checks": 50}]
+}

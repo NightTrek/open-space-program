@@ -1,0 +1,30 @@
+{
+  "suite": "perturbation",
+  "script": "astrodynamics/perturbation.gd",
+  "phases": [
+    {
+      "id": "perturbation",
+      "checks": 135
+    }
+  ],
+  "rendered": [
+    "GRAVITY_UI.ink.collision",
+    "GRAVITY_UI.ink.collision.forecast",
+    "GRAVITY_UI.ink.collision.two_body",
+    "GRAVITY_UI.ink.flyby",
+    "GRAVITY_UI.ink.flyby.forecast",
+    "GRAVITY_UI.ink.flyby.two_body",
+    "GRAVITY_UI.ink.height",
+    "GRAVITY_UI.ink.path",
+    "GRAVITY_UI.ink.bodies",
+    "GRAVITY_UI.ink.accuracy"
+  ],
+  "screenshots": {
+    "GRAVITY_UI.png.collision": "perturbation_collision.png",
+    "GRAVITY_UI.png.flyby": "perturbation_flyby.png",
+    "GRAVITY_UI.png.height": "perturbation_height.png",
+    "GRAVITY_UI.png.path": "perturbation_path.png",
+    "GRAVITY_UI.png.bodies": "perturbation_bodies.png",
+    "GRAVITY_UI.png.accuracy": "perturbation_accuracy.png"
+  }
+}

@@ -12,6 +12,7 @@ const Forecast = preload("res://core/astrodynamics/forecast.gd")
 const Relative = preload("res://core/astrodynamics/relative.gd")
 const Elements = preload("res://core/astrodynamics/elements.gd")
 const WindowSolver = preload("res://core/astrodynamics/window.gd")
+const GravityStudy = preload("res://client/atlas/perturbation.gd")
 const Routes = preload("res://client/atlas/routes.gd")
 const Refinement = preload("res://client/atlas/refinement.gd")
 const PassView = preload("res://client/atlas/pass_view.gd")
@@ -31,6 +32,7 @@ var peers := []
 var _flight_ids := {}
 var _keys := {}
 var _passes: PassView
+var _gravity: GravityStudy
 var peer_paths := []
 var primary := ""
 var focus_id := ""
@@ -106,11 +108,14 @@ func _exit_tree() -> void:
 func _cancel() -> void:
 	_close_routes()
 	_close_passes()
+	_close_gravity()
 	for job in _jobs:
 		job.cancel()
 
 
 func working() -> bool:
+	if _gravity and _gravity.visible and _gravity.working():
+		return true
 	if _passes and _passes.visible and _passes.working():
 		return true
 	if _routes and _routes.visible and _routes.working():
@@ -272,6 +277,7 @@ func choose_target(value: Variant) -> void:
 
 
 func _rebuild(reframe: bool) -> void:
+	_close_gravity()
 	_close_passes()
 	# Finished forecasts can still be in use by a pass worker. Replace
 	# them as a set so rebuilding the chart never mutates a reader's path.
@@ -459,6 +465,46 @@ func can_scan() -> bool:
 	return destinations.has(target_id)
 
 
+func can_study() -> bool:
+	var path := prediction()
+	return target_index < 0 and destinations.has(target_id) and frames.has(path.initial_key()) \
+		and path.end_s > 0.0 and not path.legs.is_empty() and path.legs[0].coast.kind != "Grounded"
+
+
+func _vessel_name() -> String:
+	var title: String = ship.state.name
+	if _flight_ids.has(ship):
+		title += "  #%s" % _flight_ids[ship]
+	return title
+
+
+func open_gravity() -> void:
+	if not can_study() or working():
+		return
+	if running:
+		play_requested.emit(false)
+	_cancel()
+	if not _gravity:
+		_gravity = GravityStudy.new()
+		_gravity.name = "Gravity"
+		_gravity.hide()
+		_gravity.closed.connect(_close_gravity)
+		add_child(_gravity)
+	plot.hide()
+	console.hide()
+	var path := prediction()
+	_gravity.present(frames, path, path.initial_key(), destinations.key(target_id), _vessel_name())
+
+
+func _close_gravity() -> void:
+	if _gravity and _gravity.visible:
+		_gravity.dismiss()
+		plot.show()
+		console.show()
+		console.refresh()
+		console.focus_gravity()
+
+
 func open_passes() -> void:
 	if not can_scan() or working():
 		return
@@ -473,9 +519,7 @@ func open_passes() -> void:
 		_passes.pinned.connect(_pin_pass)
 		add_child(_passes)
 	var peer = target_peer()
-	var title: String = ship.state.name
-	if _flight_ids.has(ship):
-		title += "  #%s" % _flight_ids[ship]
+	var title := _vessel_name()
 	var interval := 0.0
 	if peer:
 		title += "   →   %s  #%d" % [peer.state.name, flight_number(peers.find(peer))]
@@ -594,6 +638,9 @@ func review() -> void:
 
 func keyboard(event: InputEventKey) -> void:
 	if not event.pressed or event.echo or not is_visible_in_tree():
+		return
+	if _gravity and _gravity.visible:
+		_gravity.keyboard(event)
 		return
 	if _passes and _passes.visible:
 		_passes.keyboard(event)

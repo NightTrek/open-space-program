@@ -16,6 +16,8 @@ Press **M** and choose **Open atlas**. Switch to **Vela system** to see the moon
 | Extend or shorten the prediction | Edit **Span** in seconds or hold Shift while scrolling |
 | Inspect a future point | Click the curve, select an event or drag the ruler |
 | [Inspect all close passes](27-passes.md) | Choose a body or flight, then **Target → All passes** |
+| [Compare simultaneous gravity](29-gravity.md) | Choose a body, then **Gravity study**. A proposed departure supplies the initial coast. |
+| [Aim for a flyby height](29-gravity.md#aim-for-a-particular-flyby) | In **Gravity study**, choose **Aim a flyby** to vary one velocity component and inspect the first pass. |
 | Pin an exact time | Enter a **Delay** in seconds and press Enter |
 | Return the cursor to the ship | **Now** |
 | Recenter or return to flight | **F** to refit, **Esc** to leave |

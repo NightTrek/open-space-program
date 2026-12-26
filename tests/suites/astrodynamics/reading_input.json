@@ -1,0 +1,12 @@
+{
+  "suite": "reading_input",
+  "script": "astrodynamics/reading_input.gd",
+  "phases": [
+    {
+      "id": "reading_input",
+      "checks": 38
+    }
+  ],
+  "rendered": [],
+  "screenshots": {}
+}

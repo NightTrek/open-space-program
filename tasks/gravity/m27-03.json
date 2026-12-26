@@ -1,0 +1,31 @@
+{
+  "id": "M27-03",
+  "goal": "NAV-03",
+  "needs": [
+    "M27-02"
+  ],
+  "paths": [
+    "client/atlas/atlas.gd",
+    "client/atlas/console.gd",
+    "client/atlas/pass_layout.gd",
+    "client/atlas/route_layout.gd",
+    "client/atlas/perturbation.gd",
+    "client/atlas/perturbation_graph.gd",
+    "client/atlas/perturbation_job.gd",
+    "client/atlas/perturbation_layout.gd",
+    "client/atlas/perturbation_projection.gd",
+    "client/atlas/perturbation_readings.gd",
+    "client/atlas/perturbation_settings.gd",
+    "client/atlas/perturbation_units.gd",
+    "client/controls/decimal.gd",
+    "tests/astrodynamics/perturbation.gd",
+    "tests/astrodynamics/gravity_ui.gd",
+    "tests/astrodynamics/reading_input.gd",
+    "tests/suites/astrodynamics/perturbation.json",
+    "tests/suites/astrodynamics/gravity_ui.json",
+    "tests/suites/astrodynamics/reading_input.json",
+    "docs/proposals/perturbation.md",
+    "contexts/astrodynamics.json"
+  ],
+  "accept": "Inspect closest approach and altitude in the orbital atlas with a choice of sources, velocities, times and accuracy. Verify actual markers, closed or replaced studies, decimal entry, isolated commands and restored keyboard focus."
+}

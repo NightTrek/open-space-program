@@ -1,0 +1,23 @@
+{
+  "id": "M27-02",
+  "goal": "NAV-03",
+  "needs": [
+    "M27-01"
+  ],
+  "paths": [
+    "core/astrodynamics/coast_comparison.gd",
+    "core/astrodynamics/comparison_points.gd",
+    "tests/astrodynamics/coast_comparison.gd",
+    "tests/astrodynamics/comparison_epoch.gd",
+    "tests/astrodynamics/comparison_firing.gd",
+    "tests/astrodynamics/comparison_guards.gd",
+    "tests/astrodynamics/comparison_spire.gd",
+    "tests/suites/astrodynamics/coast_comparison.json",
+    "tests/suites/astrodynamics/comparison_epoch.json",
+    "tests/suites/astrodynamics/comparison_firing.json",
+    "tests/suites/astrodynamics/comparison_guards.json",
+    "tests/suites/astrodynamics/comparison_spire.json",
+    "docs/proposals/coast-comparison.md"
+  ],
+  "accept": "Keep the original forecast, adjusted Kepler motion and restricted coast on one clock. Retain the identity of the source edition across every snapshot. Exercise interrupted firings, invalid inputs, time offsets, exact burn boundaries and cancellation."
+}

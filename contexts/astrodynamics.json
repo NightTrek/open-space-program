@@ -35,7 +35,10 @@
     "core/astrodynamics/navigation_frames.gd": "Freeze a dated, versioned navigation catalog with explicit moving frames, translations and encounter bounds.",
     "core/astrodynamics/relative_frames.gd": "Observe simultaneous positions and velocities and distinguish measured extrema, stationary intervals and unresolved observations.",
     "core/astrodynamics/pass_report.gd": "Build a plottable report from simultaneous measurements and extrema on detached forecasts.",
-    "core/astrodynamics/destinations.gd": "List chart targets in a stable home-first order for one edition without sampling ephemerides."
+    "core/astrodynamics/destinations.gd": "List chart targets in a stable home-first order for one edition without sampling ephemerides.",
+    "core/astrodynamics/restricted_coast.gd": "Integrate a detached coast under the gravity of moving spherical sources with error estimates and surface events.",
+    "core/astrodynamics/coast_comparison.gd": "Compare an interval on a recorded forecast with two-body and simultaneous-gravity coasts starting at one epoch.",
+    "core/astrodynamics/coast_aim.gd": "Search one signed departure component for a requested first flyby altitude and replay selected candidates independently."
   },
   "consumes": {
     "flight": "Read the active celestial constants and conic kernels.",
@@ -102,6 +105,27 @@
     "pass_report_spire",
     "pass_ui",
     "pass_day",
-    "destinations"
+    "destinations",
+    "gravity_ui",
+    "restricted_binary",
+    "restricted_coast",
+    "restricted_guards",
+    "restricted_passages",
+    "restricted_spire",
+    "coast_comparison",
+    "comparison_epoch",
+    "comparison_firing",
+    "comparison_guards",
+    "comparison_spire",
+    "perturbation",
+    "gravity_day",
+    "reading_input",
+    "aim_day",
+    "aim_boundaries",
+    "aim_guards",
+    "aim_spire",
+    "coast_aim",
+    "perturbation_aim",
+    "aim_precision"
   ]
 }

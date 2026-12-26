@@ -1,0 +1,22 @@
+{
+  "suite": "aim_day",
+  "script": "astrodynamics/aim_day.gd",
+  "phases": [
+    {
+      "id": "aim_day",
+      "checks": 41
+    }
+  ],
+  "rendered": [
+    "GRAVITY.aim.aim_solved.legible.0",
+    "GRAVITY.aim.aim_solved.legible.1",
+    "GRAVITY.aim.aim_solved.legible.2",
+    "GRAVITY.aim.aim_height.legible.0",
+    "GRAVITY.aim.aim_height.legible.1",
+    "GRAVITY.aim.aim_height.legible.2"
+  ],
+  "screenshots": {
+    "GRAVITY.aim.render.aim_solved": "aim_solved.png",
+    "GRAVITY.aim.render.aim_height": "aim_height.png"
+  }
+}
