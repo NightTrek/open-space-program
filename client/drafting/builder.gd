@@ -153,10 +153,15 @@ func _choose_site() -> void:
 
 
 func _overlay_closed() -> void:
-	if popup.mode in ["Sites", "Pad"] and $Site.is_visible_in_tree():
-		$Site.grab_focus()
-	elif popup.mode == "Files" and $Files.is_visible_in_tree():
-		$Files.grab_focus()
+	var opener: Control
+	match popup.mode:
+		"Sites", "Pad": opener = $Site
+		"Files": opener = $Files
+		"Analysis", "Vacuum", "Feeds": opener = $Analysis
+		"Details", "Model": opener = $Browse/Details
+		"Sets": opener = $Browse/Sets
+	if opener and opener.is_visible_in_tree():
+		opener.grab_focus()
 
 
 func present(store) -> void:
@@ -252,6 +257,19 @@ func _tool(key: String) -> void:
 
 func _choose(id: String) -> void:
 	inspector.set_candidate(id)
+
+
+## A surface hit or symmetry pattern belongs to the dismissed preview. Keep
+## the selected host, socket and numeric preferences for the next part.
+func _clear_preview() -> void:
+	inspector.cancel_assembly(false)
+	inspector.pick_surface = false
+	if inspector.port == "surface":
+		inspector.port = "bottom"
+	inspector.point = Vector3.ZERO
+	inspector.normal = Vector3.ZERO
+	inspector.symmetry = "single"
+	inspector.set_candidate("")
 
 
 func _select(id: int) -> void:
@@ -410,7 +428,8 @@ func _action(id: String, key: Variant) -> void:
 				shelf.show_motors(key)
 			else:
 				shelf.show_set(key)
-			inspector.set_candidate("")
+			_clear_preview()
+			$Browse/Search.grab_focus()
 			return
 		"backup":
 			backup.emit()
@@ -449,13 +468,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if not library.bench.selected:
 			shelf.get_node("Search").grab_focus()
 	elif event.keycode == KEY_ESCAPE and inspector.mode == "Attach" and not inspector.choice.is_empty():
-		# A surface hit belongs to this preview, never to the next part.
-		inspector.pick_surface = false
-		if inspector.port == "surface":
-			inspector.port = "bottom"
-		inspector.point = Vector3.ZERO
-		inspector.normal = Vector3.ZERO
-		inspector.set_candidate("")
+		_clear_preview()
 		shelf.dismiss_preview()
 	elif event.ctrl_pressed or event.meta_pressed:
 		if event.keycode == KEY_Z:

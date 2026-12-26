@@ -1,4 +1,4 @@
-extends "res://tests/drafting_ui.gd"
+extends "res://tests/mount_input.gd"
 ## Exercise the same scene, buttons, focus and filtered catalog as a player.
 
 
@@ -47,6 +47,10 @@ func run() -> void:
 	await click("Analysis")
 	check("layout.estimates", app.popup.visible and app.popup.mode == "Analysis", true)
 	await press(KEY_ESCAPE)
+	check("layout.analysis_focus", root.gui_get_focus_owner() == app.get_node("Analysis"), true)
+	await click("Browse/Sets")
+	await press(KEY_ESCAPE)
+	check("layout.sets_focus", root.gui_get_focus_owner() == app.get_node("Browse/Sets"), true)
 	check("layout.unchanged", store.snapshot() == before, true)
 	await text_in("Browse/Search", "sprit")
 	var row: Button = app.get_node("Browse/Part0")
@@ -60,6 +64,7 @@ func run() -> void:
 	await click("Browse/Details")
 	check("layout.specs", app.popup.visible and app.popup.mode == "Details", true)
 	await click("Overlay/Close")
+	check("layout.specs_focus", root.gui_get_focus_owner() == app.get_node("Browse/Details"), true)
 	# Escape dismisses the ordinary placement preview, leaving the search
 	# and the selected host intact. Pick a socket through the resized camera.
 	app.get_node("Inspector/Attach").grab_focus()
@@ -76,6 +81,8 @@ func run() -> void:
 	await _cancel_surface(false)
 	await _cancel_surface(true)
 	check("layout.preserve", store.snapshot() == before, true)
+	await _cancel_mirror()
+	await _matching_parts()
 	await click("Horizontal")
 	check("layout.aircraft", store.bench.bay, "horizontal")
 	_clear_area("aircraft")
@@ -87,13 +94,7 @@ func run() -> void:
 
 func _click_scene(target: Vector2) -> void:
 	for down in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
-		event.position = app.studio.global_position + target
-		event.pressed = down
-		root.push_input(event, true)
-		await process_frame
+		await _mouse(app.studio.global_position + target, down)
 
 
 func _cancel_surface(hit: bool) -> void:
@@ -111,3 +112,32 @@ func _cancel_surface(hit: bool) -> void:
 	check(tag + ".next", not app.inspector.choice.is_empty() and app.inspector.port != "surface"
 		and not app.inspector.pick_surface, true)
 	await press(KEY_ESCAPE)
+
+
+func _cancel_mirror() -> void:
+	var original: Dictionary = store.bench.snapshot()
+	var count: int = store.bench.resolved().parts.size()
+	await click("Browse/Part0")
+	await click("Inspector/Side")
+	await click("Inspector/Mirror")
+	check("mirror.pair", app.ghosts.size(), 2)
+	await press(KEY_ESCAPE)
+	check("mirror.reset", app.inspector.symmetry, "single")
+	var socket: Vector2 = app.studio.project_mount(store.bench.selected, "starboard")
+	await _drag("Browse/Part0", app.studio.global_position + socket, "mirror")
+	check("mirror.one", store.bench.resolved().parts.size(), count + 1)
+	await click("Undo")
+	check("mirror.undo", store.bench.snapshot() == original, true)
+
+
+func _matching_parts() -> void:
+	await text_in("Browse/Search", "drum")
+	await click("Browse/Part0")
+	await click("Inspector/Surface")
+	await click("Inspector/Radial")
+	await click("Browse/Details")
+	await click("Overlay/Matching")
+	check("matching.filter", app.inspector.choice.is_empty() and not app.shelf.results.is_empty(), true)
+	check("matching.reset", not app.studio.options.surface and app.inspector.port != "surface"
+		and app.inspector.symmetry == "single", true)
+	check("matching.focus", root.gui_get_focus_owner() == app.get_node("Browse/Search"), true)
