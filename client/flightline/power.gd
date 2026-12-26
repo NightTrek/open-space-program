@@ -62,7 +62,20 @@ func _button(id: String, x: int, y: int, w: int, label: String) -> void:
 	UI.button(self, id, Rect2(x, y, w, 33), label, activate.bind(id), false, 14)
 
 
+func _warning_theme() -> void:
+	# A takeover warning can span both the white hull and dark water.
+	# Keep native tooltip behavior and scope the opaque surface to this panel.
+	var hints := Theme.new()
+	var surface := UI.box(UI.PANEL, 5, UI.RIM)
+	surface.set_content_margin_all(9)
+	hints.set_stylebox("panel", "TooltipPanel", surface)
+	hints.set_color("font_color", "TooltipLabel", UI.TEXT)
+	hints.set_font_size("font_size", "TooltipLabel", 15)
+	theme = hints
+
+
 func _ready() -> void:
+	_warning_theme()
 	UI.panel(self, Rect2(0, 0, 237, 506))
 	_flight = UI.text(self, Rect2(14, 30, 210, 26), "", 16)
 	_flight.mouse_filter = MOUSE_FILTER_PASS

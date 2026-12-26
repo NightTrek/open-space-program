@@ -1,7 +1,7 @@
 {
   "suite": "power_panel",
   "script": "flightline/power_panel.gd",
-  "phases": [{"id": "power_panel", "checks": 92}],
+  "phases": [{"id": "power_panel", "checks": 98}],
   "screenshots": {
     "PROGRAM.power.render.power_rocket": "power_rocket.png",
     "PROGRAM.power.render.power_takeover": "power_takeover.png",

@@ -30,6 +30,35 @@ func _target_contrast(target: LineEdit) -> bool:
 	return _contrast(ink, background) >= 4.5 and _contrast(ink, focused) >= 4.5
 
 
+func _tooltip_faces() -> Dictionary:
+	var faces := {}
+	for id in ["Gear", "Guide", "Throttle"]:
+		var item: Control = panel.get_node(id)
+		var box := item.get_theme_stylebox("panel", "TooltipPanel") as StyleBoxFlat
+		# Save the colors too, so mutating a cached box in place is observable.
+		var fill := box.bg_color if box and box.draw_center else Color.TRANSPARENT
+		faces[id] = {"box": box, "fill": fill, "ink": item.get_theme_color("font_color", "TooltipLabel")}
+	return faces
+
+
+func _guided_tooltips(before: Dictionary) -> void:
+	var faces := _tooltip_faces()
+	var flights: Button = app.get_node("Flights")
+	var outside := flights.get_theme_stylebox("panel", "TooltipPanel")
+	var shared := []
+	for id in faces:
+		var face: Dictionary = faces[id]
+		# A single warning can span the bright hull and the dark water.
+		var white := _contrast(face.ink, Color.WHITE.blend(face.fill))
+		var black := _contrast(face.ink, Color.BLACK.blend(face.fill))
+		var legible := face.box != null and minf(white, black) >= 4.5
+		check("tooltip." + id + ".contrast", {} if legible else {"white": white, "black": black}, {})
+		if face.box == outside:
+			shared.append(id)
+	check("tooltip.local", shared, [])
+	check("tooltip.takeover", faces == before, true)
+
+
 func _marked(id: String) -> bool:
 	var mark := panel.get_node_or_null(id + "/Active") as ColorRect
 	return mark and mark.is_visible_in_tree() and mark.size.y >= 2 and mark.mouse_filter == Control.MOUSE_FILTER_IGNORE
@@ -119,6 +148,7 @@ func _pad() -> void:
 		check(id+".edge", _hover(button.get_global_rect().end - Vector2.ONE) == button, true)
 	var before := line.snapshot()
 	var faces := _faces()
+	var tooltips := _tooltip_faces()
 	# A stopped pilot can change the status while the control owner stays manual.
 	var pilot = line.computer()
 	var original: String = pilot.status
@@ -136,6 +166,7 @@ func _pad() -> void:
 		at.get_tooltip().is_empty() and at.accessibility_name == at.text and
 		font.get_string_size(at.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x <= at.size.x, true)
 	check("stable", faces == _faces() and line.snapshot() == before, true)
+	check("tooltip.refresh", _tooltip_faces() == tooltips, true)
 	await capture("power_rocket")
 	await press(KEY_H)
 	check("departure", app.get_node("Departure").is_visible_in_tree(), true)
@@ -160,6 +191,7 @@ func _pad() -> void:
 	check("guidance_status", at.text == "Vertical departure" and at.accessibility_name == at.text
 		and at.get_tooltip().is_empty(), true)
 	_layout("takeover", "Guide", UI.SUN)
+	_guided_tooltips(tooltips)
 	await capture("power_takeover")
 	await click("Power/Guide")
 	check("manual", not line.computer().active() and panel.get_node("Guide").text == "Guide to orbit" and
