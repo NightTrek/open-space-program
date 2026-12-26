@@ -18,5 +18,11 @@
     "tests/suites/dynamics/live_solver.json",
     "tools/bench_live.gd"
   ],
-  "accept": "Reduce contact storage and repeated ratings on large vehicles without changing order, solver steps or flight results. Compare independent ground, rolling, flying, thrust, staging and restoration traces and document remaining costs."
+  "accept": "Reduce contact storage and repeated ratings on large vehicles without changing order, solver steps or flight results. Compare independent ground, rolling, flying, thrust, staging and restoration traces and document remaining costs.",
+  "status": "done",
+  "evidence": {
+    "revision": "d2621738cbac00609b82365e76fef96f0dc42beb",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "185 focused checks passed. The independent comparison matched 314 flight observations and 467 timing-replay records. On the shared Linux host four 120 Hz pad steps on 1,026 parts took a median 226.87 ms versus 585.94 before, still slower than real time. The integrated run passed 24,531 headless and 25,511 rendered checks and the production self-test."
+  }
 }
