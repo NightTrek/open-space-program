@@ -14,5 +14,11 @@
     "docs/constraint-review.md",
     "project.godot"
   ],
-  "accept": "Give the parts inspector a planning projection without computing flight-only geometry. Compare it to complete flight inputs including mass, fuel, inertia, nested staging and simultaneous releases from a restored ring of six assemblies. Time large and small examples and run both assembly and aircraft journeys."
+  "accept": "Give the parts inspector a planning projection without computing flight-only geometry. Compare it to complete flight inputs including mass, fuel, inertia, nested staging and simultaneous releases from a restored ring of six assemblies. Time large and small examples and run both assembly and aircraft journeys.",
+  "status": "done",
+  "evidence": {
+    "revision": "afe9bcd076705ce4cbd029fd37ea13052b9a0523",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "All 153 planning_exact checks passed in each mode. The planner and physical assembly agreed through simultaneous and nested releases. The sixfold installation released 18 parts. In a separate CPU trial the 1,027-part ring estimate fell from 3,735 to 567 ms on the measurement host."
+  }
 }

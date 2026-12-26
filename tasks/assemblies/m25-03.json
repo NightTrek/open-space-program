@@ -23,5 +23,11 @@
     "docs/proposals/assembly-fit.md",
     "contexts/drafting.json"
   ],
-  "accept": "Fit whole saved branches to named and surface points, review stages, inspect complete preview copies and install the full requested selection with cancellation. Keep focus and scrolling inside the active window. Reject stale keyboard, pointer, selection and batch results."
+  "accept": "Fit whole saved branches to named and surface points, review stages, inspect complete preview copies and install the full requested selection with cancellation. Keep focus and scrolling inside the active window. Reject stale keyboard, pointer, selection and batch results.",
+  "status": "done",
+  "evidence": {
+    "revision": "afe9bcd076705ce4cbd029fd37ea13052b9a0523",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "The fit and guard suites passed 187 headless and 193 rendered checks. The review matched the installed branch, and cancellation and stale input left the editable plan unchanged."
+  }
 }
