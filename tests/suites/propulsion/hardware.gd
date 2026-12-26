@@ -1,6 +1,6 @@
 extends "res://tests/sandbox_day.gd"
-## Find sets in both bays, inspect their actual geometry, and return to the
-## bench without installing a part. Drive the native selection popups by key.
+## Find sets in both bays, inspect their actual geometry and read a shared
+## jet supply in flight. Drive the native selection popups by key.
 const OVERLAY := "Workshop/Overlay/"
 
 
@@ -225,6 +225,44 @@ func _stores() -> void:
 				and shelf.results.all(func(p): return not p.engine.is_empty() if i == 0 else p.fuel_kg > 0.0), true)
 
 
+func _shared_jets() -> void:
+	# Plover has four Darter and four Minnow jets on one reservoir. The
+	# planner selects valves. The stage budget fires the whole set at once.
+	await click("Workshop/Fly")
+	line = app.session.line
+	await click("Range/Flights")
+	await click("Range/Report/Rehearse")
+	await click("Range/Docking/Pairing/Confirm")
+	await click("Range/Docking/Flight/Console/Return")
+	await click("Range/Flights")
+	await click("Range/Report/End")
+	if failed:
+		return
+	var before := line.snapshot()
+	check("jets.active", line.active().propellants().engines.size(), 8)
+	await click("Range/Measure")
+	await click("Range/Report/Propellants")
+	await click("Range/Report/Mixtures/Vacuum")
+	var card: Control = app.get_node_or_null("Range/Report/Mixtures/Budget")
+	check("jets.card", card != null and card.is_visible_in_tree(), true)
+	if not card:
+		return
+	await process_frame
+	check("jets.usable", card.get_node("Usable").text, "283.00 kg")
+	check("jets.trapped", card.get_node("Trapped").text, "0.00 kg")
+	check("jets.net", card.get_node("Total").text, "0 m/s")
+	var names: Label = card.get_node_or_null("Stages/Rows/Motors0")
+	check("jets.grouped", names.text if names else "", "4 × Darter, 4 × Minnow")
+	check("jets.fit", names != null and names.get_theme_font("font").get_string_size(names.text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, names.get_theme_font_size("font_size")).x <= names.size.x, true)
+	var note: Label = card.get_node_or_null("Assumptions")
+	check("jets.opposing", note != null and note.text.contains("Opposing thrust cancels"), true)
+	check("jets.valves", note != null and note.text.contains("select"), true)
+	check("jets.legible", note != null and note.get_visible_line_count() == note.get_line_count(), true)
+	check("jets.passive", line.snapshot() == before, true)
+	await capture("shared_jets")
+
+
 func run() -> void:
 	app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
 	app.slot = "user://cryo-hardware.json"
@@ -235,6 +273,7 @@ func run() -> void:
 		"cryo_aircraft": await _aircraft()
 		"cryo_vertical": await _vertical()
 		"cryo_stores": await _stores()
+		"shared_jets": await _shared_jets()
 		_: check("hardware.unknown_phase", false, true)
 	print("DONE ", count)
 	quit(1 if failed else 0)

@@ -13,6 +13,10 @@
     {
       "id": "cryo_stores",
       "checks": 46
+    },
+    {
+      "id": "shared_jets",
+      "checks": 11
     }
   ],
   "rendered": [
@@ -36,6 +40,7 @@
     "PROGRAM.render.cryo_oxygen": "cryo_oxygen.png",
     "PROGRAM.render.cryo_thruster": "cryo_thruster.png",
     "PROGRAM.render.cryo_sphere": "cryo_sphere.png",
-    "PROGRAM.render.cryo_booster": "cryo_booster.png"
+    "PROGRAM.render.cryo_booster": "cryo_booster.png",
+    "PROGRAM.render.shared_jets": "shared_jets.png"
   }
 }
