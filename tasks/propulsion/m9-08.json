@@ -45,5 +45,11 @@
     "contexts/studios.json",
     "docs/assets/cryogenic"
   ],
-  "accept": "Assemble the Sundew and Juniper example from a blank rocket, inspect compatible tanks and stage budgets, launch via production controls, restore a finite burn and check remaining usable propellant against measured consumption."
+  "accept": "Assemble the Sundew and Juniper example from a blank rocket, inspect compatible tanks and stage budgets, launch via production controls, restore a finite burn and check remaining usable propellant against measured consumption.",
+  "status": "done",
+  "evidence": {
+    "revision": "beaca7ada9af9cbda06dae1dc0794ae51e340183",
+    "command": "python3 tools/contexts.py audit && python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless --path . -- --self-test && godot --audio-driver Dummy --path . -- --self-test",
+    "result": "Linux, Godot 4.7.2, Mesa llvmpipe. 14978 headless and 15682 rendered checks in 244 phases with 341 captures. Both self-tests passed. Built Alder from a blank sandbox rocket. Juniper and Sundew showed 4510.42 and 7131.42 m/s of vacuum delta-v. Reached 149.922 by 150.040 km. The live burn and rehearsal used 70.663764 kg. Restoring at T+560.375 s matched all 2400 ticks and left one receipt. See docs/assets/cryogenic/README.md. Human review of the proposal remains pending."
+  }
 }
