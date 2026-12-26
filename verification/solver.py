@@ -26,6 +26,19 @@ MODELS = {
         ("G3 generation reuse would defeat the check", "sat"),
         ("G4 a legitimate guarded release exists even with a distinct successor", "sat"),
     ),
+    "staging/ownership.smt2": (
+        ("staging-root", "sat", "unsat"),
+        ("staging-step", "sat", "unsat"),
+        ("staging-transfer", "sat", "unsat"),
+        ("stale-link-witness", "sat"),
+    ),
+    "coast/invariants.smt2": (
+        ("coast-flow", "sat", "unsat"),
+        ("coast-area", "sat", "unsat"),
+        ("coast-ellipse", "sat", "unsat"),
+        ("velocity-sign-witness", "sat"),
+        ("leapfrog-energy-witness", "sat"),
+    ),
     PROPELLANT: tuple((name, "sat", "unsat") for name in THEOREMS) + (("overwrite-witness", "sat"),),
 }
 

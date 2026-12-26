@@ -1,0 +1,10 @@
+{
+  "suite": "oriel_bearing",
+  "script": "flightline/oriel/bearing.gd",
+  "phases": [
+    {
+      "id": "oriel_bearing",
+      "checks": 171
+    }
+  ]
+}

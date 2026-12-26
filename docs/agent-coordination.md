@@ -46,6 +46,27 @@ Only repository issue and comment numbers and an event from the documented set e
 
 [The parallel planner](proposals/parallel-starts.md) lists a current batch and work that could follow if that entire batch receives evidence. `--task` or `--milestone` narrows the request. `--board` selects a private local claim database. `--pulls -` reads the public PR stream shown below. Path hints, including both ends of a rename when supplied, can flag related changes even when a PR has no task marker. An ordinary list of PRs has no changed files. Inspect the diff too. The planner cannot see unannounced changes, decide ownership or grant approval.
 
+### Check the conversation around each start
+
+```sh
+set -o pipefail
+gh api --paginate 'repos/NightTrek/open-space-program/issues/comments?per_page=100' \
+  --jq '.[] | {id, issue_url, body}' | python3 tools/parallel.py --comments - --milestone M50 --summary
+```
+
+Omit `--summary` to see which current tasks have comments. In `discussion`, compare `batch_with_activity` with `batch_without_activity`. Follow the links in `mentioned` and check for other ongoing work. A recent “release” may mean a contributor stopped. A quiet task can still have local edits. Public claims are a signal to talk to the author. A new comment leaves the two batches, local conflicts and evidence unchanged. Without a feed, the planner cannot distinguish silence from missing data.
+
+You can supply `--pulls pulls.json` alongside a comment stream or pass both feeds as files. Only one can come from standard input. Use trusted local files and keep raw text out of Git. The queries above are read-only.
+
+### Estimate a run across several workers
+
+```sh
+python3 tools/schedule.py -j 4 --summary reports/checks.json
+python3 tools/schedule.py -j 4 --rendered reports/rendered.json
+```
+
+Use comparable reports from a trusted source. Check the input status, how many journeys used historical data and how many used estimates. A journey stays together so a later phase can reopen the exact earlier checkpoint. The tool suggests an order. It never runs tests or grants credit. A longer first job can make a run slower. See [the scheduling experiment](proposals/journey-evidence.md) for a counterexample, older registries and measured times. For model assumptions, the limits of each claim and how to reproduce a deliberate error, see [flight and ledger verification](../verification/README.md).
+
 ## Choose a task
 
 ```sh

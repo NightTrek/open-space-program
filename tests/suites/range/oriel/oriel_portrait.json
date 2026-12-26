@@ -1,0 +1,25 @@
+{
+  "suite": "oriel_portrait",
+  "script": "flightline/oriel/portrait.gd",
+  "phases": [
+    {
+      "id": "oriel_portrait",
+      "checks": 21
+    }
+  ],
+  "rendered": [
+    "ORIEL.objectives",
+    "ORIEL.lit",
+    "ORIEL.cached",
+    "ORIEL.pointer_only",
+    "ORIEL.turn",
+    "ORIEL.retract",
+    "ORIEL.gone",
+    "ORIEL.reloaded"
+  ],
+  "screenshots": {
+    "ORIEL.png.parked": "oriel_parked.png",
+    "ORIEL.png.north": "oriel_north.png",
+    "ORIEL.png.southeast": "oriel_southeast.png"
+  }
+}

@@ -33,6 +33,9 @@
     "attitude_day",
     "survey_day",
     "airfield_day",
-    "assembly_day"
+    "assembly_day",
+    "centre_input",
+    "centre_roster",
+    "centre_day"
   ]
 }

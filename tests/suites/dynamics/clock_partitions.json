@@ -1,0 +1,7 @@
+{
+  "suite": "clock_partitions",
+  "script": "rigid/clock_partitions.gd",
+  "phases": [
+    {"id": "clock_partitions", "checks": 557}
+  ]
+}

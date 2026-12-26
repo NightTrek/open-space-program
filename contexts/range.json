@@ -18,7 +18,8 @@
   "api": {
     "core/flightline/workshop.gd": "Roll out a draft, copy an existing flight for editing and restore a complete workshop session.",
     "core/flightline/runway.gd": "Select and advance flights and released bodies. Read the selected piece’s frame, position, velocity, solved age and pending time.",
-    "core/flightline/approach.gd": "Hold the identities of two independent launches through isolated rehearsal, review and explicit burn requests."
+    "core/flightline/approach.gd": "Hold the identities of two independent launches through isolated rehearsal, review and explicit burn requests.",
+    "core/flightline/home_bearing.gd": "Observe a chosen piece over rotating ground without moving focus, measure a surface arc to its launch point or a temporary mark and check that a watch still follows the same flight and frame."
   },
   "consumes": {
     "guidance": "Guide the payload even while following a released body.",
@@ -81,6 +82,10 @@
     "pass_day",
     "gravity_day",
     "range_interval",
-    "aim_day"
+    "aim_day",
+    "oriel_bearing",
+    "oriel_controls",
+    "oriel_portrait",
+    "oriel_day"
   ]
 }

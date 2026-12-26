@@ -29,5 +29,11 @@
     "verification/test_run.py",
     "verification/solver.py"
   ],
-  "accept": "Publish the sandbox roadmap and board instructions, connect the starter tasks to their public threads, prepare safe offline handoffs, and reproduce both recent PR notice formats. Show how to compare proved statements with production tests and negative controls. Preserve permissions, public privacy and the full release checks."
+  "accept": "Publish the sandbox roadmap and board instructions, connect the starter tasks to their public threads, prepare safe offline handoffs, and reproduce both recent PR notice formats. Show how to compare proved statements with production tests and negative controls. Preserve permissions, public privacy and the full release checks.",
+  "status": "done",
+  "evidence": {
+    "revision": "7022a8aa579254d124e891eca134c16473cc450f",
+    "command": "python3 tools/test_board.py && python3 tools/test_pulls.py && python3 tools/tasks.py ready && python3 tools/contexts.py audit && python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Board #29 and the 16 starter records matched the public threads. Both PR marker forms, draft text, untrusted comment filtering, local scopes and links passed. Both display modes passed 392 phases with 24,531 headless and 25,511 rendered checks, 431 images and the production self-test."
+  }
 }

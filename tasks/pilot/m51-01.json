@@ -1,0 +1,36 @@
+{
+  "id": "M51-01",
+  "title": "Give the sandbox a robot pilot and a live bearing to the launch site",
+  "issue": 51,
+  "goal": "UI-01",
+  "needs": [
+    "M49-01"
+  ],
+  "paths": [
+    "README.md",
+    "project.godot",
+    "client/controls/inputs.gd",
+    "client/flightline/deck.gd",
+    "client/flightline/time_strip.gd",
+    "client/flightline/oriel",
+    "client/sandbox/main.gd",
+    "client/sandbox/checkride.gd",
+    "contexts/range.json",
+    "core/flightline/home_bearing.gd",
+    "tests/flightline/oriel",
+    "tests/suites/range/oriel",
+    "docs/survey-pilot.md",
+    "docs/assets/oriel_bearing.png",
+    "docs/assets/oriel_watch.png",
+    "docs/assets/oriel_return.png",
+    "docs/constraint-review.md",
+    "docs/proposals/home-bearing.md"
+  ],
+  "accept": "Show the original pilot, dial and live reading in a real sandbox journey. Cover frame and vehicle switches, keyboard and pointer input, a successful and a failed restore, and a missing or ambiguous bearing. Compare the signed climb, surface arc and direction with independent geometry. Report the cost and limits of the instrument. Coordinate specific files here before integrating shared Range changes.",
+  "status": "done",
+  "evidence": {
+    "revision": "8bcd503122b38d771ad58418b7700874ef6b2403",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "PR #57 passed 24,972 headless and 25,975 rendered checks across 398 phases, with a production self-test and 437 verified images. Four Oriel suites passed 441 and 464 checks respectively. The Swift journey retained the flight and clock through each restore, verified mark and launch bearings independently and never moved the vehicle while inspecting it."
+  }
+}

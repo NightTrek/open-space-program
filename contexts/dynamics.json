@@ -64,6 +64,7 @@
     "pad_kinematics",
     "solver_exact",
     "exposure",
-    "live_solver"
+    "live_solver",
+    "clock_partitions"
   ]
 }

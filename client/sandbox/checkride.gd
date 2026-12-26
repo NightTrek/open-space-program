@@ -16,16 +16,18 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, assembly library, launch site, load paths, launch heading, powered ascent, attitude, map, orbital atlas, pass analysis, gravity study, flyby search, route comparison, burn planner, descent, docking, approach planner, flight selection, save and backup, runway instruments")
+		print("SELF-TEST PASS | flight centre, sandbox bays, assembly library, launch site, load paths, launch heading, powered ascent, robot pilot, attitude, map, orbital atlas, pass analysis, gravity study, flyby search, route comparison, burn planner, descent, docking, approach planner, flight selection, save and backup, runway instruments")
 		tree.quit()
 
 
 static func _journey(app, tree: SceneTree) -> String:
 	var initial: Dictionary = app.session.library.bench.snapshot()
 	var saved := {}
+	var sight := {}
 	var before_map := {}
 	var before_pair := {}
 	var steps := [
+		["Nav/Centre", "Centre"], ["Centre/Vertical", "Workshop"],
 		["Workshop/Horizontal", "Workshop"], ["Workshop/Vertical", "Workshop"],
 		["Workshop/Files", "Workshop"], ["Workshop/Overlay/Assemblies", "Workshop"],
 		["Workshop/Assemblies/Back", "Workshop"],
@@ -38,6 +40,8 @@ static func _journey(app, tree: SceneTree) -> String:
 		["Range/Power/Departure", "Range"], ["Range/Departure/West", "Range"], ["Range/Departure/Back", "Range"],
 		["Range/Power/Full", "Range"], ["Range/Power/Stage", "Range"],
 		["Range/Time/Jump", "Range"],
+		["Nav/Centre", "Centre"], ["Centre/Fleet/Rows/Piece0", "Centre"], ["Centre/Resume", "Range"],
+		["Range/Time/Pilot", "Range"], ["Range/Oriel/Mark", "Range"], ["Range/Oriel/Watch", "Range"],
 		["Range/Measure", "Range"], ["Range/Report/Focus6", "Range"], ["Range/Report/Structure", "Range"],
 		["Range/LoadPaths/Applied", "Range"], ["Range/LoadPaths/Sources/aero", "Range"],
 		["Range/LoadPaths/Back", "Range"], ["Range/Attitude/Steering", "Range"],
@@ -86,6 +90,18 @@ static func _journey(app, tree: SceneTree) -> String:
 		if app.page != steps[index][1]:
 			return "Wrong page after " + id
 		match id:
+			"Nav/Centre":
+				var menu = app.panels.Centre
+				if menu.get_node("Vertical").model.rig.actors.size() != initial.parts.size():
+					return "Assembly preview unavailable"
+				if menu.get_node("Horizontal").model.rig.actors.size() != app.session.library.preview_bay("horizontal").parts.size():
+					return "Aircraft preview unavailable"
+				if menu.get_node("Resume").disabled == (app.session.line.active() != null):
+					return "Flight centre availability disagrees with the live fleet"
+				sight = app.session.line.snapshot().duplicate(true)
+			"Centre/Resume":
+				if app.session.line.snapshot() != sight or app.panels.Range.rate != 0.0:
+					return "Resuming a flight changed its state"
 			"Workshop/Horizontal":
 				if app.session.library.bench.bay != "horizontal" or app.session.library.bench.title != "Swift":
 					return "Aircraft design missing"
@@ -125,6 +141,18 @@ static func _journey(app, tree: SceneTree) -> String:
 				var design = app.get_node("Workshop/LoadPaths").model
 				if design.id != 7 or design.chain != [7, 6, 5, 4, 3, 1]:
 					return "Could not trace the engine to the capsule"
+			"Range/Time/Pilot":
+				var crew = app.get_node("Range/Oriel")
+				if not crew.is_visible_in_tree() or not crew.reading.ok or not crew.reading.launch:
+					return "Survey pilot missing the launch point"
+				sight = app.session.line.snapshot().duplicate(true)
+			"Range/Oriel/Mark":
+				var fix: Dictionary = app.get_node("Range/Oriel").reading
+				if fix.source != "mark" or fix.distance_m != 0.0 or fix.bearing_rad != null:
+					return "Survey mark is not directly below the vehicle"
+			"Range/Oriel/Watch":
+				if not app.get_node("Range/Time/Hint").text.begins_with("Mark ") or app.session.line.snapshot() != sight:
+					return "Survey watch failed or changed the flight"
 			"Range/LoadPaths/Sources/aero":
 				var desk = app.get_node("Range/LoadPaths")
 				if not desk.model.report.live or desk.model.id != 7 or desk.get_node("Sources").item().force_n[1] >= 0.0:

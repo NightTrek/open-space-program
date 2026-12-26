@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "sandbox_start",
-      "checks": 74
+      "checks": 76
     },
     {
       "id": "sandbox_launch",

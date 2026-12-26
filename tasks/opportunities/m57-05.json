@@ -1,0 +1,11 @@
+{
+  "id": "M57-05",
+  "title": "Check reaction wheel saturation and conservation of momentum",
+  "issue": 69,
+  "goal": "SIM-01",
+  "needs": [],
+  "paths": [
+    "verification/wheels"
+  ],
+  "accept": "State the exact assumptions behind the momentum identity. Exercise simultaneous axes, a zero-duration read, disabled wheels, saturation, release and reload using a real craft. Demonstrate that a deliberately reversed torque is caught. Separate proof, numerical bounds and observed drift."
+}

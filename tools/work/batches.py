@@ -95,7 +95,7 @@ def _counts(values):
     return {key: len(value) if isinstance(value, (list, dict)) else value for key, value in values.items()}
 
 
-def plan(tasks, prior, claims, pulls=None, *, selected=None, milestone=None, summary=False):
+def plan(tasks, prior, claims, pulls=None, *, selected=None, milestone=None, summary=False, activity=None):
     """Use a validated task graph. Every pair of overlapping writers is ordered.
 
     An unfinished task and its dependent cannot both be on one ready frontier.
@@ -167,4 +167,13 @@ def plan(tasks, prior, claims, pulls=None, *, selected=None, milestone=None, sum
         result = _counts(result)
         result["reasons"] = dict(Counter(reason for row in excluded.values() for reason in row))
         claim_info, pull_info = _counts(claim_info), _counts(pull_info)
+    if activity is not None:
+        # Commentary is an annotation on a completed plan. It cannot change a
+        # dependency, a claim, evidence, a PR overlap or either work batch.
+        discussion = {
+            "mentioned": {k: activity[k] for k in sorted(visible & activity.keys())},
+            "batch_with_activity": [k for k in batch if k in activity],
+            "batch_without_activity": [k for k in batch if k not in activity],
+        }
+        result["discussion"] = _counts(discussion) if summary else discussion
     return dict(result, claims=claim_info, pulls=pull_info)

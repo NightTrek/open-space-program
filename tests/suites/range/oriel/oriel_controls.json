@@ -1,0 +1,10 @@
+{
+  "suite": "oriel_controls",
+  "script": "flightline/oriel/controls.gd",
+  "phases": [
+    {
+      "id": "oriel_controls",
+      "checks": 56
+    }
+  ]
+}

@@ -107,12 +107,30 @@ func visit_bay(bay: String) -> bool:
 	# Rotating a design inside the editor remains a separate undoable action.
 	if dirty() and not file(true):
 		return false
+	var id := _latest(bay)
+	return recall(id) if id else example("swift" if bay == "horizontal" else "spire")
+
+
+func _latest(bay: String) -> int:
 	var keys := files.keys()
 	keys.reverse()
 	for id in keys:
 		if files[id].bay == bay:
-			return recall(id)
-	return example("swift" if bay == "horizontal" else "spire")
+			return id
+	return 0
+
+
+## Read the design visit_bay would open, without filing a draft, recalling
+## a revision, touching its recency or disturbing the current edit history.
+func preview_bay(bay: String) -> Dictionary:
+	if bay not in Plan.BAYS:
+		return {}
+	if bench.bay == bay:
+		return bench.snapshot()
+	var id := _latest(bay)
+	if id:
+		return files[id].duplicate(true)
+	return (_airframe() if bay == "horizontal" else _rocket(true)).snapshot()
 
 
 func dirty() -> bool:

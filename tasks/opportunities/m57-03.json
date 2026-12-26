@@ -1,0 +1,11 @@
+{
+  "id": "M57-03",
+  "title": "Locate repeated work while browsing the full part shelf",
+  "issue": 67,
+  "goal": "ENG-03",
+  "needs": [],
+  "paths": [
+    "tools/benchmarks/part_shelf"
+  ],
+  "accept": "Report cold and warm runs, time with and without drawing, type-ahead latency, frame or draw measurements and final part identity in both bays. Include an intentionally changed selection as a control. Report the first expensive action with a reproducible script."
+}

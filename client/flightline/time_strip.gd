@@ -8,6 +8,7 @@ signal request(command: String, value: float)
 signal set_speed(rate: float)
 signal jump(seconds: float)
 signal message(text: String)
+var pilot: Button
 var _values := []
 var _axes := []
 var _rate_buttons := {}
@@ -51,7 +52,34 @@ func _ready() -> void:
 	interval.focus_exited.connect(func(): interval.caret_column = 0)
 	_describe_interval(interval.text)
 	UI.button(self, "Jump", Rect2(1115, 44, 120, 39), "Advance", _advance, true, 15)
-	UI.text(self, Rect2(641, 95, 587, 27), "Rate follows physical ticks    •    Enter an interval in seconds", 13, UI.SUB)
+	var hint := UI.text(self, Rect2(641, 95, 587, 27), "Rate follows physical ticks    •    Enter an interval in seconds", 13, UI.SUB)
+	hint.name = "Hint"
+
+
+func offer_pilot(open: Callable) -> void:
+	$Hint.size.x = 385
+	survey("")
+	pilot = UI.button(self, "Pilot", Rect2(1039, 91, 196, 36), "      Oriel   /   Bearing   I", open, false, 14)
+	pilot.accessibility_name = "Oriel, survey pilot. Home bearing."
+	pilot.tooltip_text = "Pause to sight the launch point or a temporary mark. Press I."
+	UI.paint(pilot, Color("173a47"), UI.SEA)
+	pilot.draw.connect(_aperture)
+
+
+func _aperture() -> void:
+	var lens := Vector2(20, 18)
+	pilot.draw_circle(lens, 10.0, UI.DARK, true, -1.0, true)
+	pilot.draw_circle(lens, 9.0, Color("79acc2"), false, 1.25, true)
+	pilot.draw_circle(lens, 6.0, Color("3275be"), false, 2.0, true)
+	pilot.draw_circle(lens + Vector2(2, -3), 1.6, UI.TEXT, true, -1.0, true)
+	pilot.draw_circle(lens + Vector2(7, 6), 2.2, UI.SUN, true, -1.0, true)
+
+
+func survey(text: String) -> void:
+	var active := not text.is_empty()
+	$Hint.text = text if active else "Advance by a flight interval in seconds"
+	$Hint.add_theme_color_override("font_color", UI.SUN if active else UI.SUB)
+	$Hint.accessibility_name = $Hint.text
 
 
 func _describe_interval(text: String) -> void:

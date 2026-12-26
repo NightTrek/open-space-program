@@ -1,0 +1,11 @@
+{
+  "id": "M57-07",
+  "title": "Audit thermal energy exchange at a joint",
+  "issue": 71,
+  "goal": "SIM-01",
+  "needs": [],
+  "paths": [
+    "verification/thermal_balance"
+  ],
+  "accept": "Document the assumptions for conservation and sign. Compare one tick and many ticks, unequal capacities, a staged break and a resumed state. Exercise real production paths and a negative control that omits one transfer. State which effects remain outside the model."
+}
