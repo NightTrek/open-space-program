@@ -98,27 +98,54 @@ func _bell(height: float, mouth: float, throat: float, metal := JACKET, extended
 			_hoop(_contour(t, h, exit, throat), 0.018, 0.009, NICKEL, sides)
 
 
-# Round a corner by trimming each adjacent straight and interpolating the
-# elbow in physical space. Transport the tube frame along the new centreline.
+# On a shared straight the adjoining bends need R * (tan(a/2) + tan(b/2))
+# of room. Keep one bend radius and a short straight between elbows.
+static func _bend_radius(route: PackedVector3Array, radius: float) -> float:
+	var bend := radius * 2.4
+	var previous := 0.0
+	for i in range(1, route.size()):
+		var incoming := route[i] - route[i - 1]
+		var turn := incoming.angle_to(route[i + 1] - route[i]) if i + 1 < route.size() else 0.0
+		var trim := tan(turn * 0.5)
+		if previous + trim > 0.0:
+			bend = minf(bend, 0.92 * incoming.length() / (previous + trim))
+		previous = trim
+	return bend
+
+
+# Tangent circular elbows in physical space. Transport the tube frame
+# with the exact arc tangents so the inner wall stays on the inside.
 func _pipe(points: Array, radius: float, tint: Color, sides := 12) -> void:
 	var stretch := Vector3(1.0, _aspect, 1.0)
-	var path := PackedVector3Array([points.front() / stretch])
-	for i in range(1, points.size() - 1):
-		var p: Vector3 = points[i] / stretch
-		var a: Vector3 = points[i - 1] / stretch
-		var b: Vector3 = points[i + 1] / stretch
-		var length := minf(2.4 * radius, 0.46 * minf(p.distance_to(a), p.distance_to(b)))
-		var enter := p + p.direction_to(a) * length
-		var leave := p + p.direction_to(b) * length
-		for j in 6:
-			var t := float(j) / 5.0
-			path.append(enter.lerp(p, t).lerp(p.lerp(leave, t), t))
-	path.append(points.back() / stretch)
+	var route := PackedVector3Array()
+	for p in points:
+		route.append(p / stretch)
+	var bend := _bend_radius(route, radius)
+	var path := PackedVector3Array([route[0]])
+	var axes := PackedVector3Array([route[0].direction_to(route[1])])
+	for i in range(1, route.size() - 1):
+		var incoming := route[i - 1].direction_to(route[i])
+		var outgoing := route[i].direction_to(route[i + 1])
+		var turn := incoming.angle_to(outgoing)
+		var steps := ceili(turn / (PI / 12.0))
+		if steps == 0:
+			continue
+		var axle := incoming.cross(outgoing).normalized()
+		var entry := route[i] - incoming * bend * tan(turn * 0.5)
+		var center := entry + axle.cross(incoming) * bend
+		for j in steps + 1:
+			var tangent := incoming.rotated(axle, turn * j / steps)
+			path.append(center - axle.cross(tangent) * bend)
+			axes.append(tangent)
+	path.append(route[-1])
+	axes.append(route[-2].direction_to(route[-1]))
 	var last := PackedVector3Array()
 	var normals := PackedVector3Array()
-	var north := Vector3.UP if absf(path[0].direction_to(path[1]).y) < 0.9 else Vector3.RIGHT
+	var north := Vector3.UP if absf(axes[0].y) < 0.9 else Vector3.RIGHT
 	for i in path.size():
-		var axis := path[maxi(i - 1, 0)].direction_to(path[mini(i + 1, path.size() - 1)])
+		var axis := axes[i]
+		if i > 0:
+			north = Quaternion(axes[i - 1], axis) * north
 		var east := axis.cross(north).normalized()
 		north = east.cross(axis)
 		var section := PackedVector3Array()

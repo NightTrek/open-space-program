@@ -18,6 +18,26 @@ func _mouth(mesh: Mesh) -> float:
 	return edge
 
 
+# A tube can look intact from a distance even when the inside of a bend
+# has folded through itself. Godot draws clockwise fronts. Each triangle
+# must have area and face the same way as its shading normals.
+func _outward(mesh: Mesh) -> bool:
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if indices.is_empty():
+		return false
+	for i in range(0, indices.size(), 3):
+		var a := indices[i]
+		var b := indices[i + 1]
+		var c := indices[i + 2]
+		var face := (points[c] - points[a]).cross(points[b] - points[a])
+		if face.dot(normals[a] + normals[b] + normals[c]) <= 0.0:
+			return false
+	return true
+
+
 # Read the fitted bore itself, including its taper between the sampled
 # rings. External fittings must terminate outside this inner surface.
 func _clear_liner(mesh: Mesh) -> bool:
@@ -90,6 +110,7 @@ func _profiles() -> void:
 				check(tag + species, _tinted(colors, Catalog.species_color(species)), true)
 		else:
 			tanks[p.propellant] = true
+			check(tag + "outward", _outward(mesh), true)
 			var legend := {"ethanol": "ETH", "propane": "PRO", "oxygen": "LOX", "nitrous": "N2O",
 				"hydrogen": "LH2", "methane": "CH4"}
 			check(tag + "mark", Assets.feed_mark(p.propellant), legend[p.propellant])
@@ -131,6 +152,7 @@ func _profiles() -> void:
 	# when the shared recipe is baked to the catalogue dimensions.
 	var distorted := []
 	var obstructed := []
+	var folded := []
 	var shells := []
 	var effects := FlightView.Effects.new()
 	for p in Catalog.all().values():
@@ -139,6 +161,8 @@ func _profiles() -> void:
 		var mesh := kits.mesh_for(p)
 		if not _clear_liner(mesh):
 			obstructed.append(p.id)
+		if not _outward(mesh):
+			folded.append(p.id)
 		var plume := effects.exhaust(p.propellant)
 		var tone: Variant = plume.material_override.get_shader_parameter("fuel_tint")
 		if not tone is Color or tone.a <= 0.0:
@@ -152,6 +176,7 @@ func _profiles() -> void:
 			distorted.append(p.id)
 	check("paired.round_exits", distorted, [])
 	check("paired.clear_liners", obstructed, [])
+	check("paired.outward", folded, [])
 	check("paired.smooth_plumes", shells, [])
 	check("paired.cycles", engines.keys(), MOUTHS.keys())
 	check("paired.fluids", tanks.keys(), ["ethanol", "propane", "oxygen", "nitrous", "hydrogen", "methane"])

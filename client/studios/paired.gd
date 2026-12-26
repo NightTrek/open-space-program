@@ -158,8 +158,10 @@ func _pump(theta: float, base: float, r: float, mark: Color, split: bool) -> voi
 	var side := signf(theta)
 	var injector := 0.819
 	var elbow := radial(theta + side * 0.57)
+	# One sweeping discharge bend. A vertical dogleg here would be shorter
+	# than the line diameter on the larger expander and split-flow motors.
 	_pipe([center + Vector3.UP * middle, elbow * 0.65 + Vector3.UP * middle,
-		elbow * 0.63 + Vector3.UP * injector, elbow * 0.18 + Vector3.UP * injector], 0.063, NICKEL, 16)
+		elbow * 0.18 + Vector3.UP * injector], 0.063, NICKEL, 16)
 	var front := radial(theta - side * 0.52)
 	_pipe([center + Vector3.UP * (base + 0.036), front * 0.696 + Vector3.UP * (base + 0.036),
 		front * 0.64 + Vector3.UP * 0.91, front * 0.19 + Vector3.UP * 0.836], 0.031, INOX)
@@ -242,10 +244,19 @@ func _stencil(code: String) -> void:
 	var bounds := letters.get_aabb()
 	var arrays := letters.get_mesh_arrays()
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	# The outline of the digit 2 can repeat a point at its closing seam.
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var ink_faces := PackedInt32Array()
+	for i in range(0, indices.size(), 3):
+		var a := points[indices[i]]
+		var b := points[indices[i + 1]]
+		var c := points[indices[i + 2]]
+		if a != b and b != c and c != a:
+			ink_faces.append_array(indices.slice(i, i + 3))
 	var ink := Color("161a1c")
 	for i in 4:
 		var theta := 0.18 + i * PI * 0.5
-		for index in arrays[Mesh.ARRAY_INDEX]:
+		for index in ink_faces:
 			var p := (points[index] - bounds.get_center()) * (0.25 / bounds.size.y)
 			var n := radial(theta + p.x)
 			_vertex(n * 0.974 + Vector3.UP * (0.5 + p.y * _aspect), n, Vector2.ZERO, ink)

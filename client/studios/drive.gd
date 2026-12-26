@@ -90,7 +90,7 @@ func _engine() -> void:
 		var inner := radial(theta * 0.53)
 		var outer := radial(theta * 1.56)
 		_pipe([center + Vector3.UP * 0.761, inner * 0.644 + Vector3.UP * 0.761,
-			inner * 0.594 + Vector3.UP * 0.819, inner * chamber + Vector3.UP * 0.819], 0.053, INOX)
+			inner * chamber + Vector3.UP * 0.819], 0.053, INOX)
 		_pipe([center + Vector3.UP * foot, center * 1.12 + Vector3.UP * (foot - 0.099),
 			outer * 0.525 + Vector3.UP * (foot - 0.106), outer * 0.488 + Vector3.UP * (h + 0.023),
 			outer * chamber + Vector3.UP * (h + 0.02)], 0.047, NICKEL)
