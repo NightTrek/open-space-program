@@ -903,7 +903,7 @@ func _events() -> void:
 		b.text = "%02d   ·   %s   ·   %s  #%d" % [p.stage, verb if p.enabled else "Off", part.name, p.id]
 		b.tooltip_text = b.text
 		UI.paint(b, UI.SELECTED if bench.selected == p.id else UI.EDGE, UI.LIME if bench.selected == p.id else UI.TEXT)
-	_help.text = "Motors and releases with the same number fire together. Use a collar to separate a whole branch."
+	_help.text = "Events in one stage fire together.\nA collar separates the whole branch."
 
 
 func _scroll_events(direction: int) -> void:

@@ -12,6 +12,18 @@ func _hidden(names: Array) -> bool:
 	return names.all(func(key): return not app.inspector.get_node(key).is_visible_in_tree())
 
 
+func _stage_hint_fits() -> bool:
+	var hint: Label = app.inspector.get_node("Help")
+	var font := hint.get_theme_font("font")
+	var points := hint.get_theme_font_size("font_size")
+	# Measure the full text before the label can replace its last line with an ellipsis.
+	var wrapped := font.get_multiline_string_size(hint.text, hint.horizontal_alignment, hint.size.x, points)
+	var lines := roundi(wrapped.y / font.get_height(points))
+	wrapped.y += (lines - 1) * hint.get_theme_constant("line_spacing")
+	return hint.is_visible_in_tree() and lines > 0 and lines <= hint.get_visible_line_count() and \
+		wrapped.x <= hint.size.x and wrapped.y <= hint.size.y
+
+
 func _usable_focus(in_inspector: bool) -> bool:
 	var focus := root.gui_get_focus_owner()
 	return focus != null and focus.is_visible_in_tree() and focus.focus_mode != Control.FOCUS_NONE and \
@@ -188,6 +200,7 @@ func run() -> void:
 	check("placement.adjust", _shown(["Fill", "Shift0", "Apply", "Copy", "Move"]) and _fits(), true)
 	await click("Inspector/Stages")
 	check("placement.stages", _shown(["Event0", "Order", "SetStage"]) and _fits(), true)
+	check("placement.stage_hint", _stage_hint_fits(), true)
 	await click("Inspector/Attach")
 	check("placement.return", _hidden(MOUNTS + FIT) and _fits(), true)
 	await text_in("Browse/Search", "sprit")
