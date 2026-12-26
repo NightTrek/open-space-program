@@ -3,6 +3,7 @@ extends Control
 ## engineering estimates, storage and physical roll-out.
 const Fields = preload("res://client/controls/inputs.gd")
 const UI = preload("res://client/program/palette.gd")
+const Style = preload("res://client/drafting/workshop_style.gd")
 const Catalog = preload("res://core/parts/catalog.gd")
 const Sites = preload("res://client/drafting/sites.gd")
 const Studio = preload("res://client/studios/view.gd")
@@ -43,7 +44,8 @@ var _original := {}
 
 func _ready() -> void:
 	size = Vector2(1280, 800)
-	UI.panel(self, Rect2(14, 83, 1252, 55), UI.PANEL)
+	Style.surface(self, Rect2(0, 72, 1280, 66))
+	Style.surface(self, Rect2(312, 656, 968, 144))
 	UI.button(self, "Vertical", Rect2(23, 91, 126, 39), "Vertical bay", change_bay.bind("vertical"), false, 15)
 	UI.button(self, "Horizontal", Rect2(156, 91, 136, 39), "Aircraft bay", change_bay.bind("horizontal"), false, 15)
 	var title := Fields.field(self, "Title", Rect2(305, 91, 241, 39), "Vehicle name", "", 16)
@@ -57,37 +59,41 @@ func _ready() -> void:
 	var site := UI.button(self, "Site", Rect2(948, 91, 162, 39), "", _choose_site, false, 15)
 	site.clip_text = true
 	site.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	UI.paint(site, UI.SELECTED, UI.LIME)
+	for button in [$Undo, $Redo, $SaveDesign, $Resume, site]:
+		Style.action(button)
 	UI.button(self, "Fly", Rect2(1068, 91, 187, 39), "Roll out    →", _fly, true, 17)
 	shelf.name = "Browse"
-	shelf.position = Vector2(14, 147)
-	shelf.size = Vector2(312, 638)
+	shelf.position = Vector2(0, 138)
+	shelf.size = Vector2(312, 662)
 	add_child(shelf)
 	shelf.choose.connect(_choose)
 	shelf.engine_sets.connect(func(): popup.present("Sets", library))
 	shelf.inspect_part.connect(func(id): popup.present("Details", library, Catalog.get_part(id)))
-	UI.panel(self, Rect2(335, 147, 597, 531), UI.PANEL)
 	studio.name = "Scene"
-	studio.position = Vector2(336, 148)
-	studio.size = Vector2(595, 475)
+	studio.position = Vector2(312, 138)
+	studio.size = Vector2(643, 518)
 	add_child(studio)
 	studio.selected_part.connect(inspector.request_host)
 	studio.selected_mount.connect(_mount)
 	studio.selected_surface.connect(_surface)
 	studio.set_drag_forwarding(Callable(), _can_drop, _drop)
-	for row in [["Frame", 345, 83, "Fit"], ["Focus", 435, 92, "Focus"], ["Axes", 534, 90, "Axes"],
-			["Mounts", 631, 137, "Connectors"], ["Spread", 775, 147, "Explode"]]:
-		UI.button(self, row[0], Rect2(row[1], 632, row[2], 36), row[3], _tool.bind(row[0]), false, 15)
-	UI.panel(self, Rect2(335, 688, 597, 97), UI.PANEL)
+	for row in [["Frame", 328, 80, "Fit"], ["Focus", 412, 100, "Focus"], ["Axes", 516, 100, "Axes"],
+			["Mounts", 620, 160, "Connectors"], ["Spread", 784, 150, "Explode"]]:
+		var button := UI.button(self, row[0], Rect2(row[1], 663, row[2], 36), row[3], _tool.bind(row[0]), false, 15)
+		Style.action(button)
+	Style.surface(self, Rect2(331, 705, 605, 1), UI.EDGE)
 	for i in 3:
-		UI.text(self, Rect2(351 + i * 139, 694, 135, 23), ["Loaded mass", "Thrust / weight", "Vacuum Δv"][i], 13, UI.SUB)
-		_metrics.append(UI.text(self, Rect2(351 + i * 139, 718, 135, 30), "", 19, UI.TEXT))
-	_status = UI.text(self, Rect2(351, 751, 560, 24), "", 13, UI.LIME)
-	UI.button(self, "Analysis", Rect2(765, 703, 150, 41), "Flight estimates", _analysis, false, 15)
+		UI.text(self, Rect2(340 + i * 144, 711, 140, 22), ["Loaded mass", "Thrust / weight", "Vacuum Δv"][i], 13, UI.SUB)
+		_metrics.append(UI.text(self, Rect2(340 + i * 144, 733, 140, 29), "", 19, UI.TEXT))
+	_status = UI.text(self, Rect2(340, 765, 590, 25), "", 14, UI.SUB)
+	Style.action(UI.button(self, "Analysis", Rect2(775, 718, 160, 42), "Flight estimates  ›", _analysis, false, 15),
+		false, UI.FOCUS)
 	inspector.name = "Inspector"
-	inspector.position = Vector2(941, 147)
+	inspector.position = Vector2(955, 147)
 	inspector.size = Vector2(325, 638)
 	add_child(inspector)
+	inspector.resized.connect(_dock_inspector)
+	_dock_inspector()
 	inspector.changed.connect(_change)
 	inspector.preview_changed.connect(_refresh)
 	inspector.select_part.connect(_select)
@@ -169,21 +175,19 @@ func present(store) -> void:
 	studio.frame_all()
 
 
-func _bay_tab(tab: Button, active: bool) -> void:
-	UI.paint(tab, UI.ACTION if active else UI.EDGE)
-	if active:
-		for state in ["normal", "hover", "pressed"]:
-			var face := tab.get_theme_stylebox(state) as StyleBoxFlat
-			face.border_color = UI.LIME
-			face.border_width_bottom = 3
-			face.content_margin_bottom = 0
+## With the short inspector, dock all tools below the hangar. A full
+## inspector gets its own column so it never covers a projected connector.
+func _dock_inspector() -> void:
+	var compact := inspector.size.y <= size.y - studio.get_rect().end.y
+	inspector.position.y = studio.get_rect().end.y if compact else 147.0
+	studio.size.x = (size.x if compact else inspector.position.x) - studio.position.x
 
 
 func rebuilt() -> void:
 	var bench = library.bench
 	$Title.text = bench.title
-	_bay_tab($Vertical, bench.bay == "vertical")
-	_bay_tab($Horizontal, bench.bay == "horizontal")
+	Style.action($Vertical, bench.bay == "vertical")
+	Style.action($Horizontal, bench.bay == "horizontal")
 	$Undo.disabled = not bench.can_undo()
 	$Redo.disabled = not bench.can_redo()
 	$Fly.disabled = bench.selected == 0
@@ -202,7 +206,7 @@ func _estimates() -> void:
 
 func _set_note() -> void:
 	var first: String = stats.problems[0] if not stats.problems.is_empty() else ""
-	_status.add_theme_color_override("font_color", UI.LIME if first.is_empty() else UI.SUN)
+	_status.add_theme_color_override("font_color", UI.SUB if first.is_empty() else UI.SUN)
 	var events := "stage event" if stats.stages.size() == 1 else "stage events"
 	_status.text = first if first else "%s propellant   /   %.1f kN at deck   /   %d %s" % [
 		Shelf.Row.kg(stats.fuel_kg), stats.thrust_n * 0.001, stats.stages.size(), events]
@@ -225,7 +229,7 @@ func _refresh() -> void:
 		"axes": _axes, "linked": plan.linked(plan.selected), "exploded": 0.75 if _spread else 0.0, "labels": true}
 	studio.present(plan.resolved(), plan.selected, ghosts, options)
 	for pair in [[$Mounts, _mounts], [$Spread, _spread], [$Axes, _axes]]:
-		UI.paint(pair[0], UI.SELECTED if pair[1] else UI.EDGE, UI.LIME if pair[1] else UI.TEXT)
+		Style.action(pair[0], pair[1])
 
 
 func _change() -> void:
@@ -442,6 +446,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if event.keycode == KEY_ESCAPE and inspector.assembly_id:
 		inspector.cancel_assembly()
+		if not library.bench.selected:
+			shelf.get_node("Search").grab_focus()
+	elif event.keycode == KEY_ESCAPE and inspector.mode == "Attach" and not inspector.choice.is_empty():
+		# A surface hit belongs to this preview, never to the next part.
+		inspector.pick_surface = false
+		if inspector.port == "surface":
+			inspector.port = "bottom"
+		inspector.point = Vector3.ZERO
+		inspector.normal = Vector3.ZERO
+		inspector.set_candidate("")
+		shelf.dismiss_preview()
 	elif event.ctrl_pressed or event.meta_pressed:
 		if event.keycode == KEY_Z:
 			history(event.shift_pressed)
