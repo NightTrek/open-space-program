@@ -102,6 +102,8 @@ func run() -> void:
 	await _cancel_surface(true)
 	check("layout.preserve", store.snapshot() == before, true)
 	await _cancel_mirror()
+	await _cancel_branches()
+	await _browse_again()
 	await _matching_parts()
 	await click("Horizontal")
 	check("layout.aircraft", store.bench.bay, "horizontal")
@@ -151,6 +153,39 @@ func _cancel_mirror() -> void:
 	check("mirror.undo", store.bench.snapshot() == original, true)
 
 
+func _cancel_branches() -> void:
+	var original: Dictionary = store.bench.snapshot()
+	var row: Button = app.get_node("Browse/Part0")
+	var host: Button = app.get_node("Inspector/Installed")
+	await text_in("Browse/Search", "drum")
+	for action in ["Copy", "Move"]:
+		await click("Browse/Part0")
+		check(action + ".drum", row.chosen and app.shelf.picked == "drum", true)
+		await click("Inspector/Adjust")
+		await click("Inspector/" + action)
+		check(action + ".branch", not app.inspector.candidate.is_empty() and _cancel_hint(), true)
+		check(action + ".catalog", not row.chosen and app.shelf.picked.is_empty()
+			and not app.get_node("Browse/Details").visible and not app.get_node("Browse/Pin").visible, true)
+		host.grab_focus()
+		await press(KEY_ESCAPE)
+		check(action + ".dismiss", app.inspector.candidate.is_empty() and app.ghosts.is_empty()
+			and not _cancel_hint() and host.has_focus(), true)
+		check(action + ".unchanged", store.bench.snapshot() == original and app.get_node("Browse/Search").text == "drum", true)
+
+
+func _browse_again() -> void:
+	await text_in("Browse/Search", "xxx")
+	var clear: Button = app.get_node("Browse/ClearFilters")
+	check("browse.empty", app.shelf.results.is_empty() and clear.is_visible_in_tree(), true)
+	clear.grab_focus()
+	await press(KEY_ENTER)
+	check("browse.restored", not clear.visible and not app.shelf.results.is_empty(), true)
+	check("browse.focus", app.get_node("Browse/Part0").has_focus(), true)
+	await press(KEY_ENTER)
+	check("browse.choose", app.shelf.picked, app.shelf.results[0].id)
+	await press(KEY_ESCAPE)
+
+
 func _matching_parts() -> void:
 	await text_in("Browse/Search", "drum")
 	await click("Browse/Part0")
@@ -187,6 +222,12 @@ func _empty_bay() -> void:
 	await click("Undo")
 	check("blank.undo", not app.inspector.visible and app.get_node("Fly").disabled
 		and app._metrics.all(func(metric): return not metric.visible), true)
+	await click("Redo")
+	await click("Inspector/Adjust")
+	app.get_node("Inspector/Remove").grab_focus()
+	await press(KEY_ENTER)
+	check("blank.remove", store.bench.selected == 0 and not app.inspector.visible, true)
+	check("blank.remove_focus", app.get_node("Browse/Search").has_focus(), true)
 	await click("SaveDesign")
 	check("blank.save", app._status.visible and app._status.text.contains("top bar"), true)
 	var id: int = store.current

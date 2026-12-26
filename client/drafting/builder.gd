@@ -239,7 +239,11 @@ func _refresh() -> void:
 	if not library or _pending:
 		return
 	var plan = library.bench
-	var placing := inspector.mode == "Attach" and not inspector.choice.is_empty()
+	# A copied or moved branch has a proposal, but no catalog part. A
+	# saved assembly has its own cancellation and staging controls.
+	var placing := inspector.mode == "Attach" and not inspector.assembly_id and not inspector.candidate.is_empty()
+	if placing and inspector.choice.is_empty() and not shelf.picked.is_empty():
+		shelf.set_part("")
 	var show_inspector: bool = plan.selected != 0 or placing or inspector.assembly_id != 0
 	if inspector.visible != show_inspector:
 		inspector.visible = show_inspector
@@ -263,6 +267,8 @@ func _change() -> void:
 	if inspector.choice.is_empty():
 		shelf.set_part("")
 	rebuilt()
+	if not library.bench.selected and not inspector.visible:
+		$Browse/Search.grab_focus()
 
 
 func _tool(key: String) -> void:
@@ -489,9 +495,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		inspector.cancel_assembly()
 		if not library.bench.selected:
 			shelf.get_node("Search").grab_focus()
-	elif event.keycode == KEY_ESCAPE and inspector.mode == "Attach" and not inspector.choice.is_empty():
+	elif event.keycode == KEY_ESCAPE and _placing:
+		var branch := inspector.choice.is_empty()
 		_clear_preview()
-		shelf.dismiss_preview()
+		if branch:
+			$Inspector/Installed.grab_focus()
+		else:
+			shelf.dismiss_preview()
 	elif event.ctrl_pressed or event.meta_pressed:
 		if event.keycode == KEY_Z:
 			history(event.shift_pressed)

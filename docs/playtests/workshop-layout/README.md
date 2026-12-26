@@ -13,9 +13,17 @@ The screenshot shows Spire in a combined 1280 × 800 preview of #84, #86, #95, #
 3. Select **Side**, then **Mirror**. Press **Escape** to dismiss the pair. Both previews and the row highlight disappear, leaving the search in place. Focus returns to the row or to Search if the row has moved off the page.
 4. Drag Sprit to the starboard connector. The part count should go from seven to eight. **Undo** restores Spire. Repeat with **Surface** and a point on the hull, then press **Escape**. The next selection must start without the previous surface point.
 
+## Switch from a catalog part to a branch
+
+1. Select the installed Cask on Spire. Preview Drum, open **Adjust** and choose **Copy branch**. Drum should lose its highlight. **Specs** and **Pin** disappear, leaving the cancellation hint visible.
+2. Press **Escape**. The preview disappears and focus returns to the installed part selector. Try **Move branch** the same way. The design and the search text should stay intact.
+3. Search for **xxx**, focus **Browse all parts** and press **Enter**. The first result should receive focus. Press **Enter** again to preview it.
+
 ## Start from a blank stand
 
-Choose **New rocket**. A single prompt above Search asks for the first part. The estimate values stay hidden and **Roll out** is disabled. Choose a pod and cancel once with **Escape**, then select it again and install it. Estimates should appear. **Undo** returns to the empty stand. Choose **Save design** twice. The second press updates the same Library entry. To keep the workshop on disk, save from the top bar.
+Choose **New rocket**. A single prompt above Search asks for the first part. The estimate values stay hidden and **Roll out** is disabled. Choose a pod and cancel once with **Escape**, then select it again and install it. Estimates should appear. **Undo** returns to the empty stand. Try **Redo**, then **Adjust → Remove**. Search should receive focus when the inspector disappears.
+
+Choose **Save design** twice. The second press updates the same Library entry. To keep the workshop on disk, save from the top bar.
 
 ## Reproduce
 

@@ -108,8 +108,11 @@ func reset_filters() -> void:
 
 
 func _clear_filters() -> void:
+	var browsing: bool = $ClearFilters.has_focus()
 	reset_filters()
 	filter_list()
+	if browsing:
+		_rows[0].grab_focus()
 
 
 func show_set(id: String) -> void:
