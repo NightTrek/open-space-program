@@ -6,7 +6,7 @@ Alder reached a **149.922 × 150.040 km** orbit with 5,615.639 kg of usable mixt
 
 ![Juniper with paired pumps, Sundew with a long nozzle extension, and Krill with twin valves and heater band](engine_comparison.png)
 
-This comparison arranges three instances of the game's inspector side by side for review. Each uses the same mesh that flies. In either bay, open **Specs → Inspect in 3D** to examine [Juniper 320](cryo_juniper.png), [Sundew 225](sundew_2160.png) or [Krill](cryo_thruster.png).
+This comparison arranges three instances of the game's inspector side by side for review. Each uses the same mesh that flies. In either bay, open **Specs → Inspect in 3D** to examine [Juniper 320](cryo_juniper.png), [Sundew 225](sundew_2160.png) or [Krill](cryo_thruster.png). Select [Outlet](cryo_throat.png) to look through the expansion bell towards the throat. The coolant line meets the outside of the jacket at right angles to its taper. The geometry test checks clearance against the inner wall of all 90 rocket nozzles.
 
 ![Hydrogen, oxygen and methane tanks shown to the same scale on 2.25 m mounts](tank_comparison.png)
 
@@ -19,6 +19,7 @@ The Sundew screenshot shows the 3,456 × 2,160 game canvas in a 3,840 × 2,160 w
 | Step | What to check in the frame |
 | --- | --- |
 | [Compare engine sets](cryo_sets.png) | Vacuum specific impulse by family and mount in the aircraft bay. The vertical bay uses the same catalogue. |
+| [Open Flight estimates](cryo_estimates.png) | Propellants, Vacuum Δv and Load paths can all be opened above the deck estimates. |
 | [Close oxygen tank 3](cryo_closed.png) | No flow in either line. The inspector names the tank and where to enable it. |
 | [Load oxygen to 50%](cryo_balance.png) | 3,500 kg usable, 500 kg of stranded hydrogen and a 3,000 kg oxygen shortfall. |
 | [Restore full tanks and finish the stack](cryo_stages.png) | 28,350 kg for Juniper and 7,000 kg for Sundew. Summing the unrounded estimates gives a displayed total of 11,642 m/s. |
@@ -51,6 +52,10 @@ An independent check recomputed the two apsides from the recorded state vectors 
 The measurements above use the maneuver controller from `6867421`. Its per-substep impulse measurement changes the last digits of some guided burns. Starting from the same armed flight on `57ee4f0`, the first change in reported progress came at tick 67,201, in steering commands at 67,207, and in thrust and trajectory at 67,237. The complete burn on the newer controller used 0.00002613 kg more propellant. With the controller held fixed, the handoff propulsion code and M9-08 matched on every sample from tick 67,200 through 69,645, including controls and receipts.
 
 The original Waypost and Alder mid-burn saves from `1ddddb7` and `57ee4f0` restored all 627 and 621 recorded values respectively. On the newer controller, the remaining Waypost rehearsal differs from the old test profile's forecast by 0.00000419 kg and 0.01247 N·s. Both versions of the propulsion code show this difference. Rehearsing from either restored save predicted the subsequent 20 seconds exactly. The source and packed games both retained a single receipt through another save and reload.
+
+### Why a full tank can give 0 m/s
+
+[Inspect Plover’s steering jets](shared_jets.png) in **Sensors → Propellants → All stores → Vacuum Δv** after ending a practice approach. Four Darter and four Minnow jets share one 283 kg reservoir. The stage budget counts that mass once. With all eight jets at full power, opposing thrust cancels. The approach planner selects jets pushing in the desired direction. The two readings answer different questions. Rehearse a specific maneuver to see what the selected jets will consume.
 
 ## How to repeat the checks
 
