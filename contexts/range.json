@@ -59,6 +59,9 @@
     "approach_plan",
     "approach_day",
     "load_day",
-    "step_crossing"
+    "step_crossing",
+    "relaunch_authority",
+    "relaunch_controls",
+    "return_day"
   ]
 }

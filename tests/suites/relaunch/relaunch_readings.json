@@ -1,0 +1,10 @@
+{
+  "suite": "relaunch_readings",
+  "script": "relaunch/readings.gd",
+  "phases": [
+    {
+      "id": "relaunch_readings",
+      "checks": 24
+    }
+  ]
+}

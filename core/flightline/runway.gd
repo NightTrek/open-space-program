@@ -165,14 +165,14 @@ func launch(blueprint_data: Dictionary) -> bool:
 	return select(flights.size() - 1)
 
 
-func guide(target_m: float) -> bool:
+func guide(target_m: float, heading_deg: Variant = null) -> bool:
 	if not computer():
 		return _reject("Select the primary vehicle for guidance.")
 	var link := _formation()
-	if link and not _berths.guide(link, current(), target_m):
+	if link and not _berths.guide(link, current(), target_m, heading_deg):
 		return _reject(_berths.reason)
 	reason = ""
-	return current().guide(target_m) or _reject(current().reason)
+	return current().guide(target_m, heading_deg) or _reject(current().reason)
 
 
 func command(id: String, value := 0.0) -> bool:

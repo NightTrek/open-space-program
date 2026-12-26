@@ -1,0 +1,58 @@
+{
+  "suite": "return_day",
+  "script": "relaunch/recovery.gd",
+  "phases": [
+    {
+      "id": "courier_outbound",
+      "checks": 20
+    },
+    {
+      "id": "courier_surface",
+      "checks": 14
+    },
+    {
+      "id": "courier_launch",
+      "checks": 15
+    },
+    {
+      "id": "courier_arc",
+      "checks": 11
+    },
+    {
+      "id": "courier_insert",
+      "checks": 12
+    },
+    {
+      "id": "courier_home",
+      "checks": 23
+    },
+    {
+      "id": "courier_recover",
+      "checks": 44
+    }
+  ],
+  "rendered": [
+    "RETURN_DAY.courier_choices.legible.0",
+    "RETURN_DAY.courier_choices.legible.1",
+    "RETURN_DAY.courier_choices.legible.2",
+    "RETURN_DAY.courier_liftoff.legible.0",
+    "RETURN_DAY.courier_liftoff.legible.1",
+    "RETURN_DAY.courier_liftoff.legible.2",
+    "RETURN_DAY.courier_insertion.legible.0",
+    "RETURN_DAY.courier_insertion.legible.1",
+    "RETURN_DAY.courier_insertion.legible.2",
+    "RETURN_DAY.courier_canopy.legible.0",
+    "RETURN_DAY.courier_canopy.legible.1",
+    "RETURN_DAY.courier_canopy.legible.2",
+    "RETURN_DAY.courier_recovery.legible.0",
+    "RETURN_DAY.courier_recovery.legible.1",
+    "RETURN_DAY.courier_recovery.legible.2"
+  ],
+  "screenshots": {
+    "RETURN_DAY.render.courier_choices": "courier_choices.png",
+    "RETURN_DAY.render.courier_liftoff": "courier_liftoff.png",
+    "RETURN_DAY.render.courier_insertion": "courier_insertion.png",
+    "RETURN_DAY.render.courier_canopy": "courier_canopy.png",
+    "RETURN_DAY.render.courier_recovery": "courier_recovery.png"
+  }
+}

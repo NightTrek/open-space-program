@@ -16,8 +16,9 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 4. Press **N** to plan a burn. Drag a handle to change the velocity, rehearse on a copy of the ship and compare the fuel estimate with the [actual result](docs/14-maneuvers.md).
 5. To leave Vela, open **M → Open atlas**. [Rehearse a transfer to Skein](docs/16-atlas.md), review the two burns and return to Vela. For a longer flight, try the three-burn route to Orra.
 6. From a 120 km orbit around Skein, choose **Descent** or **L**. [Pick a landing site](docs/18-landing.md), compare two rehearsals and fly to first contact.
-7. Choose **Flights → Practice docking** to [bring two spacecraft together](docs/17-docking.md). Rehearse a two-burn approach from 800 m, switch to the port camera, lock and release.
-8. Choose **Assembly → Aircraft bay** to try Swift while the rocket remains in orbit. **Save** records every vehicle and design. **Restore** loads your last checkpoint. **Load backup** opens the preceding valid checkpoint.
+7. Choose **Library → Courier** for a [round trip with a surface stop](docs/20-return.md). Press **H** to set a launch bearing and fly the same upper stage back to orbit.
+8. Choose **Flights → Practice docking** to [bring two spacecraft together](docs/17-docking.md). Rehearse a two-burn approach from 800 m, switch to the port camera, lock and release.
+9. Choose **Assembly → Aircraft bay** to try Swift while the rocket remains in orbit. **Save** records every vehicle and design. **Restore** loads your last checkpoint. **Load backup** opens the preceding valid checkpoint.
 
 ![Aster above the atmosphere after staging, pictured in the running sandbox](docs/assets/sandbox_release.png)
 
@@ -83,6 +84,8 @@ The original design chapters describe the longer-term vision. Chapters 13 throug
 - [16 · Fly to Skein and back](docs/16-atlas.md)
 - [17 · Dock, separate and fly independently](docs/17-docking.md)
 - [18 · Pick a landing site on Skein](docs/18-landing.md)
+- [19 · Follow the forces through a vehicle](docs/19-loads.md)
+- [20 · Bring Courier home](docs/20-return.md)
 
 ## License and provenance
 

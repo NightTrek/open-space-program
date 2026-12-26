@@ -3,11 +3,15 @@ extends RefCounted
 ## can affect physical state. The host can intercept staging to retain debris.
 
 const G = preload("res://core/autopilot/guidance.gd")
+const Course = preload("res://core/autopilot/course.gd")
+const Airless = preload("res://core/autopilot/airless.gd")
 const Craft = preload("res://core/rigid/craft.gd")
 const F = Craft.F
 const SCHEMA := "vela-guidance/1"
 const STAGES := {"launch": "Vertical departure", "turn": "Gravity turn", "shape": "Targeting apoapsis",
-	"align": "Align for cutoff", "coast": "Coast to insertion", "insert": "Circularization"}
+	"align": "Align for cutoff", "coast": "Coast to insertion", "insert": "Circularization",
+	"departure": "Airless departure", "climb": "Powered ascent", "transfer": "Coast to apoapsis",
+	"orient": "Turn for insertion", "match": "Match circular velocity"}
 const MANUAL := "Manual"
 const COMPLETE := "Orbit established"
 const CONTROL_HZ := 10.0
@@ -26,7 +30,7 @@ func _reject(message: String) -> bool:
 	return false
 
 
-func engage(craft: Craft, target_m: float) -> bool:
+func engage(craft: Craft, target_m: float, heading_deg: Variant = null) -> bool:
 	if not craft or craft.state.is_empty():
 		return _reject("Prepare a vehicle first.")
 	var s: Dictionary = craft.state
@@ -36,16 +40,29 @@ func engage(craft: Craft, target_m: float) -> bool:
 		return _reject("Fit and enable an engine first.")
 	if s.fuel_kg <= 0.0:
 		return _reject("Load propellant before departure.")
-	var axis := F.cross(s.position_m, [0.0, 0.0, -1.0])
-	if F.norm(axis) == 0.0:
-		axis = F.cross(s.position_m, [0.0, 1.0, 0.0])
-	if F.norm(axis) == 0.0:
-		return _reject("A launch needs a local horizon.")
-	state = {"schema": SCHEMA, "phase": "launch", "target_m": target_m, "next_tick": s.tick,
-		"normal": F.scale(axis, 1.0 / F.norm(axis)), "align": [], "tick": s.tick, "hz": s.hz,
-		"flying": false}
+	var airless := Airless.accepts(s)
+	var axis := []
+	if airless or heading_deg != null:
+		var course := Course.resolve(s, 90.0 if heading_deg == null else heading_deg)
+		if not course:
+			return _reject("Enter a finite compass heading in degrees.")
+		axis = course.normal
+		if airless:
+			var issue := Airless.issue(Airless.Drive.read(craft))
+			if issue:
+				return _reject(issue)
+	else:
+		# The original launch reference and restore path stay identical.
+		axis = F.cross(s.position_m, [0.0, 0.0, -1.0])
+		if F.norm(axis) == 0.0:
+			axis = F.cross(s.position_m, [0.0, 1.0, 0.0])
+		if F.norm(axis) == 0.0:
+			return _reject("A launch needs a local horizon.")
+		axis = F.scale(axis, 1.0 / F.norm(axis))
+	state = {"schema": SCHEMA, "phase": "departure" if airless else "launch", "target_m": target_m,
+		"next_tick": s.tick, "normal": axis, "align": [], "tick": s.tick, "hz": s.hz, "flying": false}
 	reason = ""
-	status = STAGES.launch
+	status = STAGES[state.phase]
 	return true
 
 
@@ -127,6 +144,15 @@ func _update(craft: Craft, observer: Callable, on_stage: Callable) -> void:
 		return
 	var s: Dictionary = craft.state
 	var now: float = s.elapsed_s
+	if state.phase in Airless.PHASES:
+		var result := Airless.update(craft, state)
+		if result.has("stop"):
+			_stop(craft, observer, result.stop)
+			return
+		if state.phase != result.phase:
+			_phase(result.phase, observer, now)
+		state.next_tick = s.tick + mini(result.ticks, 0x7fffffffffffffff - s.tick)
+		return
 	var perf := G.performance(s)
 	if state.phase != "coast":
 		while perf.force <= 0.0 or (s.starved and s.thrust_n == 0.0):
@@ -210,9 +236,13 @@ func advance(craft: Craft, seconds: float, observer := Callable(), on_stage := C
 				break
 		s = craft.state
 		var boundary := mini(state.next_tick, end)
-		var step: float = (boundary - s.tick - s.partial_tick) / float(s.hz)
-		if not craft.advance(step, observer):
-			return _reject(craft.reason)
+		if state.phase in Airless.PHASES:
+			if not craft.advance_to_tick(boundary, 0.0, observer):
+				return _reject(craft.reason)
+		else:
+			var step: float = (boundary - s.tick - s.partial_tick) / float(s.hz)
+			if not craft.advance(step, observer):
+				return _reject(craft.reason)
 		state.tick = craft.state.tick
 		if state.tick != boundary:
 			return _reject("Guidance could not reach the next flight tick.")
@@ -243,7 +273,14 @@ func restore(raw: Variant, craft: Craft) -> bool:
 			return false
 		if not F.whole(p.get("tick")) or not F.whole(p.get("hz")) or not F.whole(p.get("next_tick")):
 			return false
-		if p.tick != s.tick or p.hz != s.hz or p.next_tick < p.tick or p.next_tick - p.tick > s.hz:
+		if p.tick != s.tick or p.hz != s.hz or p.next_tick < p.tick:
+			return false
+		if p.phase in Airless.PHASES and not Airless.accepts(s):
+			return false
+		if p.phase == "transfer":
+			if s.period_s == null or (p.next_tick-p.tick)/float(p.hz) > s.period_s:
+				return false
+		elif p.next_tick - p.tick > s.hz:
 			return false
 		if not _valid_target(s, p.get("target_m")) or not p.get("flying") is bool:
 			return false

@@ -58,6 +58,7 @@
     "powered_pass",
     "trial_cancel",
     "step_crossing",
-    "moving_encounter"
+    "moving_encounter",
+    "return_day"
   ]
 }

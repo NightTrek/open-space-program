@@ -1,0 +1,29 @@
+{
+  "id": "M16-01",
+  "goal": "SIM-02",
+  "needs": [
+    "M15-02"
+  ],
+  "paths": [
+    "core/autopilot",
+    "core/flightline/flight.gd",
+    "core/flightline/runway.gd",
+    "core/flightline/berths.gd",
+    "contexts/maneuvers.json",
+    "contexts/guidance.json",
+    "contexts/descent.json",
+    "contexts/astrodynamics.json",
+    "docs/proposals/relaunch.md",
+    "docs/constraint-review.md",
+    "tests/relaunch/authority.gd",
+    "tests/relaunch/cases.gd",
+    "tests/relaunch/headings.gd",
+    "tests/relaunch/local.gd",
+    "tests/relaunch/readings.gd",
+    "tests/suites/relaunch/relaunch_authority.json",
+    "tests/suites/relaunch/relaunch_heading.json",
+    "tests/suites/relaunch/relaunch_frames.json",
+    "tests/suites/relaunch/relaunch_readings.json"
+  ],
+  "accept": "Derive a launch plane from the local horizon. Fly a finite ascent and orbital insertion on an airless body. Account for thrust, restraints, surface motion, pilot authority and saved programs through a complete revolution."
+}

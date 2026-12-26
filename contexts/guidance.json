@@ -2,23 +2,37 @@
   "name": "Ascent guidance",
   "owns": "Owns a launch computer and its decision history, including manual takeover and cutoff.",
   "terms": {
-    "target": "The requested circular orbit altitude above Vela.",
-    "engagement": "An active control program on the primary body."
+    "target": "Requested circular altitude over the active primary.",
+    "engagement": "An active control program on the primary body.",
+    "bearing": "Launch azimuth measured clockwise from local north on the rotating surface."
   },
   "scopes": {
     "domain": [
       "core/autopilot"
+    ],
+    "presentation": [
+      "client/relaunch"
     ]
   },
   "api": {
-    "core/autopilot/computer.gd": "Engage or cancel guidance, command physical controls and resume the controller at a saved epoch."
+    "core/autopilot/computer.gd": "Engage or cancel guidance, command physical controls and resume the controller at a saved epoch.",
+    "core/autopilot/readings.gd": "Read target altitude, heading, departure energy, available impulse and actual propellant use."
   },
   "consumes": {
-    "dynamics": "Command the same vehicle and stage mechanism as manual input."
+    "dynamics": "Command the same vehicle and stage mechanism as manual input.",
+    "descent": "Resolve the rotating ground and surface axes used in a heading request.",
+    "astrodynamics": "Name the active primary and read its physical environment.",
+    "maneuvers": "Command a finite change of velocity with actual stage acceleration and pointing authority."
   },
   "suites": [
     "autopilot",
     "guided_flight",
-    "hangar_day"
+    "hangar_day",
+    "relaunch_heading",
+    "relaunch_frames",
+    "relaunch_authority",
+    "relaunch_readings",
+    "relaunch_controls",
+    "return_day"
   ]
 }

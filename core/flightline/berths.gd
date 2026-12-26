@@ -113,11 +113,11 @@ func accept(link: Formation, flight: Flight, control: String, value: float) -> b
 	return end(link)
 
 
-func guide(link: Formation, flight: Flight, target_m: float) -> bool:
+func guide(link: Formation, flight: Flight, target_m: float, heading_deg: Variant = null) -> bool:
 	if link.locked:
 		return _reject(Formation.RELEASE_FIRST)
 	var computer := Flight.Computer.new()
-	if not computer.engage(flight.bodies[0], target_m):
+	if not computer.engage(flight.bodies[0], target_m, heading_deg):
 		return _reject(computer.reason)
 	return end(link)
 

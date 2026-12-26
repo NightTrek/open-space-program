@@ -1,0 +1,10 @@
+{
+  "suite": "relaunch_authority",
+  "script": "relaunch/authority.gd",
+  "phases": [
+    {
+      "id": "relaunch_authority",
+      "checks": 43
+    }
+  ]
+}

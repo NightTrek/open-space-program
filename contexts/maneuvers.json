@@ -17,7 +17,8 @@
   "api": {
     "core/maneuvers/queue.gd": "Submit, undo, arm, cancel, rehearse and restore scheduled orbital burns for a vehicle.",
     "core/maneuvers/geometry.gd": "Project velocity changes onto stable local forward, radial and normal axes.",
-    "core/maneuvers/lambert.gd": "Solve a two-point transfer for a selected duration in a gravitational frame."
+    "core/maneuvers/lambert.gd": "Solve a two-point transfer for a selected duration in a gravitational frame.",
+    "core/maneuvers/pilot.gd": "Estimate lead, order physical pointing and meter velocity delivery on a vehicle."
   },
   "consumes": {
     "dynamics": "Follow the actual rigid body and pay for each actuator command with its own energy or fuel.",
