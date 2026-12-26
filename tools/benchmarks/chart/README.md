@@ -43,6 +43,8 @@ Clicking a path pins an instant on the selected trajectory. The Flights list own
 
 Smoke runs discard two warmup frames per action and retain eight. Longer runs discard 12 and retain 120. The report includes raw `frame_ms` and nearest-rank p50, p95, p99 and maximum. At eight samples both upper percentiles equal the maximum. Use the smoke run to verify instrumentation. Frame time runs from just before input until the next Godot post-draw callback. The interval includes deck updates, renderer work and scheduling. View counting and comparisons happen outside the timed interval.
 
+For each percentile, take the smallest one-based rank that covers that percentage of the sorted samples. With 120 frames, p50, p95 and p99 use the 60th, 114th and 119th values respectively. The same rule applies to the CPU metrics, which the report stores as summaries only.
+
 CPU samples use microseconds. The timed subclasses call the production implementations. A zero can indicate a cached frame, an omitted phase or work below timer resolution.
 
 | Metric | Scope |

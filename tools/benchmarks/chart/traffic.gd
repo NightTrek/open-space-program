@@ -33,6 +33,9 @@ static func summary(samples: Array) -> Dictionary:
 	var sorted := samples.duplicate()
 	sorted.sort()
 	var result := {"max": sorted.back()}
-	for percent in [50, 95, 99]:
-		result["p%d" % percent] = sorted[ceili(percent * 0.01 * sorted.size()) - 1]
+	for percent: int in [50, 95, 99]:
+		# Take the ceiling exactly, including integral ranks such as 95% of 120.
+		@warning_ignore("integer_division")
+		var rank := (percent * sorted.size() + 99) / 100
+		result["p%d" % percent] = sorted[rank - 1]
 	return result
