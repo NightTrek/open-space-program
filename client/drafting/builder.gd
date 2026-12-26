@@ -235,6 +235,14 @@ func _say(copy: String) -> void:
 	message.emit(copy)
 
 
+## The footer stays visible after a disk save. The top bar reports the write result.
+func _library_notice(result: String) -> void:
+	_status.text = result + ". The top bar saves the workshop to disk."
+	_status.tooltip_text = _status.text
+	_status.add_theme_color_override("font_color", UI.SUB)
+	message.emit(result)
+
+
 func _refresh() -> void:
 	if not library or _pending:
 		return
@@ -390,7 +398,7 @@ func _open_assemblies() -> void:
 		_assemblies.position = Vector2(0, 76)
 		add_child(_assemblies)
 		_assemblies.placement_requested.connect(_preview_assembly)
-		_assemblies.changed.connect(func(): _say("Assembly library changed. Save from the top bar to keep changes on disk."))
+		_assemblies.changed.connect(_library_notice.bind("Assembly collection updated"))
 		_assemblies.hidden.connect(func():
 			if $Files.is_visible_in_tree():
 				$Files.grab_focus())
@@ -409,7 +417,7 @@ func _save() -> void:
 	if not id:
 		_say(library.reason)
 		return
-	_say("Design %02d saved in Library. Save from the top bar to keep changes on disk." % id)
+	_library_notice("Design %02d in Library" % id)
 
 
 func _fly() -> void:

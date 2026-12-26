@@ -23,7 +23,11 @@ The screenshot shows Spire in a combined 1280 × 800 preview of #84, #86, #95, #
 
 Choose **New rocket**. A single prompt above Search asks for the first part. The estimate values stay hidden and **Roll out** is disabled. Choose a pod and cancel once with **Escape**, then select it again and install it. Estimates should appear. **Undo** returns to the empty stand. Try **Redo**, then **Adjust → Remove**. Search should receive focus when the inspector disappears.
 
-Choose **Save design** twice. The second press updates the same Library entry. To keep the workshop on disk, save from the top bar.
+## Keep a design between sessions
+
+1. Choose **Save design**, change the vehicle name and choose **Save design** again. The same design number should appear both times. Open **Library** to check the updated name.
+2. Open **Spire**, select Cask and open **Library → Assemblies**. Choose **Save branch** and return to **Assembly**. Look for **Assembly collection updated** below the estimates. Reopen **Assemblies**, select that new entry and choose **Remove… → Remove assembly**. The same message should appear when you return.
+3. Use the save button on the top bar or press **Ctrl+S** (**Cmd+S** on macOS). The top bar confirms **Workshop saved**. When the confirmation fades, the muted line below the estimates still describes what the button does. If the write fails, keep the workshop open and retry after checking disk access and free space.
 
 ## Reproduce
 

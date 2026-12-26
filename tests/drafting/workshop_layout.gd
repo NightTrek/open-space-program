@@ -111,6 +111,7 @@ func run() -> void:
 	await click("Fly")
 	check("layout.launch", line.flights.size(), 1)
 	await _empty_bay()
+	await _library_notices()
 	print("DONE ", count)
 	quit(1 if failed else 0)
 
@@ -252,3 +253,59 @@ func _empty_bay() -> void:
 	await click("SaveDesign")
 	check("blank.resave", store.current == id and store.files.size() == designs and
 		not app._status.text.contains("added") and _fits(app._status), true)
+
+
+func _notice(tag: String, result: String, messages: Array[String]) -> void:
+	var footer: Label = app._status
+	check(tag + ".footer", footer.text, result + ". The top bar saves the workshop to disk.")
+	check(tag + ".detail", footer.is_visible_in_tree() and footer.tooltip_text == footer.text
+		and _fits(footer) and footer.get_theme_color("font_color") == Builder.UI.SUB, true)
+	check(tag + ".toast", messages, [result])
+	messages.clear()
+
+
+func _library_notices() -> void:
+	var messages: Array[String] = []
+	app.message.connect(func(copy: String): messages.append(copy))
+	var book := Library.new()
+	app.present(book)
+	var original := book.bench.snapshot()
+	await click("SaveDesign")
+	check("design.filed", book.current == 1 and book.files.get(1) == original and book.bench.snapshot() == original, true)
+	_notice("design", "Design 01 in Library", messages)
+	await text_in("Title", "Caldera")
+	app.get_node("SaveDesign").grab_focus()
+	await press(KEY_ENTER)
+	var renamed := book.bench.snapshot()
+	check("update.same_entry", renamed.name == "Caldera" and book.current == 1
+		and book.files.size() == 1 and book.files.get(1) == renamed, true)
+	_notice("update", "Design 01 in Library", messages)
+
+	await click("Files")
+	await click("Overlay/Assemblies")
+	await click("Assemblies/Capture")
+	await click("Assemblies/Back")
+	check("capture.collection", book.assembly_index().size() == 1 and book.bench.snapshot() == renamed, true)
+	_notice("capture", "Assembly collection updated", messages)
+	await click("Files")
+	await click("Overlay/Assemblies")
+	await click("Assemblies/Collection/Row0")
+	await click("Assemblies/Remove")
+	await click("Assemblies/Confirm")
+	await click("Assemblies/Back")
+	check("remove.collection", book.assembly_index().is_empty() and book.bench.snapshot() == renamed, true)
+	_notice("remove", "Assembly collection updated", messages)
+
+	# Check the widest design number and a real filing refusal on the next design.
+	var last := Library.new()
+	last.next = Library.Plan.Placement.LAST_ID - 1
+	app.present(last)
+	await click("SaveDesign")
+	_notice("large_id", "Design 9223372036854775806 in Library", messages)
+	last.blank("vertical")
+	app.present(last)
+	var before := last.snapshot()
+	await click("SaveDesign")
+	check("refusal.unchanged", last.snapshot() == before and not last.reason.is_empty(), true)
+	check("refusal.warning", app._status.text == last.reason and app._status.tooltip_text == last.reason
+		and app._status.get_theme_color("font_color") == Builder.UI.SUN and messages == [last.reason], true)
