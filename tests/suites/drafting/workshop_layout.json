@@ -2,7 +2,7 @@
   "suite": "workshop_layout",
   "script": "drafting/workshop_layout.gd",
   "phases": [
-    {"id": "workshop_layout", "checks": 81}
+    {"id": "workshop_layout", "checks": 84}
   ],
   "screenshots": {
     "PROGRAM.render.layout_hangar": "layout_hangar.png",

@@ -267,7 +267,7 @@ func _change() -> void:
 	if inspector.choice.is_empty():
 		shelf.set_part("")
 	rebuilt()
-	if not library.bench.selected and not inspector.visible:
+	if not library.bench.selected:
 		$Browse/Search.grab_focus()
 
 

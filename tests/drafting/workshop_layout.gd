@@ -228,6 +228,19 @@ func _empty_bay() -> void:
 	await press(KEY_ENTER)
 	check("blank.remove", store.bench.selected == 0 and not app.inspector.visible, true)
 	check("blank.remove_focus", app.get_node("Browse/Search").has_focus(), true)
+	# A catalog preview survives removing its host. The inspector remains
+	# visible, but its focused Remove button no longer does.
+	await click("Undo")
+	await text_in("Browse/Search", "drum")
+	await click("Browse/Part0")
+	await click("Inspector/Adjust")
+	await click("Inspector/Remove")
+	check("blank.pending", not store.bench.selected and app.inspector.visible and
+		app.inspector.choice == "drum" and _cancel_hint(), true)
+	check("blank.pending_focus", app.get_node("Browse/Search").has_focus(), true)
+	await click("Inspector/Attach")
+	await press(KEY_ESCAPE)
+	check("blank.pending_cancel", not app.inspector.visible and app.get_node("Browse/Part0").has_focus(), true)
 	await click("SaveDesign")
 	check("blank.save", app._status.visible and app._status.text.contains("top bar"), true)
 	var id: int = store.current
