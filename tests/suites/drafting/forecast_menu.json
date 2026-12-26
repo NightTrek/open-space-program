@@ -1,0 +1,13 @@
+{
+  "suite": "forecast_menu",
+  "script": "drafting/forecast_menu.gd",
+  "phases": [
+    {"id": "forecast_menu", "checks": 39}
+  ],
+  "screenshots": {
+    "PROGRAM.render.forecast_spire": "forecast_spire.png",
+    "PROGRAM.render.forecast_upper": "forecast_upper.png",
+    "PROGRAM.render.forecast_vacuum": "forecast_vacuum.png",
+    "PROGRAM.render.forecast_last_stages": "forecast_last_stages.png"
+  }
+}
