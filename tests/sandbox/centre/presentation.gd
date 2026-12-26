@@ -27,6 +27,19 @@ func _readable(button: Button) -> bool:
 	return true
 
 
+func _save_action(tag: String) -> void:
+	var save: Button = app.nav.get_node("Save")
+	var idle: StyleBoxFlat = save.get_theme_stylebox("normal")
+	var ring: StyleBoxFlat = save.get_theme_stylebox("focus")
+	var hover: StyleBoxFlat = save.get_theme_stylebox("hover")
+	var held: StyleBoxFlat = save.get_theme_stylebox("pressed")
+	check("centre_style.save_" + tag, save.is_visible_in_tree() and not save.disabled and
+		save.get_rect() == Rect2(931, 15, 95, 42) and save.text == "Save all" and
+		save.accessibility_description == save.tooltip_text and save.tooltip_text.contains("flights") and
+		idle.bg_color.a == 0.0 and idle.shadow_size == 0 and hover.bg_color.a > 0.0 and
+		held.bg_color != hover.bg_color and ring.border_color == Nav.GOLD and _readable(save), true)
+
+
 func _strip() -> void:
 	var nav: Control = app.nav
 	var save: Button = nav.get_node("Save")
@@ -139,9 +152,11 @@ func run() -> void:
 	root.add_child(app)
 	await process_frame
 	_strip()
+	_save_action("assembly")
 	await click("Nav/Centre")
 	var menu: Control = app.get_node("Centre")
 	_empty(menu)
+	_save_action("first_visit")
 	var empty_height: float = menu.get_node("Vertical/Preview").size.y
 	await capture("centre_overview")
 	await press(KEY_TAB)
@@ -150,9 +165,14 @@ func run() -> void:
 	await click("Centre/Vertical")
 	await text_in("Workshop/Title", NAME)
 	await click("Workshop/Fly")
+	_save_action("flight")
 	await press(KEY_F1)
 	await process_frame
 	_live(menu, empty_height)
+	_save_action("fleet")
+	var resume: Button = menu.get_node("Resume")
+	check("centre_style.resume_primary", resume.get_theme_stylebox("normal").bg_color == Nav.PRIMARY and
+		resume.has_focus() and _readable(resume), true)
 	await capture("centre_long_title")
 	await _flight_label()
 	await _new_designs()

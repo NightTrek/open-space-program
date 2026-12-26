@@ -22,8 +22,8 @@ var _last_count := -1
 var _expires := 0
 
 
-# The strip and its paused centre share the same button states. Reserve the
-# raised face for saving the session and resuming a selected flight.
+# Keep the global commands quiet so the current page can lead with its next
+# action, such as rolling out a design or resuming the selected flight.
 static func style(button: Button, fill := Color.TRANSPARENT, ink := TEXT) -> void:
 	var primary := fill == PRIMARY
 	var face := UI.box(fill, 4)
@@ -69,7 +69,6 @@ func _ready() -> void:
 	_button("Save", 931, 95, "Save all", "Save both bays and all flights. The last valid save becomes the backup.")
 	_button("Restore", 1033, 106, "Restore", "Restore the last saved workshop and pause all flights")
 	_button("Backup", 1146, 110, "Load backup", "Restore the previous valid save. The current file stays on disk.")
-	style($Save, PRIMARY)
 	_focus = UI.text(self, Rect2(453, 15, 235, 42), "", 15, MUTED)
 	_focus.mouse_filter = Control.MOUSE_FILTER_PASS
 	_focus.hide()
