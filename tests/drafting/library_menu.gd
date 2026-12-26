@@ -18,6 +18,66 @@ func _layout(tag: String) -> void:
 	check(tag + ".hit_areas", clear, true)
 
 
+func _contrast(ink: Color, fill: Color) -> float:
+	var a := ink.srgb_to_linear().get_luminance()
+	var b := fill.srgb_to_linear().get_luminance()
+	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
+
+
+func _text_fits(item: Control) -> bool:
+	var font := item.get_theme_font("font")
+	var size := item.get_theme_font_size("font_size")
+	return font.get_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= item.size.x
+
+
+func _presentation() -> void:
+	# Check a full page, including both page controls and every creation action.
+	var sheet: Panel = menu.get("_panel")
+	var surface: Color = sheet.get_theme_stylebox("panel").bg_color
+	var last: Button = menu.get_node("Open4")
+	var example: Button = menu.get_node("Spire")
+	var backup: Button = menu.get_node("Backup")
+	check("library.saved_first", last.get_rect().end.y <= menu.get_node("BlankRocket").position.y and
+		last.get_rect().end.y <= example.position.y and example.get_rect().end.y <= backup.position.y, true)
+	var flat := true
+	var rings := true
+	var readable := true
+	var fits := true
+	var clipped := []
+	for item in menu.get_children():
+		if (item is Button or item is Label) and not _text_fits(item):
+			clipped.append(item.text)
+		if item is Label:
+			readable = readable and _contrast(item.get_theme_color("font_color"), surface) >= 4.5
+			fits = fits and sheet.get_rect().encloses(item.get_rect())
+		if not item is Button:
+			continue
+		fits = fits and sheet.get_rect().encloses(item.get_rect())
+		var normal: StyleBoxFlat = item.get_theme_stylebox("normal")
+		var hover: StyleBoxFlat = item.get_theme_stylebox("hover")
+		var focus: StyleBoxFlat = item.get_theme_stylebox("focus")
+		flat = flat and normal.shadow_size == 0 and surface.blend(normal.bg_color) != surface.blend(hover.bg_color)
+		rings = rings and focus.border_width_top >= 2 and focus.border_color.r > focus.border_color.g and \
+			focus.border_color.g > focus.border_color.b and _contrast(focus.border_color, surface) >= 3.0
+		for label in item.get_children():
+			if label is Label:
+				fits = fits and item.get_global_rect().encloses(label.get_global_rect())
+				if not _text_fits(label):
+					clipped.append(label.text)
+		for state in ["normal", "hover", "pressed", "disabled"]:
+			var fill := surface.blend(item.get_theme_stylebox(state).bg_color)
+			var key := "font_color" if state == "normal" else "font_%s_color" % state
+			readable = readable and _contrast(item.get_theme_color(key), fill) >= 4.5
+			for label in item.get_children():
+				if label is Label:
+					readable = readable and _contrast(label.get_theme_color("font_color"), fill) >= 4.5
+	check("library.flat_actions", flat and backup.get_theme_stylebox("normal").bg_color.a == 0, true)
+	check("library.focus_contrast", rings, true)
+	check("library.text_contrast", readable, true)
+	check("library.sheet_fit", fits, true)
+	check("library.clipped", clipped, [])
+
+
 func _journey() -> void:
 	var library = app.session.library
 	var before: Dictionary = app.session.snapshot()
@@ -65,6 +125,8 @@ func _journey() -> void:
 	check("library.next_focus", root.gui_get_focus_owner() == menu.get_node("Open0"), true)
 	_layout("library.page2")
 	check("library.long", menu.get_node("Open1").tooltip_text.contains(title), true)
+	var number: Label = menu.get_node("Open1").get_child(2)
+	check("library.long_id", number.text == "%02d" % library.current and _text_fits(number), true)
 	check("library.editing", menu.get_node("Open1").accessibility_name.contains("Editing"), true)
 	await capture("library_page")
 	await click(MENU + "PrevPage")
@@ -115,5 +177,6 @@ func run() -> void:
 	await _journey()
 	if not failed:
 		await _multiline_title()
+		_presentation()
 	print("DONE ", count)
 	quit(1 if failed else 0)
