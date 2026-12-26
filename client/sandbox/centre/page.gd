@@ -1,4 +1,5 @@
 extends "res://client/sandbox/centre/layout.gd"
+const Caption = preload("res://client/controls/caption.gd")
 const Roster = preload("res://client/sandbox/centre/roster.gd")
 const Fields = preload("res://client/controls/inputs.gd")
 const Workshop = preload("res://core/flightline/workshop.gd")
@@ -20,7 +21,7 @@ func _ready() -> void:
 func present(workshop: Workshop) -> void:
 	_workshop = workshop
 	var book := workshop.library
-	$Site.text = "Next site    /    " + workshop.launch_site().label
+	$Site.text = "Next site    /    " + Caption.single_line(workshop.launch_site().label)
 	$Vertical.show_design("Vertical bay", book.preview_bay("vertical"), book.bench.bay == "vertical")
 	$Horizontal.show_design("Aircraft bay", book.preview_bay("horizontal"), book.bench.bay == "horizontal")
 	_list()
@@ -86,7 +87,7 @@ func _choose(i: int) -> void:
 	_choices[i].mark(true)
 	var seat := _seats[i]
 	var part := "Stage %d" % seat.scope.piece if seat.scope.piece else "Primary"
-	$Chosen.text = "Flight %02d    /    %s    ·    %s" % [seat.scope.flight_id, part, seat.name]
+	$Chosen.text = "Flight %02d    /    %s    ·    %s" % [seat.scope.flight_id, part, Caption.single_line(seat.name)]
 	$Details.text = "%.2f t total    ·    %.1f kg propellant" % [seat.mass_kg / 1000.0, seat.fuel_kg]
 	$Resume.accessibility_name = "Resume " + $Chosen.text
 	$Bearing.accessibility_name = "Open bearing, " + $Chosen.text

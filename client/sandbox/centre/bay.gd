@@ -1,6 +1,7 @@
 extends Button
 ## Live, non-interactive workshop miniature. A highlighted hall is a preview
 ## only. The main controller commits the bay switch when the button is used.
+const Caption = preload("res://client/controls/caption.gd")
 const UI = preload("res://client/program/palette.gd")
 const Studio = preload("res://client/studios/view.gd")
 const Plan = preload("res://core/drafting/plan.gd")
@@ -42,7 +43,7 @@ func show_design(name_tag: String, data: Dictionary, active: bool) -> void:
 		_seed = data.duplicate(true)
 	var total: int = data.get("parts", []).size()
 	var count := "1 part" if total == 1 else "%d parts" % total
-	_design.text = "%s    ·    %s" % [data.get("name", "Empty bay"), count]
+	_design.text = "%s    ·    %s" % [Caption.single_line(data.get("name", "Empty bay")), count]
 	accessibility_name = name_tag + ", " + _design.text + (", at bench" if active else "")
 	tooltip_text = accessibility_name
 	accessibility_description = "Return to this design." if active else "Switch bays and keep the current design in the library."
