@@ -2,6 +2,7 @@ extends Control
 ## Both setup paths are paused previews. Confirm is the only signal that
 ## asks the flight desk to create vehicles or hand off existing controllers.
 signal cancel
+signal plan(a: Dictionary, b: Dictionary, setup: Dictionary)
 signal confirm(practice: bool, a: Dictionary, b: Dictionary, setup: Dictionary)
 const UI = preload("res://client/program/palette.gd")
 const Inputs = preload("res://client/controls/inputs.gd")
@@ -36,7 +37,9 @@ func _ready() -> void:
 	UI.text(self, Rect2(151, 9, 244, 44), "Docking setup", 22)
 	UI.button(self, "Practice", Rect2(444, 15, 190, 32), "Practice docking", _load.bind(true), false, 15)
 	UI.button(self, "Existing", Rect2(644, 15, 190, 32), "Pair flights", _load.bind(false), false, 15)
-	UI.text(self, Rect2(866, 14, 380, 34), "PREVIEW     /     RANGE PAUSED", 13, UI.SUB, true)
+	UI.text(self, Rect2(855, 14, 173, 34), "RANGE PAUSED", 13, UI.SUB, true)
+	UI.button(self, "Plan", Rect2(1050, 15, 196, 32), "Plan approach", _plan, false, 15)
+	$Plan.tooltip_text = "Rehearse a transfer to the moving collar before taking control of both ships."
 	UI.panel(self, Rect2(14, 66, 756, 450), UI.PANEL)
 	_placeholder = UI.text(self, Rect2(97, 227, 588, 128), "", 21, UI.SUB)
 	_placeholder.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -94,6 +97,7 @@ func present(workshop: Workshop, practice: bool) -> void:
 func _load(practice: bool) -> void:
 	_sources = Partners.new(_workshop, practice)
 	_activate = practice
+	$Plan.visible = not practice
 	UI.paint($Practice, UI.SEA if practice else UI.EDGE, UI.DARK if practice else UI.TEXT)
 	UI.paint($Existing, UI.EDGE if practice else UI.SEA, UI.TEXT if practice else UI.DARK)
 	for item in _fields:
@@ -190,6 +194,7 @@ func _refresh() -> void:
 		explain(_sources.warning)
 		return
 	var s := preview.view()
+	$Plan.disabled = false
 	$Confirm.disabled = false
 	_eye.show()
 	_eye.sync(preview, s)
@@ -220,6 +225,7 @@ func explain(message: String) -> void:
 	_eye.hide()
 	_placeholder.show()
 	_placeholder.text = message
+	$Plan.disabled = true
 	$Confirm.disabled = true
 	_notice.text = "Select two vehicles with exposed docking collars and review their starting conditions."
 	_notice.add_theme_color_override("font_color", UI.SUN)
@@ -230,3 +236,21 @@ func explain(message: String) -> void:
 func _confirm() -> void:
 	if preview:
 		confirm.emit(_sources.practice, _sources.choice(0), _sources.choice(1), _settings)
+
+
+func _plan() -> void:
+	if preview and not _sources.practice:
+		plan.emit(_sources.choice(0), _sources.choice(1), _settings)
+
+
+func resume() -> void:
+	# Return from a flight or a rehearsal with the same pair and collar
+	# choices. The two ships may now have different propellant loads.
+	for i in 2:
+		var card: Dictionary = _cards[i]
+		card.report = _sources.report(i)
+		card.ports = card.report.ports
+		card.cursor = maxi(0, card.ports.find_custom(func(face): return face.id == _sources.ports[i]))
+		_collar(i)
+	show()
+	_refresh()

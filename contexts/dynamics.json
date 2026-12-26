@@ -46,6 +46,8 @@
     "descent",
     "descent_firing",
     "surface_math",
-    "descent_day"
+    "descent_day",
+    "standoff",
+    "approach_plan"
   ]
 }

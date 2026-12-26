@@ -47,7 +47,8 @@ static func _seed(initial: Dictionary, goal: Dictionary, when: float,
 	return {"ok": true, "nodes": [launch, capture]}
 
 
-static func _trial(source, craft: Craft, companion: Craft, plan: Array, cancel: Callable) -> Dictionary:
+static func _trial(source, craft: Craft, companion: Craft, plan: Array, cancel: Callable,
+		endpoint: Callable) -> Dictionary:
 	var actor := Drive.clone(craft)
 	var visitor := Drive.clone(companion)
 	var pilot = source.get_script().new()
@@ -57,6 +58,10 @@ static func _trial(source, craft: Craft, companion: Craft, plan: Array, cancel: 
 	var arrival: float = plan[1].epoch_s
 	var mark := func(kind: String, when: float):
 		if kind.begins_with("Maneuver complete"):
+			if endpoint.is_valid() and end.has("epoch_s"):
+				# The queue can finish inside an advance. Sample the physical
+				# cutoff, independent of how much of that batch remains.
+				end.actor = Drive.clone(actor)
 			end.epoch_s = when
 			end.p = actor.state.position_m.duplicate()
 			end.v = actor.state.velocity_mps.duplicate()
@@ -76,6 +81,16 @@ static func _trial(source, craft: Craft, companion: Craft, plan: Array, cancel: 
 	var log: Array = pilot.snapshot().history
 	if log.size() != 2 or pilot.status != "Maneuver complete":
 		return G.reject("Finite transfer interrupted • " + pilot.status)
+	if endpoint.is_valid():
+		if not end.get("actor"):
+			return G.reject("Unable to capture the final maneuver state.")
+		var result: Dictionary = endpoint.call(end.actor, visitor, end.epoch_s, true)
+		if not result.ok:
+			return result
+		result.merge({"nodes": plan, "history": log,
+			"fuel_kg": end.actor.state.burned_kg - craft.state.burned_kg,
+			"distance_m": F.norm(result.correction_m), "speed_mps": F.norm(result.correction_mps)})
+		return result
 	if not visitor.advance(end.epoch_s - craft.state.elapsed_s):
 		return G.reject(visitor.reason)
 	# A finite burn can cross a moving sphere even when the impulsive
@@ -94,7 +109,11 @@ static func _trial(source, craft: Craft, companion: Craft, plan: Array, cancel: 
 		"fuel_kg": actor.state.burned_kg - craft.state.burned_kg, "history": log}
 
 
-static func solve(source, craft: Craft, companion: Craft, departure: float, span: float, cancel: Callable) -> Dictionary:
+## Optional endpoint(actor, visitor, age_s, measured) receives isolated
+## vehicles. Return a seed position, velocity and environment on first call,
+## then the measured position and velocity corrections at each trial cutoff.
+static func solve(source, craft: Craft, companion: Craft, departure: float, span: float, cancel: Callable,
+		endpoint := Callable()) -> Dictionary:
 	if not companion or not is_finite(departure) or span <= 0.0:
 		return G.reject("Choose a companion, departure epoch and positive transfer time.")
 	var error := Estimate.settings(craft, departure + span, 1, companion)
@@ -106,7 +125,13 @@ static func solve(source, craft: Craft, companion: Craft, departure: float, span
 	if delay < 0:
 		return G.reject("Choose a departure at or after this flight's current time.")
 	var initial := _forecast(craft, delay)
-	var goal := _forecast(companion, delay + span)
+	var goal: Dictionary
+	if endpoint.is_valid():
+		goal = endpoint.call(Drive.clone(craft), Drive.clone(companion), departure + span, false)
+		if not goal.ok:
+			return goal
+	else:
+		goal = _forecast(companion, delay + span)
 	if not initial or not goal:
 		return G.reject("A coasting trajectory does not reach this encounter epoch.")
 	if initial.environment.mu != goal.environment.mu or initial.environment.radius_m != goal.environment.radius_m:
@@ -119,7 +144,7 @@ static func solve(source, craft: Craft, companion: Craft, departure: float, span
 		var plan := _seed(initial, goal, departure, span, drive)
 		if not plan.ok:
 			return plan if best.is_empty() else best
-		var trial := _trial(source, craft, companion, plan.nodes, cancel)
+		var trial := _trial(source, craft, companion, plan.nodes, cancel, endpoint)
 		if not trial.ok:
 			return trial if trial.reason == "Cancelled" or not best else best
 		attempts += 1

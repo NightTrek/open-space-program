@@ -1,0 +1,10 @@
+{
+  "suite": "approach_plan",
+  "script": "approach_plan.gd",
+  "phases": [
+    {
+      "id": "approach_plan",
+      "checks": 79
+    }
+  ]
+}

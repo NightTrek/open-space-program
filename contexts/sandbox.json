@@ -26,6 +26,7 @@
     "cruise_day",
     "docking_day",
     "descent_pages",
-    "descent_day"
+    "descent_day",
+    "approach_day"
   ]
 }

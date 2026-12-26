@@ -38,6 +38,9 @@
     "clock_span",
     "coupled_burns",
     "descent_firing",
-    "descent_day"
+    "descent_day",
+    "standoff",
+    "approach_plan",
+    "approach_day"
   ]
 }

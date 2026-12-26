@@ -17,7 +17,8 @@
   },
   "api": {
     "core/flightline/workshop.gd": "Roll out a draft, copy an existing flight for editing and restore a complete workshop session.",
-    "core/flightline/runway.gd": "Select, control, advance or retire a flight and its detached bodies."
+    "core/flightline/runway.gd": "Select, control, advance or retire a flight and its detached bodies.",
+    "core/flightline/approach.gd": "Hold the identities of two independent launches through isolated rehearsal, review and explicit burn requests."
   },
   "consumes": {
     "guidance": "Guide the payload even while following a released body.",
@@ -52,6 +53,9 @@
     "berthing_frames",
     "descent_controls",
     "descent_pages",
-    "descent_day"
+    "descent_day",
+    "standoff",
+    "approach_plan",
+    "approach_day"
   ]
 }

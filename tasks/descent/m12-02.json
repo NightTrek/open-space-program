@@ -27,5 +27,11 @@
     "tests/suites/descent/descent_survey.json",
     "tests/suites/descent/descent_units.json"
   ],
-  "accept": "Fly a real sandbox transfer to Skein. Target a mark, exercise the controls, restore between powered legs, verify the impact and open the exported surface guidance console."
+  "accept": "Fly a real sandbox transfer to Skein. Target a mark, exercise the controls, restore between powered legs, verify the impact and open the exported surface guidance console.",
+  "status": "done",
+  "evidence": {
+    "revision": "2a026ede2ac7563c00bfc21cd227054bafcb55c3",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "224 phases passed in each full run, including the 134-check rendered sandbox descent. Three saves under thrust reproduced a 0.575 m/s touchdown on Skein. The native self-test and all three desktop packages passed inspection."
+  }
 }

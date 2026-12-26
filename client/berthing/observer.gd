@@ -140,19 +140,27 @@ func _fit() -> void:
 	var axis: Basis = faces[0].basis
 	var away := (axis.x*cos(angle.x)+axis.y*sin(angle.x))*cos(angle.y)+axis.z*sin(angle.y)
 	var orient := Basis.looking_at(-away,axis.z)
-	var slope := Vector2(size.aspect()*0.865,0.739)*SLOPE
+	# The top readings are taller than the help strip. Each perspective
+	# half-plane therefore has its own slope. Solve for a shifted centre
+	# rather than moving the vehicles after projection.
+	var top := maxf(0.0, 1.0 - 2.0 * Glass.TOP_INSET / size.y)
+	var bottom := maxf(0.0, 1.0 - 2.0 * Glass.BOTTOM_INSET / size.y)
+	if top + bottom == 0.0:
+		return
+	var upper := Vector2(size.aspect() * 0.865, top) * SLOPE
+	var lower := Vector2(upper.x, bottom * SLOPE)
 	var left := Vector2(INF,INF)
 	var right := -left
 	var near_edge := -INF
 	for actor in hulls:
 		for i in 8:
 			var p := orient.transposed()*(actor.transform*actor.bounds.get_endpoint(i))
-			left = left.min(Vector2(p.x,p.y)-slope*p.z)
-			right = right.max(Vector2(p.x,p.y)+slope*p.z)
+			left = left.min(Vector2(p.x,p.y)-lower*p.z)
+			right = right.max(Vector2(p.x,p.y)+upper*p.z)
 			near_edge = maxf(near_edge,p.z)
-	var limit := (right-left)/(2.0*slope)
+	var limit := (right-left)/(lower+upper)
 	var depth := maxf(maxf(limit.x,limit.y),near_edge+state.a.radius_m)
-	var center := (left+right)*0.5
+	var center := (left+right+(lower-upper)*depth)*0.5
 	camera.basis = orient
 	camera.position = orient*Vector3(center.x,center.y,depth)
 	camera.fov = clampf(rad_to_deg(2.0*atan(SLOPE/zoom)),1.0,170.0)
