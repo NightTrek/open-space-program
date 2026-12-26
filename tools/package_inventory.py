@@ -42,13 +42,16 @@ def component(name):
             and all(c not in "/\\:" and ord(c) >= 32 for c in name))
 
 
-def members(archive):
+def members(platform, archive):
     directories = {}
     files = {}
     for info in archive.infolist():
         name = info.orig_filename.removesuffix("/")
+        parts = name.split("/")
         kind = stat.S_IFMT(info.external_attr >> 16)
-        if (not all(component(part) for part in name.split("/"))
+        # Windows can trim trailing dots and spaces even on parent directories.
+        if (not all(component(part) for part in parts)
+                or (platform == "windows" and any(part.endswith((".", " ")) for part in parts))
                 or kind not in (0, stat.S_IFDIR if info.is_dir() else stat.S_IFREG)
                 or (info.is_dir() and info.file_size)):
             raise InvalidPackage("invalid_member")
@@ -67,11 +70,12 @@ def members(archive):
 
 
 def bundle_executable(archive, info):
+    # plistlib can raise AttributeError for a malformed date or IndexError for an orphan key.
     try:
         with archive.open(info) as stream:
             plist = plistlib.load(stream)
     except (plistlib.InvalidFileException, ExpatError, ValueError, TypeError,
-            OverflowError, RecursionError, struct.error) as error:
+            AttributeError, IndexError, OverflowError, RecursionError, struct.error) as error:
         raise InvalidPackage("invalid_plist") from error
     name = plist.get("CFBundleExecutable") if isinstance(plist, dict) else None
     if not component(name):
@@ -98,7 +102,7 @@ def expected(platform, archive, files):
 
 
 def inventory(platform, archive):
-    files = members(archive)
+    files = members(platform, archive)
     roles = expected(platform, archive, files)
     sizes, hashes = {}, {}
     # Read each file to EOF for ZIP integrity, including any extra wrapper files.

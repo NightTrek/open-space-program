@@ -124,6 +124,17 @@ class Inventory(unittest.TestCase):
                 self.assertEqual(report["status"], "incomplete")
                 self.assertEqual(report["digest_differences"], {})
 
+    def test_windows_trailing_dots_and_spaces_in_files_and_directories(self):
+        windows = {**files("windows"), "private/notice": b"original"}
+        for suffix in (".", " "):
+            for name in (LICENSE + suffix, "private" + suffix + "/notice"):
+                with self.subTest(name=name):
+                    self.write("windows", {**windows, name: b"private conflicting payload"})
+                    report = compare(self.home)
+                    self.assertEqual(report["status"], "incomplete")
+                    self.assertEqual(report["packages"]["windows"], dict(status="invalid_member"))
+                    self.assertEqual(report["digest_differences"], {})
+
     def test_digest_groups_are_stable_across_member_order(self):
         copies = files("macos")
         copies[LICENSE] = b"first change"
@@ -169,6 +180,15 @@ class Inventory(unittest.TestCase):
         for value in (b"<private", plistlib.dumps({}), plistlib.dumps(dict(CFBundleExecutable="../private"))):
             self.write("macos", {**payload, info: value})
             self.assertEqual(compare(self.home)["packages"]["macos"], dict(status="invalid_plist"))
+
+    def test_malformed_plist_values_leave_other_platforms_intact(self):
+        expected = compare(self.home)
+        expected["status"] = "incomplete"
+        expected["packages"]["macos"] = dict(status="invalid_plist")
+        for value in (b"<plist><date>bad</date></plist>", b"<plist><key>private</key></plist>"):
+            with self.subTest(value=value):
+                self.write("macos", {**files("macos"), CONTENTS + "Info.plist": value})
+                self.assertEqual(self.cli(2), expected)
 
     def test_no_extraction_execution_or_writes_and_no_public_content_hashes(self):
         def snapshot():
