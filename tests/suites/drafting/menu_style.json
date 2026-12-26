@@ -1,0 +1,12 @@
+{
+  "suite": "menu_style",
+  "script": "drafting/menu_style.gd",
+  "phases": [
+    {"id": "menu_style", "checks": 40}
+  ],
+  "screenshots": {
+    "PROGRAM.render.workshop_selection": "workshop_selection.png",
+    "PROGRAM.render.workshop_controls": "workshop_controls.png",
+    "PROGRAM.render.workshop_library": "workshop_library.png"
+  }
+}

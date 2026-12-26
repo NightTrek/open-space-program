@@ -57,7 +57,7 @@ func _ready() -> void:
 	var site := UI.button(self, "Site", Rect2(948, 91, 162, 39), "", _choose_site, false, 15)
 	site.clip_text = true
 	site.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	UI.paint(site, Color("194842"), UI.SEA)
+	UI.paint(site, UI.SELECTED, UI.LIME)
 	UI.button(self, "Fly", Rect2(1068, 91, 187, 39), "Roll out    →", _fly, true, 17)
 	shelf.name = "Browse"
 	shelf.position = Vector2(14, 147)
@@ -82,7 +82,7 @@ func _ready() -> void:
 	for i in 3:
 		UI.text(self, Rect2(351 + i * 139, 694, 135, 23), ["Loaded mass", "Thrust / weight", "Vacuum Δv"][i], 13, UI.SUB)
 		_metrics.append(UI.text(self, Rect2(351 + i * 139, 718, 135, 30), "", 19, UI.TEXT))
-	_status = UI.text(self, Rect2(351, 751, 560, 24), "", 13, UI.SEA)
+	_status = UI.text(self, Rect2(351, 751, 560, 24), "", 13, UI.LIME)
 	UI.button(self, "Analysis", Rect2(765, 703, 150, 41), "Flight estimates", _analysis, false, 15)
 	inspector.name = "Inspector"
 	inspector.position = Vector2(941, 147)
@@ -169,11 +169,21 @@ func present(store) -> void:
 	studio.frame_all()
 
 
+func _bay_tab(tab: Button, active: bool) -> void:
+	UI.paint(tab, UI.ACTION if active else UI.EDGE)
+	if active:
+		for state in ["normal", "hover", "pressed"]:
+			var face := tab.get_theme_stylebox(state) as StyleBoxFlat
+			face.border_color = UI.LIME
+			face.border_width_bottom = 3
+			face.content_margin_bottom = 0
+
+
 func rebuilt() -> void:
 	var bench = library.bench
 	$Title.text = bench.title
-	UI.paint($Vertical, UI.SEA if bench.bay == "vertical" else UI.EDGE, UI.DARK if bench.bay == "vertical" else UI.TEXT)
-	UI.paint($Horizontal, UI.SEA if bench.bay == "horizontal" else UI.EDGE, UI.DARK if bench.bay == "horizontal" else UI.TEXT)
+	_bay_tab($Vertical, bench.bay == "vertical")
+	_bay_tab($Horizontal, bench.bay == "horizontal")
 	$Undo.disabled = not bench.can_undo()
 	$Redo.disabled = not bench.can_redo()
 	$Fly.disabled = bench.selected == 0
@@ -192,7 +202,7 @@ func _estimates() -> void:
 
 func _set_note() -> void:
 	var first: String = stats.problems[0] if not stats.problems.is_empty() else ""
-	_status.add_theme_color_override("font_color", UI.SEA if first.is_empty() else UI.SUN)
+	_status.add_theme_color_override("font_color", UI.LIME if first.is_empty() else UI.SUN)
 	var events := "stage event" if stats.stages.size() == 1 else "stage events"
 	_status.text = first if first else "%s propellant   /   %.1f kN at deck   /   %d %s" % [
 		Shelf.Row.kg(stats.fuel_kg), stats.thrust_n * 0.001, stats.stages.size(), events]
@@ -215,7 +225,7 @@ func _refresh() -> void:
 		"axes": _axes, "linked": plan.linked(plan.selected), "exploded": 0.75 if _spread else 0.0, "labels": true}
 	studio.present(plan.resolved(), plan.selected, ghosts, options)
 	for pair in [[$Mounts, _mounts], [$Spread, _spread], [$Axes, _axes]]:
-		UI.paint(pair[0], Color("1e474c") if pair[1] else UI.EDGE, UI.SEA if pair[1] else UI.TEXT)
+		UI.paint(pair[0], UI.SELECTED if pair[1] else UI.EDGE, UI.LIME if pair[1] else UI.TEXT)
 
 
 func _change() -> void:
