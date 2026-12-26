@@ -1,0 +1,12 @@
+{
+  "suite": "library_menu",
+  "script": "drafting/library_menu.gd",
+  "phases": [
+    {"id": "library_menu", "checks": 49}
+  ],
+  "screenshots": {
+    "PROGRAM.render.library_empty": "library_empty.png",
+    "PROGRAM.render.library_menu": "library_menu.png",
+    "PROGRAM.render.library_page": "library_page.png"
+  }
+}

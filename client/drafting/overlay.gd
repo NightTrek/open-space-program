@@ -1,5 +1,6 @@
 extends Control
 ## Reference desk over the scene. The workbench stays put when inspecting parts.
+const LibraryMenu = preload("res://client/drafting/library_menu.gd")
 const Inspection := preload("res://client/drafting/inspection.gd")
 const BudgetCard := preload("res://client/drafting/budget_card.gd")
 const Fields := preload("res://client/controls/inputs.gd")
@@ -97,12 +98,20 @@ func _clear() -> void:
 	_items.clear()
 
 
-func _refresh() -> void:
+func _refresh(paging := false) -> void:
 	_clear()
 	var wide := mode == "Model"
 	_shade.color = Color("02091294") if wide else Color("02091233")
 	_panel.position = Vector2(94, 44) if wide else Vector2(345, 74)
 	_panel.size = Vector2(1092, 635) if wide else Vector2(574, 614)
+	if mode == "Files":
+		_panel.position = LibraryMenu.PANEL.position
+		_panel.size = LibraryMenu.PANEL.size
+	else:
+		_panel.add_theme_stylebox_override("panel", UI.box(Color("0d2032"), 10, UI.EDGE))
+		_subtitle.add_theme_color_override("font_color", UI.SEA)
+		$Close.size = Vector2(77, 36)
+		UI.paint($Close)
 	_head.position = _panel.position + Vector2(22, 14)
 	_subtitle.position = _panel.position + Vector2(22, 53)
 	$Close.position = _panel.position + Vector2(_panel.size.x - 98, 17)
@@ -117,7 +126,7 @@ func _refresh() -> void:
 	$Close.focus_neighbor_right = NodePath()
 	match mode:
 		"Model": _inspection()
-		"Files": _files()
+		"Files": LibraryMenu.populate(self, _first)
 		"Sets": _sets()
 		"Details": _details()
 		"Analysis": _analysis()
@@ -126,8 +135,9 @@ func _refresh() -> void:
 		"Sites": _sites()
 		"Pad": _pad()
 	_subtitle.tooltip_text = _subtitle.text
+	_subtitle.mouse_filter = MOUSE_FILTER_PASS if mode == "Files" else MOUSE_FILTER_IGNORE
 	if mode not in ["Sites", "Pad"]:
-		_focus_buttons($Close)
+		_focus_buttons($Open0 if paging and mode == "Files" and has_node("Open0") else $Close)
 
 
 func _focus_buttons(initial: Button) -> void:
@@ -141,7 +151,7 @@ func _focus_buttons(initial: Button) -> void:
 
 func _turn(offset: int) -> void:
 	_first = maxi(0, _first + offset)
-	_refresh()
+	_refresh(true)
 
 
 func _arrows(total: int, rows: int, y := 627) -> void:
@@ -214,37 +224,6 @@ func _pad() -> void:
 	var key: Dictionary = site.key.duplicate()
 	editor.applied.connect(func(pad): _take("pad", {"key":key, "pad":pad}))
 	editor.present(site.pad, library.bench.bay == "horizontal", $Close)
-
-
-func _files() -> void:
-	_head.text = "Design library"
-	_head.size.x = 267
-	_subtitle.text = "Start a design, open an example or reuse a branch."
-	var assemblies := _button("Assemblies", Rect2(653, 91, 157, 36), "Assemblies", _take.bind("assemblies", 0))
-	assemblies.tooltip_text = "Save the selected part and its descendants or place a saved assembly."
-	UI.paint(assemblies, Color("194842"), UI.SEA)
-	_button("BlankRocket", Rect2(367, 167, 259, 44), "+  Vertical rocket", _take.bind("blank", "vertical"))
-	_button("BlankPlane", Rect2(636, 167, 260, 44), "+  Horizontal aircraft", _take.bind("blank", "horizontal"))
-	var examples := {"dart": "Test rocket", "spire": "Two stages", "swift": "Research jet", "courier": "Skein return"}
-	var column := 0
-	for key: String in examples:
-		_button(key.capitalize(), Rect2(367 + column * 134, 221, 126, 71),
-			key.capitalize() + "\n" + examples[key], _take.bind("example", key))
-		column += 1
-	_line("My designs", Rect2(367, 304, 133, 44), UI.TEXT, false, 18)
-	_button("Backup", Rect2(503, 305, 193, 41), "Load prior save", _take.bind("backup", 0))
-	_button("Duplicate", Rect2(705, 305, 190, 41), "Save a new copy", _take.bind("copy", 0), true)
-	var keys: Array = library.files.keys()
-	if keys.is_empty():
-		_line("Save a design to add it here.\nUse Save in the workshop to keep it between visits.",
-			Rect2(367, 401, 525, 80), UI.SUB)
-	for i in mini(5, keys.size() - _first):
-		var id: int = keys[_first + i]
-		var craft: Dictionary = library.files[id]
-		var label := "%02d     %s    ·    %d parts    ·    %s" % [id, craft.name, craft.parts.size(), craft.bay.capitalize()]
-		var button := _button("Open%d" % i, Rect2(367, 360 + i * 51, 529, 44), label, _take.bind("recall", id))
-		button.tooltip_text = label
-	_arrows(keys.size(), 5)
 
 
 func _set_filter(index: int, key: String, choices: Array) -> void:
