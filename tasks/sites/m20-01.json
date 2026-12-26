@@ -39,5 +39,11 @@
     "docs/proposals/secured-wind.md",
     "docs/proposals/site-time.md"
   ],
-  "accept": "Agree on one rotating surface across vehicle ages, including pending steps, both poles and saved guided descents. Measure restraint reactions and heating at speed relative to moving air, including during secured time jumps."
+  "accept": "Agree on one rotating surface across vehicle ages, including pending steps, both poles and saved guided descents. Measure restraint reactions and heating at speed relative to moving air, including during secured time jumps.",
+  "status": "done",
+  "evidence": {
+    "revision": "c0fed5dbbd22b667acd74da7a84df56a60f471f6",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Anchored-air, rotating-pad and display comparisons covered restrained drag, heating, time jumps, nonzero launch time, fractional ticks, latitude extrema, and resumed landing. Independently targeted touchdowns stayed within two centimetres."
+  }
 }

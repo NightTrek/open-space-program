@@ -73,6 +73,7 @@
     "airfield_day",
     "launch_sites",
     "site_fleet",
-    "site_day"
+    "site_day",
+    "parking_day"
   ]
 }

@@ -4,6 +4,7 @@ extends "res://client/atlas/route_layout.gd"
 const Job = preload("res://client/atlas/route_job.gd")
 const Survey = Job.Survey
 const Search = Survey.Search
+const Parking = Job.Parking
 signal closed
 signal preview(offer: Dictionary)
 var result: Search.Result
@@ -25,7 +26,11 @@ func present(model: Survey, earliest_s: float, vessel: String) -> void:
 	_model = model
 	_earliest = earliest_s
 	var q := model.request
-	var title := "%s  →  %s" % [q.frame.capitalize(), q.target.bounds.destination.capitalize()]
+	_configure(model is Parking)
+	if model is Parking:
+		$Course.text = String.num(model.correction_fraction * 100.0, 10)
+	var source: String = q.source if model is Parking else q.frame
+	var title := "%s  →  %s" % [source.capitalize(), q.target.bounds.destination.capitalize()]
 	$Route.text = title + "    /    " + vessel
 	$Profile.text = "%.2f km capture    ·    %.1f m/s available" % [
 		(q.periapsis_m - q.target.radius_m) * 0.001, model.available_mps]
@@ -60,9 +65,11 @@ func _cancel() -> void:
 	grid.clear()
 	for id in ["Preview", "Cheapest", "Soonest", "Alternate", "Zoom"]:
 		get_node(id).disabled = true
-	for id in ["Cost", "Balance", "Departure", "Entry", "Capture", "InitialBurn", "LastBurn", "Periapsis", "Direction"]:
+	for id in ["Cost", "Balance", "Departure", "Escape", "Entry", "Capture", "InitialBurn", "Correction", "LastBurn", "Periapsis", "Direction"]:
 		get_node(id).text = "—"
 	$Counts.text = ""
+	$Correction.tooltip_text = ""
+	$Direction.tooltip_text = ""
 	$Alternate.text = "Other path"
 
 
@@ -102,6 +109,17 @@ func _search() -> void:
 	if waits.is_empty() or spans.is_empty() or spans[0] <= 0.0:
 		_notice("Enter a nonnegative first delay, a positive coast time and positive, distinct time steps.", UI.SUN)
 		return
+	if _model is Parking:
+		var ratio := _read_field("Course") / 100.0
+		if not is_finite(ratio) or not (0.0 < ratio and ratio < 1.0):
+			_notice("Choose a correction percentage between 0 and 100 so the burn is inside the coast.", UI.SUN)
+			return
+		if ratio != _model.correction_fraction:
+			var revised := _model.retime(ratio) as Parking
+			if not revised:
+				_notice("Reopen the comparison to refresh the parking orbit.", UI.SUN)
+				return
+			_model = revised
 	var job := Job.new()
 	if not job.start(_model, waits, spans):
 		_notice("The search could not start. Try again.", UI.SUN)
@@ -109,12 +127,22 @@ func _search() -> void:
 	_jobs.append(job)
 	_active = job
 	$Search.text = "Cancel search"
-	_notice("Testing both transfer directions, moving encounters and periapsis at the destination…")
+	grid.begin(waits, spans, _model.available_mps)
+	if _model is Parking:
+		$Counts.text = "0 / %d cells" % (waits.size() * spans.size())
+		_notice("Testing escape from the parking orbit, the midcourse correction and arrival on both paths…")
+	else:
+		_notice("Testing both transfer directions, moving encounters and periapsis at the destination…")
 
 
 func _process(_delta: float) -> void:
 	if not _jobs:
 		return
+	if _active:
+		for cell in _active.take_progress():
+			if cell.revision == _model.request.revision:
+				grid.report(cell)
+				$Counts.text = "%d / %d cells    ·    Preliminary costs" % [cell.completed, cell.total]
 	for job in _jobs.duplicate():
 		if job.thread.is_alive():
 			continue
@@ -151,14 +179,24 @@ func _choose(path: Search.Candidate) -> void:
 	$InitialBurn.text = "%.2f m/s" % path.departure_mps
 	$LastBurn.text = "%.2f m/s" % path.capture_mps
 	$Periapsis.text = "%.3f km" % (low * 0.001)
-	$Direction.text = "Nearer velocity" if path.branch == Search.Branch.NEAREST else "Opposite"
-	$Direction.tooltip_text = "The nearer transfer plane follows the departure velocity more closely."
+	if path is Parking.Path:
+		$Correction.text = "<0.01 m/s" if path.correction_mps > 0.0 and path.correction_mps < 0.005 else \
+			"%.2f m/s" % path.correction_mps
+		$Correction.tooltip_text = String.num(path.correction_mps, 12) + " m/s in the impulse estimate."
+		$Escape.text = "%.3f s" % path.escape_s
+		$Direction.text = "Prograde" if path.branch == Search.Branch.NEAREST else "Retrograde"
+		$Direction.tooltip_text = "Direction of the corrected orbit relative to the departure planet’s orbital pole."
+	else:
+		$Direction.text = "Nearer velocity" if path.branch == Search.Branch.NEAREST else "Opposite"
+		$Direction.tooltip_text = "The nearer transfer plane follows the departure velocity more closely."
 	for id in ["Cheapest", "Soonest", "Zoom", "Preview"]:
 		get_node(id).disabled = false
 	var other := grid.alternate()
 	$Alternate.disabled = not other
 	$Alternate.text = "Other path   /   %.1f m/s" % other.required_mps if other else "Only one path in this cell"
 	var note := "Time from the current orbit to capture includes the wait, coast and approach inside the sphere."
+	if path is Parking.Path:
+		note = "All four times start at the last solved vehicle tick. The coast excludes the climb out of the departure sphere."
 	if balance < 0:
 		note = "This path exceeds the current stage budget. You can still inspect the estimate on the atlas."
 	_notice(note, UI.SUN if balance < 0 else UI.SUB)

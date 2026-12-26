@@ -92,3 +92,7 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Surface coordinates, launch epochs, landing trials and instrument time | [One rotating surface](proposals/site-time.md) | Pending |
 | Assembly estimates at a chosen surface pressure and gravity | [Launch sites in the workshop](proposals/site-ui.md) | Pending |
 | Launch history, catalog editions, compatibility and restoration | [Launch site and saved identity](proposals/launch-sites.md) | Pending |
+| Parking escape, correction timing and independent arrival directions | [Physical interplanetary transfer](proposals/parking-transfer.md) | Pending |
+| Three-burn search fields, direction labels and partial results | [Parking orbit comparison](proposals/parking-survey.md) | Pending |
+| Optional measured residual corrections for the capture burn | [Rehearsed capture alternatives](proposals/capture-search.md) | Pending |
+| Independent capture directories, completion diagnostics and optional timing hints | [Parallel game checks](proposals/runner-performance.md) | Pending |

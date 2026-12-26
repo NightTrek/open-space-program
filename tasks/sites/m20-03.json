@@ -29,5 +29,11 @@
     "project.godot",
     "README.md"
   ],
-  "accept": "Compare static launch conditions in both bays and fly one design from the three available worlds through four fresh sandbox processes. Save under power, complete two ascents, inspect both orbit maps and revisit the original launch without changing its history."
+  "accept": "Compare static launch conditions in both bays and fly one design from the three available worlds through four fresh sandbox processes. Save under power, complete two ascents, inspect both orbit maps and revisit the original launch without changing its history.",
+  "status": "done",
+  "evidence": {
+    "revision": "c0fed5dbbd22b667acd74da7a84df56a60f471f6",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "A four-session journey held Spire on Vela while a second launch reached a 120.022 km orbit at Skein and a third reached 119.937 km at Orra. Both resumed under thrust. Editor tests compared actual methane and hydrogen pressure effects and vacuum stage budgets."
+  }
 }

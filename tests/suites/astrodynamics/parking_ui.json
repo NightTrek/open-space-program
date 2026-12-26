@@ -1,0 +1,16 @@
+{
+  "suite": "parking_ui",
+  "script": "astrodynamics/parking_ui.gd",
+  "phases": [
+    {
+      "id": "parking_ui",
+      "checks": 48
+    }
+  ],
+  "rendered": [
+    "ATLAS.visible.parking_return"
+  ],
+  "screenshots": {
+    "ATLAS.png.parking_return": "atlas_parking_return.png"
+  }
+}

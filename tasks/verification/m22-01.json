@@ -1,0 +1,15 @@
+{
+  "id": "M22-01",
+  "goal": "QA-02",
+  "needs": [
+    "M21-03"
+  ],
+  "paths": [
+    "tools/check.py",
+    "tools/test_check.py",
+    "docs/proposals/runner-performance.md",
+    "docs/constraint-review.md",
+    "docs/10-verification.md"
+  ],
+  "accept": "Isolate captures per journey, retain diagnostic failures from timed-out processes, preserve profile continuity and allow optional load balancing with prior durations. Demonstrate that no prior case is counted in a fresh run and that multiple workers yield the same ordered evidence."
+}

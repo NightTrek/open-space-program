@@ -128,7 +128,9 @@ func _open(actor: Craft, queue: Queue, now: float) -> void:
 	await process_frame
 	check("compare.no_late", not atlas.solution and not routes.visible, true)
 	atlas.choose_target("orra")
-	check("compare.sibling", atlas.get_node("Console/Compare").disabled, true)
+	check("compare.sibling", atlas.get_node("Console/Compare").disabled, false)
+	atlas.choose_target("star")
+	check("compare.parent", atlas.get_node("Console/Compare").disabled, true)
 	atlas.choose_target("skein")
 	await click("Compare")
 	await _rest()

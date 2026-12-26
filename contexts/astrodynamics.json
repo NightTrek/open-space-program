@@ -27,7 +27,11 @@
     "core/astrodynamics/encounter.gd": "Scan a parent-centred coast against a bounded ephemeris for the earliest ingress.",
     "core/astrodynamics/moving_transfer.gd": "Rank impulsive transfers to a bounded ephemeris in either direction.",
     "core/astrodynamics/survey.gd": "Prepare detached timing grids and replay selected routes on the current system.",
-    "core/astrodynamics/origins.gd": "Resolve an edition and body identifier to a trusted launch environment and assembly measurements."
+    "core/astrodynamics/origins.gd": "Resolve an edition and body identifier to a trusted launch environment and assembly measurements.",
+    "core/astrodynamics/departure.gd": "Solve a release from a parking state and follow the physical escape to the moving parent.",
+    "core/astrodynamics/parking_transfer.gd": "Price ejection, midcourse correction and arrival between worlds with a common parent.",
+    "core/astrodynamics/parking_survey.gd": "Compare editable timings, stream detached progress and prepare a versioned orbit proposal.",
+    "core/astrodynamics/capture_search.gd": "Measure optional final burn adjustments on copied hardware and return the best complete replay."
   },
   "consumes": {
     "flight": "Read the active celestial constants and conic kernels.",
@@ -67,6 +71,18 @@
     "transfer_pole",
     "survey",
     "survey_ui",
-    "survey_day"
+    "survey_day",
+    "departure_velocity",
+    "parking_transfer",
+    "parking_preview",
+    "parking_sense",
+    "parking_survey",
+    "parking_guards",
+    "parking_spire",
+    "capture_trials",
+    "capture_cancel",
+    "capture_search",
+    "parking_ui",
+    "parking_day"
   ]
 }

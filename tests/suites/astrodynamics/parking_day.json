@@ -1,0 +1,46 @@
+{
+  "suite": "parking_day",
+  "script": "astrodynamics/parking_day.gd",
+  "phases": [
+    {
+      "id": "parking_find",
+      "checks": 50
+    },
+    {
+      "id": "parking_depart",
+      "checks": 16
+    },
+    {
+      "id": "parking_live",
+      "checks": 9
+    },
+    {
+      "id": "parking_arrive",
+      "checks": 16
+    }
+  ],
+  "rendered": [
+    "VOYAGE.parking_compare.legible.0",
+    "VOYAGE.parking_compare.legible.1",
+    "VOYAGE.parking_compare.legible.2",
+    "VOYAGE.parking_arrival.legible.0",
+    "VOYAGE.parking_arrival.legible.1",
+    "VOYAGE.parking_arrival.legible.2",
+    "VOYAGE.parking_cruise_stellar.legible.0",
+    "VOYAGE.parking_cruise_stellar.legible.1",
+    "VOYAGE.parking_cruise_stellar.legible.2",
+    "VOYAGE.parking_cruise_planet.legible.0",
+    "VOYAGE.parking_cruise_planet.legible.1",
+    "VOYAGE.parking_cruise_planet.legible.2",
+    "VOYAGE.parking_cruise_orbit.legible.0",
+    "VOYAGE.parking_cruise_orbit.legible.1",
+    "VOYAGE.parking_cruise_orbit.legible.2"
+  ],
+  "screenshots": {
+    "VOYAGE.render.parking_compare": "parking_compare.png",
+    "VOYAGE.render.parking_arrival": "parking_arrival.png",
+    "VOYAGE.render.parking_cruise_stellar": "parking_cruise_stellar.png",
+    "VOYAGE.render.parking_cruise_planet": "parking_cruise_planet.png",
+    "VOYAGE.render.parking_cruise_orbit": "parking_cruise_orbit.png"
+  }
+}

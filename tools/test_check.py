@@ -1,5 +1,6 @@
 """Verification diagnostics and partial-run isolation."""
 import json
+import os
 import struct
 import zlib
 import unittest
@@ -75,6 +76,45 @@ class Evidence(unittest.TestCase):
         self.assertIn("SCRIPT ERROR: missing state", diagnostic["log"])
         self.assertIn("timed out", diagnostic["problems"][0])
         self.assertEqual(check.timeout_failure("plot", subprocess.TimeoutExpired(["godot"], 45))["log"], "")
+
+    def test_one_completion_after_the_last_case(self):
+        rows = [{"id": "drift", "ok": True}]
+        case = 'CASE {"id":"drift","ok":true}\n'
+        self.assertEqual(check.diagnose(rows, 1, 0, case + "DONE 1\n"), [])
+        for output in (case + "DONE 1\nDONE 0", case + "DONE 1\nDONE 1",
+                       "DONE 1\n" + case, case + "DONE\nDONE 1"):
+            with self.subTest(output=output):
+                self.assertTrue(check.diagnose(rows, 1, 0, output))
+
+    def test_malformed_record_keeps_later_case_diagnostics(self):
+        output = 'CASE {bad}\nCASE {"id":"drift","ok":false}\nDONE 1\n'
+        proc = subprocess.CompletedProcess([], 0, output)
+        with patch("check.subprocess.run", return_value=proc), patch("check.print"):
+            result = check.run_phase("flight", 1, ["--headless"], {}, None)
+        self.assertEqual([row["id"] for row in result["cases"]], ["drift"])
+        self.assertIn("failed id drift", result["errors"][0]["problems"])
+
+    def test_timeout_keeps_earlier_failures_and_remains_a_failure(self):
+        for passed in (False, True):
+            with self.subTest(passed=passed):
+                output = 'CASE ' + json.dumps({"id": "turn", "ok": passed}) + "\nDONE 1\n"
+                stop = subprocess.TimeoutExpired(["godot"], 10, output=output.encode())
+                with patch("check.subprocess.run", side_effect=stop), patch("check.print"):
+                    result = check.run_phase("flight", 1, ["--headless"], {}, 10)
+                self.assertEqual([r["ok"] for r in result["cases"]], [passed])
+                problems = result["errors"][0]["problems"]
+                self.assertTrue(any("timed out" in s for s in problems))
+                self.assertEqual("failed id turn" in problems, not passed)
+
+    def test_child_profile_is_private(self):
+        with patch.dict(os.environ, {"DISPLAY": ":1", "PATH": "engine",
+                         "MESA_SHADER_CACHE_DIR": "outside", "UNRELATED_VARIABLE": "outside"}, clear=True):
+            env = check.profile("isolated")
+        self.assertNotIn("UNRELATED_VARIABLE", env)
+        self.assertNotIn("MESA_SHADER_CACHE_DIR", env)
+        self.assertEqual((env["DISPLAY"], env["PATH"]), (":1", "engine"))
+        for key in ("HOME", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "LOCALAPPDATA"):
+            self.assertEqual(env[key], "isolated")
 
     def test_duplicates(self):
         rows = [{"id": "cash", "ok": True}, {"id": "cash", "ok": True}]
@@ -252,6 +292,168 @@ def tiny_png(red=0):
 
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(bytes([0, red, 64, 128]))) + chunk(b"IEND", b""))
+
+
+class Scheduling(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.prior = self.root / "prior.json"
+        self.engine = "4.7.2.stable.official"
+        self.phases = {"flight": 1, "manifest": 1, "yard": 1, "transit": 1}
+        self.report = {"ok": True, "errors": [], "registry": check.REGISTRY.revision,
+                       "rendered": False, "engine": self.engine,
+                       "durations_s": {"flight": 1, "manifest": 5, "transit": 3, "yard": 7},
+                       "cases": [{"id": "stale", "ok": True}], "screenshots": {"foreign": "../../image.png"}}
+        self.prior.write_text(json.dumps(self.report))
+
+    def test_only_durations_affect_the_worker_queue(self):
+        output = self.root / "result.json"
+        observed = []
+
+        def fake(phase, *_args):
+            observed.append(phase)
+            case = {"id": phase + ".fresh", "phase": phase, "ok": True}
+            return {"errors": [], "cases": [case], "seconds": 0.1}
+
+        # Inspect submission order without relying on process scheduling.
+        with patch("check.selected_phases", return_value=self.phases), patch("check.print"), \
+                patch("check.subprocess.check_output", return_value=self.engine), \
+                patch("check.run_phase", side_effect=fake), patch("check.ThreadPoolExecutor") as pool:
+            pool.return_value.__enter__.return_value.map.side_effect = map
+            code = check.main(["--timings", str(self.prior), "--jobs", "2", "--report", str(output)])
+        self.assertEqual(code, 0)
+        self.assertEqual(observed, ["manifest", "transit", "yard", "flight"])
+        actual = json.loads(output.read_text())
+        self.assertEqual([row["id"] for row in actual["cases"]], [p + ".fresh" for p in self.phases])
+        self.assertEqual(actual["screenshots"], {})
+        self.assertEqual(actual["durations_s"], dict.fromkeys(self.phases, 0.1))
+
+    def test_bad_timings_leave_the_normal_schedule_available(self):
+        def read():
+            with patch("check.print"):
+                return check.timing_hints(self.prior, self.phases, self.engine, False)
+
+        self.assertEqual(read(), self.report["durations_s"])
+        self.prior.unlink()
+        self.assertEqual(read(), {})
+        for raw in (b"[]", b"{bad", b"\xff", b'{"ok":true,"ok":true}'):
+            with self.subTest(raw=raw):
+                self.prior.write_bytes(raw)
+                self.assertEqual(read(), {})
+        durations = self.report["durations_s"]
+        substitutions = [{"ok": False}, {"errors": ["failed"]}, {"registry": "stale"},
+                         {"engine": "other"}, {"rendered": True}, {"durations_s": {"yard": 2}},
+                         {"durations_s": durations | {"../script": 1}}]
+        for value in (True, -1, 10**400, float("inf"), "command", [], None):
+            substitutions.append({"durations_s": durations | {"yard": value}})
+        for change in substitutions:
+            with self.subTest(change=change):
+                self.prior.write_text(json.dumps(self.report | change))
+                self.assertEqual(read(), {})
+
+    def test_timing_symlink_does_not_read_the_target(self):
+        with patch.object(Path, "is_symlink", return_value=True), patch("check.print"), \
+                patch.object(Path, "read_text", side_effect=AssertionError("followed a pointer")):
+            self.assertEqual(check.timing_hints(self.prior, self.phases, self.engine, False), {})
+
+
+class RenderedIsolation(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.source = self.root / "source"
+        tests = self.source / "tests"
+        manifests = tests / "suites"
+        manifests.mkdir(parents=True)
+        for suite, phases, images in [
+            ("departure", ["launch", "resume"], {}),
+            ("arrival", ["touch"], {"camera": "actual.png"}),
+        ]:
+            row = {"suite": suite, "script": suite + ".gd", "screenshots": images,
+                   "phases": [{"id": name, "checks": 1} for name in phases]}
+            (manifests / (suite + ".json")).write_text(json.dumps(row))
+            (tests / row["script"]).touch()
+        self.registry = Registry.read(tests)
+        self.home = self.root / "home"
+        self.home.mkdir()
+        self.images = self.root / "images"
+        for name in ("reports", "build"):
+            directory = self.source / name
+            directory.mkdir()
+            (directory / "previous.png").write_bytes(tiny_png(7))
+
+    def execute(self, fake, jobs=1):
+        phases = {"launch": 1, "resume": 1, "touch": 1}
+        with patch.object(check, "REGISTRY", self.registry), patch.object(check, "run_phase", side_effect=fake), \
+                patch("check.print"):
+            return check.execute(phases, ["--audio-driver", "Dummy"], self.home, jobs, None,
+                                 self.source, self.images)
+
+    def test_accidental_image_from_a_different_journey_is_never_accepted(self):
+        def fake(phase, _minimum, _renderer, _env, _timeout, project):
+            if phase == "launch":
+                (project / "reports" / "actual.png").write_bytes(tiny_png())
+            return {"errors": [], "cases": [{"id": "camera", "ok": True}]}
+
+        rows = self.execute(fake)
+        self.assertTrue(rows["touch"]["errors"])
+        self.assertIn("missing regular screenshot", rows["touch"]["errors"][0]["problems"][0])
+        self.assertFalse((self.images / "actual.png").exists())
+        self.assertFalse((self.source / "reports" / "actual.png").exists())
+
+    def test_parallel_profiles_and_captures_are_private_but_mesa_cache_is_shared(self):
+        pair = threading.Barrier(2)
+        samples = {}
+
+        def fake(phase, _minimum, _renderer, env, _timeout, project):
+            samples[phase] = (env, project)
+            save = Path(env["XDG_DATA_HOME"]) / "state"
+            if phase == "resume":
+                self.assertEqual(save.read_text(), "launch")
+            else:
+                save.write_text(phase)
+                pair.wait(timeout=10)
+                self.assertEqual(save.read_text(), phase)
+            self.assertFalse((project / "reports" / "previous.png").exists())
+            self.assertFalse((project / "build").exists())
+            if phase == "touch":
+                (project / "reports" / "actual.png").write_bytes(tiny_png(3))
+            return {"errors": [], "cases": []}
+
+        cache_dirs = []
+        for _ in range(2):
+            rows = self.execute(fake, jobs=2)
+            self.assertTrue(all(not row["errors"] for row in rows.values()))
+            self.assertEqual(samples["launch"], samples["resume"])
+            left, right = samples["launch"], samples["touch"]
+            self.assertNotEqual(left[1], right[1])
+            for key in ("HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_CONFIG_HOME"):
+                self.assertNotEqual(left[0][key], right[0][key])
+            cache = Path(left[0]["MESA_SHADER_CACHE_DIR"])
+            self.assertEqual(cache, Path(right[0]["MESA_SHADER_CACHE_DIR"]))
+            self.assertTrue(cache.is_relative_to(self.home))
+            self.assertFalse(cache.exists())
+            cache_dirs.append(cache)
+        self.assertNotEqual(*cache_dirs)
+        self.assertEqual((self.images / "actual.png").read_bytes(), tiny_png(3))
+
+    def test_without_symlinks_sources_are_copied_once_per_worker(self):
+        def fake(phase, _minimum, _renderer, _env, _timeout, project):
+            self.assertNotEqual(project, self.source)
+            self.assertTrue((project / "tests" / "departure.gd").is_file())
+            self.assertFalse((project / "reports" / "previous.png").exists())
+            if phase == "touch":
+                (project / "reports" / "actual.png").write_bytes(tiny_png())
+            return {"errors": [], "cases": []}
+
+        with patch.object(Path, "symlink_to", side_effect=OSError), \
+                patch("check.shutil.copytree", wraps=check.shutil.copytree) as copy:
+            rows = self.execute(fake)
+        self.assertTrue(all(not row["errors"] for row in rows.values()))
+        self.assertEqual(sum(call.args[0] == self.source / "tests" for call in copy.call_args_list), 1)
 
 
 class Assembly(unittest.TestCase):

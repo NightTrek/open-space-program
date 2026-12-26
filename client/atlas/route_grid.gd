@@ -11,6 +11,7 @@ const PITCH := Vector2(108, 61)
 const INK := Color("123846")
 const DEEP := Color("172c40")
 signal chose(path: Search.Candidate)
+var from_escape := false
 var _buttons := []
 var _waits := PackedFloat64Array()
 var _spans := PackedFloat64Array()
@@ -48,6 +49,39 @@ func clear() -> void:
 		if button.has_meta("candidate"):
 			button.remove_meta("candidate")
 	queue_redraw()
+
+
+# The grid can draw partial costs while the worker is running. They stay
+# read-only until the full result and its observation identity arrive.
+func begin(waits: PackedFloat64Array, spans: PackedFloat64Array, budget: float) -> void:
+	clear()
+	_waits = waits.duplicate()
+	_spans = spans.duplicate()
+	_budget = budget
+	for button in _buttons:
+		button.text = "…"
+
+
+func report(cell: Dictionary) -> void:
+	var button: Button = _buttons[cell.row * COLUMNS + cell.column]
+	if cell.paths.is_empty():
+		button.text = "—"
+		button.tooltip_text = cell.reason
+		return
+	var cost := INF
+	for path in cell.paths:
+		cost = minf(cost, path.required_mps)
+	button.text = _amount(cost, cell.paths.size())
+	button.tooltip_text = "Preliminary estimate. Review after the grid finishes."
+
+
+func _amount(cost: float, directions: int) -> String:
+	var text := "%.0f" % cost
+	if cost > _budget:
+		text += " ↑"
+	if directions > 1:
+		text = "• " + text
+	return text
 
 
 func show_routes(outcome: Search.Result, waits: PackedFloat64Array, spans: PackedFloat64Array, budget: float) -> void:
@@ -92,16 +126,13 @@ func select(path: Search.Candidate) -> void:
 		var option: Search.Candidate = _cells[id]
 		var button: Button = _buttons[id]
 		var current := option == path
-		var text := "%.0f" % option.required_mps
-		if option.required_mps > _budget:
-			text += " ↑"
-		if _channels[id].size() > 1:
-			text = "• " + text
+		var text := _amount(option.required_mps, _channels[id].size())
 		button.set_meta("candidate", option)
 		button.disabled = false
 		button.text = text
-		button.tooltip_text = "Depart after %.6f s\nFly %.6f s to entry\nΔv %.4f m/s\n%d viable path(s)" % [
-			option.departure_s, option.duration_s, option.required_mps, _channels[id].size()]
+		var caption := "Coast from escape to entry" if from_escape else "Fly to sphere entry"
+		button.tooltip_text = "Depart after %.6f s\n%s %.6f s\nΔv %.4f m/s\n%d viable path(s)" % [
+			option.departure_s, caption, option.duration_s, option.required_mps, _channels[id].size()]
 		var color := UI.SUN if option.required_mps > _budget else UI.TEXT
 		UI.paint(button, UI.SEA if current else _color(option.required_mps), UI.DARK if current else color)
 	queue_redraw()

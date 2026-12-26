@@ -28,6 +28,6 @@ The three-session [sandbox check](../tests/astrodynamics/survey_day.gd) follows 
 
 ## Model limits
 
-This comparison covers a transfer from an orbit around a parent to one of its moons. **Find transfer window** also handles [departures and longer routes](16-atlas.md). The search tests the displayed timings, both transfer directions and the first encounter with each relevant body. It does not enumerate every possible orbit, solve continuous low-thrust flight or guarantee a global optimum. Changing the departure stage, active vehicle, time or target can invalidate a result.
+This example covers an orbit around a parent and a transfer to its moon. You can also [compare three-burn routes between planets](25-interplanetary.md). **Find transfer window** also handles [departures and longer routes](16-atlas.md). The search tests the displayed timings, both transfer directions and the first encounter with each relevant body. It does not enumerate every possible orbit, solve continuous low-thrust flight or guarantee a global optimum. Changing the departure stage, active vehicle, time or target can invalidate a result.
 
 Run the integrated trip with `python3 tools/check.py --suite survey_day --phase-timeout 0`. Add `--rendered` to capture the three views with a display. The numerical method, tuning and test cases are in [the review proposal](proposals/moving-transfers.md).
