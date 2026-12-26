@@ -2,6 +2,7 @@ extends Control
 ## Reference desk over the scene. The workbench stays put when inspecting parts.
 const LibraryMenu = preload("res://client/drafting/library_menu.gd")
 const EstimateMenu = preload("res://client/drafting/estimate_menu.gd")
+const ForecastMenu = preload("res://client/drafting/forecast_menu.gd")
 const Inspection := preload("res://client/drafting/inspection.gd")
 const BudgetCard := preload("res://client/drafting/budget_card.gd")
 const Fields := preload("res://client/controls/inputs.gd")
@@ -94,6 +95,7 @@ func _clear() -> void:
 
 
 func _refresh(paging := false) -> void:
+	var previous: bool = paging and mode == "Feeds" and $PrevPage.has_focus()
 	_clear()
 	var wide := mode == "Model"
 	_shade.color = Color("02091294") if wide else Color("02091233")
@@ -132,7 +134,9 @@ func _refresh(paging := false) -> void:
 		"Pad": _pad()
 	_subtitle.tooltip_text = _subtitle.text
 	_subtitle.mouse_filter = MOUSE_FILTER_PASS if mode == "Files" else MOUSE_FILTER_IGNORE
-	if mode not in ["Sites", "Pad", "Analysis"]:
+	if mode == "Feeds" and paging:
+		_focus_buttons($PrevPage if $NextPage.disabled or (previous and not $PrevPage.disabled) else $NextPage)
+	elif mode not in ["Sites", "Pad", "Analysis"]:
 		_focus_buttons($Open0 if paging and mode == "Files" and has_node("Open0") else $Close)
 
 
@@ -455,9 +459,6 @@ func _change(mode_name: String) -> void:
 
 
 func _feeds() -> void:
-	_head.text = "Propellant forecast"
-	_head.size.x = 292
-	_button("Back", Rect2(669, 91, 143, 36), "Flight estimates", _change.bind("Analysis"))
 	var actors := []
 	for stage in record.stages:
 		var feeds: Dictionary = stage.propellants
@@ -470,34 +471,34 @@ func _feeds() -> void:
 		var motor: Dictionary = installed[id]
 		if not motor.enabled:
 			actors.append({"id": id, "stage": motor.stage, "motor": motor, "forecast": {}})
+	var height := 160 if actors.is_empty() else (528 if actors.size() == 1 else 588)
+	var origin := ForecastMenu.frame(self, "Propellant forecast", height)
 	if actors.is_empty():
 		_subtitle.text = ("%s   /   " % site.label if site else "") + "No motors fire on this vehicle."
-		_line("Add a motor or enable one in Adjust.", Rect2(367, 236, 531, 35), UI.SUB)
+		_line("Add a motor or enable one in Adjust.", Rect2(origin, Vector2(ForecastMenu.WIDTH, 35)))
 		return
 	var current: Dictionary = actors[_first]
 	_subtitle.text = "%s   /   Event %d   ·   Full throttle at %s" % [
 		site.label, current.stage, Sites.pressure(site)] if site else "Event %d   /   Full throttle at deck pressure" % current.stage
 	if not current.motor.enabled:
 		_subtitle.text = ("%s   /   " % site.label if site else "") + "Before launch   /   excluded from burn estimates"
-	_items.append(UI.panel(self, Rect2(366, 170, 532, 436), UI.DARK))
 	var card := FeedCard.new()
 	card.name = "FeedCard"
-	card.position = Vector2(380, 185)
+	card.position = origin
 	add_child(card)
 	_items.append(card)
 	card.present(current.id, current.motor, current.forecast)
-	_arrows(actors.size(), 1)
+	if actors.size() > 1:
+		ForecastMenu.motors(self, origin.y + 424, _first, actors.size())
 
 
 func _vacuum() -> void:
-	_head.text = "Stage performance"
+	var origin := ForecastMenu.frame(self, "Stage performance", 588)
 	_subtitle.text = "Installed hardware   /   ideal vacuum estimate"
-	_button("Back", Rect2(669, 91, 143, 36), "Flight estimates", _change.bind("Analysis"))
-	_items.append(UI.panel(self, Rect2(366, 170, 532, 436), UI.DARK))
 	var card := BudgetCard.new()
 	card.name = "Budget"
-	card.position = Vector2(380, 185)
+	card.position = origin
 	add_child(card)
 	_items.append(card)
 	card.present(record.vacuum)
-	_button("Feeds", Rect2(367, 624, 530, 41), "Inspect motors and feeds", _change.bind("Feeds"))
+	ForecastMenu.stages(self, origin.y + 424, card, record.vacuum.stages.size())
