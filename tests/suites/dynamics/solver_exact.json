@@ -1,0 +1,7 @@
+{
+  "suite": "solver_exact",
+  "script": "rigid/solver_exact.gd",
+  "phases": [
+    {"id": "solver_exact", "checks": 129}
+  ]
+}

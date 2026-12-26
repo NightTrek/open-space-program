@@ -1,0 +1,22 @@
+{
+  "id": "M25-04",
+  "goal": "QA-04",
+  "needs": [
+    "M25-03"
+  ],
+  "paths": [
+    "tests/drafting/assembly_day.gd",
+    "tests/suites/drafting/assembly_day.json",
+    "client/sandbox/checkride.gd",
+    "contexts/sandbox.json",
+    "README.md",
+    "project.godot",
+    "docs/13-engineering.md",
+    "docs/28-assemblies.md",
+    "docs/constraint-review.md",
+    "docs/assets/assembly_archive.png",
+    "docs/assets/assembly_fitting.png",
+    "docs/assets/assembly_flight.png"
+  ],
+  "accept": "Save and restore a lower stage, use it on a fresh upper stage and in the aircraft bay, remove the source, then launch through a physical separation and resume to orbit across five independent sandbox sessions. Inspect both checkpoint generations and exercise the collection in the packaged game."
+}

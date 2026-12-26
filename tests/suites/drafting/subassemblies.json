@@ -1,0 +1,10 @@
+{
+  "suite": "subassemblies",
+  "script": "drafting/subassemblies.gd",
+  "phases": [
+    {
+      "id": "subassemblies",
+      "checks": 317
+    }
+  ]
+}

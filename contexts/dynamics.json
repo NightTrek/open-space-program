@@ -61,6 +61,7 @@
     "air_data",
     "aircraft_range",
     "anchored_air",
-    "pad_kinematics"
+    "pad_kinematics",
+    "solver_exact"
   ]
 }

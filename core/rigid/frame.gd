@@ -86,23 +86,30 @@ static func rotate(q: Array, a: Array) -> Array:
 
 
 static func spin(q: Array, w: Array, dt: float) -> Array:
-	var omega := norm(w)
+	# Keep both norms and the unnormalised product in binary64 locals.
+	# Each midpoint needs only the final quaternion array.
+	var wx: float = w[0]
+	var wy: float = w[1]
+	var wz: float = w[2]
+	var omega := sqrt(wx * wx + wy * wy + wz * wz)
 	if omega == 0.0:
 		return q
 	var h := 0.5 * dt * omega
 	var k := sin(h) / omega
-	var bx: float = w[0] * k
-	var by: float = w[1] * k
-	var bz: float = w[2] * k
+	var bx: float = wx * k
+	var by: float = wy * k
+	var bz: float = wz * k
 	var d := cos(h)
 	var x: float = q[0]
 	var y: float = q[1]
 	var z: float = q[2]
 	var s: float = q[3]
-	return unit([x * d + s * bx + (y * bz - z * by),
-		y * d + s * by + (z * bx - x * bz),
-		z * d + s * bz + (x * by - y * bx),
-		s * d - (x * bx + y * by + z * bz)])
+	var ox := x * d + s * bx + (y * bz - z * by)
+	var oy := y * d + s * by + (z * bx - x * bz)
+	var oz := z * d + s * bz + (x * by - y * bx)
+	var ow := s * d - (x * bx + y * by + z * bz)
+	var inv := 1.0 / sqrt(ox * ox + oy * oy + oz * oz + ow * ow)
+	return [ox * inv, oy * inv, oz * inv, ow * inv]
 
 
 # Symmetric tensor order xx, yy, zz, xy, xz, yz.
@@ -132,12 +139,25 @@ static func turn(q: Array, w: Array, torque: Array, mass: Dictionary, dt: float,
 		return [q, w, q]
 	var l0 := rotate(q, add(apply(mass.tensor, w), h0))
 	var mean := scale(add(h0, h1), 0.5)
-	var mid := spin(q, w, dt * 0.5)
+	var half_dt := dt * 0.5
+	# The three midpoint solves share this inverse inertia tensor. Keep
+	# (body momentum + half kick) - wheel momentum in that order.
+	var inertia: Array = mass.inverse
+	var xx: float = inertia[0]
+	var yy: float = inertia[1]
+	var zz: float = inertia[2]
+	var xy: float = inertia[3]
+	var xz: float = inertia[4]
+	var yz: float = inertia[5]
+	var mid := spin(q, w, half_dt)
 	var rate := w
 	for i in 3:
-		var body := add(rotate(conjugate(mid), l0), torque, 0.5 * dt)
-		rate = apply(mass.inverse, add(body, mean, -1.0))
-		mid = spin(q, rate, dt * 0.5)
+		var body := rotate(conjugate(mid), l0)
+		var x: float = body[0] + half_dt * torque[0] - mean[0]
+		var y: float = body[1] + half_dt * torque[1] - mean[1]
+		var z: float = body[2] + half_dt * torque[2] - mean[2]
+		rate = [xx * x + xy * y + xz * z, xy * x + yy * y + yz * z, xz * x + yz * y + zz * z]
+		mid = spin(q, rate, half_dt)
 	var end := spin(q, rate, dt)
 	var l1 := add(l0, rotate(mid, torque), dt)
 	return [end, apply(mass.inverse, add(rotate(conjugate(end), l1), h1, -1.0)), mid]

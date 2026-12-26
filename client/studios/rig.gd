@@ -125,6 +125,10 @@ func _floor() -> void:
 func preview(placements: Array, gap: float) -> void:
 	while ghosts.size() > placements.size():
 		ghosts.pop_back().free()
+	# Sampled copies are parent-first. Descendants follow the same moved
+	# host as their preview root. They never enter the installed pick map.
+	var proposed := {}
+	var moved := {}
 	for i in placements.size():
 		var item: Dictionary = placements[i]
 		var part := Catalog.get_part(item.part_id)
@@ -138,12 +142,17 @@ func preview(placements: Array, gap: float) -> void:
 		var node: MeshInstance3D = ghosts[i]
 		node.mesh = library.mesh_for(part)
 		node.transform = Transform3D(basis_hall, Vector3.ZERO) * item.transform
-		if gap != 0 and _spread.has(item.parent):
-			node.position += basis_hall * _spread[item.parent]
+		if gap != 0:
+			var offset: Vector3 = moved.get(item.parent, _spread.get(item.parent, Vector3.ZERO))
+			if item.has("id"):
+				moved[item.id] = offset
+			node.position += basis_hall * offset
 		if node.has_node("Braces"):
 			node.get_node("Braces").free()
 		if part.get("shape") == "gear" and gap == 0:
-			Assets.brace(node, item, items.get(item.parent, {}))
+			Assets.brace(node, item, proposed.get(item.parent, items.get(item.parent, {})))
+		if item.has("id"):
+			proposed[item.id] = item
 	_floor()
 
 

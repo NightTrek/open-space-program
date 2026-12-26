@@ -2,7 +2,6 @@ extends Control
 ## A disposable draft. Only the Apply button can submit a request. The
 ## workshop supplies the next authoritative point after it handles one.
 const Fields = preload("res://client/controls/inputs.gd")
-const Sites = preload("res://client/drafting/sites.gd")
 const UI = preload("res://client/program/palette.gd")
 const Angles = preload("res://client/drafting/pad_angles.gd")
 const Plot = preload("res://client/drafting/pad_plot.gd")
@@ -81,7 +80,7 @@ func _refresh(_text := "") -> void:
 	var controls := [_close, $Latitude, $Longitude, $Bearing, $Reference, $Cancel]
 	if not $Apply.disabled:
 		controls.append($Apply)
-	Sites.focus_order(controls)
+	Fields.focus_order(controls)
 	var actions := [$Reference, $Cancel, $Apply]
 	for i in 3:
 		var action: Button = actions[i]

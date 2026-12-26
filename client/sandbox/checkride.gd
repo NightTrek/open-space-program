@@ -16,7 +16,7 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, launch site, load paths, launch heading, powered ascent, attitude, map, orbital atlas, pass analysis, route comparison, burn planner, descent, docking, approach planner, flight selection, save and backup, runway instruments")
+		print("SELF-TEST PASS | sandbox bays, assembly library, launch site, load paths, launch heading, powered ascent, attitude, map, orbital atlas, pass analysis, route comparison, burn planner, descent, docking, approach planner, flight selection, save and backup, runway instruments")
 		tree.quit()
 
 
@@ -27,6 +27,8 @@ static func _journey(app, tree: SceneTree) -> String:
 	var before_pair := {}
 	var steps := [
 		["Workshop/Horizontal", "Workshop"], ["Workshop/Vertical", "Workshop"],
+		["Workshop/Files", "Workshop"], ["Workshop/Overlay/Assemblies", "Workshop"],
+		["Workshop/Assemblies/Back", "Workshop"],
 		["Workshop/Site", "Workshop"], ["Workshop/Overlay/Site0", "Workshop"],
 		["Workshop/Analysis", "Workshop"], ["Workshop/Overlay/Loads", "Workshop"],
 		["Workshop/LoadPaths/Next", "Workshop"], ["Workshop/LoadPaths/Back", "Workshop"],
@@ -88,6 +90,13 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Workshop/Vertical":
 				if app.session.library.bench.snapshot() != initial:
 					return "Launcher changed between bays"
+			"Workshop/Overlay/Assemblies":
+				var shelf := app.get_node_or_null("Workshop/Assemblies") as Control
+				if not shelf or not shelf.is_visible_in_tree() or shelf.get_node("Size").text != "2":
+					return "Could not inspect the selected tank and motor"
+			"Workshop/Assemblies/Back":
+				if app.get_node("Workshop/Assemblies").visible or app.session.library.bench.snapshot() != initial:
+					return "Opening the assembly library changed the design"
 			"Workshop/Overlay/EditPad":
 				var bearing := app.get_node("Workshop/Overlay/Pad/Bearing") as LineEdit
 				if not bearing or not bearing.is_visible_in_tree():

@@ -117,6 +117,17 @@ func _refresh() -> void:
 		"Sites": _sites()
 		"Pad": _pad()
 	_subtitle.tooltip_text = _subtitle.text
+	if mode not in ["Sites", "Pad"]:
+		_focus_buttons($Close)
+
+
+func _focus_buttons(initial: Button) -> void:
+	var buttons: Array[Control] = [$Close]
+	for item in _items:
+		if item is Button and not item.disabled and item.visible:
+			buttons.append(item)
+	Fields.focus_order(buttons)
+	initial.grab_focus()
 
 
 func _turn(offset: int) -> void:
@@ -164,13 +175,7 @@ func _sites() -> void:
 		_arrows(options.size(), 3, 646 if site.has("pad") else 627)
 	elif not site.has("pad"):
 		_line("Estimates use local gravity and static air conditions.", Rect2(369, 610, 523, 36), UI.SUB, false, 15)
-	if focus:
-		var buttons: Array[Control] = [$Close]
-		for item in _items:
-			if item is Button and not item.disabled:
-				buttons.append(item)
-		Sites.focus_order(buttons)
-		focus.grab_focus()
+	_focus_buttons(focus if focus else $Close)
 
 
 func _edit_pad() -> void:
@@ -204,7 +209,11 @@ func _pad() -> void:
 
 func _files() -> void:
 	_head.text = "Design library"
-	_subtitle.text = "Create a blank vehicle or open a working example."
+	_head.size.x = 267
+	_subtitle.text = "Start a design, open an example or reuse a branch."
+	var assemblies := _button("Assemblies", Rect2(653, 91, 157, 36), "Assemblies", _take.bind("assemblies", 0))
+	assemblies.tooltip_text = "Save the selected part and its descendants or place a saved assembly."
+	UI.paint(assemblies, Color("194842"), UI.SEA)
 	_button("BlankRocket", Rect2(367, 167, 259, 44), "+  Vertical rocket", _take.bind("blank", "vertical"))
 	_button("BlankPlane", Rect2(636, 167, 260, 44), "+  Horizontal aircraft", _take.bind("blank", "horizontal"))
 	var examples := {"dart": "Test rocket", "spire": "Two stages", "swift": "Research jet", "courier": "Skein return"}

@@ -27,7 +27,7 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 
 Choose **Site** in either bay to [compare launch conditions on Vela, Skein and Orra](docs/24-launch-sites.md). [Set the launch coordinates and true bearing](docs/26-geographic-launches.md), fly the same hardware from several sites and switch between flights on one clock.
 
-Search 504 parts in 19 categories. Build [Alder](docs/proposals/cryogenic-stages.md#build-and-fly-alder) to fly a methane first stage and a hydrogen upper stage. Drag a part to a connector, adjust its position and change its firing order. The flight model uses the installed equipment to calculate forces, torque, fuel draw and the changing centre of mass. Every detached stage has its own motion.
+Search 504 parts in 19 categories. Build [Alder](docs/proposals/cryogenic-stages.md#build-and-fly-alder) to fly a methane first stage and a hydrogen upper stage. Drag a part to a connector, adjust its position and change its firing order. The flight model uses the installed equipment to calculate forces, torque, fuel draw and the changing centre of mass. Every detached stage has its own motion. Use **Library → Assemblies** to [save a complete stage and reuse it in either bay](docs/28-assemblies.md).
 
 The [workshop flight guide](docs/13-engineering.md) gives the seven-part recipe for a first orbit, explains manual controls and takes a jet off the runway. It also describes the current limitations of terrain, heating and contact.
 
@@ -96,6 +96,7 @@ The original design chapters describe the longer-term vision. The playable sandb
 - [25 · Plan an interplanetary flight from a parking orbit](docs/25-interplanetary.md)
 - [26 · Choose a launch point and fly a polar orbit](docs/26-geographic-launches.md)
 - [27 · Measure a close pass](docs/27-passes.md)
+- [28 · Save a stage and use it again](docs/28-assemblies.md)
 
 ## License and provenance
 

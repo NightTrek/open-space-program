@@ -109,3 +109,8 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Relative states, turn bracketing and motion envelopes | [Relative motion](proposals/relative-frames.md) | Pending |
 | Physical events, resolved passes and uncertainty | [Pass reports](proposals/pass-report.md) | Pending |
 | Interactive range analysis, precision suggestions and pin timing | [Pass chart](proposals/pass-view.md) | Pending |
+| Archived branches, local coordinates, link identity and older saved designs | [Reusable assemblies](proposals/subassemblies.md) | Pending |
+| Library selection, search, ports and removal review | [Assembly collection](proposals/assembly-shelf.md) | Pending |
+| Mounting, stage retention, large previews, dialog input and cancellation | [Assembly fitting](proposals/assembly-fit.md) | Pending |
+| Reusing body-frame inertia, contact reads and force calculations within a solved step | [Flight measurement](proposals/rigid-profile.md) | Pending |
+| Planning projections, feed resolution and stage traversal in large designs | [Workshop measurement](proposals/planning-profile.md) | Pending |

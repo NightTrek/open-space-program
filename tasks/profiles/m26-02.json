@@ -1,0 +1,18 @@
+{
+  "id": "M26-02",
+  "goal": "YARD-03",
+  "needs": [
+    "M26-01"
+  ],
+  "paths": [
+    "core/drafting/review.gd",
+    "tests/drafting/planning_cases.gd",
+    "tests/drafting/planning_exact.gd",
+    "tests/suites/drafting/planning_exact.json",
+    "contexts/drafting.json",
+    "docs/proposals/planning-profile.md",
+    "docs/constraint-review.md",
+    "project.godot"
+  ],
+  "accept": "Give the parts inspector a planning projection without computing flight-only geometry. Compare it to complete flight inputs including mass, fuel, inertia, nested staging and simultaneous releases from a restored ring of six assemblies. Time large and small examples and run both assembly and aircraft journeys."
+}

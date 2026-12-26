@@ -38,7 +38,8 @@ func _reject(error: String) -> bool:
 	return false
 
 
-func configure(source: Array, host: Dictionary, port: String, options: Dictionary, installed: int) -> bool:
+func configure(source: Array, host: Dictionary, port: String, options: Dictionary, installed: int,
+		exposed := []) -> bool:
 	if source.is_empty():
 		return _reject("Choose a part to attach.")
 	_source = source.duplicate(true)
@@ -53,6 +54,12 @@ func configure(source: Array, host: Dictionary, port: String, options: Dictionar
 	if repetitions > available / _source.size():
 		return _reject("The number of parts or next part ID cannot be represented.")
 	count = repetitions * _source.size()
+	# A complete saved tree may also be the first placement on a blank bench.
+	for index in _source.size():
+		var part: Dictionary = _source[index]
+		_indices[part.id] = index
+		if index > 0 and part.link and not _groups.has(part.link):
+			_groups[part.link] = index
 	if host.is_empty():
 		return true
 	_parent = host.id
@@ -62,22 +69,30 @@ func configure(source: Array, host: Dictionary, port: String, options: Dictionar
 	if port == "surface":
 		var point = options.get("point_m")
 		var normal = options.get("normal")
-		if not point is Vector3 or not point.is_finite() or not normal is Vector3 or not normal.is_finite() or normal.is_zero_approx():
+		var unit := Joints.direction(normal) if normal is Vector3 else Vector3.ZERO
+		if not point is Vector3 or not point.is_finite() or not unit.is_normalized():
 			return _reject("Pick a surface in the 3D view.")
-		_socket = {"position": point, "normal": normal.normalized()}
+		_socket = {"position": point, "normal": unit}
 	if _socket.is_empty():
 		return _reject("This part has no such attachment point.")
 	if not options.get("mate", "") is String:
 		return _reject("Choose a connector.")
-	_mate = Joints.connector(source[0].part_id, _socket.normal, options.get("mate", ""))
+	_mate = Joints.connector(source[0].part_id, _socket.normal, options.get("mate", ""), exposed)
 	if _mate.is_empty():
 		return _reject("Choose a matching connector on the new part.")
-	for index in _source.size():
-		var part: Dictionary = _source[index]
-		_indices[part.id] = index
-		if index > 0 and part.link and not _groups.has(part.link):
-			_groups[part.link] = index
 	return true
+
+
+## Local member ID to proposed installation ID. The map also survives
+## publication, so callers can find a specific socket after a batch.
+func ids_for(copy_index := 0) -> Dictionary:
+	var result := {}
+	if not reason.is_empty() or copy_index < 0 or copy_index >= repetitions:
+		return result
+	var first := _first + copy_index * _source.size()
+	for id in _indices:
+		result[id] = first + _indices[id]
+	return result
 
 
 func _root(index: int) -> Transform3D:
@@ -87,6 +102,13 @@ func _root(index: int) -> Transform3D:
 
 
 func _part(first_id: int, offset: int, pose: Transform3D) -> Dictionary:
+	if not pose.is_finite():
+		_reject("The placement cannot be represented.")
+		return {}
+	pose.basis = pose.basis.orthonormalized()
+	if not Joints.rigid(pose):
+		_reject("The attachment does not define a rigid transform.")
+		return {}
 	var node: Dictionary = _source[offset].duplicate(true)
 	node.id = first_id + offset
 	node.transform = pose
@@ -103,20 +125,38 @@ func _part(first_id: int, offset: int, pose: Transform3D) -> Dictionary:
 
 
 func preview(visible: int) -> Dictionary:
+	return _preview(visible, false)
+
+
+func preview_branch(visible: int) -> Dictionary:
+	return _preview(visible, true)
+
+
+func _preview(visible: int, branch: bool) -> Dictionary:
 	var result := []
-	var samples := mini(visible, repetitions)
+	var samples := clampi(visible, 0, repetitions)
 	if reason.is_empty():
 		for i in samples:
 			@warning_ignore("integer_division")
 			var index := i * repetitions / samples
-			var pose := _root(index)
-			if not pose.is_finite():
-				_reject("The placement cannot be represented.")
-				result.clear()
+			var first := _first + index * _source.size()
+			var root := _root(index)
+			result.append(_part(first, 0, root))
+			if reason:
 				break
-			result.append(_part(_first + index * _source.size(), 0, pose))
+			if branch and _source.size() > 1:
+				var change: Transform3D = root * _source[0].transform.inverse()
+				for offset in range(1, _source.size()):
+					result.append(_part(first, offset, change * _source[offset].transform))
+					if reason:
+						break
+				if reason:
+					break
+	if reason:
+		result.clear()
+		samples = 0
 	return {"ok": reason.is_empty(), "placements": result, "count": count,
-		"repetitions": repetitions, "reason": reason}
+		"repetitions": repetitions, "samples": samples, "reason": reason}
 
 
 func prepared() -> int:
@@ -139,10 +179,10 @@ func prepare_one() -> bool:
 			_change = _pose * _source[0].transform.inverse()
 	else:
 		_pose = _change * _source[offset].transform
-	if not _pose.is_finite():
-		return _reject("The placement cannot be represented.")
-	_pose.basis = _pose.basis.orthonormalized()
-	_pending.append(_part(_first + prepared() - offset, offset, _pose))
+	var part := _part(_first + prepared() - offset, offset, _pose)
+	if part.is_empty():
+		return false
+	_pending.append(part)
 	return true
 
 

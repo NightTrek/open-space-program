@@ -77,13 +77,18 @@ func set_site(site: Dictionary) -> void:
 		_render()
 
 
-func _clear_filters() -> void:
+func reset_filters() -> void:
 	$Search.clear()
 	$Category.select(0)
 	$Fuel.select(0)
 	category = ""
 	propellant = ""
 	pinned = false
+	start = 0
+
+
+func _clear_filters() -> void:
+	reset_filters()
 	filter_list()
 
 
@@ -218,9 +223,11 @@ func _pin() -> void:
 	filter_list(true)
 
 
-func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or not event is InputEventMouseButton or not event.pressed:
+# Receive wheel events through actual GUI hit testing. An overlay or
+# its own scroll list can occupy exactly the same part of the window.
+func _gui_input(event: InputEvent) -> void:
+	if not event is InputEventMouseButton or not event.pressed:
 		return
-	if get_global_rect().has_point(event.position) and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+	if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		_page(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
-		get_viewport().set_input_as_handled()
+		accept_event()

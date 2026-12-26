@@ -41,6 +41,12 @@
     "courier",
     "return_day",
     "site_ui",
-    "pad_ui"
+    "pad_ui",
+    "subassemblies",
+    "assembly_shelf",
+    "assembly_fit",
+    "assembly_day",
+    "assembly_guards",
+    "planning_exact"
   ]
 }

@@ -43,3 +43,17 @@ static func picker(host: Control, id: String, rect: Rect2, labels: Array, target
 	box.item_selected.connect(target)
 	host.add_child(box)
 	return box
+
+
+## Keep keyboard and directional focus inside the current dialog.
+static func focus_order(controls: Array) -> void:
+	for i in controls.size():
+		var b: Control = controls[i]
+		var previous := b.get_path_to(controls[i - 1])
+		var next := b.get_path_to(controls[(i + 1) % controls.size()])
+		b.focus_previous = previous
+		b.focus_next = next
+		b.focus_neighbor_top = previous
+		b.focus_neighbor_bottom = next
+		b.focus_neighbor_left = previous
+		b.focus_neighbor_right = next

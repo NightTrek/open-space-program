@@ -20,6 +20,8 @@ Leave the tanks full. Select **Fit**, then **Stages**. Event 0 ignites Towline. 
 
 ![The reference two-stage vehicle in the vertical bay](assets/sandbox_start.png)
 
+To keep just the lower stage, select Cask. Use **Library → Assemblies** to [save and fit the tank and motor](28-assemblies.md) on another vehicle.
+
 ## Launch and fly to orbit
 
 1. Choose **Roll out**. The rocket is on the launch deck with time paused. Keep the 150 km target and choose **Guide to orbit**. The computer uses the same engines and stage events that manual control uses.

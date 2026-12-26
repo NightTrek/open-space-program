@@ -17,6 +17,10 @@ class Axis:
 	var lever: Vector3
 	var inverse: float
 	var lambda := 0.0
+	var target := 0.0
+	var gamma := 0.0
+	var mu := 0.65
+	var support: Axis  # Tangents read the current normal multiplier.
 
 	func _init(r: Vector3, direction: Vector3, mass: Dictionary) -> void:
 		n = direction
@@ -25,15 +29,24 @@ class Axis:
 		turn = F.vector(F.apply(mass.inverse, F.array(lever)))
 		inverse = 1.0 / mass.kg + lever.dot(turn)
 
+	func impulse(v: Vector3, w: Vector3) -> float:
+		var lower := 0.0
+		var upper := INF
+		if support:
+			upper = mu * support.lambda
+			lower = -upper
+		var current := n.dot(v) + lever.dot(w)
+		var step := (target - current - gamma * lambda) / inverse
+		var accepted := clampf(lambda + step, lower, upper)
+		var amount := accepted - lambda
+		lambda = accepted
+		return amount
+
 
 class Constraint:
 	var normal: Axis
 	var along: Axis
 	var across: Axis
-	var gamma := 0.0
-	var speed: float
-	var along_mu := 0.65
-	var side_mu := 0.65
 	var part: int
 	var point: Vector3
 
@@ -60,26 +73,38 @@ static func _constraint(row: Dictionary, r: Vector3, n: Vector3, gap: float,
 	c.normal = Axis.new(r, n, mass)
 	c.along = Axis.new(r, tangent.cross(n), mass)
 	c.across = Axis.new(r, tangent, mass)
-	c.speed = -gap / dt
+	c.along.support = c.normal
+	c.across.support = c.normal
 	if not gear.is_empty():
+		c.normal.target = -gap / dt
 		var stiffness: float = gear.spring_n_m
 		var b: float = gear.damper_ns_m + dt * stiffness
 		if b > 0.0:
-			c.gamma = 1.0 / (dt * b)
-			c.speed = -gap * stiffness / b
-		c.along_mu = lerpf(gear.rolling_mu, gear.brake_mu, controls.brake)
-		c.side_mu = gear.lateral_mu
+			c.normal.gamma = 1.0 / (dt * b)
+			c.normal.inverse += c.normal.gamma
+			c.normal.target = -gap * stiffness / b
+		c.along.mu = lerpf(gear.rolling_mu, gear.brake_mu, controls.brake)
+		c.across.mu = gear.lateral_mu
 	return c
 
 
-static func _impulse(motion: Motion, row: Axis, target: float, lower: float, upper: float,
-		compliance := 0.0) -> void:
-	var current: float = row.n.dot(motion.v) + row.lever.dot(motion.w)
-	var step: float = (target - current - compliance * row.lambda) / (row.inverse + compliance)
-	var accepted := clampf(row.lambda + step, lower, upper)
-	motion.v += row.delta * (accepted - row.lambda)
-	motion.w += row.turn * (accepted - row.lambda)
-	row.lambda = accepted
+# Evaluate normal, lateral, then longitudinal for each point, exactly in
+# discovery order. Carry velocities locally through all ten passes.
+static func _iterate(motion: Motion, contacts: Array[Constraint]) -> void:
+	var v := motion.v
+	var w := motion.w
+	var axes: Array[Axis] = []
+	for c in contacts:
+		axes.append(c.normal)
+		axes.append(c.across)
+		axes.append(c.along)
+	for i in 10:
+		for row in axes:
+			var amount := row.impulse(v, w)
+			v += row.delta * amount
+			w += row.turn * amount
+	motion.v = v
+	motion.w = w
 
 
 # Seed the normal multipliers together. At a nearly symmetric landing, a
@@ -158,8 +183,6 @@ static func solve(s: Dictionary, rows: Dictionary, mass: Dictionary, dt: float, 
 			# Penetration from a fast collision is a geometric correction,
 			# not elastic energy. Avoid converting it to a rebound impulse.
 			var item := _constraint(a, r, up, gap, mass, s.controls, dt)
-			if a.d.gear.is_empty():
-				item.speed = 0.0
 			item.point = point
 			if not trace.is_empty():
 				item.part = a.r.id
@@ -173,7 +196,7 @@ static func solve(s: Dictionary, rows: Dictionary, mass: Dictionary, dt: float, 
 	var lever_sum := Vector3.ZERO
 	var sprung := false
 	for c in contacts:
-		sprung = sprung or c.gamma > 0.0
+		sprung = sprung or c.normal.gamma > 0.0
 		lever_sum += c.normal.lever
 	centered = centered and not sprung and lever_sum == Vector3.ZERO
 	if centered:
@@ -184,13 +207,8 @@ static func solve(s: Dictionary, rows: Dictionary, mass: Dictionary, dt: float, 
 		_share_support(motion, contacts, up, lever_sum, mass)
 	# Iterations refine the same simultaneous contact constraints. They do
 	# not add elapsed time, motor work or another gravitational impulse.
-	for iteration in (0 if centered else 10):
-		for c in contacts:
-			_impulse(motion, c.normal, c.speed, 0.0, INF, c.gamma)
-			var side: float = c.side_mu * c.normal.lambda
-			var along: float = c.along_mu * c.normal.lambda
-			_impulse(motion, c.across, 0.0, -side, side)
-			_impulse(motion, c.along, 0.0, -along, along)
+	if not centered:
+		_iterate(motion, contacts)
 	for c in contacts:
 		s.ground_n += c.normal.lambda / dt
 		s.contact_count += int(c.normal.lambda > 0)
