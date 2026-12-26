@@ -80,10 +80,39 @@ roundoff guarantee.
 
 ## First discrepancy
 
-The original mixed fixture entered air along X at 1,000 m/s. Setting the
-axial drag coefficient to zero still leaves
-[side loading](../../core/rigid/airframe.gd). Speed reached 46,507.3 m/s
-at tick 4. By tick 6 the parent had absorbed and radiated about 307 MJ each.
+### Mechanical growth at tick 1
+
+The broadside fixture starts at 100 m altitude, moving at 1,000 m/s along
++X without spin, wind, gravity or thrust. At 120 Hz, speed rose to 1,404.55,
+3,620.04 and 9,609.73 m/s on the first three ticks with zero contacts.
+The first contact and the 46,507.3 m/s reading both occurred on tick 4.
+
+The initial [density](../../core/flight/vehicle.gd) is
+`1.225 exp(−100 / 7500) = 1.208775073 kg/m³`. Zero axial drag still leaves
+[side loading](../../core/rigid/airframe.gd) on two 1 m² faces with a
+coefficient of 0.82. Each sees about 495,598 N against the flow. The centre
+of mass is 2/3 m above part 1, so the two forces also produce a net torque.
+Using the initial force and torque readouts reproduces the first step of
+[`Craft._step`](../../core/rigid/craft.gd) and [`Frame.turn`](../../core/rigid/frame.gd).
+
+| Quantity | First step with Δt = 1/120 s |
+| --- | --- |
+| Mass and inertia about Z | 6 kg and 7/3 kg m² |
+| Force along X and torque about Z | −991,195.625 N and −165,199.296875 N m |
+| Final spin, `ω = torque × Δt / I` | −589.997489 rad/s |
+| Midpoint angle from rest, `θ = ω Δt / 4` | −1.22916144 rad |
+| Body-frame increment, `u = force × Δt / mass` | −1,376.66059 m/s |
+| Inertial velocity, `(1000 + u cos θ, u sin θ, 0)` | (538.7802, 1,297.1009, 0) m/s |
+
+Translational plus rotational kinetic energy rose from 3.000 to 6.324 MJ.
+The initial momentum divided by the drag magnitude gives a 6.053 ms
+timescale. The solver samples force once and rotates the impulse through
+the midpoint attitude over an 8.333 ms tick. The step size relative to this
+rapid change in flow and orientation is a likely source of the growth.
+
+### Heat accounting at tick 6
+
+By tick 6 the parent had absorbed and radiated about 307 MJ each.
 The spacing of consecutive binary64 values at that scale is 5.9605e−8 J.
 The original budget is smaller. Summing the reported channels with
 `math.fsum` cannot recover precision already lost in those counters.
@@ -95,6 +124,39 @@ crossflow tick 6 part 1 energy balance 3.43679857906e-08 J exceeds 2.235e-08 J
 Five ticks failed. The default run retains this case and its original
 threshold. The large speed change needs separate examination. The residual
 alone cannot establish that the internal joint created energy.
+
+### Reproduce the separate mechanical observations
+
+`check.py --crossflow` reproduces the peak speed and first failed heat
+comparison. The following observations came from a disposable diagnostic
+using Godot 4.7.2. To repeat it, copy `core/` and [observe.gd](observe.gd)
+to a temporary project with `config_version=5` in `project.godot`. In that
+copy, replace the two `_record` calls inside `_run` with prints of
+`body.state.speed_mps`, `velocity_mps`, `angular_rps` and `contact_count`.
+Read `aero_body_n` and `torque_nm` at tick zero. Run
+`godot --headless --quit -s observe.gd -- --crossflow` from the copy.
+
+1. Repeat with `setup.analysis` true and false before `configure`. Both
+   runs gave identical speeds and spins through tick 6. After tick 1, restore
+   `body.snapshot()` into a fresh `Craft.new(Fixture)`. Advance both bodies
+   to ticks 2 through 6. Their snapshots matched exactly at each tick.
+2. Separately restore the initial snapshot and call `stage()` before stepping.
+   The release left both X velocities at 1,000 m/s. At tick 1 they were
+   −1,065.17 m/s for the 2 kg parent and −32.45 m/s for the 4 kg collar.
+   The light parent also overshot in air. The staged heat check above uses
+   vacuum and the original broadside run has no staging event.
+3. With analysis enabled, set `setup.hz` to each rate below and replace
+   the crossflow case's 12 ticks with `6 × hz / 120` ticks. Read speed at
+   tick `4 × hz / 120` to compare at the same physical time.
+
+| Solver rate (Hz) | 120 | 240 | 480 | 960 | 1,920 | 3,840 | 7,680 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Speed at 1/30 s (m/s) | 46,507.28 | 206.26 | 286.34 | 349.95 | 372.49 | 382.52 | 387.30 |
+
+Only the 120 Hz trial had contact by that time. A follow-up could compare
+kinetic energy before contact and speed at common times under further tick
+refinement. These observations establish no acceptance thresholds or
+preferred solver rate.
 
 ## Deliberately missing transfer
 
