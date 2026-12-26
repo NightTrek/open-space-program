@@ -65,6 +65,52 @@ class RegistryDiffTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing"):
             load_snapshot(self.old)
 
+    def test_real_summary_counts_compare_with_detailed_fixture(self):
+        detailed = self.suite()
+        summary = self.suite(rendered=1, screenshots=1)
+        self.write_export(self.old, {"sandbox": detailed}, "a")
+        self.write_export(self.new, {"sandbox": summary}, "a")
+        result = compare(load_snapshot(self.old), load_snapshot(self.new))
+        self.assertTrue(result["identical"])
+
+    def test_phase_order_changes_are_reported_without_order_metadata(self):
+        before = {
+            "revision": "a",
+            "suites": {
+                "sandbox": {
+                    "manifest": "sandbox/sandbox.json",
+                    "script": "sandbox_day.gd",
+                    "phases": [
+                        {"id": "prepare", "checks": 1, "order": 1},
+                        {"id": "capture", "checks": 2, "order": 2},
+                    ],
+                    "evidence": ["ready"],
+                    "evidence_count": 1,
+                    "screenshots": [],
+                    "screenshots_count": 0,
+                },
+            },
+        }
+        after = json.loads(json.dumps(before))
+        after["suites"]["sandbox"]["phases"] = [
+            {"id": "capture", "checks": 2, "order": None},
+            {"id": "prepare", "checks": 1, "order": None},
+        ]
+        result = compare(before, after)
+        self.assertEqual(result["changed"][0]["differences"], ["phases"])
+
+    def test_negative_summary_counts_are_rejected(self):
+        invalid = self.suite(rendered=-1)
+        self.write_export(self.old, {"sandbox": invalid}, "a")
+        with self.assertRaisesRegex(ValueError, "rendered count"):
+            load_snapshot(self.old)
+
+    def test_non_integer_summary_count_is_rejected(self):
+        invalid = self.suite(rendered="one")
+        self.write_export(self.old, {"sandbox": invalid}, "a")
+        with self.assertRaisesRegex(ValueError, "rendered must"):
+            load_snapshot(self.old)
+
 
 if __name__ == "__main__":
     unittest.main()

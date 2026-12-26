@@ -13,6 +13,11 @@ from suites import Registry
 def _registry_record(registry: Registry) -> dict[str, Any]:
     suites = {}
     for name, suite in registry.suites.items():
+        evidence = sorted(suite.evidence)
+        screenshots = [
+            {"case": image.case, "filename": image.filename, "preview": image.preview}
+            for image in suite.images
+        ]
         suites[name] = {
             "manifest": suite.manifest,
             "script": suite.script,
@@ -20,11 +25,10 @@ def _registry_record(registry: Registry) -> dict[str, Any]:
                 {"id": phase.name, "checks": phase.minimum, "order": phase.order}
                 for phase in suite.phases
             ],
-            "evidence": sorted(suite.evidence),
-            "screenshots": [
-                {"case": image.case, "filename": image.filename, "preview": image.preview}
-                for image in suite.images
-            ],
+            "evidence": evidence,
+            "evidence_count": len(evidence),
+            "screenshots": screenshots,
+            "screenshots_count": len(screenshots),
         }
     return {"revision": registry.revision, "suites": suites}
 
@@ -44,9 +48,48 @@ def _export_record(path: Path) -> dict[str, Any]:
         if not required <= value.keys():
             missing = sorted(required - value.keys())
             raise ValueError(f"{path}: suite {name!r} is missing {missing}")
+        if (not isinstance(value["manifest"], str) or not value["manifest"].strip()
+                or not isinstance(value["script"], str) or not value["script"].strip()):
+            raise ValueError(f"{path}: suite {name!r} manifest and script must be nonempty strings")
         phases = value["phases"]
         if not isinstance(phases, dict):
             raise ValueError(f"{path}: suite {name!r} phases must be an object")
+        if any(not isinstance(phase, str) or not phase.strip()
+               or type(checks) is not int or checks < 0
+               for phase, checks in phases.items()):
+            raise ValueError(f"{path}: suite {name!r} phases must map names to nonnegative counts")
+        rendered = value["rendered"]
+        if type(rendered) is int:
+            if rendered < 0:
+                raise ValueError(f"{path}: suite {name!r} rendered count must be nonnegative")
+            evidence = None
+            evidence_count = rendered
+        elif isinstance(rendered, list):
+            if any(not isinstance(case, str) or not case.strip() for case in rendered):
+                raise ValueError(f"{path}: suite {name!r} rendered must contain nonempty case IDs")
+            evidence = sorted(set(rendered))
+            if len(evidence) != len(rendered):
+                raise ValueError(f"{path}: suite {name!r} rendered contains duplicate case IDs")
+            evidence_count = len(evidence)
+        else:
+            raise ValueError(f"{path}: suite {name!r} rendered must be a list or nonnegative count")
+        screenshots = value["screenshots"]
+        if type(screenshots) is int:
+            if screenshots < 0:
+                raise ValueError(f"{path}: suite {name!r} screenshots count must be nonnegative")
+            screenshot_rows = None
+            screenshot_count = screenshots
+        elif isinstance(screenshots, dict):
+            if any(not isinstance(case, str) or not isinstance(filename, str)
+                   for case, filename in screenshots.items()):
+                raise ValueError(f"{path}: suite {name!r} screenshots must map strings to filenames")
+            screenshot_rows = [
+                {"case": case, "filename": filename, "preview": False}
+                for case, filename in screenshots.items()
+            ]
+            screenshot_count = len(screenshot_rows)
+        else:
+            raise ValueError(f"{path}: suite {name!r} screenshots must be a mapping or nonnegative count")
         suites[name] = {
             "manifest": value["manifest"],
             "script": value["script"],
@@ -54,11 +97,10 @@ def _export_record(path: Path) -> dict[str, Any]:
                 {"id": phase, "checks": checks, "order": None}
                 for phase, checks in phases.items()
             ],
-            "evidence": sorted(value["rendered"]),
-            "screenshots": [
-                {"case": case, "filename": filename, "preview": False}
-                for case, filename in value["screenshots"].items()
-            ],
+            "evidence": evidence,
+            "evidence_count": evidence_count,
+            "screenshots": screenshot_rows,
+            "screenshots_count": screenshot_count,
         }
     return {"revision": raw.get("registry"), "suites": suites}
 
@@ -72,9 +114,32 @@ def load_snapshot(source: str | Path) -> dict[str, Any]:
     raise ValueError(f"{path}: expected a tests directory or JSON export")
 
 
+def _phase_signature(phases: list[dict[str, Any]]) -> list[tuple[Any, Any]]:
+    """Compare phase sequence and minimum checks while ignoring missing order metadata."""
+    return [(phase.get("id"), phase.get("checks")) for phase in phases]
+
+
+def _collection_changed(before: dict[str, Any], after: dict[str, Any], name: str) -> bool:
+    detailed_before = before.get(name)
+    detailed_after = after.get(name)
+    if detailed_before is not None and detailed_after is not None:
+        return detailed_before != detailed_after
+    return before.get(f"{name}_count") != after.get(f"{name}_count")
+
+
 def _differences(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
-    return [key for key in ("manifest", "script", "phases", "evidence", "screenshots")
-            if before.get(key) != after.get(key)]
+    differences = []
+    if before.get("manifest") != after.get("manifest"):
+        differences.append("manifest")
+    if before.get("script") != after.get("script"):
+        differences.append("script")
+    if _phase_signature(before.get("phases", [])) != _phase_signature(after.get("phases", [])):
+        differences.append("phases")
+    if _collection_changed(before, after, "evidence"):
+        differences.append("evidence")
+    if _collection_changed(before, after, "screenshots"):
+        differences.append("screenshots")
+    return differences
 
 
 def compare(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
