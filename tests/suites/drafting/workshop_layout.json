@@ -1,0 +1,12 @@
+{
+  "suite": "workshop_layout",
+  "script": "drafting/workshop_layout.gd",
+  "phases": [
+    {"id": "workshop_layout", "checks": 106}
+  ],
+  "screenshots": {
+    "PROGRAM.render.layout_hangar": "layout_hangar.png",
+    "PROGRAM.render.layout_selection": "layout_selection.png",
+    "PROGRAM.render.layout_empty": "layout_empty.png"
+  }
+}

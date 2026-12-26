@@ -2,6 +2,7 @@ extends Control
 ## Filterable catalog shared between both assembly halls.
 const Fields = preload("res://client/controls/inputs.gd")
 const UI = preload("res://client/program/palette.gd")
+const Style = preload("res://client/drafting/workshop_style.gd")
 const Catalog = preload("res://core/parts/catalog.gd")
 const Row = preload("res://client/drafting/part_row.gd")
 const Sites = preload("res://client/drafting/sites.gd")
@@ -26,9 +27,9 @@ var _site := {}
 
 
 func _ready() -> void:
-	UI.panel(self, Rect2(0, 0, 312, 638))
-	UI.text(self, Rect2(15, 9, 176, 29), "Parts catalog", 19)
-	_count = UI.text(self, Rect2(176, 10, 121, 27), "", 14, UI.LIME, true)
+	Style.surface(self, Rect2(Vector2.ZERO, size))
+	UI.text(self, Rect2(15, 9, 160, 29), "Parts", 20).name = "PartsHeading"
+	_count = UI.text(self, Rect2(176, 10, 121, 27), "", 14, UI.SUB, true)
 	var search := Fields.field(self, "Search", Rect2(14, 45, 237, 36), "Search name, fuel, type…")
 	search.clear_button_enabled = true
 	search.text_changed.connect(func(_value): filter_list())
@@ -58,17 +59,36 @@ func _ready() -> void:
 	_pages = UI.text(self, Rect2(61, 460, 190, 33), "", 14, UI.SUB)
 	_pages.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name = UI.text(self, Rect2(16, 503, 280, 28), "", 16, UI.LIME)
+	_name.mouse_filter = MOUSE_FILTER_PASS
+	var hint := UI.text(self, Rect2(192, 503, 104, 28), "Esc   Cancel", 14, UI.SUB, true)
+	hint.name = "CancelHint"
+	hint.accessibility_name = "Press Escape to cancel the placement preview."
+	hint.hide()
 	_detail = UI.text(self, Rect2(16, 534, 280, 49), "", 14, UI.SUB)
 	UI.button(self, "Details", Rect2(14, 588, 81, 36), "Specs", _details, false, 15)
 	var sets := UI.button(self, "Sets", Rect2(101, 588, 124, 36), "Engine sets", engine_sets.emit, false, 15)
-	UI.paint(sets, UI.SELECTED, UI.LIME)
+	Style.action(sets, false, UI.FOCUS)
 	sets.tooltip_text = "Find a rocket motor, a matching fuel tank and a separate oxidizer tank."
 	UI.button(self, "Pin", Rect2(231, 588, 67, 36), "Pin", _pin, false, 15)
+	for button in [$Prev, $Next, $Details, $Pin, $ClearFilters]:
+		Style.action(button)
+	$Prev.accessibility_name = "Previous parts"
+	$Next.accessibility_name = "Next parts"
+	$Pinned.accessibility_name = "Show pinned parts"
 
 
 func present(store) -> void:
 	library = store
 	filter_list(true)
+
+
+func placement_hint(empty: bool, cancel: bool) -> void:
+	var title := "Choose first part" if empty else "Parts"
+	if $PartsHeading.text != title:
+		$PartsHeading.text = title
+		$PartsHeading.add_theme_font_size_override("font_size", 17 if empty else 20)
+	$CancelHint.visible = cancel
+	_name.size.x = 170 if cancel else 280
 
 
 func set_site(site: Dictionary) -> void:
@@ -88,8 +108,11 @@ func reset_filters() -> void:
 
 
 func _clear_filters() -> void:
+	var browsing: bool = $ClearFilters.has_focus()
 	reset_filters()
 	filter_list()
+	if browsing:
+		_rows[0].grab_focus()
 
 
 func show_set(id: String) -> void:
@@ -159,12 +182,15 @@ func _render() -> void:
 	$Prev.disabled = start == 0
 	$Next.disabled = start + _rows.size() >= total
 	_pages.text = "%d – %d   of   %d" % [start + 1, mini(total, start + _rows.size()), total] if total else "0 parts"
-	UI.paint($Pinned, UI.SUN if pinned else UI.EDGE, UI.DARK if pinned else UI.SUN)
+	Style.action($Pinned, pinned, UI.SUN)
 	var selected := Catalog.get_part(picked)
 	$Pin.disabled = selected.is_empty()
 	$Details.disabled = selected.is_empty()
 	$Pin.text = "Unpin" if picked in library.favourites else "Pin"
-	_name.text = selected.name if selected else "Browse hardware"
+	$Pin.visible = not selected.is_empty()
+	$Details.visible = not selected.is_empty()
+	_name.text = selected.name if selected else ""
+	_name.tooltip_text = _name.text
 	if selected and selected.engine.has("feeds"):
 		_detail.text = "%s\n%.1f kN at deck   ·   %.1f kN in vacuum" % [
 			Catalog.PROPELLANTS[selected.propellant].name, Sites.engine(selected, _site).thrust_n / 1000.0,
@@ -177,7 +203,7 @@ func _render() -> void:
 		_detail.text = "%s   ·   %.2f m long\n%s dry   ·   %s loaded" % [selected.material.capitalize(),
 			selected.length_m, Row.kg(selected.dry_kg), Row.kg(selected.wet_kg)]
 	else:
-		_detail.text = "Select a part to inspect it.\nDrag it over a mount to attach."
+		_detail.text = ""
 
 
 func _filter_category(index: int) -> void:
@@ -207,6 +233,18 @@ func _pick(row: int) -> void:
 func set_part(id: String) -> void:
 	picked = id
 	_render()
+
+
+## Return keyboard users to the item they previewed. Filtering or paging
+## can move it off screen while the inspector remains open.
+func dismiss_preview() -> void:
+	var target: Control = $Search
+	for row in _rows:
+		if row.visible and row.chosen:
+			target = row
+			break
+	set_part("")
+	target.grab_focus()
 
 
 func _details() -> void:
