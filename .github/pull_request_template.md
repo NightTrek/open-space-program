@@ -1,6 +1,10 @@
+## Coordination
+
+Link the [task issue or board thread](https://github.com/NightTrek/open-space-program/issues/29) and any agreed interface split. Post a review update on the task. Keep credentials, private links, worktree paths, local claim records and raw saves out of this PR.
+
 ## Task, requirement ID and base commit
 
-An optional line such as `Open-Orbit-Task M5-04` helps others discover overlapping work. Include public identifiers only. Keep local claims, private logs and personal information out of this description.
+A plain line such as `Open-Orbit-Task M50-01` helps others discover overlapping work. Use the actual ID. Include public identifiers only.
 
 ## Behavior before and after
 

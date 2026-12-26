@@ -54,6 +54,30 @@ class PublicBoardTests(unittest.TestCase):
         self.assertEqual(announce(dict(branch="work/NAV-1", body="Other\nOpen-Orbit-Task NAV-1 SHIP-1\r\n")),
                          {"NAV-1", "SHIP-1"})
 
+    def test_published_colon_markers_and_plain_lines_can_coexist(self):
+        # The flight solver and gravity reports use a colon. Old PR templates omit it.
+        checks = {27: ("M27-01", "M27-02", "M27-03", "M27-04", "M28-01", "M28-02", "M28-03"),
+                  28: ("M29-01", "M30-01", "M31-01")}
+        for number, tasks in checks.items():
+            body = "\r\n".join("Open-Orbit-Task: " + task for task in tasks)
+            self.assertEqual(announce(dict(number=number, body=body)), set(tasks))
+        rows = [dict(number=5, body="Open-Orbit-Task NAV-1\nOpen-Orbit-Task: NAV-2 SHIP-1"),
+                dict(number=6, body="Open-Orbit-Task:\tNAV-2")]
+        self.assertEqual(self.from_rows(rows)["announced"], {"NAV-1": [5], "NAV-2": [5, 6], "SHIP-1": [5]})
+
+    def test_documentation_and_issue_text_do_not_create_notices(self):
+        example = ("````text\nOpen-Orbit-Task NAV-2\n```\n"
+                   "Open-Orbit-Task: NAV-1\n````\n"
+                   "  ~~~txt\nOpen-Orbit-Task NAV-2\n~~~\n"
+                   "> Open-Orbit-Task NAV-1\n    Open-Orbit-Task NAV-2\n"
+                   "<!--\nOpen-Orbit-Task NAV-2\n-->\nOpen-Orbit-Task SHIP-1")
+        self.assertEqual(announce(dict(body=example)), {"SHIP-1"})
+        data = self.from_rows([dict(number=7, body="Open-Orbit-Task: NAV-1 private-label"),
+                               dict(number=8, body=example, title="Open-Orbit-Task NAV-1")])
+        self.assertNotIn("private-label", json.dumps(data))
+        self.assertEqual(data["unrecognized"], [7])
+        self.assertEqual(data["announced"], {"NAV-1": [7], "SHIP-1": [8]})
+
     def test_empty_and_malformed_input(self):
         self.assertEqual(self.from_rows([[]])["ready_without_notice"], ["NAV-1", "SHIP-1"])
         for row in [dict(number=True), dict(number=1, body={}), dict(number=1, branch=5)]:

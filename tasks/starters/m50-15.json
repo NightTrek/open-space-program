@@ -1,0 +1,11 @@
+{
+  "id": "M50-15",
+  "title": "Prototype a serviceable avionics unit for the robot fleet",
+  "issue": 48,
+  "goal": "ART-01",
+  "needs": [],
+  "paths": [
+    "tools/art/avionics"
+  ],
+  "accept": "Show close and in-context views with fasteners, keying, connector clearance, readable orientation cues and consistent material response. Check bounds, pivot, normals, triangles and draw calls. Document dimensions, assumptions, authorship, reference sources and rights. Leave flight ratings, existing vehicle models and shipping assets unchanged for this prototype."
+}

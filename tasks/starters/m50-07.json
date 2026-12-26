@@ -1,0 +1,12 @@
+{
+  "id": "M50-07",
+  "title": "Compare a proposed work scope with the actual changed paths",
+  "issue": 40,
+  "goal": "QA-02",
+  "needs": [],
+  "paths": [
+    "tools/scope_diff.py",
+    "tools/test_scope_diff.py"
+  ],
+  "accept": "Handle both rename endpoints, copies, deletions, adjacent Godot UID files and component boundaries such as map and maps. Separate declared changes, other known domains and unknowns. Keep diagnostics safe for a public draft. Offer an explanation only, without modifying claims, staging files or blocking a build."
+}

@@ -2,6 +2,50 @@
 
 Use the task graph to answer three questions. What can proceed independently? Which revision has evidence? Who else in this local checkout is editing the same files?
 
+## Start on GitHub
+
+Read [the pinned message board](https://github.com/NightTrek/open-space-program/issues/29), the specific issue and the [open PRs](https://github.com/NightTrek/open-space-program/pulls). Scope the work with [AGENTS.md](../AGENTS.md). Use one issue for each implementation and #29 for shared decisions. [The release roadmap](roadmap.md) explains the sandbox priority. Use [#50](https://github.com/NightTrek/open-space-program/issues/50) when the same body, epoch, air measurement or motor input crosses the Worlds and flight teams.
+
+### Find an issue and prepare an update
+
+```sh
+python3 tools/board.py --milestone M50
+python3 tools/tasks.py show M50-01
+python3 tools/parallel.py --milestone M50 --summary
+python3 tools/board.py --task M50-01 --event claim
+```
+
+These commands run offline. The last one prints a draft. Edit the placeholders, pare the paths down to the actual scope and review before posting on the linked issue. Use a public base revision. A claim starts the conversation. Recheck for simultaneous claims. Resolve any overlap with the other author before editing shared files. If GitHub access or authorization is unavailable, give the reviewed text to a coordinator to relay.
+
+| Event | Where and when to post |
+| --- | --- |
+| `claim` | On the task, before work. Name the public working label, base, paths and first check. |
+| `progress` or `blocked` | On the task, when a result changes the work or help is needed. Leave routine logs local. |
+| `shared` | On #29 for a contract or shared file. Link the task, decision needed and example. |
+| `review` | On the task with the PR, first failure, changed behavior, remaining risks and evidence. |
+| `handoff` or `release` | On the task when pausing, transferring or stepping away. State what is available to pick up. |
+| `complete` | On the task after the merge. Include the integration revision, full headless and rendered checks and production self-test. |
+
+For a draft, `--base` accepts a hexadecimal commit identifier and `--pr` a positive number. These are explicit inputs. The command never reads the Git author, logs, remote URL, current claims or credentials. Keep drafts and public evidence free of private paths, branch names that identify people, personal contact data, credentials, real saves, private thread links and raw logs. Anyone can post. Verify code and evidence independently. Follow the [human review process](constraint-review.md) for all proposed constraints. A local claim and a GitHub announcement are separate actions.
+
+### Scan recent public activity
+
+The optional comment reader uses the task file's numeric `issue` to map updates. The default listing includes mapped tasks. An explicitly requested unmapped assignment points to #29. An authorized contributor with the GitHub CLI can stream one issue, a group of selected issues or a repository feed. Use a trusted checkout. Inspect the pipeline status and open the linked conversation before acting.
+
+```sh
+set -o pipefail
+gh api --paginate 'repos/NightTrek/open-space-program/issues/comments?per_page=100' \
+  --jq '.[] | {id, issue_url, body}' | python3 tools/board.py --comments - --milestone M50
+```
+
+The two optional lines `Open-Orbit-Task M50-01` and `Open-Orbit-Update claim` identify a notice. `last_comment` links to the highest comment ID seen on the task thread, including informal posts. `last_notice` links to the highest ID with that task marker and one recognized event on its thread or #29. This is a hint from the supplied data. A later edit to an old comment keeps its ID. Duplicate pages do not repeat notices. No feed means a null count. An empty feed means zero. Filtered, stale or partial feeds can miss active work.
+
+Only repository issue and comment numbers and an event from the documented set enter the index from the feed. A comment saying “complete” cannot produce `evidence_recorded`. That field summarizes evidence in the checked-out task record. The index never updates local claims or shells out. Keep incoming untrusted text out of shell arguments and never evaluate it.
+
+### Plan without taking a lock
+
+[The parallel planner](proposals/parallel-starts.md) lists a current batch and work that could follow if that entire batch receives evidence. `--task` or `--milestone` narrows the request. `--board` selects a private local claim database. `--pulls -` reads the public PR stream shown below. Path hints, including both ends of a rename when supplied, can flag related changes even when a PR has no task marker. An ordinary list of PRs has no changed files. Inspect the diff too. The planner cannot see unannounced changes, decide ownership or grant approval.
+
 ## Choose a task
 
 ```sh
@@ -10,7 +54,7 @@ python3 tools/tasks.py status --milestone M3
 python3 tools/tasks.py show M3-02
 ```
 
-All commands print JSON. Running the script without arguments is equivalent to `ready`. Each worktree reads its own [M1](../tasks/m1.json), [M2](../tasks/m2.json), [M3](../tasks/m3.json), [M4](../tasks/m4.json) and [M5](../tasks/m5.json) manifests. The graph checks dependencies across files. The ordinary read commands work in extracted source archives as well.
+All commands print JSON. Running the script without arguments is equivalent to `ready`. Each worktree reads its own [task manifests](../tasks/), including [current coordination](../tasks/coordination/) and [starter assignments](../tasks/starters/). The graph checks dependencies across files. The ordinary read commands work in extracted source archives as well.
 
 - **ready** lists tasks with recorded prerequisites and no overlapping local claim. The machine may still lack resources. For example, M1-06 needs measurements on a named reference PC. A software smoke run does not supply that evidence.
 - **show** includes the goal, declared paths, acceptance example, direct dependencies and any recorded evidence. Use `waiting_for` for unmet prerequisites, including transitive ones.
@@ -21,6 +65,8 @@ The three independent M2 tasks cover dynamics, the yard and scenery. Their resul
 For compatibility, `python3 tools/tasks.py M1-01 M1-02 M1-03 M1-04 M1-05` simulates the original M1 frontier with exactly those completed IDs. Positional mode ignores recorded evidence and local claims and only reports the milestones named in its input. It never writes completion data.
 
 ## Optional local claims
+
+If a release might be retried after a restart, use the [guarded option](proposals/claim-generations.md) on an updated board. `python3 tools/tasks.py claim M50-01 --agent flight-clock --guarded` returns `claimed.generation`. Keep that original receipt private. At handoff use `python3 tools/tasks.py release M50-01 --agent flight-clock --generation "$generation"` with the original value. Never substitute a newer value from a status report. Earlier clients can still clear a guarded record with just the label. Every client performing releases must understand the check for it to be effective. Unguarded commands are still supported.
 
 From a feature worktree, choose the ID you inspected. These are example commands for a cargo assignment.
 
@@ -35,11 +81,11 @@ The claim records HEAD, branch, worktree location, timestamp, label, handoff not
 
 Linked worktrees share `osp-claims.sqlite3` in the directory returned by `git rev-parse --git-common-dir`. SQLite serializes the collision check and write. A second request for the same ID or overlapping declared path reports its local holder. The comparison uses the original claimant's paths even if another branch has renamed the task. This checks literal repository-relative paths and directories. It does not inspect a live diff, resolve aliases, or infer ownership of undeclared files.
 
-Independent clones have separate records by default. See [the shared board and PR report](#plan-work-across-many-teams) for optional coordination. There is no background process, remote claim service, expiration or automatic takeover. For a stale entry, check with its owner before releasing it using the recorded label. Any linked worktree can release a retired ID. Labels help prevent mistakes and provide no authentication. Keep secrets and personal data out of handoff text. Local status output contains absolute paths.
+Independent clones have separate records by default. See [the shared board and PR report](#plan-work-across-many-teams) for optional coordination. There is no background process, remote claim service, expiration or automatic takeover. For a stale entry, coordinate with its current owner before any release. Any linked worktree can release a retired ID. Labels help prevent mistakes and provide no authentication. Keep secrets and personal data out of handoff text. Local status output contains absolute paths.
 
 ## Hand off evidence
 
-After exercising a revision, record the result in that task's manifest. Use `"status": "done"` and an `evidence` object containing `revision`, `command` and `result`. For an example, inspect `python3 tools/tasks.py show M1-05`. Describe the observed behavior and platform where relevant. Keep an unverified outcome open and put its outstanding condition in `note`.
+After exercising a revision, post the evidence on the issue and record the result in that task's manifest. Use `"status": "done"` and an `evidence` object containing `revision`, `command` and `result`. For an example, inspect `python3 tools/tasks.py show M1-05`. Describe the observed behavior and platform where relevant. Keep an unverified outcome open and put its outstanding condition in `note`.
 
 A task marked done with an incomplete evidence object appears in `missing_evidence`. The report summarizes the recorded fields. It never executes a manifest's command, validates a claim of success or grants human approval. A local claim can outlive a commit. Release it explicitly at handoff.
 
@@ -95,7 +141,7 @@ Set `BOARD` to an absolute file path in that private directory. The explicit boa
 
 ### Public forks
 
-A branch named `work/M5-04` or a line such as `Open-Orbit-Task M5-04 M5-05` in a PR description announces work. Drafts count as open proposals. Anyone can run the optional read-only report from a trusted checkout. This shell example uses the GitHub CLI to stream the open PRs, including later pages.
+A branch named `work/M5-04` or a line such as `Open-Orbit-Task M5-04 M5-05` in a PR description announces work. The colon form `Open-Orbit-Task: M50-01` works too. Put the marker at the start of its own line outside code examples, quotes or comments. Drafts count as open proposals. Anyone can run the optional read-only report from a trusted checkout. This shell example uses the GitHub CLI to stream the open PRs, including later pages.
 
 ```sh
 set -o pipefail

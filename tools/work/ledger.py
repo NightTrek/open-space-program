@@ -2,6 +2,7 @@
 from contextlib import closing, contextmanager
 import json
 import sqlite3
+from uuid import uuid4
 
 from work.scopes import components
 
@@ -14,20 +15,27 @@ def _prefixes(paths):
 
 
 def _prepare(db):
-    # The original claims table remains readable and writable by old branches.
-    # An older writer cannot populate the index. Triggers remember the keys it
-    # changed. Do each DDL statement inside the transaction (no executescript).
-    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='claim_paths'").fetchone():
+    # All four triggers are installed together under BEGIN IMMEDIATE. Use a
+    # versioned trigger name so existing indexed boards upgrade just once.
+    if db.execute("""SELECT 1 FROM sqlite_master WHERE type='trigger'
+                     AND name='mark_claim_INSERT_new_once'""").fetchone():
         return
-    db.execute("CREATE TABLE IF NOT EXISTS claims (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
-    db.execute("CREATE TABLE claim_paths (id TEXT, path TEXT, leaf INTEGER, PRIMARY KEY (id, path, leaf))")
-    db.execute("CREATE INDEX by_scope ON claim_paths (path, leaf, id)")
-    db.execute("CREATE TABLE changed_claims (id TEXT PRIMARY KEY)")
-    db.execute("INSERT INTO changed_claims SELECT id FROM claims")
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='claim_paths'").fetchone():
+        db.execute("CREATE TABLE IF NOT EXISTS claims (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
+        db.execute("CREATE TABLE claim_paths (id TEXT, path TEXT, leaf INTEGER, PRIMARY KEY (id, path, leaf))")
+        db.execute("CREATE INDEX by_scope ON claim_paths (path, leaf, id)")
+        db.execute("CREATE TABLE changed_claims (id TEXT PRIMARY KEY)")
+        db.execute("INSERT INTO changed_claims SELECT id FROM claims")
+
+    # An outer OR ABORT or UPSERT may override INSERT OR IGNORE inside a
+    # trigger. Test membership before inserting, even across repeated edits.
     for event, ref in [("INSERT", "new"), ("DELETE", "old"), ("UPDATE", "old"), ("UPDATE", "new")]:
-        db.execute(f"""CREATE TRIGGER mark_claim_{event}_{ref} AFTER {event} ON claims
+        name = f"mark_claim_{event}_{ref}"
+        db.execute(f"DROP TRIGGER IF EXISTS {name}")
+        db.execute(f"""CREATE TRIGGER {name}_once AFTER {event} ON claims
+                    WHEN NOT EXISTS (SELECT 1 FROM changed_claims WHERE id = {ref}.id)
                     BEGIN
-                        INSERT OR IGNORE INTO changed_claims VALUES ({ref}.id);
+                        INSERT INTO changed_claims VALUES ({ref}.id);
                     END""")
 
 
@@ -59,11 +67,11 @@ def conflicts(db, claim):
     return sorted(holders)
 
 
-def _agent(db, key):
+def _record(db, key):
     row = db.execute("SELECT data FROM claims WHERE id = ?", (key,)).fetchone()
     if row is None:
         raise ValueError(f"No local claim for {key}")
-    return json.loads(row[0])["agent"]
+    return json.loads(row[0])
 
 
 @contextmanager
@@ -75,20 +83,30 @@ def transaction(path):
         yield db
 
 
-def acquire(db, claim):
+def acquire(db, claim, *, guarded=False):
     held = conflicts(db, claim)
     if held:
-        details = ", ".join(f"{key} ({_agent(db, key)})" for key in held)
+        details = ", ".join(f"{key} ({_record(db, key)['agent']})" for key in held)
         raise ValueError(f"Local claim conflict with {details}")
+    if guarded or "generation" in claim:
+        # Even a recycled guarded record represents a fresh acquisition.
+        claim = dict(claim, generation=uuid4().hex)
     db.execute("INSERT INTO claims VALUES (?, ?)", (claim["id"], json.dumps(claim)))
     _refresh(db)
     return {"claimed": claim}
 
 
-def release(db, key, agent):
-    owner = _agent(db, key)
-    if owner != agent:
-        raise ValueError(f"Claim for {key} belongs to {owner}")
+def release(db, key, agent, *, generation=None):
+    row = _record(db, key)
+    if row["agent"] != agent:
+        raise ValueError(f"Claim for {key} belongs to {row['agent']}")
+    if "generation" in row:
+        if generation is None:
+            raise ValueError(f"Guarded claim for {key} requires --generation from the original receipt")
+        if not generation or generation != row["generation"]:
+            raise ValueError(f"Claim generation mismatch for {key}")
+    elif generation is not None:
+        raise ValueError(f"Claim for {key} has no generation")
     db.execute("DELETE FROM claims WHERE id = ?", (key,))
     _refresh(db)
     return {"released": key}

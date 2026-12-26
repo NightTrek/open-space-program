@@ -1,0 +1,11 @@
+{
+  "id": "M50-04",
+  "title": "Profile a crowded navigation chart at several zoom levels",
+  "issue": 37,
+  "goal": "ENG-03",
+  "needs": [],
+  "paths": [
+    "tools/benchmarks/chart"
+  ],
+  "accept": "Measure layout, projection and submission separately where the renderer permits it. Report frame-time distribution, warmup and visible counts. Check world-space tracking, selected ID and keyboard behavior. Distinguish software results from physical GPU data and attach a small synthetic example. Avoid changing frame budgets."
+}

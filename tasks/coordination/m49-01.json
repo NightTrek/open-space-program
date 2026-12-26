@@ -1,0 +1,33 @@
+{
+  "id": "M49-01",
+  "title": "Coordinate sandbox work from the public board and trusted local task graph",
+  "issue": 29,
+  "goal": "QA-02",
+  "needs": [
+    "M31-01",
+    "M6-17"
+  ],
+  "paths": [
+    "AGENTS.md",
+    "README.md",
+    "CONTRIBUTING.md",
+    ".github/ISSUE_TEMPLATE",
+    ".github/pull_request_template.md",
+    "docs/agent-coordination.md",
+    "docs/01-vision.md",
+    "docs/08-engine.md",
+    "docs/11-contributors.md",
+    "docs/constraint-review.md",
+    "docs/proposals/board.md",
+    "docs/roadmap.md",
+    "tools/board.py",
+    "tools/test_board.py",
+    "tools/pulls.py",
+    "tools/test_pulls.py",
+    "verification/README.md",
+    "verification/run.py",
+    "verification/test_run.py",
+    "verification/solver.py"
+  ],
+  "accept": "Publish the sandbox roadmap and board instructions, connect the starter tasks to their public threads, prepare safe offline handoffs, and reproduce both recent PR notice formats. Show how to compare proved statements with production tests and negative controls. Preserve permissions, public privacy and the full release checks."
+}

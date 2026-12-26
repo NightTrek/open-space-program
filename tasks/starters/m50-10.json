@@ -1,0 +1,11 @@
+{
+  "id": "M50-10",
+  "title": "Check energy and angular momentum during unpowered coasts",
+  "issue": 43,
+  "goal": "NAV-03",
+  "needs": [],
+  "paths": [
+    "verification/coast"
+  ],
+  "accept": "Include an eccentric case, an inclined retrograde case and a near-escape case. Separate intervals containing burns, drag, contact or a primary change from the model. Report absolute errors when a reference approaches zero. Show the first counterexample for a damaged propagator, solver assumptions, precision and tested times. Do not infer a floating-point proof from sampled runs."
+}

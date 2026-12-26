@@ -1,0 +1,13 @@
+{
+  "id": "M49-02",
+  "title": "Verify exclusive path claims across concurrent writers",
+  "issue": 30,
+  "goal": "QA-02",
+  "needs": [
+    "M6-01"
+  ],
+  "paths": [
+    "verification/claims"
+  ],
+  "accept": "Check a general exclusion argument and exhaust a documented finite model. State the bounds, compare each modeled transition with the real ledger and show a small counterexample when the atomic check is deliberately split."
+}

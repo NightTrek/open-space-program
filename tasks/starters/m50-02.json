@@ -1,0 +1,11 @@
+{
+  "id": "M50-02",
+  "title": "Measure where large vehicles spend time on the launch pad",
+  "issue": 35,
+  "goal": "ENG-02",
+  "needs": [],
+  "paths": [
+    "tools/benchmarks/support"
+  ],
+  "accept": "Publish the source of the workload, build, CPU, sample counts, cold and steady timings, and identical replay checks for loads and motion. Include the small-vehicle cost and a 1,026-part comparison when feasible. Leave optimization, performance targets and engine changes for review of the measurements."
+}

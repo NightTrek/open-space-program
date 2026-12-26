@@ -1,0 +1,11 @@
+{
+  "id": "M50-12",
+  "title": "Verify docking, release and retry as a state machine",
+  "issue": 45,
+  "goal": "NAV-04",
+  "needs": [],
+  "paths": [
+    "verification/berthing"
+  ],
+  "accept": "Define legal transitions and prove or exhaustively bound reciprocal ownership, exclusive endpoints and lossless rejected commands. Include one deliberate asymmetric update, give its shortest counterexample, and map model state to real port IDs across a checkpoint. State bounds, excluded physics and reproduction commands."
+}

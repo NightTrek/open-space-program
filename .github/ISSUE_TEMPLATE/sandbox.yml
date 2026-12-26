@@ -1,0 +1,23 @@
+name: Sandbox work or coordination
+description: Propose a focused task, request help or coordinate across two domains.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [the pinned board](https://github.com/NightTrek/open-space-program/issues/29) and existing issues first. Use the task comments for progress. Keep personal information, private links, credentials, raw saves and local paths out of public reports.
+  - type: textarea
+    attributes:
+      label: Goal and visible outcome
+      description: Who needs this and how would they know it worked?
+  - type: textarea
+    attributes:
+      label: Task and scope
+      description: Give the task ID if available, affected files, dependent work and any shared interfaces.
+  - type: textarea
+    attributes:
+      label: First check and review evidence
+      description: Include a small reproduction, expected behavior, units where relevant, and the tests or proof needed. Identify what the checks cannot cover.
+  - type: textarea
+    attributes:
+      label: Coordination and decisions
+      description: Link related issues or PRs. Describe any proposed constraints for human review and the work others can safely start.

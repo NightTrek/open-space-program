@@ -1,0 +1,11 @@
+{
+  "id": "M50-14",
+  "title": "Trace a first launch and the way back to the workshop",
+  "issue": 47,
+  "goal": "UI-01",
+  "needs": [],
+  "paths": [
+    "docs/playtests/first-launch"
+  ],
+  "accept": "Publish the revision, a concise route tied to visible control names, original cropped game captures and one proposed interaction improvement with a repeatable check. Distinguish your own observations from measured playtest data. Use the existing sandbox as the source. Keep future campaigns and other games’ screens out of the design."
+}

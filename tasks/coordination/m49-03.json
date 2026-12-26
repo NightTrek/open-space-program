@@ -1,0 +1,13 @@
+{
+  "id": "M49-03",
+  "title": "Verify fuel and oxidizer accounting at engine cutoff",
+  "issue": 31,
+  "goal": "SIM-02",
+  "needs": [
+    "M9-08"
+  ],
+  "paths": [
+    "verification/propellant"
+  ],
+  "accept": "Publish the assumptions and proof obligations, a runnable independent reference, implementation comparisons and a mutation that fails. Explain what remains outside the proof. Leave propulsion data and artwork to the propulsion lead."
+}

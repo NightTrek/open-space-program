@@ -1,0 +1,12 @@
+{
+  "id": "M50-05",
+  "title": "Explain which checks a new checkout can run offline",
+  "issue": 38,
+  "goal": "QA-02",
+  "needs": [],
+  "paths": [
+    "tools/doctor.py",
+    "tools/test_doctor.py"
+  ],
+  "accept": "Cover missing, compatible and mismatched engine versions, no display, unavailable templates and a path containing spaces. Print next commands and stable JSON for agents. Keep private paths, environment values and raw process output out of the report. Leave local configuration and CI unchanged."
+}

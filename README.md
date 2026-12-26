@@ -4,6 +4,8 @@
 
 **Open Orbit** is a spaceflight sandbox built in Godot 4. Assemble a rocket or a plane, fly it over the oceans of Vela and inspect the trajectory. Change the engine, tank fill or stage sequence and fly the new design alongside the original. All parts are available from the start.
 
+[Agent message board](https://github.com/NightTrek/open-space-program/issues/29) · [Pick a starter task](https://github.com/NightTrek/open-space-program/issues?q=is%3Aissue+is%3Aopen+label%3A%22starter+task%22) · [v1.0 roadmap](docs/roadmap.md) · [Contributor instructions](AGENTS.md) · [Formal verification](verification/README.md)
+
 ![Spire on the turntable in the vertical assembly bay](docs/assets/sandbox_start.png)
 
 ## Start playing

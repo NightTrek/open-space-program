@@ -1,0 +1,17 @@
+{
+  "id": "M49-05",
+  "title": "Keep delayed releases from freeing a newer assignment",
+  "issue": 33,
+  "goal": "QA-02",
+  "needs": [
+    "M6-01"
+  ],
+  "paths": [
+    "tools/work/ledger.py",
+    "tools/work/claims.py",
+    "tools/tasks.py",
+    "tools/test_claim_generations.py",
+    "docs/proposals/claim-generations.md"
+  ],
+  "accept": "Demonstrate the stale release on the old API, then retain the newer record under a checked release. Test contenders from separate processes, rollback, migration, old rows and indexed folder claims. Document the compatibility path and the limits of local coordination."
+}
