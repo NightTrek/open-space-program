@@ -2,12 +2,14 @@
   "suite": "keyboard_return",
   "script": "sandbox/keyboard_return.gd",
   "phases": [
-    {"id": "keyboard_return", "checks": 161}
+    {"id": "keyboard_return", "checks": 169}
   ],
   "screenshots": {
     "KEYBOARD.render.spire_vela": "keyboard_spire_vela.png",
     "KEYBOARD.render.swift_vela": "keyboard_swift_vela.png",
     "KEYBOARD.render.modal": "keyboard_modal.png",
-    "KEYBOARD.render.interval": "keyboard_interval.png"
+    "KEYBOARD.render.interval": "keyboard_interval.png",
+    "KEYBOARD.render.return_before": "keyboard_return_before.png",
+    "KEYBOARD.render.return_after": "keyboard_return_after.png"
   }
 }

@@ -194,6 +194,16 @@ func _flight() -> void:
 	await _key(KEY_3, INTERVAL, false, "3")
 	await _key(KEY_ESCAPE, "none")
 	_check("flight.unchanged", app.session.snapshot() == paused, true)
+	# Short repro on a fresh startup: Tab to Roll out, Enter, Tab to Camera,
+	# Shift+Tab back to Assembly, Enter. The flight is paused throughout.
+	await _to_assembly()
+	await _capture("return_before")
+	var action := await _event(KEY_ENTER)
+	var actual := {"on_press": action.pressed.get("stage"), "on_release": action.after.vessel.get("stage"),
+		"same_session": app.session.snapshot() == paused}
+	_check("return.no_stage", actual, {"on_press": 0, "on_release": 0, "same_session": true}, action)
+	_check("return.destination", app.page, "Workshop")
+	await _capture("return_after")
 
 
 func _run() -> void:
