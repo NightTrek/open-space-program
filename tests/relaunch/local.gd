@@ -16,7 +16,7 @@ func _case(tag: String, latitude: float, longitude: float, spin: Array, hz: int,
 	check(tag+".weight", ship.state.contact_count > 0, true)
 	ship.command("secure")
 	var initial := ship.state.duplicate(true)
-	var course := Course.resolve(initial, bearing)
+	var course := Course.resolve(initial, bearing, ship.reference.launch_epoch_s)
 	var pilot := Computer.new()
 	var events := []
 	var observe := func(kind: String, _time: float):

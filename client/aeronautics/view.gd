@@ -1,0 +1,371 @@
+extends Control
+## The host owns the aircraft, the control handover and the simulation
+## clock. The instrument sends explicit actions and previews drafts locally.
+signal command_requested(action: String, args: Dictionary)
+signal play_requested(enabled: bool)
+signal advance(seconds: float)
+signal back()
+
+const UI = preload("res://client/program/palette.gd")
+const Fields = preload("res://client/controls/inputs.gd")
+const Pilot = preload("res://core/aeronautics/pilot.gd")
+const Director = preload("res://client/aeronautics/director.gd")
+const Pattern = preload("res://client/aeronautics/pattern.gd")
+const Telemetry = preload("res://client/aeronautics/telemetry.gd")
+const MODES := ["circuit", "cruise", "approach"]
+const FIELDS := {
+	"Altitude": ["Altitude", "altitude_m", "m", "Height above the reference sphere"],
+	"Airspeed": ["Cruise speed", "airspeed_mps", "m/s", "Target true airspeed in cruise"],
+	"Heading": ["Course", "heading_deg", "°", "Ground course clockwise from grid north, used in Cruise"],
+	"Bank": ["Bank", "bank_deg", "°", "Signed circuit bank. A negative angle turns left."],
+	"ApproachSpeed": ["Final speed", "approach_mps", "m/s", "Target true airspeed during approach"],
+	"Slope": ["Descent", "slope_deg", "°", "Downward angle of the approach from horizontal"]}
+const HELP := {
+	"circuit": "Take off, turn back and land on the same strip.",
+	"cruise": "Follow a ground course and hold altitude.",
+	"approach": "Join final when approaching the near threshold."}
+var selected := "circuit"
+var reading := {}
+var running := false
+var _director := Director.new()
+var _route := Pattern.new()
+var _telemetry := Telemetry.new()
+var _craft
+var _pilot: Pilot
+var _mode := ""
+var _sent := ""
+var _issue := ""
+var _draft := {}
+var _live := {}
+var _inputs := {}
+var _labels := {}
+var _buttons := {}
+var _colors := {}
+var _interval: LineEdit
+var _notice := 0
+
+
+func _label(key: String, rect: Rect2, initial := "", points := 15, color := UI.TEXT, right := false) -> Label:
+	var node := UI.text(self, rect, initial, points, color, right)
+	if key:
+		node.name = key
+		_labels[key] = node
+	return node
+
+
+func _button(id: String, rect: Rect2, title: String, action: Callable, accent := false, points := 15) -> Button:
+	var button := UI.button(self, id, rect, title, action, accent, points)
+	_buttons[id] = button
+	return button
+
+
+func _ready() -> void:
+	size = Vector2(1280, 724)
+	var fill := ColorRect.new()
+	fill.size = size
+	fill.color = UI.DARK
+	add_child(fill)
+	UI.panel(self, Rect2(14, 8, 1252, 50))
+	_button("Return", Rect2(26, 16, 105, 34), "‹  Flight   R", back.emit)
+	_label("", Rect2(149, 12, 118, 40), "Runway", 22)
+	_label("Vessel", Rect2(268, 12, 282, 40), "", 17, UI.SEA)
+	_label("Owner", Rect2(556, 12, 350, 40), "", 16, UI.TEXT, true)
+	_label("Clock", Rect2(910, 12, 211, 40), "", 16, UI.SUB, true)
+	_label("TimeMode", Rect2(1127, 12, 120, 40), "", 15, UI.SEA, true)
+	_controls()
+	_display()
+	UI.panel(self, Rect2(900, 68, 366, 544))
+	_telemetry.position = Vector2(900, 68)
+	_telemetry.size = Vector2(366, 544)
+	_telemetry.name = "Telemetry"
+	add_child(_telemetry)
+	_time()
+	if _craft:
+		_load()
+		_sync()
+
+
+func _controls() -> void:
+	UI.panel(self, Rect2(14, 68, 278, 544))
+	_label("", Rect2(30, 78, 136, 25), "FLIGHT DIRECTOR", 13, UI.SEA)
+	_label("Draft", Rect2(164, 78, 112, 25), "", 13, UI.SUB, true)
+	for i in 3:
+		var mode: String = MODES[i]
+		var rect := Rect2(30 + 79 * i, 110, 72 if i < 2 else 88, 36)
+		_button(mode.capitalize(), rect, mode.capitalize(), choose.bind(mode), false, 14).tooltip_text = HELP[mode]
+	var row := 0
+	for key in FIELDS:
+		var y := 158 + row * 42
+		var field: Array = FIELDS[key]
+		_label("", Rect2(30, y, 108, 34), field[0], 15, UI.TEXT)
+		var edit := Fields.field(self, key, Rect2(141, y, 95, 34), field[2])
+		edit.tooltip_text = field[3]
+		edit.text_changed.connect(_edit)
+		edit.text_submitted.connect(func(_value): _engage())
+		_inputs[key] = edit
+		_label("", Rect2(244, y, 33, 34), field[2], 14, UI.SUB)
+		row += 1
+	_label("Direction", Rect2(30, 410, 246, 30), "", 13, UI.SUB)
+	_button("Stage", Rect2(30, 448, 246, 37), "Stage", _send.bind("stage", {}))
+	_button("Engage", Rect2(30, 496, 246, 43), "Engage circuit", _engage, true)
+	_button("Cancel", Rect2(30, 550, 246, 42), "Take manual control", _send.bind("cancel", {}))
+
+
+func _display() -> void:
+	UI.panel(self, Rect2(302, 68, 588, 544), Color("091b2b"))
+	_label("Nose", Rect2(318, 79, 136, 30), "", 15, UI.TEXT)
+	_label("Track", Rect2(456, 79, 151, 30), "", 15, UI.SUB)
+	_button("Horizon", Rect2(638, 77, 114, 33), "Horizon", _chart.bind(false))
+	_button("Pattern", Rect2(760, 77, 114, 33), "Pattern", _chart.bind(true))
+	_director.position = Vector2(314, 119)
+	_director.name = "Director"
+	add_child(_director)
+	_route.position = _director.position
+	_route.name = "Route"
+	add_child(_route)
+	_route.hide()
+	for i in 4:
+		var x := 318 + 140 * i
+		var title: String = ["Pitch", "Slip", "From start", "Cross-track"][i]
+		_label("", Rect2(x, 480, 132, 22), title, 13, UI.SUB)
+		_label(["NoseUp", "Slip", "Along", "Across"][i], Rect2(x, 503, 132, 31), "", 18)
+	_label("Guide", Rect2(318, 539, 556, 27), "", 15, UI.TEXT)
+	_label("Legend", Rect2(318, 571, 556, 27), "", 13, UI.SUB)
+
+
+func _time() -> void:
+	UI.panel(self, Rect2(14, 622, 1252, 88))
+	_button("Play", Rect2(28, 634, 132, 36), "Play   Space", _play)
+	_interval = Fields.field(self, "Interval", Rect2(169, 634, 87, 36), "s", "10")
+	_interval.tooltip_text = "Advance the shared clock by this number of seconds"
+	_interval.text_submitted.connect(func(_value): _step())
+	_label("", Rect2(264, 634, 17, 36), "s", 15, UI.SUB)
+	_button("Advance", Rect2(282, 634, 104, 36), "Advance", _step)
+	_label("Engines", Rect2(411, 634, 415, 36), "", 15, UI.TEXT)
+	_label("Hardware", Rect2(824, 634, 423, 36), "", 15, UI.TEXT, true)
+	_label("Hint", Rect2(28, 674, 1101, 27), "", 15, UI.TEXT)
+	_button("NextNote", Rect2(1134, 674, 115, 27), "", _next_note, false, 13)
+
+
+func present(craft, pilot: Pilot, playing := false, issue := "") -> void:
+	if not craft or craft.state.is_empty():
+		return
+	var current := pilot.mode if pilot else ""
+	var refresh: bool = _craft != craft or _pilot != pilot or (_sent == "engage" and not issue)
+	refresh = refresh or (current != "" and _mode != current)
+	_craft = craft
+	_pilot = pilot
+	_mode = current
+	running = playing
+	_issue = issue
+	_sent = ""
+	if is_node_ready():
+		if refresh:
+			_load()
+		_sync()
+
+
+func _load() -> void:
+	var run := _pilot.snapshot() if _pilot else {}
+	selected = run.get("mode", "circuit")
+	_live = run.get("options", Pilot.Course.settings({}))
+	for key in FIELDS:
+		var n: float = _live[FIELDS[key][1]]
+		_inputs[key].text = str(n).trim_suffix(".0")
+	_notice = 0
+
+
+func _read() -> Dictionary:
+	var settings := {}
+	for key in FIELDS:
+		var text: String = _inputs[key].text.strip_edges()
+		if not text.is_valid_float() or not is_finite(text.to_float()):
+			return {}
+		settings[FIELDS[key][1]] = text.to_float()
+	if _live and _live.runway != Pilot.AirData.Runway.DEFAULT:
+		settings.runway = _live.runway.duplicate(true)
+	return settings if Pilot.Course.settings(settings) else {}
+
+
+func _paint(id: String, on: bool) -> void:
+	if _colors.get(id) != on:
+		UI.paint(_buttons[id], Color("1f5055") if on else UI.EDGE, UI.SEA if on else UI.TEXT)
+		_colors[id] = on
+
+
+static func _degrees(value: Variant) -> String:
+	return "%03d°" % (roundi(value) % 360) if value != null else "—"
+
+
+func _sync() -> void:
+	_draft = _read()
+	var pilot := _pilot if _pilot else Pilot.new()
+	reading = pilot.view(_craft, _draft)
+	var preview: bool = not reading.active or _mode != selected or Pilot.Course.settings(_draft) != _live or not _draft
+	for mode in MODES:
+		_paint(mode.capitalize(), selected == mode)
+	_paint("Horizon", _director.visible)
+	_paint("Pattern", _route.visible)
+	_labels.Draft.text = "PREVIEW" if preview else "ACTIVE"
+	_labels.Draft.add_theme_color_override("font_color", UI.SUN if preview else UI.SEA)
+	_labels.Vessel.text = reading.name
+	_labels.Vessel.tooltip_text = reading.name
+	_labels.Owner.text = (_mode.capitalize() + "    /    " if _mode else "") + reading.status if _pilot else "Detached body"
+	_labels.Clock.text = "T+ %s.%02d" % [UI.clock(reading.elapsed_s), floori(100.0 * fposmod(reading.elapsed_s, 1.0))]
+	_labels.TimeMode.text = "Running" if running else "Paused"
+	_labels.Direction.text = "Bank   + right   /   − left" if selected == "circuit" else (
+		"Course measured from north" if selected == "cruise" else "Intercept the strip from final")
+	_inputs.Heading.editable = selected == "cruise"
+	_buttons.Stage.disabled = not _pilot or reading.stage < 0
+	_buttons.Stage.text = "Activate stage %d" % reading.stage if reading.stage >= 0 else (
+		"Engine staged" if reading.lit else "No stage available")
+	_buttons.Stage.tooltip_text = "Activate the next stage. This can release hardware and ends guidance."
+	_buttons.Engage.text = ("Apply " if reading.active else "Engage ") + selected
+	_buttons.Engage.disabled = not _pilot
+	_buttons.Cancel.disabled = not reading.active
+	_buttons.Play.text = "Pause   Space" if running else "Play   Space"
+	_snapshot(preview)
+	_message(preview)
+
+
+func _cue(preview: bool) -> String:
+	var r := reading
+	if r.status == "Parked":
+		return "Runway remaining    %s      Peak impact    %.2f m/s" % [UI.distance(r.remaining_m), r.impact_mps]
+	if preview:
+		return HELP[selected]
+	match r.status:
+		"Launch roll", "Rotate":
+			return "Rotate at    %.1f m/s      Strip remaining    %s" % [r.rotation_mps, UI.distance(r.remaining_m)]
+		"Downwind":
+			var base = r.guidance.base_gate_m
+			if base != null:
+				return "Distance to base    %s      Target    %.1f m/s" % [UI.distance(r.along_m - base), r.guidance.speed_mps]
+		"Final", "Flare":
+			var gap: float = r.wheel_gap_m if r.wheel_gap_m != null else r.clearance_m
+			return "To aim    %s      Clearance    %.1f m      Target    %.1f m/s" % [
+				UI.distance(r.to_aim_m), gap, r.guidance.speed_mps]
+		"Rollout":
+			return "Braking    /    %s remaining      Peak impact    %.2f m/s" % [UI.distance(r.remaining_m), r.impact_mps]
+	return "Target    %s      %.1f m/s      Bank    %+.1f°" % [UI.distance(r.options.altitude_m), r.guidance.speed_mps,
+		r.guidance.bank_deg if absf(r.guidance.bank_deg) > 0.05 else 0.0]
+
+
+func _snapshot(preview: bool) -> void:
+	var r := reading
+	if _director.visible:
+		_director.present(_craft.state, r)
+	else:
+		_route.present(r, selected)
+	_telemetry.present(r)
+	_labels.Nose.text = "Heading   " + _degrees(r.heading_deg)
+	_labels.Track.text = "Course   " + _degrees(r.course_deg)
+	_labels.NoseUp.text = "%+.1f°" % (r.pitch_deg if absf(r.pitch_deg) >= 0.05 else 0.0)
+	_labels.Slip.text = "%+.1f°" % (r.beta_deg if absf(r.beta_deg) >= 0.05 else 0.0) if r.airspeed_mps > 0 else "—"
+	_labels.Along.text = UI.distance(r.along_m)
+	_labels.Across.text = "%s  %s" % [UI.distance(absf(r.cross_m)), "R" if r.cross_m > 0.0 else "L"] if absf(r.cross_m) >= 0.05 else "Centered"
+	_labels.Guide.text = _cue(preview)
+	_labels.Legend.text = "Dashed arcs show steady turns. The amber line marks the descent." if _route.visible else (
+		"○   Ground path      ◇   Aim point      ▸   Target      ●   Slip")
+	_labels.Engines.text = "Thrust   %.2f kN      Fuel   %.1f kg" % [r.thrust_n * 0.001, r.fuel_kg]
+	var controls: Dictionary = r.controls
+	var gear := "down" if controls.gear > 0 else "up"
+	_labels.Hardware.text = "Gear   %s      Flap   %.0f%%      Brake   %.0f%%" % [gear, 100 * controls.flap, 100 * controls.brake]
+
+
+func _message(preview: bool) -> void:
+	_buttons.NextNote.hide()
+	if not _pilot:
+		_note("Inspecting separated hardware. Select the primary vehicle to fly.", UI.SUN)
+	elif _issue:
+		_note(_issue, UI.SUN)
+	elif not _draft:
+		_note("Enter finite values, positive speeds and a descent angle between horizontal and vertical.", UI.SUN)
+	elif reading.warnings:
+		var total: int = reading.warnings.size()
+		_notice %= total
+		_note(reading.warnings[_notice], UI.SUN)
+		_buttons.NextNote.visible = total > 1
+		_buttons.NextNote.text = "Next   %d/%d" % [_notice + 1, total]
+	elif reading.status == "Parked":
+		_note("Rollout complete. Brakes are set and manual control is available.", UI.SEA)
+	elif preview:
+		_note("Preview only. Engage to apply the selected path. Any new stage returns control to the pilot.")
+	else:
+		_note("Director active. The aircraft flies through installed hardware. Take manual control at any time.", UI.SEA)
+
+
+func _note(message: String, color := UI.TEXT) -> void:
+	_labels.Hint.text = message
+	_labels.Hint.add_theme_color_override("font_color", color)
+	_labels.Hint.tooltip_text = message
+
+
+func _next_note() -> void:
+	_notice += 1
+	_sync()
+
+
+func _chart(plan: bool) -> void:
+	_director.visible = not plan
+	_route.visible = plan
+	_sync()
+
+
+func _edit(_text := "") -> void:
+	_issue = ""
+	_notice = 0
+	if _craft and is_node_ready():
+		_sync()
+
+
+func choose(mode: String) -> void:
+	if mode in MODES:
+		selected = mode
+		_edit()
+
+
+func _send(action: String, args: Dictionary) -> void:
+	_sent = action
+	command_requested.emit(action, args)
+
+
+func _engage() -> void:
+	var settings := _read()
+	if not settings or not _pilot:
+		_sync()
+		return
+	_send("engage", {"mode": selected, "options": settings})
+
+
+func _play() -> void:
+	play_requested.emit(not running)
+
+
+func _step() -> void:
+	var text := _interval.text.strip_edges()
+	if not text.is_valid_float() or not is_finite(text.to_float()) or text.to_float() < 0:
+		_note("Enter a nonnegative flight time in seconds.", UI.SUN)
+		return
+	if running:
+		play_requested.emit(false)
+	advance.emit(text.to_float())
+
+
+func keyboard(event: InputEventKey) -> void:
+	if not event.pressed or event.echo:
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit:
+		if event.keycode == KEY_ESCAPE:
+			focus.release_focus()
+			get_viewport().set_input_as_handled()
+		return
+	match event.keycode:
+		KEY_ESCAPE, KEY_R:
+			back.emit()
+		KEY_SPACE:
+			_play()
+		_:
+			return
+	get_viewport().set_input_as_handled()

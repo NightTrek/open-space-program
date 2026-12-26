@@ -87,7 +87,8 @@ func spent_kg() -> float:
 
 
 func _state(flight: Flight) -> Array:
-	return [flight.epoch_s, flight.bodies[0].snapshot(), flight.burns.snapshot(), flight.pilot.snapshot(), flight.attitude.snapshot()]
+	return [flight.epoch_s, flight.bodies[0].snapshot(), flight.burns.snapshot(),
+		flight.pilot.snapshot(), flight.attitude.snapshot(), flight.aircraft.snapshot()]
 
 
 func _capture() -> Dictionary:

@@ -43,7 +43,7 @@ func engage(craft: Craft, target_m: float, heading_deg: Variant = null) -> bool:
 	var airless := Airless.accepts(s)
 	var axis := []
 	if airless or heading_deg != null:
-		var course := Course.resolve(s, 90.0 if heading_deg == null else heading_deg)
+		var course := Course.resolve(s, 90.0 if heading_deg == null else heading_deg, craft.launch_epoch_s())
 		if not course:
 			return _reject("Enter a finite compass heading in degrees.")
 		axis = course.normal

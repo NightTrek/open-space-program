@@ -1,0 +1,10 @@
+{
+  "suite": "air_data",
+  "script": "aeronautics/air_data.gd",
+  "phases": [
+    {
+      "id": "air_data",
+      "checks": 185
+    }
+  ]
+}

@@ -26,7 +26,8 @@
     "core/astrodynamics/burn_track.gd": "Project a draft into one plotting frame with local burn axes.",
     "core/astrodynamics/encounter.gd": "Scan a parent-centred coast against a bounded ephemeris for the earliest ingress.",
     "core/astrodynamics/moving_transfer.gd": "Rank impulsive transfers to a bounded ephemeris in either direction.",
-    "core/astrodynamics/survey.gd": "Prepare detached timing grids and replay selected routes on the current system."
+    "core/astrodynamics/survey.gd": "Prepare detached timing grids and replay selected routes on the current system.",
+    "core/astrodynamics/origins.gd": "Resolve an edition and body identifier to a trusted launch environment and assembly measurements."
   },
   "consumes": {
     "flight": "Read the active celestial constants and conic kernels.",

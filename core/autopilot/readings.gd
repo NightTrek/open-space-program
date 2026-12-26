@@ -10,9 +10,9 @@ const Ground = Course.Ground
 const F = Craft.F
 
 
-static func _tangent(s: Dictionary, track: Dictionary, axis: Array, age: float) -> Dictionary:
+static func _tangent(s: Dictionary, track: Dictionary, axis: Array, epoch: float) -> Dictionary:
 	var spin: Array = s.environment.rotation_rps
-	var turn := F.spin(F.IDENTITY, spin, age)
+	var turn := F.spin(F.IDENTITY, spin, epoch)
 	var normal := F.rotate(F.conjugate(turn), axis)
 	var tangent := F.cross(normal, track.up)
 	if F.norm(tangent) <= Ground.ROUND:
@@ -28,8 +28,8 @@ static func sample(ship: Craft, pieces: Array, program: Dictionary, target_m: Va
 	if not ship or not ship.state:
 		return {}
 	var s := ship.state
-	var age: float = s.tick/float(s.hz)
-	var track := Ground.sample(s, s.environment, age)
+	var epoch := ship.solved_epoch_s()
+	var track := Ground.sample(s, s.environment, epoch)
 	if not track:
 		return {}
 	var spent := 0.0
@@ -49,7 +49,8 @@ static func sample(ship: Craft, pieces: Array, program: Dictionary, target_m: Va
 	var rt: float = s.environment.radius_m + height
 	if rt <= s.environment.radius_m or not is_finite(rt*mu):
 		return out
-	var course := _tangent(s, track, program.normal, age) if program else Course.resolve(s, bearing)
+	var course := _tangent(s, track, program.normal, epoch) if program \
+		else Course.resolve(s, bearing, ship.launch_epoch_s())
 	if not course:
 		return out
 	var first := sqrt(2.0*mu/r*(rt/(r+rt)))

@@ -1,0 +1,10 @@
+{
+  "suite": "site_fleet",
+  "script": "flightline/site_fleet.gd",
+  "phases": [
+    {
+      "id": "site_fleet",
+      "checks": 61
+    }
+  ]
+}

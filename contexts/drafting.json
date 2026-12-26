@@ -38,6 +38,7 @@
     "paired_geometry",
     "load_day",
     "courier",
-    "return_day"
+    "return_day",
+    "site_ui"
   ]
 }

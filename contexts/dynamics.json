@@ -55,6 +55,10 @@
     "step_crossing",
     "attitude",
     "attitude_actuators",
-    "attitude_tracking"
+    "attitude_tracking",
+    "aeronautics",
+    "air_data",
+    "aircraft_range",
+    "anchored_air"
   ]
 }

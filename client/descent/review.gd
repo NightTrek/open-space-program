@@ -4,12 +4,14 @@ extends RefCounted
 ## or a delayed manual start invalidate the forecast without touching burns.
 const Craft = preload("res://core/rigid/craft.gd")
 var _source := {}
+var _launch_epoch_s := 0.0
 var _loaded := []
 var _flying := false
 
 
 func capture(ship: Craft) -> void:
 	_source = ship.snapshot()
+	_launch_epoch_s = ship.launch_epoch_s()
 	_loaded = []
 	_flying = false
 
@@ -20,6 +22,8 @@ func accept(nodes: Array) -> void:
 
 
 func current(ship: Craft, queue: Dictionary) -> bool:
+	if ship.launch_epoch_s() != _launch_epoch_s:
+		return false
 	if not _loaded:
 		return _source == ship.snapshot()
 	var rest: Array = queue.get("nodes", [])

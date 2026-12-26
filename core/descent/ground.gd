@@ -13,10 +13,12 @@ static func site(lat_rad: float, lon_rad: float) -> Dictionary:
 		"up": [-sin(lat_rad), c * cos(lon_rad), -c * sin(lon_rad)]}
 
 
-static func sample(point: Dictionary, environment: Dictionary, age_s: float) -> Dictionary:
+## Supply the world epoch of the position and velocity sample. A trial
+## without a flight reference starts at epoch zero.
+static func sample(point: Dictionary, environment: Dictionary, epoch_s: float) -> Dictionary:
 	if not F.valid(point.get("position_m")) or not F.valid(point.get("velocity_mps")):
 		return {}
-	if not is_finite(age_s) or not F.valid(environment.get("rotation_rps")) \
+	if not is_finite(epoch_s) or not F.valid(environment.get("rotation_rps")) \
 			or not F.number(environment.get("radius_m")) or environment.radius_m <= 0.0:
 		return {}
 	var p: Array = point.position_m
@@ -25,7 +27,7 @@ static func sample(point: Dictionary, environment: Dictionary, age_s: float) -> 
 		return {}
 	var spin: Array = environment.rotation_rps
 	var relative := F.add(point.velocity_mps, F.cross(spin, p), -1.0)
-	var rot := F.spin(F.IDENTITY, spin, -age_s)
+	var rot := F.spin(F.IDENTITY, spin, -epoch_s)
 	var up := F.rotate(rot, F.scale(p, 1.0/r))
 	var velocity := F.rotate(rot, relative)
 	if not F.valid(up) or not F.valid(velocity) or not is_finite(F.norm(velocity)):

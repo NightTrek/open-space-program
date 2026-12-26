@@ -36,8 +36,9 @@ func present(data: Dictionary, ship, editable: bool) -> void:
 	var s: Dictionary = ship.state
 	var track: Dictionary = data.track
 	var id: String = data.primary
-	var spin := F.spin(F.IDENTITY, s.environment.rotation_rps, -s.tick/float(s.hz))
-	var light := F.basis(spin)*Worlds.light(id, Worlds.at(ship))
+	var epoch: float = ship.solved_epoch_s()
+	var spin := F.spin(F.IDENTITY, s.environment.rotation_rps, -epoch)
+	var light := F.basis(spin)*Worlds.light(id, epoch)
 	_material.set_shader_parameter("world", Worlds.terrain(id) if id else -1)
 	_material.set_shader_parameter("sun_vec", light)
 	_material.set_shader_parameter("up_axis", F.vector(track.up))

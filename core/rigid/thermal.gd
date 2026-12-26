@@ -2,6 +2,7 @@ extends RefCounted
 ## Diagnostic lumped heat nodes. No mechanical mass is removed here.
 const F = preload("res://core/rigid/frame.gd")
 const Assembly = preload("res://core/rigid/assembly.gd")
+const HeldWall = preload("res://core/rigid/held_wall.gd")
 const SIGMA := 5.670374419e-8
 const INITIAL_K := 288.0
 const STAGNATION := 1.83e-4
@@ -114,6 +115,22 @@ static func _radiate(t: Dictionary, wall: Dictionary, background: float, dt: flo
 	t.temperature_k = end
 
 
+static func _phase(t: Dictionary, a: Dictionary) -> void:
+	var wall: Dictionary = a.heat
+	if wall.phase_j > t.phase_j:
+		var excess := maxf(0.0, t.temperature_k - a.d.temperature_k)
+		var stored := minf(wall.phase_j - t.phase_j, excess * wall.capacity)
+		t.temperature_k -= stored / wall.capacity
+		t.phase_j += stored
+
+
+static func _peaks(samples: Dictionary, at: float) -> void:
+	for t in samples.values():
+		if t.temperature_k > t.peak_temperature_k:
+			t.peak_temperature_k = t.temperature_k
+			t.peak_temperature_s = at
+
+
 static func step(rows: Dictionary, data: Dictionary, air: Dictionary, w: Vector3,
 		dt: float, at: float, passive := false) -> void:
 	var samples: Dictionary = data.records
@@ -139,14 +156,81 @@ static func step(rows: Dictionary, data: Dictionary, air: Dictionary, w: Vector3
 			var energy := flux * area * dt
 			t.absorbed_j += energy
 			t.temperature_k += energy / wall.capacity
-		if wall.phase_j > t.phase_j:
-			var excess := maxf(0.0, t.temperature_k - a.d.temperature_k)
-			var stored := minf(wall.phase_j - t.phase_j, excess * wall.capacity)
-			t.temperature_k -= stored / wall.capacity
-			t.phase_j += stored
+		_phase(t, a)
 		_radiate(t, wall, background, dt)
 	_conduct(rows, samples, data.order, 0.5 * dt, true)
-	for t in samples.values():
-		if t.temperature_k > t.peak_temperature_k:
-			t.peak_temperature_k = t.temperature_k
-			t.peak_temperature_s = at
+	_peaks(samples, at)
+
+
+# The gas co-rotates with the deck, but the specified wind is inertial.
+# Integrate projected area with two-point Gaussian quadrature on each
+# octant. A complete rotation has the same exposure as any later one.
+static func _arc(samples: Array, axis: Vector3, direction: Vector3, angle: float, weight: float) -> void:
+	var intervals := ceili(angle / (PI / 4.0))
+	for i in intervals:
+		for node in [-0.5773502691896258, 0.5773502691896258]:
+			var theta: float = -(i + 0.5 * (1.0 + node)) * angle / intervals
+			samples.append([direction.rotated(axis, theta), 0.5 * weight / intervals])
+
+
+static func _exposure(start: Vector3, omega: Array, seconds: float) -> Array:
+	var rate := F.norm(omega)
+	var angle := rate * seconds
+	if angle == 0.0:
+		return [[start, 1.0]]
+	var axis := F.vector(F.scale(omega, 1.0 / rate))
+	if axis.cross(start) == Vector3.ZERO:
+		return [[start, 1.0]]
+	var samples := []
+	var tail := fmod(angle, TAU)
+	if angle >= TAU:
+		_arc(samples, axis, start, TAU, 1.0 - tail / angle)
+	if tail > 0.0:
+		_arc(samples, axis, start, tail, tail / angle)
+	return samples
+
+
+## The first complete tick has the same flux and history-independent
+## state as free flight. Later ticks share one retained exposure interval.
+static func held(rows: Dictionary, data: Dictionary, air: Dictionary, s: Dictionary) -> void:
+	var tick: int = data.passive.tick
+	var dt := 1.0 / float(s.hz)
+	var q: Array = s.anchor.q
+	var spin := F.rotate(F.conjugate(q), s.environment.rotation_rps)
+	var pose := F.spin(q, spin, (tick - s.anchor.tick) * dt)
+	var wind := F.scale(s.environment.wind_mps, -1.0)
+	var final: Vector3 = air.flow.normalized()
+	air.flow = F.vector(F.rotate(F.conjugate(pose), wind))
+	step(rows, data, air, Vector3.ZERO, dt, (tick + 1) * dt)
+	var span: float = (s.tick - tick - 1) * dt
+	if span <= 0.0:
+		return
+	var first := F.spin(pose, spin, dt)
+	var direction := F.vector(F.rotate(F.conjugate(first), wind)).normalized()
+	var exposure := _exposure(direction, spin, span)
+	var speed := F.norm(wind)
+	var rise := speed * speed / 2010.0
+	var bath := INITIAL_K * pow(minf(1.0, air.rho / 1.225), 0.25)
+	var shields := []
+	for a in rows.values():
+		if a.d.shape == "shield":
+			shields.append(a)
+	var samples: Dictionary = data.records
+	_conduct(rows, samples, data.order, 0.5 * span, false)
+	for a in rows.values():
+		var t: Dictionary = samples[str(a.r.id)]
+		var area := 0.0
+		for sample in exposure:
+			area += sample[1] * _area(a, sample[0], shields)
+		var cold_flux := STAGNATION * sqrt(air.rho / a.heat.radius) * speed ** 3
+		if area > 0.0:
+			HeldWall.exchange(t, a.heat, area * cold_flux, bath, INITIAL_K, rise, span)
+		else:
+			_radiate(t, a.heat, bath, span)
+		_phase(t, a)
+		t.heat_flux_w_m2 = 0.0
+		if _area(a, final, shields) > 0.0:
+			t.heat_flux_w_m2 = cold_flux * HeldWall.factor(t.temperature_k, INITIAL_K, rise)
+		t.peak_flux_w_m2 = maxf(t.peak_flux_w_m2, t.heat_flux_w_m2)
+	_conduct(rows, samples, data.order, 0.5 * span, true)
+	_peaks(samples, s.tick * dt)

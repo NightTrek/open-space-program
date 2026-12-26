@@ -12,8 +12,9 @@ static func read(line) -> Dictionary:
 		"locked": label = "Docked"
 		"ascent": label = line.computer().status
 		"burn": label = "Burn   /   " + line.burns().status
+		"aircraft": label = "Pilot   /   " + line.aircraft().status
 		"attitude":
 			var steering = line.attitude()
 			label = "Track flight %02d" % steering.target_id if steering.target_id else "Aim   /   " + steering.mode.capitalize()
 	return {"id": owner, "label": label, "can_steer": owner not in ["detached", "locked"],
-		"assisted": owner in ["attitude", "ascent", "burn", "berthing"]}
+		"assisted": owner in ["attitude", "aircraft", "ascent", "burn", "berthing"]}

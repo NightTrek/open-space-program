@@ -59,8 +59,9 @@ func show_flight(reading: Dictionary, ship, trial_site: Dictionary) -> void:
 	_reading = reading
 	_trial = trial_site
 	var id: String = reading.primary
-	var spin := F.spin(F.IDENTITY, ship.state.environment.rotation_rps, -ship.state.tick/float(ship.state.hz))
-	var day := F.basis(spin) * Worlds.light(id, Worlds.at(ship))
+	var epoch: float = ship.solved_epoch_s()
+	var spin := F.spin(F.IDENTITY, ship.state.environment.rotation_rps, -epoch)
+	var day := F.basis(spin) * Worlds.light(id, epoch)
 	_chart.set_shader_parameter("world", Worlds.terrain(id) if id else -1)
 	_chart.set_shader_parameter("sun_vec", day)
 	_frame()

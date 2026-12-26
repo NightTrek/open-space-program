@@ -26,7 +26,7 @@ static func _node(path: Coast, t: float, point: Dictionary, goal: Array) -> Dict
 static func _departure(ship: Craft, lead_s: float, reading: Dictionary, stop: Callable,
 		tangent_mps: Array) -> Dictionary:
 	var path := Coast.new()
-	if not path.read(ship.state):
+	if not path.read(ship.state, ship.launch_epoch_s()):
 		return G.reject("No orbital solution.")
 	var t: float = lead_s + ship.state.partial_tick / float(ship.state.hz)
 	var point := path.at(t)
@@ -50,7 +50,7 @@ static func _duration(s: Dictionary, drive: Dictionary, speed: float) -> float:
 
 static func _brake(ship: Craft, reading: Dictionary, stop: Callable) -> Dictionary:
 	var path := Coast.new()
-	path.read(ship.state)
+	path.read(ship.state, ship.launch_epoch_s())
 	var drive: Dictionary = reading.drive
 	if drive.flow_kg_s <= 0.0 or drive.thrust_n <= 0.0:
 		return G.reject("No usable thrust after departure.")
@@ -102,9 +102,15 @@ static func _brake(ship: Craft, reading: Dictionary, stop: Callable) -> Dictiona
 		var miss: float = measured.gap_m - gate
 		var score := pow(miss / gate, 2.0) + pow(F.norm(correction) / trim, 2.0)
 		if score >= error:
-			break
-		best = {"ok": true, "actor": cut, "node": node, "t": t}
-		error = score
+			# Crossing the requested cutoff velocity with a smaller
+			# residual can temporarily worsen altitude. Keep the best
+			# flight and try the measured velocity correction.
+			if not best or F.dot(correction, best.correction) >= 0.0 \
+					or F.norm(correction) >= F.norm(best.correction):
+				break
+		else:
+			best = {"ok": true, "actor": cut, "node": node, "t": t, "correction": correction}
+			error = score
 		# Shifting ignition by dt changes terminal height by approximately
 		# -down*dt. The measured residual also includes spool and slew.
 		t += miss / down
@@ -125,7 +131,7 @@ static func _pulse(ship: Craft, stop: Callable) -> Dictionary:
 	var s := ship.state
 	var drive: Dictionary = reading.drive
 	var path := Coast.new()
-	path.read(s)
+	path.read(s, ship.launch_epoch_s())
 	var fall: float = reading.contact.time_s
 	var g: float = reading.gravity_mps2
 	var speed: float = reading.contact.track.speed_mps

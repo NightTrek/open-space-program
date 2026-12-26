@@ -143,7 +143,7 @@ func present(craft: Craft, others: Array = []) -> void:
 	var revisions := []
 	for ship in all:
 		var s: Dictionary = ship.state
-		revisions.append([ship.get_instance_id(),s.tick,s.hz,s.position_m,s.velocity_mps,
+		revisions.append([ship.get_instance_id(),ship.launch_epoch_s(),s.tick,s.hz,s.position_m,s.velocity_mps,
 			s.contact_count,s.phase,s.environment,s.thrust_n])
 	if revisions==_revisions:
 		return
@@ -151,7 +151,7 @@ func present(craft: Craft, others: Array = []) -> void:
 	traces = []
 	for ship in all:
 		var path := Coast.new()
-		if path.read(ship.state):
+		if path.read(ship.state, ship.launch_epoch_s()):
 			traces.append({"coast":path,"points":[],"screen":[],"lap":0.0})
 		elif ship==craft:
 			coast = null
@@ -289,7 +289,7 @@ func _render() -> void:
 		return
 	var factor := _scale*zoom
 	metres_per_pixel = coast.radius_m/factor if tracking else 1.0/factor
-	var rotation := F.spin(F.IDENTITY,coast.angular,-coast.epoch_s)
+	var rotation := F.spin(F.IDENTITY,coast.angular,-coast.world_s)
 	var orient := Basis(F.vector(_x),F.vector(_y),F.vector(_z))
 	_map.set_shader_parameter("disk",_locate(0,0))
 	_map.set_shader_parameter("centre_lon",_origin[0] if tracking else 0.0)
@@ -298,7 +298,7 @@ func _render() -> void:
 	_map.set_shader_parameter("radius_m",coast.radius_m)
 	_map.set_shader_parameter("to_fixed",F.basis(rotation)*orient)
 	var body := System.primary(_ship.state.environment)
-	_map.set_shader_parameter("sun", F.basis(rotation) * Surfaces.light(body, Surfaces.at(_ship)))
+	_map.set_shader_parameter("sun", F.basis(rotation) * Surfaces.light(body, coast.world_s))
 	_map.set_shader_parameter("tracking",tracking)
 	_map.set_shader_parameter("atmosphere",coast.atmosphere)
 	_map.set_shader_parameter("solid",coast.solid)

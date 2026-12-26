@@ -4,6 +4,7 @@ const UI = preload("res://client/program/palette.gd")
 const Fields = preload("res://client/controls/inputs.gd")
 const Guidance = preload("res://client/controls/guidance.gd")
 signal request(command: String, value: float)
+signal runway
 signal departure
 signal guide(target_m: float)
 signal message(text: String)
@@ -23,8 +24,9 @@ func _button(id: String, x: int, y: int, w: int, label: String) -> void:
 
 func _ready() -> void:
 	UI.panel(self, Rect2(0, 0, 237, 506))
-	UI.text(self, Rect2(14, 7, 85, 24), "GUIDANCE", 13, UI.SEA)
-	UI.button(self, "Departure", Rect2(101, 5, 122, 27), "Departure   H", departure.emit, false, 13)
+	UI.button(self, "Runway", Rect2(14, 5, 92, 27), "Runway   R", runway.emit, false, 13)
+	$Runway.tooltip_text = "Fly a circuit, cruise by heading or line up with the runway."
+	UI.button(self, "Departure", Rect2(112, 5, 111, 27), "Departure   H", departure.emit, false, 13)
 	$Departure.tooltip_text = "Choose a launch bearing and altitude or fly a guided departure from a moon."
 	_flight = UI.text(self, Rect2(14, 30, 210, 26), "", 16)
 	Fields.field(self, "Target", Rect2(14, 61, 107, 35), "km", "150")

@@ -4,7 +4,7 @@ extends Control
 const Fields = preload("res://client/controls/inputs.gd")
 const UI = preload("res://client/program/palette.gd")
 const Catalog = preload("res://core/parts/catalog.gd")
-const Review = preload("res://core/drafting/review.gd")
+const Sites = preload("res://client/drafting/sites.gd")
 const Studio = preload("res://client/studios/view.gd")
 const Shelf = preload("res://client/drafting/shelf.gd")
 const Inspector = preload("res://client/drafting/inspector.gd")
@@ -13,6 +13,7 @@ const Batch = preload("res://client/drafting/batch.gd")
 const LoadPanel = preload("res://client/load_paths/panel.gd")
 const Loads = preload("res://core/load_paths/loads.gd")
 signal rollout(blueprint: Dictionary)
+signal site_requested(key: Dictionary)
 signal resume_range
 signal backup
 signal message(text: String)
@@ -32,6 +33,9 @@ var _axes := true
 var _mounts := true
 var _pending := false
 var _pointer := Vector2.INF
+var _sites := []
+var _site := {}
+var _original := {}
 
 
 func _ready() -> void:
@@ -47,6 +51,10 @@ func _ready() -> void:
 	UI.button(self, "Files", Rect2(700, 91, 88, 39), "Library", _show_files, false, 15)
 	UI.button(self, "SaveDesign", Rect2(795, 91, 128, 39), "Save design", _save, false, 15)
 	UI.button(self, "Resume", Rect2(930, 91, 129, 39), "Test flights", resume_range.emit, false, 15)
+	var site := UI.button(self, "Site", Rect2(948, 91, 162, 39), "", _choose_site, false, 15)
+	site.clip_text = true
+	site.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UI.paint(site, Color("194842"), UI.SEA)
 	UI.button(self, "Fly", Rect2(1068, 91, 187, 39), "Roll out    →", _fly, true, 17)
 	shelf.name = "Browse"
 	shelf.position = Vector2(14, 147)
@@ -85,6 +93,7 @@ func _ready() -> void:
 	popup.hardware = studio.rig.library
 	add_child(popup)
 	popup.action.connect(_action)
+	popup.hidden.connect(_overlay_closed)
 	batch.name = "Pattern"
 	add_child(batch)
 	batch.prepared.connect(inspector.accept)
@@ -92,6 +101,51 @@ func _ready() -> void:
 	# One preview root per connector label width. The actual build still
 	# uses every requested angle and every part in the branch.
 	inspector.preview_slots = maxi(1, floori(studio.size.x / (2.0 * Studio.Guides.PAD)))
+	_site_bar()
+
+
+## Workshop selection is independent of the design, undo stack, and every
+## existing flight. Only an authoritative reply changes the estimates.
+func set_sites(options: Array, selected: Dictionary) -> void:
+	_sites = options.duplicate(true)
+	_site = selected.duplicate(true)
+	if not is_node_ready():
+		return
+	_site_bar()
+	if library:
+		_estimates()
+	if popup.visible:
+		popup.hide()
+
+
+func _site_bar() -> void:
+	var enabled := not _sites.is_empty() and not _site.is_empty()
+	$Site.visible = enabled
+	var compact := {"Title": [305, 178], "Undo": [490, 57], "Redo": [554, 57], "Files": [618, 78],
+		"SaveDesign": [703, 118], "Resume": [828, 113], "Fly": [1117, 138]}
+	for key in compact:
+		var control := get_node(key) as Control
+		if not _original.has(key):
+			_original[key] = [control.position.x, control.size.x]
+		var bounds: Array = compact[key] if enabled else _original[key]
+		control.position.x = bounds[0]
+		control.size.x = bounds[1]
+	shelf.set_site(_site)
+	popup.site = _site
+	if enabled:
+		$Site.text = "Site    %s    ▾" % _site.label
+		$Site.tooltip_text = "Choose a launch site\n" + Sites.description(_site)
+		$Site.accessibility_name = "Launch site, %s. Change site" % _site.label
+	$Fly.tooltip_text = "Roll out at %s" % _site.label if enabled else ""
+
+
+func _choose_site() -> void:
+	popup.present("Sites", library, {"options": _sites})
+
+
+func _overlay_closed() -> void:
+	if popup.mode == "Sites" and $Site.is_visible_in_tree():
+		$Site.grab_focus()
 
 
 func present(store) -> void:
@@ -123,12 +177,16 @@ func rebuilt() -> void:
 	$Undo.disabled = not bench.can_undo()
 	$Redo.disabled = not bench.can_redo()
 	$Fly.disabled = bench.selected == 0
-	stats = Review.inspect(bench.resolved())
-	_metrics[0].text = Shelf.Row.kg(stats.mass_kg)
-	_metrics[1].text = "%.2f" % stats.twr
-	_metrics[2].text = "%.0f m/s" % stats.vacuum.dv_mps
+	_estimates()
 	_pending = false
 	inspector.present(bench)
+
+
+func _estimates() -> void:
+	stats = Sites.estimate(library.bench.resolved(), _site)
+	_metrics[0].text = Shelf.Row.kg(stats.mass_kg)
+	_metrics[1].text = Sites.ratio(stats)
+	_metrics[2].text = "%.0f m/s" % stats.vacuum.dv_mps
 	_set_note()
 
 
@@ -295,6 +353,9 @@ func _inspect() -> void:
 
 func _action(id: String, key: Variant) -> void:
 	match id:
+		"site":
+			site_requested.emit(key.duplicate(true))
+			return
 		"loads":
 			_inspect()
 			return
@@ -333,6 +394,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if popup.visible:
 		if event.keycode == KEY_ESCAPE:
 			popup.hide()
+			get_viewport().set_input_as_handled()
 		return
 	if event.ctrl_pressed or event.meta_pressed:
 		if event.keycode == KEY_Z:

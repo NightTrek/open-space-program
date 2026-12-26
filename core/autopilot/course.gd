@@ -10,12 +10,12 @@ static func inclination(normal: Array) -> float:
 	return rad_to_deg(atan2(sqrt(normal[1]*normal[1]+normal[2]*normal[2]), -normal[0]))
 
 
-static func resolve(s: Dictionary, heading_deg: Variant) -> Dictionary:
+static func resolve(s: Dictionary, heading_deg: Variant, launch_epoch_s := 0.0) -> Dictionary:
 	if not F.number(heading_deg) or not F.whole(s.get("tick")) or not F.whole(s.get("hz")) \
 			or s.hz <= 0 or not s.get("environment") is Dictionary:
 		return {}
-	var age: float = s.tick / float(s.hz)
-	var surface := Ground.sample(s, s.environment, age)
+	var epoch: float = launch_epoch_s + s.tick / float(s.hz)
+	var surface := Ground.sample(s, s.environment, epoch)
 	if not surface:
 		return {}
 	var bearing := fposmod(heading_deg, 360.0)
@@ -25,7 +25,7 @@ static func resolve(s: Dictionary, heading_deg: Variant) -> Dictionary:
 	var e := 0.0 if bearing in [0.0, 180.0] else sin(azimuth)
 	var forward := F.add(F.scale(surface.north, n), surface.east, e)
 	var spin: Array = s.environment.rotation_rps
-	var turn := F.spin(F.IDENTITY, spin, age)
+	var turn := F.spin(F.IDENTITY, spin, epoch)
 	forward = F.rotate(turn, forward)
 	var normal := F.cross(s.position_m, forward)
 	var length := F.norm(normal)

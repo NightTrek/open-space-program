@@ -13,6 +13,9 @@ const LEGACY := "flightline/1"
 const VERSION := "flightline/2"
 const COUPLED := "flightline/3"
 const STEERING := "flightline/4"
+const AIRCRAFT := "flightline/5"
+const SITES := "flightline/6"
+const Origins = Flight.Origins
 var serial := 0
 var flights := []
 var selected := -1
@@ -20,6 +23,11 @@ var focus := 0
 var clock_s := 0.0
 var reason := ""
 var _berths := Berths.new()
+var _site := Origins.HOME.duplicate()
+# An old home-only session retains its exact format. Once an operator
+# chooses another site, retain explicit identities even if they later
+# return home and retire their other flights.
+var _record_origins := false
 
 
 func _reject(text: String) -> bool:
@@ -100,11 +108,47 @@ func control_owner() -> String:
 	var link := _formation()
 	if link:
 		return "locked" if link.locked else "berthing"
+	if current().aircraft.active():
+		return "aircraft"
 	if current().pilot.active():
 		return "ascent"
 	if current().burns.active():
 		return "burn"
 	return "attitude" if current().attitude.active() else "manual"
+
+
+func aircraft() -> Flight.Aircraft:
+	return current().aircraft if selected >= 0 and focus == 0 else null
+
+
+func fly_aircraft(action: String, args: Dictionary = {}) -> bool:
+	if not aircraft():
+		return _reject("Select a primary vehicle for the aircraft pilot.")
+	match action:
+		"engage":
+			if not args.get("mode") is String or not args.get("options", {}) is Dictionary \
+					or args.size() != 1 + int(args.has("options")):
+				return _reject("Choose a flight path and its optional settings.")
+			var options: Dictionary = args.get("options", {})
+			var link := _formation()
+			if link:
+				var trial := Flight.Aircraft.new()
+				if not trial.engage(active(), args.mode, options):
+					return _reject(trial.reason)
+				if not _berths.end(link):
+					return _reject(_berths.reason)
+			if not current().take_aircraft(args.mode, options):
+				return _reject(current().reason)
+		"cancel", "stage":
+			if args:
+				return _reject("Staging and releasing the pilot take no settings.")
+			if action == "stage":
+				return command("stage")
+			current().release_aircraft()
+		_:
+			return _reject("Choose an aircraft command.")
+	reason = ""
+	return true
 
 
 func attitude() -> Flight.Attitude:
@@ -213,11 +257,27 @@ func burn(action: String, args: Dictionary = {}) -> bool:
 	return current().burn(action, args) or _reject(current().reason)
 
 
+## The selected site applies only to future launches. Existing bodies
+## keep their reference frame and immutable origin through later changes.
+func launch_site() -> Dictionary:
+	return Origins.describe(_site)
+
+
+func select_site(key: Variant) -> bool:
+	var selected_site := Origins.describe(key)
+	if not selected_site:
+		return _reject("The launch site or its catalog edition is not available.")
+	_site = selected_site.key
+	_record_origins = _record_origins or _site != Origins.HOME
+	reason = ""
+	return true
+
+
 func launch(blueprint_data: Dictionary) -> bool:
 	if serial == 0x7fffffffffffffff:
 		return _reject("The launch counter cannot represent another flight.")
 	var flight := Flight.new()
-	if not flight.launch(blueprint_data, clock_s):
+	if not flight.launch(blueprint_data, clock_s, _site):
 		return _reject(flight.reason)
 	serial += 1
 	flight.id = serial
@@ -262,6 +322,8 @@ func _step(seconds: float, finish: float, absolute: bool) -> bool:
 	for flight in flights:
 		if flight.steering_count() > 1:
 			return _reject("Conflicting flight controls. Choose manual control to reset the pilots.")
+		if flight.aircraft.active() and not flight.aircraft.matches(flight.bodies[0]):
+			return _reject("The aircraft changed. Take manual control before continuing.")
 		var link := _formation(flight.id)
 		if link and not link.ready():
 			return _reject("Check the two approach vehicles, controllers and gravity frame.")
@@ -305,17 +367,31 @@ func snapshot() -> Dictionary:
 		out.schema = COUPLED
 		out.berths = _berths.snapshot(flights)
 	for entry in out.flights:
+		if entry.has("aircraft"):
+			out.schema = AIRCRAFT
+			break
 		if entry.has("attitude"):
 			out.schema = STEERING
-			break
+	if _record_origins:
+		out.schema = SITES
+		out.site = _site.duplicate(true)
+		for i in flights.size():
+			out.flights[i].origin = flights[i].origin.duplicate(true)
 	return out
 
 
 func restore(raw: Variant) -> bool:
-	if not raw is Dictionary or raw.get("schema") not in [STEERING, COUPLED, VERSION, LEGACY]:
+	if not raw is Dictionary or raw.get("schema") not in [SITES, AIRCRAFT, STEERING, COUPLED, VERSION, LEGACY]:
 		return false
+	var multiple: bool = raw.schema == SITES
+	if multiple != raw.has("site"):
+		return false
+	var next_site := Origins.describe(raw.get("site", Origins.HOME))
+	if not next_site:
+		return _reject("The saved launch site or its catalog edition is not available.")
+	var aircraft_record: bool = raw.schema == AIRCRAFT
 	var steering: bool = raw.schema == STEERING
-	var coupled: bool = raw.schema == COUPLED or (steering and raw.has("berths"))
+	var coupled: bool = raw.schema == COUPLED or ((multiple or aircraft_record or steering) and raw.has("berths"))
 	if coupled != raw.has("berths"):
 		return false
 	var legacy: bool = raw.schema == LEGACY
@@ -334,6 +410,8 @@ func restore(raw: Variant) -> bool:
 	var last_id := 0
 	var counter := int(raw.flights.size() if legacy else raw.serial)
 	for entry in raw.flights:
+		if not entry is Dictionary or multiple != entry.has("origin"):
+			return _reject("A saved flight is missing its original launch site or uses the wrong format.")
 		var restored := Records.read(entry, raw.clock_s, loaded.size() + 1 if legacy else 0)
 		if not restored:
 			return _reject("Flight history does not match the assembled vehicles.")
@@ -346,15 +424,22 @@ func restore(raw: Variant) -> bool:
 	if not loaded.is_empty() and raw.focus >= loaded[int(raw.selected)].bodies.size():
 		return false
 	var owns_stick := false
+	var owns_aircraft := false
 	for f in loaded:
 		if f.attitude.active():
 			owns_stick = true
-	if steering != owns_stick or not Pointing.new(loaded).valid():
+		if f.aircraft.active():
+			owns_aircraft = true
+	if not multiple and aircraft_record != owns_aircraft:
+		return _reject("Saved aircraft pilots disagree with the active launches.")
+	if (not multiple and not aircraft_record and steering != owns_stick) or not Pointing.new(loaded).valid():
 		return _reject("Saved attitude controllers disagree with the active launches.")
 	var berths := Berths.new()
 	if not berths.read(loaded, raw.get("berths", []), coupled):
 		return _reject("The saved approaches must match both launch histories and their physical vehicles.")
 	_berths = berths
+	_site = next_site.key
+	_record_origins = multiple
 	flights = loaded
 	serial = counter
 	selected = int(raw.selected)

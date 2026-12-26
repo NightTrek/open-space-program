@@ -31,8 +31,8 @@ static func read(craft: Craft, target := {}, samples := 0) -> Dictionary:
 	if not craft or craft.state.is_empty():
 		return {"ok": false, "reason": "Select a flight to inspect."}
 	var s := craft.state
-	var age: float = s.tick / float(s.hz)
-	var here := Ground.sample(s, s.environment, age)
+	var epoch := craft.solved_epoch_s()
+	var here := Ground.sample(s, s.environment, epoch)
 	if not here:
 		return {"ok": false, "reason": "No valid local surface frame."}
 	var site := {}
@@ -74,7 +74,7 @@ static func read(craft: Craft, target := {}, samples := 0) -> Dictionary:
 		out.status = "transition"
 	elif point:
 		out.status = "approach"
-		var impact := Ground.sample(point, s.environment, age + point.time_s)
+		var impact := Ground.sample(point, s.environment, epoch + point.time_s)
 		out.contact = {"time_s": point.time_s, "track": impact, "range": Ground.offset(here, impact),
 			"delay_s": maxf(0.0, point.time_s - s.partial_tick / float(s.hz)),
 			"miss": Ground.offset(impact, site)}

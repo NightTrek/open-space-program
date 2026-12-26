@@ -29,7 +29,8 @@
     "berthing": "Associate approaches with stable launch IDs and advance both bodies on the common clock.",
     "descent": "Open the surface guidance console and relay explicit pilot commands.",
     "load_paths": "View signed reactions measured during flight, staging and free coasts.",
-    "attitude": "Synchronize target samples between launches and keep steering commands exclusive to the active controller."
+    "attitude": "Synchronize target samples between launches and keep steering commands exclusive to the active controller.",
+    "aeronautics": "Give one flight control to its aircraft pilot, reconcile the clock and preserve the active route on restore."
   },
   "suites": [
     "flightline",
@@ -67,6 +68,11 @@
     "attitude_range",
     "attitude_ui",
     "attitude_day",
-    "survey_day"
+    "survey_day",
+    "aircraft_range",
+    "airfield_day",
+    "launch_sites",
+    "site_fleet",
+    "site_day"
   ]
 }

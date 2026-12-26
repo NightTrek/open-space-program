@@ -1,0 +1,10 @@
+{
+  "suite": "site_time",
+  "script": "navigation/site_time.gd",
+  "phases": [
+    {
+      "id": "site_time",
+      "checks": 90
+    }
+  ]
+}

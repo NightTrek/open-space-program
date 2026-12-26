@@ -4,6 +4,7 @@ const Fields = preload("res://client/controls/inputs.gd")
 const UI = preload("res://client/program/palette.gd")
 const Catalog = preload("res://core/parts/catalog.gd")
 const Row = preload("res://client/drafting/part_row.gd")
+const Sites = preload("res://client/drafting/sites.gd")
 signal choose(id: String)
 signal inspect_part(id: String)
 signal engine_sets
@@ -21,6 +22,7 @@ var _name: Label
 var _empty: Label
 var _pages: Label
 var _rows := []
+var _site := {}
 
 
 func _ready() -> void:
@@ -67,6 +69,12 @@ func _ready() -> void:
 func present(store) -> void:
 	library = store
 	filter_list(true)
+
+
+func set_site(site: Dictionary) -> void:
+	_site = site
+	if library:
+		_render()
 
 
 func _clear_filters() -> void:
@@ -132,7 +140,7 @@ func _render() -> void:
 	_count.text = "%d / %d" % [total, Catalog.all().size()] if total != Catalog.all().size() else "%d parts" % total
 	for i in _rows.size():
 		var entry: Dictionary = results[start + i] if start + i < total else {}
-		_rows[i].bind(entry, not entry.is_empty() and picked == entry.id, entry.get("id", "") in library.favourites)
+		_rows[i].bind(entry, not entry.is_empty() and picked == entry.id, entry.get("id", "") in library.favourites, _site)
 	_empty.visible = total == 0
 	$ClearFilters.visible = total < Catalog.all().size() or pinned
 	_pages.visible = not $ClearFilters.visible or total <= 3
@@ -154,7 +162,7 @@ func _render() -> void:
 	_name.text = selected.name if selected else "Browse hardware"
 	if selected and selected.engine.has("feeds"):
 		_detail.text = "%s\n%.1f kN at deck   ·   %.1f kN in vacuum" % [
-			Catalog.PROPELLANTS[selected.propellant].name, Catalog.performance(selected, Catalog.P0).thrust_n / 1000.0,
+			Catalog.PROPELLANTS[selected.propellant].name, Sites.engine(selected, _site).thrust_n / 1000.0,
 			selected.engine.thrust_n / 1000.0]
 	elif selected and Catalog.PROPELLANTS.get(selected.propellant, {}).has("role"):
 		var blend: Dictionary = Catalog.PROPELLANTS[selected.propellant]

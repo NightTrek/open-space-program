@@ -85,8 +85,8 @@ func set_world(state: Dictionary, epoch_s: float) -> void:
 	_ground.set_shader_parameter("sun", Surfaces.light(home, epoch_s))
 
 
-func focus(state: Dictionary, paths: Array) -> void:
-	if not coast.read(state):
+func focus(state: Dictionary, paths: Array, launch_epoch_s := 0.0) -> void:
+	if not coast.read(state, launch_epoch_s):
 		return
 	_reference = coast.normal
 	_mode = 0
@@ -151,7 +151,7 @@ func _paint() -> void:
 	_sky.set_shader_parameter("pole",center)
 	_sky.set_shader_parameter("edge_pixels",radius)
 	_sky.set_shader_parameter("air_pixels",pixels_per_m*Coast.ATMOSPHERE_M if coast.atmosphere else 0.0)
-	var spin := F.spin(F.IDENTITY,coast.angular,-coast.epoch_s)
+	var spin := F.spin(F.IDENTITY,coast.angular,-coast.world_s)
 	_ground.set_shader_parameter("to_fixed",F.basis(spin))
 	_refresh()
 

@@ -86,3 +86,9 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Gravity transitions inside a tick, ephemeris bounds and split epochs | [Moving encounters](proposals/moving-encounters.md) | Pending |
 | Optional heading control, measured torque and simultaneous sightlines | [Attitude assistance](proposals/attitude.md) | Pending |
 | Moving destinations, trial directions, search grids and cost ranking | [Transfer comparison](proposals/moving-transfers.md) | Pending |
+| Aircraft performance estimates, runway coordinates and automatic flight tuning | [Airfield flight director](proposals/aeronautics.md) | Pending |
+| Aircraft command authority, event history and active checkpoint fields | [Aircraft integration](proposals/aircraft-range.md) | Pending |
+| Wind, restraint reactions and heating on a secured vehicle | [Support measurements](proposals/secured-wind.md) | Pending |
+| Surface coordinates, launch epochs, landing trials and instrument time | [One rotating surface](proposals/site-time.md) | Pending |
+| Assembly estimates at a chosen surface pressure and gravity | [Launch sites in the workshop](proposals/site-ui.md) | Pending |
+| Launch history, catalog editions, compatibility and restoration | [Launch site and saved identity](proposals/launch-sites.md) | Pending |

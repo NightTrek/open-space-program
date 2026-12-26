@@ -2,13 +2,14 @@ extends Button
 ## Compact vector profiles remain sharp at non-integer desktop scales.
 const Catalog = preload("res://core/parts/catalog.gd")
 const UI = preload("res://client/program/palette.gd")
+const Sites = preload("res://client/drafting/sites.gd")
 var part := {}
 var pinned := false
 var chosen := false
 var subtitle := ""
 
 
-func bind(data: Dictionary, active: bool, favourite: bool) -> void:
+func bind(data: Dictionary, active: bool, favourite: bool, site := {}) -> void:
 	part = data
 	pinned = favourite
 	chosen = active
@@ -16,8 +17,8 @@ func bind(data: Dictionary, active: bool, favourite: bool) -> void:
 	if not visible:
 		return
 	var kind := str(part.category)
-	if part.engine.has("feeds"):
-		kind = "%.1f kN at deck" % (Catalog.performance(part, Catalog.P0).thrust_n * 0.001)
+	if part.engine.has("feeds") or (site and part.engine):
+		kind = "%.1f kN at deck" % (Sites.engine(part, site).thrust_n * 0.001)
 	elif not part.engine.is_empty():
 		kind = "%.1f kN" % (part.engine.thrust_n * 0.001)
 	elif part.fuel_kg > 0.0:

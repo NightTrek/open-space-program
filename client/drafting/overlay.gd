@@ -8,11 +8,13 @@ const Assets = preload("res://client/studios/assets.gd")
 const Catalog = preload("res://core/parts/catalog.gd")
 const UI = preload("res://client/program/palette.gd")
 const Row = preload("res://client/drafting/part_row.gd")
+const Sites = preload("res://client/drafting/sites.gd")
 signal action(id: String, key: Variant)
 var mode := ""
 var hardware: Assets
 var library
 var record := {}
+var site := {}
 var _first := 0
 var _filter := {}
 var _rating := 0
@@ -33,7 +35,9 @@ func _ready() -> void:
 	add_child(_shade)
 	_panel = UI.panel(self, Rect2(345, 74, 574, 614), Color("0d2032"))
 	_head = UI.text(self, Rect2(367, 88, 444, 38), "", 23)
+	_head.name = "Heading"
 	_subtitle = UI.text(self, Rect2(367, 127, 521, 31), "", 15, UI.SEA)
+	_subtitle.name = "Subtitle"
 	UI.button(self, "Close", Rect2(821, 91, 77, 36), "Close", hide, false, 15)
 	hidden.connect(_clear)
 	hide()
@@ -44,12 +48,15 @@ func present(id: String, source, data := {}) -> void:
 	library = source
 	record = data
 	_first = 0
+	if id == "Sites":
+		var index: int = record.options.find_custom(func(option): return option.key == site.key)
+		_first = 3 * floori(maxi(0, index) / 3.0)
+	show()
 	if id == "Sets":
 		_rating = 0
 		_reset_sets()
 	else:
 		_refresh()
-	show()
 
 
 func _button(id: String, rect: Rect2, copy: String, fn: Callable, accent := false) -> Button:
@@ -88,6 +95,10 @@ func _refresh() -> void:
 	_head.position = _panel.position + Vector2(22, 14)
 	_subtitle.position = _panel.position + Vector2(22, 53)
 	$Close.position = _panel.position + Vector2(_panel.size.x - 98, 17)
+	_head.size.x = 444
+	_head.add_theme_font_size_override("font_size", 23)
+	$Close.focus_next = NodePath()
+	$Close.focus_previous = NodePath()
 	match mode:
 		"Model": _inspection()
 		"Files": _files()
@@ -96,6 +107,8 @@ func _refresh() -> void:
 		"Analysis": _analysis()
 		"Feeds": _feeds()
 		"Vacuum": _vacuum()
+		"Sites": _sites()
+	_subtitle.tooltip_text = _subtitle.text
 
 
 func _turn(offset: int) -> void:
@@ -113,6 +126,38 @@ func _arrows(total: int, rows: int) -> void:
 func _take(id: String, key: Variant) -> void:
 	hide()
 	action.emit(id, key)
+
+
+func _sites() -> void:
+	_head.text = "Choose a launch site"
+	_subtitle.text = "Applies to new launches. Existing flights stay in place."
+	var options: Array = record.options
+	var design: Dictionary = library.bench.resolved()
+	var focus: Button
+	for i in mini(3, options.size() - _first):
+		var index := _first + i
+		var item: Dictionary = options[index]
+		var selected: bool = item.key == site.key
+		var button := _button("Site%d" % index, Rect2(367, 169 + i * 139, 529, 125), "",
+			_take.bind("site", item.key))
+		var duplicate_label := options.any(func(other): return other.label == item.label and other.key != item.key)
+		Sites.card(button, item, Sites.estimate(design, item), selected, duplicate_label)
+		if selected or not focus:
+			focus = button
+	if options.size() > 3:
+		_arrows(options.size(), 3)
+	else:
+		_line("Estimates use local gravity and static air conditions.", Rect2(369, 610, 523, 36), UI.SUB, false, 15)
+	if focus:
+		var buttons: Array[Control] = [$Close]
+		for item in _items:
+			if item is Button and not item.disabled:
+				buttons.append(item)
+		for i in buttons.size():
+			var b := buttons[i]
+			b.focus_next = b.get_path_to(buttons[(i + 1) % buttons.size()])
+			b.focus_previous = b.get_path_to(buttons[i - 1])
+		focus.grab_focus()
 
 
 func _files() -> void:
@@ -165,7 +210,8 @@ func _metric(index: int) -> void:
 
 func _sets() -> void:
 	_head.text = "Engine sets"
-	_subtitle.text = "Select a rating to browse the motor and its two matching tanks."
+	_subtitle.text = "%s   /   %s   ·   Select a motor and its tanks." % [
+		site.label, Sites.pressure(site)] if site else "Select a rating to browse the motor and its two matching tanks."
 	var filters := {"Fuel": [""], "Oxidizer": [""], "Mount": [""]}
 	var families := {}
 	for p in Catalog.search("", "Engines"):
@@ -218,7 +264,7 @@ func _sets() -> void:
 				_line("—", rect, UI.EDGE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				continue
 			var p: Dictionary = models[sizes[j]]
-			var perf := Catalog.performance(p, Catalog.P0 if _rating == 0 else 0.0)
+			var perf := Sites.engine(p, site) if _rating == 0 else Catalog.performance(p, 0.0)
 			var value := "%.1f" % (perf.exhaust_mps / 9.80665 if _rating == 2 else perf.thrust_n * 0.001)
 			var button := _button(p.id, rect, value, _take.bind("set", p.id))
 			button.accessibility_name = "%s   %s   %s" % [p.name, units[_rating], value]
@@ -240,9 +286,9 @@ func _reset_sets() -> void:
 
 
 func _motor_fields(p: Dictionary) -> Array:
-	var lower := Catalog.performance(p, Catalog.P0)
+	var lower := Sites.engine(p, site)
 	var upper := Catalog.performance(p, 0.0)
-	var half := Catalog.performance(p, Catalog.P0, 0.5)
+	var half := Sites.engine(p, site, 0.5)
 	var blend: Dictionary = Catalog.PROPELLANTS[p.propellant]
 	var fuel: String = blend.mixture.keys()[0]
 	var oxidizer: String = blend.mixture.keys()[1]
@@ -264,6 +310,8 @@ func _details() -> void:
 	var p := record
 	_head.text = p.name
 	_subtitle.text = "%s     /     %s     /     %s" % [p.category, p.family, p.id]
+	if site and p.engine:
+		_subtitle.text = "%s   /   %s   ·   %s   ·   %s" % [site.label, p.id, Sites.pressure(site), Sites.density(site)]
 	var fields := [
 		["Dry mass", Row.kg(p.dry_kg)], ["Loaded mass", Row.kg(p.wet_kg)],
 		["Size  ·  X  /  Y  /  Z", "%.2f  /  %.2f  /  %.2f m" % [p.size_m.x, p.size_m.y, p.size_m.z]],
@@ -281,7 +329,7 @@ func _details() -> void:
 	if not p.tank.is_empty():
 		fields.append(["Internal volume", "%.3f m³" % p.tank.volume_m3])
 	if not p.engine.is_empty() and not p.engine.has("feeds"):
-		var lower := Catalog.performance(p, 101325.0)
+		var lower := Sites.engine(p, site)
 		var upper := Catalog.performance(p, 0.0, 1.0, 0.0, 0.0)
 		fields.append(["Static thrust at deck", "%.2f kN" % (lower.thrust_n * 0.001)])
 		fields.append(["Thrust in vacuum", "%.2f kN" % (upper.thrust_n * 0.001)])
@@ -373,6 +421,7 @@ func _change(mode_name: String) -> void:
 
 func _feeds() -> void:
 	_head.text = "Propellant forecast"
+	_head.size.x = 292
 	_button("Back", Rect2(669, 91, 143, 36), "Flight estimates", _change.bind("Analysis"))
 	var actors := []
 	for stage in record.stages:
@@ -387,13 +436,14 @@ func _feeds() -> void:
 		if not motor.enabled:
 			actors.append({"id": id, "stage": motor.stage, "motor": motor, "forecast": {}})
 	if actors.is_empty():
-		_subtitle.text = "No motors fire on this vehicle."
+		_subtitle.text = ("%s   /   " % site.label if site else "") + "No motors fire on this vehicle."
 		_line("Add a motor or enable one in Adjust.", Rect2(367, 236, 531, 35), UI.SUB)
 		return
 	var current: Dictionary = actors[_first]
-	_subtitle.text = "Event %d   /   Full throttle at deck pressure" % current.stage
+	_subtitle.text = "%s   /   Event %d   ·   Full throttle at %s" % [
+		site.label, current.stage, Sites.pressure(site)] if site else "Event %d   /   Full throttle at deck pressure" % current.stage
 	if not current.motor.enabled:
-		_subtitle.text = "Before launch   /   excluded from burn estimates"
+		_subtitle.text = ("%s   /   " % site.label if site else "") + "Before launch   /   excluded from burn estimates"
 	_items.append(UI.panel(self, Rect2(366, 170, 532, 436), UI.DARK))
 	var card := FeedCard.new()
 	card.name = "FeedCard"
@@ -420,7 +470,8 @@ func _vacuum() -> void:
 
 func _analysis() -> void:
 	_head.text = "Flight estimates"
-	_subtitle.text = "Full thrust at deck pressure   /   fixed geometry"
+	_subtitle.text = "%s   /   %s   ·   %s   ·   %s" % [site.label, Sites.gravity(site),
+		Sites.pressure(site), Sites.density(site)] if site else "Full thrust at deck pressure   /   fixed geometry"
 	_button("Feeds", Rect2(367, 164, 188, 36), "Propellants", _change.bind("Feeds"))
 	_button("Vacuum", Rect2(565, 164, 162, 36), "Vacuum Δv", _change.bind("Vacuum"), true)
 	_button("Loads", Rect2(737, 164, 161, 36), "Load paths", _take.bind("loads", 0))
@@ -430,13 +481,17 @@ func _analysis() -> void:
 	_value(3, "Centre of mass  ·  m", "%+.2f / %+.2f / %+.2f" % [record.com_m.x, record.com_m.y, record.com_m.z])
 	_value(4, "Thrust moment", "%.2f N m" % record.torque_nm.length())
 	_value(5, "Lifting area", "%.2f m²" % record.wing_m2)
-	_line("Event       Start mass      Thrust          First cutoff     Deck Δv", Rect2(367, 393, 531, 31), UI.SEA, false, 15)
+	var headings := ["Event", "Start mass", "Thrust", "First cutoff", "Deck Δv"]
+	var columns := [367, 427, 553, 666, 786]
+	var widths := [57, 110, 97, 104, 108]
+	for k in headings.size():
+		_line(headings[k], Rect2(columns[k], 393, widths[k], 31), UI.SEA, k > 0, 15)
 	for i in mini(3, record.stages.size() - _first):
 		var s: Dictionary = record.stages[_first + i]
 		for k in 5:
 			var value: String = [str(s.index), Row.kg(s.mass_kg), "%.1f kN" % (s.thrust_n / 1000.0),
 				"%.1f s" % s.burn_s, "%.0f m/s" % s.dv_mps][k]
-			_line(value, Rect2([370, 457, 572, 679, 801][k], 428 + i * 35, 101, 30), UI.TEXT, false, 14)
+			_line(value, Rect2(columns[k], 428 + i * 35, widths[k], 30), UI.TEXT, k > 0, 14)
 	var hint := "Ideal values stop at the first feed depletion in each event. Flight accounts for air, gravity and spool-up."
 	if not record.problems.is_empty():
 		hint = "\n".join(record.problems)

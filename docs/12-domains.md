@@ -10,6 +10,8 @@ For example, to change an engine, first inspect `python3 tools/contexts.py impac
 
 A docking example illustrates the split. The range identifies two launches by stable number, hands their primary vehicles to one approach and owns the common clock. The pair measures its two installed collars and requests forces from dynamics. Both histories receive the contact event at their own launch ages. The view projects a detached measurement into the port sight. Changing camera never advances the clock. See [docking in the sandbox](17-docking.md) and [the range contract](proposals/coupled-range.md).
 
+The **aeronautics** context owns trim, runway-relative instruments and flight control for an aircraft. It asks **dynamics** to move the actual airframe. The **range** owns the shared clock, gives one controller authority and restores its history. The [aircraft journey](23-aircraft.md) checks those contracts from the horizontal workshop through touchdown.
+
 ## Read the map
 
 ```sh
