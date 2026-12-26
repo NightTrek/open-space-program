@@ -11,8 +11,8 @@
   "accept": "Separate the old fixed launch deck from the world presentation, pass in the site placement and common display epoch, and keep the coast on its original meridian. Preserve the existing five-argument world call and give the Worlds lead a tested input boundary.",
   "status": "done",
   "evidence": {
-    "revision": "d8f0e82baf5d2f550a88376935db1c63aedffce4",
+    "revision": "c912cfe7107f9e1c6a8fe18dff54fa67ac5f8aeb",
     "command": "python3 tools/check.py --suite pad_hardware --phase-timeout 0 && python3 tools/check.py --rendered --suite pad_hardware --phase-timeout 0",
-    "result": "The scene host passed 185 headless and 199 rendered checks including physical runway and tower, restored staging, exact poles, tilted spin, date line, pixel readback and 20 near-vertical tangent checks. The five-argument compatibility call remains available."
+    "result": "The scene host passed 206 headless and 220 rendered checks. Two differently aged launches showed the same display epoch across a weather-clock wrap, switching and restore. Runway, tower, staging, tilted spin, date line, poles and near-vertical tangents passed with the five-argument compatibility call intact."
   }
 }

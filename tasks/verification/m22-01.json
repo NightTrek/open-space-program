@@ -11,5 +11,11 @@
     "docs/constraint-review.md",
     "docs/10-verification.md"
   ],
-  "accept": "Isolate captures per journey, retain diagnostic failures from timed-out processes, preserve profile continuity and allow optional load balancing with prior durations. Demonstrate that no prior case is counted in a fresh run and that multiple workers yield the same ordered evidence."
+  "accept": "Isolate captures per journey, retain diagnostic failures from timed-out processes, preserve profile continuity and allow optional load balancing with prior durations. Demonstrate that no prior case is counted in a fresh run and that multiple workers yield the same ordered evidence.",
+  "status": "done",
+  "evidence": {
+    "revision": "7d1e6bbddd4636568d337c3af0438b6b37546fad",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "The runner tests exercised isolated profiles across restarts, retained failure evidence, timing input validation, rendered captures and deterministic ordering with parallel workers. Both hosted checks replayed the full registry with independently verified reports and matching case counts."
+  }
 }
