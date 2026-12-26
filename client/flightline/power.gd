@@ -155,6 +155,11 @@ func _buttons(s: Dictionary, station: Dictionary) -> void:
 	if station.id == "ascent":
 		takeover = "\nIf accepted, this cancels ascent guidance and cuts throttle.\nLit solid motors keep burning."
 		power_note = "\nIf accepted, this cancels ascent guidance."
+	elif station.id == "aircraft":
+		# Releasing the runway pilot neutralizes steering, leaving power
+		# to the player. A throttle command still applies its own value.
+		takeover = "\nIf accepted, this releases the aircraft pilot."
+		power_note = takeover
 	_describe(_throttle, "Throttle", "Adjust throttle. Shortcut Z for full, X to cut." + power_note)
 	_describe($Full, "Full throttle", "Set throttle to full. Shortcut Z." + power_note)
 	_describe($Cut, "Cut throttle", "Cut throttle. Lit solid motors keep burning. Shortcut X." + power_note)
@@ -168,7 +173,7 @@ func _buttons(s: Dictionary, station: Dictionary) -> void:
 		detail = "Detached stage. Select a primary vehicle in Flights for guidance."
 	elif station.id == "berthing":
 		detail = "End the pair and give this vehicle manual control."
-	elif station.id == "ascent":
+	elif station.id in ["ascent", "aircraft"]:
 		detail = "Take manual control." + takeover
 	_describe($Guide, $Guide.text, detail)
 	$Stage.text = "Stage %d     ↵" % s.stage if s.stage >= 0 else "Staging complete"
@@ -182,7 +187,10 @@ func _buttons(s: Dictionary, station: Dictionary) -> void:
 	for key in KEYS:
 		var amount := roundi(c[key.to_lower()] * 100)
 		detail = "%s command %d%%. Shortcut %s to toggle." % [key, amount, KEYS[key]]
-		_describe(get_node(key), key, detail + takeover)
+		detail += takeover
+		if station.id == "aircraft":
+			detail += "\nThe handoff keeps the throttle setting."
+		_describe(get_node(key), key, detail)
 	detail = "Damping command %d%%. Toggle angular damping." % roundi(c.damping * 100)
 	_describe($Damp, "Damp rotation", detail + takeover)
 	$Chute.text = "Cut chute   P" if c.parachute else "Chute   P"

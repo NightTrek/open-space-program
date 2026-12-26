@@ -17,7 +17,7 @@ func check(id: String, actual: Variant, expected: Variant) -> void:
 
 
 func _contrast(ink: Color, fill: Color) -> float:
-	var a := ink.srgb_to_linear().get_luminance()
+	var a := fill.blend(ink).srgb_to_linear().get_luminance()
 	var b := fill.srgb_to_linear().get_luminance()
 	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
 
@@ -27,7 +27,7 @@ func _target_contrast(target: LineEdit) -> bool:
 	var ink := target.get_theme_color("font_color" if target.editable else "font_uneditable_color")
 	var background := UI.PANEL.blend(target.get_theme_stylebox(face).bg_color)
 	var focused := background.blend(target.get_theme_stylebox("focus").bg_color)
-	return _contrast(background.blend(ink), background) >= 4.5 and _contrast(focused.blend(ink), focused) >= 4.5
+	return _contrast(ink, background) >= 4.5 and _contrast(ink, focused) >= 4.5
 
 
 func _marked(id: String) -> bool:
@@ -238,6 +238,22 @@ func _aircraft(workshop: Workshop) -> void:
 	await press(KEY_R)
 	check("other_pilot", line.control_owner() == "aircraft" and _cue("Gear").contains("command")
 		and not _cue("Gear").contains("ascent"), true)
+	var switches := ["Gear", "Flap", "Damp", "Brake", "Chute", "Secure", "Guide"]
+	var controls := switches + ["Throttle", "Full", "Cut"]
+	check("circuit.warning", controls.filter(func(id):
+		var detail := _cue(id)
+		return (not detail.contains("releases the aircraft pilot") or detail.contains("cuts throttle")
+			or detail.contains("ascent"))), [])
+	check("circuit.gear_hint", _cue("Gear").contains("keeps the throttle setting"), true)
+	var s: Dictionary = line.active().state
+	var gear: float = s.controls.gear
+	var expected := [s.controls.throttle, s.fuel_kg, s.stage, line.clock_s]
+	await click("Power/Gear")
+	check("circuit.takeover", [line.control_owner(), line.aircraft().active(), s.controls.gear,
+		panel.get_node("Target").editable], ["manual", false, 1.0 - gear, true])
+	check("circuit.still", [s.controls.throttle, s.fuel_kg, s.stage, line.clock_s], expected)
+	check("circuit.manual", controls.filter(func(id):
+		return _cue(id).is_empty() or _cue(id).contains("aircraft pilot")), [])
 
 
 func _guided_gear() -> void:
