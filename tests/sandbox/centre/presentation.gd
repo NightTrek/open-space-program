@@ -86,6 +86,27 @@ func _live(menu: Control, empty_height: float) -> void:
 		not menu.get_node("FirstFlight").visible and menu.get_node("Fleet").visible, true)
 
 
+func _new_designs() -> void:
+	# Empty drafts need explicit filing before starting over in either bay.
+	await click("Centre/Vertical")
+	var button: Button = app.get_node("Nav/New")
+	var library = app.session.library
+	for kind: String in ["rocket", "plane"]:
+		if kind == "plane":
+			await click("Workshop/Horizontal")
+		await click("Nav/New")
+		check("centre_style.new_" + kind, button.text == "New " + kind and
+			button.tooltip_text.contains("Save design") and button.tooltip_text.contains("empty draft") and
+			button.accessibility_description == button.tooltip_text, true)
+		var title := "Unbuilt " + kind
+		await text_in("Workshop/Title", title)
+		await click("Workshop/SaveDesign")
+		var id: int = library.current
+		await click("Nav/New")
+		check("centre_style.keep_" + kind, library.files.has(id) and library.files[id].name == title and
+			library.files[id].parts.is_empty() and library.bench.title != title, true)
+
+
 func run() -> void:
 	app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
 	app.slot = "user://centre-presentation.json"
@@ -97,6 +118,9 @@ func run() -> void:
 	_empty(menu)
 	var empty_height: float = menu.get_node("Vertical/Preview").size.y
 	await capture("centre_overview")
+	await press(KEY_TAB)
+	await press(KEY_TAB)
+	check("centre_style.skip_disabled", menu.get_node("Back").has_focus(), true)
 	await click("Centre/Vertical")
 	await text_in("Workshop/Title", NAME)
 	await click("Workshop/Fly")
@@ -104,6 +128,7 @@ func run() -> void:
 	await process_frame
 	_live(menu, empty_height)
 	await capture("centre_long_title")
+	await _new_designs()
 	app.queue_free()
 	await process_frame
 	print("DONE ", count)

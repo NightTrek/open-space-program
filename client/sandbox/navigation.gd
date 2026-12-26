@@ -64,7 +64,7 @@ func _ready() -> void:
 	UI.text(centre, Rect2(56, 22, 115, 28), "Flight centre", 16)
 	_button("Workshop", 196, 114, "Assembly", "Return to the active design")
 	_button("Range", 316, 110, "Flight range", "Resume the focused flight. Use Flights to change vehicles.")
-	_button("New", 451, 115, "New rocket", "Start a blank design in this bay and keep the current design in the library")
+	_button("New", 451, 115, "New rocket", "Start a blank design. To keep an empty draft, choose Save design first.")
 	_button("Rotate", 573, 116, "Rotate copy", "Edit a copy of this design in the other orientation")
 	_button("Save", 931, 95, "Save all", "Save both bays and all flights. The last valid save becomes the backup.")
 	_button("Restore", 1033, 106, "Restore", "Restore the last saved workshop and pause all flights")
