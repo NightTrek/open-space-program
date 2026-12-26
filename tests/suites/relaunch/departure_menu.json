@@ -2,7 +2,7 @@
   "suite": "departure_menu",
   "script": "relaunch/departure_menu.gd",
   "phases": [
-    {"id": "departure_menu", "checks": 106}
+    {"id": "departure_menu", "checks": 143}
   ],
   "screenshots": {
     "RETURN_DAY.render.departure_menu_ready": "departure_menu_ready.png",

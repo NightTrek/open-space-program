@@ -7,13 +7,35 @@ const Format = preload("res://client/descent/instruments.gd")
 signal tapped(id: String)
 var dial := Compass.new()
 var _emphasis: Button
+var _commands: Array[Button] = []
+
+
+func _describe(button: Button, hint: String) -> void:
+	if button.tooltip_text != hint:
+		button.tooltip_text = hint
+		button.accessibility_description = hint
 
 
 func _button(id: String, rect: Rect2, title: String, hint: String) -> Button:
 	var n := UI.button(self, id, rect, title, tapped.emit.bind(id), false, 14)
-	n.tooltip_text = hint
-	n.accessibility_description = hint
+	_commands.append(n)
+	_describe(n, hint)
 	return n
+
+
+func _sync_focus() -> void:
+	# Disabled buttons still participate in Godot's Tab chain. Resolve this
+	# after all controller overrides, leaving readable fields in that chain.
+	var displaced := false
+	for button in _commands:
+		var mode := FOCUS_NONE if button.disabled else FOCUS_ALL
+		if button.focus_mode != mode:
+			if button.disabled and button.has_focus():
+				displaced = true
+			button.focus_mode = mode
+	if displaced and is_visible_in_tree():
+		var target: Button = _emphasis if _emphasis else $Back
+		target.grab_focus()
 
 
 func _field(id: String, rect: Rect2, hint: String, initial: String, caption: String) -> void:
