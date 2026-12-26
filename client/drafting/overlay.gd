@@ -298,18 +298,22 @@ func _details() -> void:
 	fields.append(["Mounts", ", ".join(p.mounts.map(func(m): return m.id))])
 	fields.append(["Materials estimate", "%.2f cr" % (p.cost_mcr * 0.001)])
 	var inspectable: bool = p.shape in ["engine", "thruster", "tank", "sphere", "booster"]
-	var page := 11 if inspectable else 12
+	var matching: bool = p.propellant != "solid" and (p.fuel_kg > 0.0 or not p.engine.is_empty())
+	var page := 11 if inspectable or matching else 12
 	for i in mini(page, fields.size() - _first):
 		var row: Array = fields[_first + i]
 		_value(i, row[0], row[1], row[2] if row.size() > 2 else UI.TEXT)
 	_arrows(fields.size(), page)
+	var full := Rect2(367, 574, 529, 39)
 	if inspectable:
-		_button("Inspect3D", Rect2(367, 574, 529 if p.shape == "booster" else 258, 39),
-			"Inspect in 3D", _change.bind("Model"), true)
-	if p.shape in ["engine", "thruster"]:
-		_button("Matching", Rect2(634, 574, 262, 39), "Matching tanks", _take.bind("set", p.id))
-	elif p.shape in ["tank", "sphere"]:
-		_button("Matching", Rect2(634, 574, 262, 39), "Compatible motors", _take.bind("motors", p.id))
+		var rect := Rect2(367, 574, 258, 39) if matching else full
+		_button("Inspect3D", rect, "Inspect in 3D", _change.bind("Model"), true)
+	if matching:
+		var rect := Rect2(634, 574, 262, 39) if inspectable else full
+		if p.engine:
+			_button("Matching", rect, "Matching tanks", _take.bind("set", p.id))
+		else:
+			_button("Matching", rect, "Compatible motors", _take.bind("motors", p.id))
 
 
 func _inspection() -> void:

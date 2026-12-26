@@ -206,7 +206,23 @@ func _stores() -> void:
 		shelf.results.all(func(p): return p.propellant == "hydrolox" and p.shape == "tank"), true)
 	await click("Workshop/Browse/ClearFilters")
 	if await _pick_part("spur"):
+		await click("Workshop/Browse/Details")
+		check("sets.solid", app.has_node(OVERLAY + "Matching"), false)
+		await click(OVERLAY + "Close")
 		await _model("spur", "cryo_booster")
+	# Liquid boosters can use other tanks in the same region. An airframe
+	# reservoir can feed a jet even though it lives under Fuselages.
+	for pair in [["flask", "skiff"], ["brooks_short", "ketch"], ["swift_fuselage", "swift_engine"]]:
+		for i in 2:
+			await click("Workshop/Browse/ClearFilters")
+			if not await _pick_part(pair[i]):
+				return
+			await click("Workshop/Browse/Details")
+			await click(OVERLAY + "Matching")
+			if failed:
+				return
+			check("sets.link." + pair[i], shelf.results.any(func(p): return p.id == pair[1 - i])
+				and shelf.results.all(func(p): return not p.engine.is_empty() if i == 0 else p.fuel_kg > 0.0), true)
 
 
 func run() -> void:

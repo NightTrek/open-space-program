@@ -84,6 +84,9 @@ func show_set(id: String) -> void:
 	_clear_filters()
 	if model.engine.has("feeds"):
 		$Search.text = "%.2fm" % (2.0 * model.radius_m)
+	elif model.propellant == "jet":
+		# The tank tag includes airframe reservoirs as well as drop tanks.
+		$Search.text = "tank"
 	else:
 		category = "Tanks"
 		$Category.select(Catalog.categories().find(category) + 1)
@@ -95,8 +98,9 @@ func show_set(id: String) -> void:
 func show_motors(id: String) -> void:
 	_clear_filters()
 	var profile: String = Catalog.get_part(id).propellant
-	category = "Jets" if profile == "jet" else "Engines"
-	$Category.select(Catalog.categories().find(category) + 1)
+	# All powerplants have this catalogue tag. Liquid boosters can draw
+	# from the same line as a main engine despite their separate category.
+	$Search.text = "motor"
 	$Fuel.select(Catalog.PROPELLANTS.keys().find(profile) + 1)
 	picked = ""
 	_filter_propellant($Fuel.selected)
