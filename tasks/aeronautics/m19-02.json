@@ -20,5 +20,11 @@
     "tests/aeronautics/range.gd",
     "tests/suites/aeronautics/aircraft_range.json"
   ],
-  "accept": "Transfer authority explicitly between the pilot, steering, the burn queue and manual controls. Save and restore a physical flight with one owner on the shared clock, preserving old records and rejecting contradictory history."
+  "accept": "Transfer authority explicitly between the pilot, steering, the burn queue and manual controls. Save and restore a physical flight with one owner on the shared clock, preserving old records and rejecting contradictory history.",
+  "status": "done",
+  "evidence": {
+    "revision": "c0fed5dbbd22b667acd74da7a84df56a60f471f6",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Four fresh sessions carried the circuit through a bank, approach, flare and touchdown with one control owner. Steering and burn handoffs, missing parts, invalid records, older saves and restoration all passed the range checks."
+  }
 }

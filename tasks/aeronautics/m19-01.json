@@ -12,5 +12,11 @@
     "tests/suites/aeronautics/aeronautics.json",
     "docs/proposals/aeronautics.md"
   ],
-  "accept": "Use real aerodynamic controls, gear contacts, delivered thrust, lift, wind, bank, cross-track error and trim to fly a repeatable physical circuit. Prove fuel exhaustion, replay, glide and crosswind behavior without assigning position or velocity."
+  "accept": "Use real aerodynamic controls, gear contacts, delivered thrust, lift, wind, bank, cross-track error and trim to fly a repeatable physical circuit. Prove fuel exhaustion, replay, glide and crosswind behavior without assigning position or velocity.",
+  "status": "done",
+  "evidence": {
+    "revision": "c0fed5dbbd22b667acd74da7a84df56a60f471f6",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "The stock aircraft left the surface after 8.36 s and touched down 309.84 m beyond the threshold. Cases for local wind, fuel starvation, control authority, coasting and a replay exercised the same flight and gear model as the circuit."
+  }
 }

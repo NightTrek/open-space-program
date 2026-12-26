@@ -24,5 +24,11 @@
     "project.godot",
     "README.md"
   ],
-  "accept": "Exercise the horizon, course, approach, warnings and controls with actual input. Roll out Swift, explicitly stage, fly the circuit and recover the same vehicle through four sandbox processes. Verify actual wheel contacts, fuel, braking and both save generations."
+  "accept": "Exercise the horizon, course, approach, warnings and controls with actual input. Roll out Swift, explicitly stage, fly the circuit and recover the same vehicle through four sandbox processes. Verify actual wheel contacts, fuel, braking and both save generations.",
+  "status": "done",
+  "evidence": {
+    "revision": "c0fed5dbbd22b667acd74da7a84df56a60f471f6",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Keyboard and pointer controls ran the Swift circuit. Peak inward contact speed was 1.61 m/s. All three wheels settled 565.14 m along the runway with about 23.31 kg spent. The previous checkpoint remained usable."
+  }
 }

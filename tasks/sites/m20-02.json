@@ -17,5 +17,11 @@
     "tests/suites/range/site_fleet.json",
     "docs/proposals/launch-sites.md"
   ],
-  "accept": "Assign an edition and body to new launches, preserve each prior launch and released stage, recover both disk generations with multiple controllers, reproduce historical saves and reject conflicting frame or site histories without mutating the session."
+  "accept": "Assign an edition and body to new launches, preserve each prior launch and released stage, recover both disk generations with multiple controllers, reproduce historical saves and reject conflicting frame or site histories without mutating the session.",
+  "status": "done",
+  "evidence": {
+    "revision": "c0fed5dbbd22b667acd74da7a84df56a60f471f6",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "The site fleet kept explicit launch epochs and system keys across launches, staging and two generations of restored flight records. Corrupt identities failed transactionally. Prior single-world schemas remained readable."
+  }
 }
