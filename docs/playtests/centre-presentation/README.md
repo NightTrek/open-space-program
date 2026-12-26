@@ -1,6 +1,8 @@
 # Flight centre playtest
 
-Start a fresh workshop with `godot --path .` in a test profile. **Save all** writes to that profile’s checkpoint.
+Start a fresh workshop with `godot --path .` in a test profile. **Save all** writes both bays and every flight to that profile’s checkpoint.
+
+On each page, look for **Save all** beside **Restore**. The two commands share a plain background. Move the pointer over **Save all**, then move it away. The highlight should clear. In Assembly and flight, tab to the command to check its amber focus ring. With a header command focused, **Space** activates that command.
 
 1. Press **F1** from Spire in the **Vertical bay**. Look for Oriel, Spire with 7 parts and Swift with 17. With zero flights, **Open bearing** and **Resume flight** are dimmed. A single prompt explains how to start a flight.
 2. Follow the amber focus outline. **Tab** moves from **Vertical bay** to **Aircraft bay**, then **Back**, then the vertical bay again. **Shift+Tab** reverses the order. Both directions skip the disabled actions.
@@ -11,7 +13,7 @@ Start a fresh workshop with `godot --path .` in a test profile. **Save all** wri
 
 ![Oriel beside Spire and Swift with focus on the Vertical bay and no flights in progress](centre.png)
 
-This unedited 1280 × 800 screenshot comes from the combined preview of #84, #86, #95 and #97/#98 with #103 at `97b7be5`. The follow-up `ac85549` clarified the **New rocket** and **New plane** tooltips and accessible descriptions. The artwork and layout shown here are unchanged.
+This 1280 × 800 capture shows the combined menu preview with the revised Flight centre header and the palette from [#95](https://github.com/NightTrek/open-space-program/pull/95). On the stand, **Roll out** leads. On the pad, look for **Guide to orbit**. In the centre with a live flight, **Resume flight** takes that role.
 
 ## Automated checks
 
