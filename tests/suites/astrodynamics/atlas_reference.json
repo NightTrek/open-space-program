@@ -1,0 +1,7 @@
+{
+  "suite": "atlas_reference",
+  "script": "astrodynamics/atlas_reference.gd",
+  "phases": [{"id": "atlas_reference", "checks": 36}],
+  "rendered": ["ATLAS.visible.reference"],
+  "screenshots": {"ATLAS.png.reference": "atlas_reference.png"}
+}

@@ -1,0 +1,22 @@
+{
+  "id": "M29-01",
+  "goal": "ENG-02",
+  "needs": [
+    "M28-03"
+  ],
+  "paths": [
+    "contexts/dynamics.json",
+    "core/drafting/review.gd",
+    "core/rigid/assembly.gd",
+    "core/rigid/body.gd",
+    "core/rigid/craft.gd",
+    "core/rigid/exposure.gd",
+    "docs/proposals/assembly-exposure.md",
+    "docs/constraint-review.md",
+    "tests/rigid/exposure.gd",
+    "tests/rigid/module_case.gd",
+    "tests/suites/dynamics/exposure.json",
+    "tools/bench_assembly.gd"
+  ],
+  "accept": "Preserve round-face aerodynamic exposure and separation impulses while making large saved assemblies practical to launch, restore and release. Compare the spatial index with a complete scan and the workshop call with the physical cuts."
+}

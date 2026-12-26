@@ -173,6 +173,9 @@ func stage() -> Array:
 			collars.append(a)
 	# If multiple release branches nest, detach the innermost child first.
 	collars.sort_custom(func(a, b): return a.depth > b.depth if a.depth != b.depth else a.r.id < b.r.id)
+	# Keep one attachment index across nested cuts. Each detach still
+	# rebuilds the two live geometries and applies the next real impulse.
+	var children := Assembly.child_index(_rows) if not collars.is_empty() else {}
 	var emitted := []
 	for a in collars:
 		var parent: Dictionary = _rows[a.r.parent]
@@ -182,7 +185,7 @@ func stage() -> Array:
 			line = F.rotate(a.r.q, [0.0, -1.0, 0.0])
 			distance = 1.0
 		var kick := F.scale(line, a.d.specs.release_ns / distance)
-		var detached = detach(Assembly.children(_rows, a.r.id), kick)
+		var detached = detach(Assembly.branch(_rows, children, a.r.id), kick)
 		if detached:
 			emitted.append(detached)
 	state.coast = {}

@@ -19,5 +19,11 @@
     "tests/suites/astrodynamics/comparison_spire.json",
     "docs/proposals/coast-comparison.md"
   ],
-  "accept": "Keep the original forecast, adjusted Kepler motion and restricted coast on one clock. Retain the identity of the source edition across every snapshot. Exercise interrupted firings, invalid inputs, time offsets, exact burn boundaries and cancellation."
+  "accept": "Keep the original forecast, adjusted Kepler motion and restricted coast on one clock. Retain the identity of the source edition across every snapshot. Exercise interrupted firings, invalid inputs, time offsets, exact burn boundaries and cancellation.",
+  "status": "done",
+  "evidence": {
+    "revision": "b6b56601f960a93b7380ff87835d65113eebc7c4",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "297 comparison checks. The unedited atlas, an adjusted single primary and the selected moving sources retain the same clock through firings, interrupted plans and cancellation. The original course and profile remain unchanged."
+  }
 }

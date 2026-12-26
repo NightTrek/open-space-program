@@ -17,7 +17,7 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 		"com_m": Vector3.ZERO, "force_n": Vector3.ZERO, "torque_nm": Vector3.ZERO, "wing_m2": 0.0,
 		"flow_kg_s": 0.0, "dv_mps": 0.0, "burn_s": 0.0, "up_mps2": 0.0, "gear": 0,
 		"engines": 0, "cost_mcr": 0, "stages": [], "tanks": {}, "problems": [], "inertia": [], "propellants": {}}
-	var events := Craft.Budget.sequence(rows, _release.bind({}))
+	var events := Craft.Budget.sequence(rows, Assembly.projected_cuts())
 	result.vacuum = Craft.vacuum_budget(rows, events)
 	if gravity_mps2 == 0.0:
 		result.twr = null
@@ -74,25 +74,6 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 	elif design.bay == "vertical" and result.up_mps2 <= 0.0:
 		result.problems.append("Initial thrust cannot lift this mass.")
 	return result
-
-
-# The deck and vacuum views consume the same event list. The budget
-# owns the union of simultaneous drops. Resolve a child index lazily,
-# scoped to this projection, and ignore previously detached branches.
-static func _release(rows: Dictionary, root: int, children: Dictionary) -> Array:
-	if children.is_empty():
-		for id in rows:
-			var parent: int = rows[id].r.parent
-			if not children.has(parent):
-				children[parent] = []
-			children[parent].append(id)
-	var pending := [root]
-	for id in pending:
-		if children.has(id):
-			for child in children[id]:
-				if rows.has(child):
-					pending.append(child)
-	return pending
 
 
 static func _performance(rows: Dictionary, props: Dictionary, transforms: Dictionary, active: Dictionary,

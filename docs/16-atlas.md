@@ -24,6 +24,8 @@ Press **M** and choose **Open atlas**. Switch to **Vela system** to see the moon
 
 Inspecting an event leaves the clock still. **Advance to pin** moves the entire range forward, including parked vehicles and released stages. Leave time to turn before ignition when placing a manual burn.
 
+**Focus** changes the camera and leaves the active pilot in control. When a flight has no known system edition, the frame label identifies it by flight number and says **isolated**. You can inspect that flight on its own. Relative paths and plane crossings need a shared origin. During a transfer, **F** refits the view around the common parent of the route.
+
 ## Rehearse the trip
 
 1. Select **Skein** as the target and open **Transfer**. Use **120 km** for capture altitude and **0 s** for earliest delay.

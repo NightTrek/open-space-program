@@ -16,5 +16,11 @@
     "tests/astrodynamics/perturbation_aim.gd",
     "tests/suites/astrodynamics/perturbation_aim.json"
   ],
-  "accept": "Offer a cancellable flyby altitude search in the gravity study. Compare trial outcomes, inspect gaps and explicitly preview a selected component without changing the original forecast, saved profile or active flight."
+  "accept": "Offer a cancellable flyby altitude search in the gravity study. Compare trial outcomes, inspect gaps and explicitly preview a selected component without changing the original forecast, saved profile or active flight.",
+  "status": "done",
+  "evidence": {
+    "revision": "b6b56601f960a93b7380ff87835d65113eebc7c4",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "89 headless and 100 rendered checks. Search and preview preserve the original course, active vessel and saved proposal. Checked contacts, gaps, cancellation and retention of the selected component at full precision."
+  }
 }

@@ -1,0 +1,10 @@
+{
+  "suite": "atlas_orientation",
+  "script": "astrodynamics/atlas_orientation.gd",
+  "phases": [{"id": "atlas_orientation", "checks": 60}],
+  "rendered": ["ATLAS.visible.orientation_skein", "ATLAS.visible.orientation_orra"],
+  "screenshots": {
+    "ATLAS.png.orientation_skein": "atlas_orientation_skein.png",
+    "ATLAS.png.orientation_orra": "atlas_orientation_orra.png"
+  }
+}

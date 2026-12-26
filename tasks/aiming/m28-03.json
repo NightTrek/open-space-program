@@ -19,5 +19,11 @@
     "tests/astrodynamics/gravity_day.gd",
     "tests/suites/astrodynamics/aim_day.json"
   ],
-  "accept": "Use the production Spire launch and transfer controls to turn a hypothetical contact into a measured 120 km flyby, validate the preview, restore the original proposal and return to flight unchanged. Include rendered frames and the desktop checkride."
+  "accept": "Use the production Spire launch and transfer controls to turn a hypothetical contact into a measured 120 km flyby, validate the preview, restore the original proposal and return to flight unchanged. Include rendered frames and the desktop checkride.",
+  "status": "done",
+  "evidence": {
+    "revision": "b6b56601f960a93b7380ff87835d65113eebc7c4",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "41 headless and 49 rendered checks through the production transfer and gravity study. The Spire rehearsal changed a hypothetical contact into a measured close pass. Returning to the original transfer retained the ship and burn queue."
+  }
 }

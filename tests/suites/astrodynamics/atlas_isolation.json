@@ -1,0 +1,10 @@
+{
+  "suite": "atlas_isolation",
+  "script": "astrodynamics/atlas_isolation.gd",
+  "phases": [{"id": "atlas_isolation", "checks": 41}],
+  "rendered": ["ATLAS.visible.isolated_home", "ATLAS.visible.isolated_guest"],
+  "screenshots": {
+    "ATLAS.png.isolated_home": "atlas_isolated_home.png",
+    "ATLAS.png.isolated_guest": "atlas_isolated_guest.png"
+  }
+}
