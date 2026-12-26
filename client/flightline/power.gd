@@ -3,6 +3,8 @@ extends Control
 const UI = preload("res://client/program/palette.gd")
 const Fields = preload("res://client/controls/inputs.gd")
 const Guidance = preload("res://client/controls/guidance.gd")
+const SWITCHES := ["Gear", "Flap", "Damp", "Brake", "Chute", "Secure"]
+const KEYS := {"Gear": "G", "Flap": "F", "Brake": "B"}
 signal request(command: String, value: float)
 signal runway
 signal departure
@@ -16,6 +18,37 @@ var _throttle: HSlider
 var _guiding := false
 var _sync := false
 var _state := {}
+var _emphasis := ""
+var _display := []
+
+
+func _describe(control: Control, title: String, detail: String) -> void:
+	control.accessibility_name = title
+	control.accessibility_description = detail
+	control.tooltip_text = detail
+
+
+func _quiet(button: Button) -> void:
+	for key in ["normal", "disabled"]:
+		button.add_theme_stylebox_override(key, UI.box(Color.TRANSPARENT, 4))
+	button.add_theme_stylebox_override("hover", UI.box(UI.EDGE, 4))
+	button.add_theme_stylebox_override("pressed", UI.box(UI.DARK, 4))
+	button.add_theme_stylebox_override("focus", UI.focus_ring())
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(key, UI.TEXT)
+
+
+func _emphasize(mode: String) -> void:
+	if mode == _emphasis:
+		return
+	_emphasis = mode
+	var primary: Button = $Stage if mode == "stage" else $Guide
+	_quiet($Guide if primary == $Stage else $Stage)
+	UI.paint(primary, UI.SUN if mode == "manual" else UI.PRIMARY, UI.DARK)
+	# Separate the amber ring from the light face with a strip of graphite.
+	var ring := UI.focus_ring()
+	ring.set_expand_margin_all(3)
+	primary.add_theme_stylebox_override("focus", ring)
 
 
 func _button(id: String, x: int, y: int, w: int, label: String) -> void:
@@ -24,15 +57,17 @@ func _button(id: String, x: int, y: int, w: int, label: String) -> void:
 
 func _ready() -> void:
 	UI.panel(self, Rect2(0, 0, 237, 506))
-	UI.button(self, "Runway", Rect2(14, 5, 92, 27), "Runway   R", runway.emit, false, 13)
-	$Runway.tooltip_text = "Fly a circuit, cruise by heading or line up with the runway."
-	UI.button(self, "Departure", Rect2(112, 5, 111, 27), "Departure   H", departure.emit, false, 13)
-	$Departure.tooltip_text = "Choose a launch bearing and altitude or fly a guided departure from a moon."
 	_flight = UI.text(self, Rect2(14, 30, 210, 26), "", 16)
+	_flight.mouse_filter = MOUSE_FILTER_PASS
+	UI.button(self, "Runway", Rect2(14, 5, 92, 27), "Runway   R", runway.emit, false, 13)
+	_describe($Runway, "Runway", "Fly a circuit, cruise by heading or line up with the runway. Shortcut R.")
+	UI.button(self, "Departure", Rect2(112, 5, 111, 27), "Departure   H", departure.emit, false, 13)
+	_describe($Departure, "Departure", "Choose a launch bearing and altitude or depart from a moon. Shortcut H.")
 	Fields.field(self, "Target", Rect2(14, 61, 107, 35), "km", "150")
+	_describe($Target, "Target orbit altitude", "Set the desired orbital altitude in kilometres.")
 	UI.text(self, Rect2(129, 61, 94, 35), "km orbit", 14, UI.SUB)
 	_button("Guide", 14, 103, 209, "Guide to orbit")
-	UI.text(self, Rect2(14, 148, 135, 23), "THROTTLE", 13, UI.SEA)
+	UI.text(self, Rect2(14, 148, 135, 23), "THROTTLE", 13, UI.SUB)
 	_percent = UI.text(self, Rect2(144, 148, 78, 23), "", 16, UI.TEXT, true)
 	_throttle = HSlider.new()
 	_throttle.name = "Throttle"
@@ -41,21 +76,33 @@ func _ready() -> void:
 	_throttle.min_value = 0.0
 	_throttle.max_value = 1.0
 	_throttle.step = 0.001
+	_throttle.add_theme_stylebox_override("focus", UI.focus_ring())
+	_describe(_throttle, "Throttle", "Adjust throttle. Shortcut Z for full, X to cut.")
 	_throttle.value_changed.connect(func(value):
 		if not _sync:
 			request.emit("throttle", value))
 	add_child(_throttle)
 	_button("Full", 14, 204, 101, "Full   Z")
 	_button("Cut", 122, 204, 101, "Cut   X")
+	_describe($Full, "Full throttle", "Set throttle to full. Shortcut Z.")
+	_describe($Cut, "Cut throttle", "Cut thrust. Shortcut X.")
+	for button in [$Runway, $Departure, $Full, $Cut]:
+		_quiet(button)
 	_thrust = UI.text(self, Rect2(14, 244, 209, 24), "", 15)
 	_fuel = UI.text(self, Rect2(14, 268, 209, 24), "", 14, UI.SUB)
 	UI.button(self, "Stage", Rect2(14, 300, 209, 43), "", activate.bind("Stage"), true, 16)
-	for i in 6:
-		var key: String = ["Gear", "Flap", "Damp", "Brake", "Chute", "Secure"][i]
-		_button(key, 14 + i % 2 * 108, 359 + floori(i / 2.0) * 44, 101, key)
-	$Secure.tooltip_text = "Tie down at rest when propulsion is off. In flight, arm capture on contact."
-	$Damp.tooltip_text = "Use available torque to damp angular motion"
-	$Stage.tooltip_text = "Activate the next group of enabled engines and release collars"
+	for i in SWITCHES.size():
+		var key: String = SWITCHES[i]
+		var title := key + "   " + String(KEYS[key]) if KEYS.has(key) else key
+		_button(key, 14 + i % 2 * 108, 359 + floori(i / 2.0) * 44, 101, title)
+		_quiet(get_node(key))
+		var mark := ColorRect.new()
+		mark.name = "Active"
+		mark.position = Vector2(34, 28)
+		mark.size = Vector2(33, 2)
+		mark.color = UI.LIME
+		mark.mouse_filter = MOUSE_FILTER_IGNORE
+		get_node(key).add_child(mark)
 
 
 func activate(key: String) -> void:
@@ -85,6 +132,53 @@ func activate(key: String) -> void:
 				request.emit("secure_on_contact", 0.0 if _state.secure_on_contact else 1.0)
 
 
+func _buttons(s: Dictionary, station: Dictionary) -> void:
+	var c: Dictionary = s.controls
+	var grounded: bool = s.contact_count > 0 or s.phase in ["pad", "runway"]
+	var current := [station.id, s.bay, s.stage, c.gear, c.flap, c.damping, c.brake,
+		c.parachute, s.secured, s.secure_on_contact, grounded]
+	if current == _display:
+		return
+	_display = current
+	_emphasize("manual" if _guiding else ("stage" if s.bay == "horizontal" else "orbit"))
+	$Guide.disabled = not station.can_steer
+	$Guide.text = "Take manual control" if _guiding else "Guide to orbit"
+	var detail := "Stop guidance and take manual control." if _guiding else \
+		"Launch and attempt a circular orbit at the specified altitude using the fitted engines."
+	if station.id == "locked":
+		detail = "Release the joint in Flights to resume independent steering."
+	elif station.id == "detached":
+		detail = "Detached stage. Select a primary vehicle in Flights for guidance."
+	elif station.id == "berthing":
+		detail = "End the pair and give this vehicle manual control."
+	_describe($Guide, $Guide.text, detail)
+	$Stage.text = "Stage %d     ↵" % s.stage if s.stage >= 0 else "Staging complete"
+	$Stage.disabled = s.stage < 0
+	if $Stage.disabled:
+		_describe($Stage, $Stage.text, "No remaining stage actions.")
+	else:
+		_describe($Stage, "Stage %d" % s.stage, "Activate the next engines and release collars. Shortcut Enter.")
+
+	# These are command settings. A vehicle may have no corresponding hardware.
+	for key in KEYS:
+		var amount := roundi(c[key.to_lower()] * 100)
+		_describe(get_node(key), key, "%s command %d%%. Shortcut %s to toggle." % [key, amount, KEYS[key]])
+	_describe($Damp, "Damp rotation", "Damping command %d%%. Toggle angular damping." % roundi(c.damping * 100))
+	$Chute.text = "Cut chute   P" if c.parachute else "Chute   P"
+	_describe($Chute, "Cut chute" if c.parachute else "Chute", "Parachute command on. Shortcut P to cut."
+		if c.parachute else "Parachute command off. Shortcut P to deploy.")
+	$Secure.text = "Release" if s.secured else ("On contact" if s.secure_on_contact else "Secure")
+	detail = "Capture on contact armed. Select to disarm." if s.secure_on_contact else "Arm capture on contact."
+	if s.secured:
+		detail = "Secured. Release this vehicle."
+	elif grounded:
+		detail = "Tie down at rest when propulsion is off."
+	_describe($Secure, $Secure.text, detail)
+	var active := [c.gear, c.flap, c.damping, c.brake, c.parachute, s.secured or s.secure_on_contact]
+	for i in SWITCHES.size():
+		get_node(SWITCHES[i] + "/Active").visible = bool(active[i])
+
+
 func present(line) -> void:
 	_sync = true
 	var craft = line.active()
@@ -101,29 +195,13 @@ func present(line) -> void:
 		if burns and burns.status not in ["Manual", "Draft"]:
 			_flight.text = burns.status
 	_flight.tooltip_text = _flight.text
+	_flight.accessibility_name = _flight.text
 	$Target.editable = station.can_steer and not _guiding
 	if pilot and pilot.active():
 		$Target.text = String.num(pilot.state.target_m / 1000.0)
-	$Guide.disabled = not station.can_steer
-	$Guide.text = "Take manual control" if _guiding else "Guide to orbit"
-	$Guide.tooltip_text = "Stop guidance and take manual control" if _guiding else \
-		"Launch and attempt a circular orbit at the specified altitude using the fitted engines"
-	if station.id == "locked":
-		$Guide.tooltip_text = "Release the joint in Flights to resume independent steering."
-	elif station.id == "berthing":
-		$Guide.tooltip_text = "End the pair and give this vehicle manual control."
-	UI.paint($Guide, UI.SUN if _guiding else UI.SEA, UI.DARK)
+	_buttons(s, station)
 	_throttle.value = s.controls.throttle
 	_percent.text = "%d %%" % roundi(_throttle.value * 100)
 	_thrust.text = "%.2f kN   •   %.1f kg/s" % [s.thrust_n * 0.001, s.flow_kg_s]
 	_fuel.text = "%.1f kg propellant" % s.fuel_kg
-	$Stage.text = "Stage %d     ↵" % s.stage if s.stage >= 0 else "Staging complete"
-	$Stage.disabled = s.stage < 0
-	$Chute.text = "Cut chute" if s.controls.parachute else "Chute"
-	$Secure.text = "Release" if s.secured else ("On contact" if s.secure_on_contact else "Secure")
-	var active := [s.controls.gear, s.controls.flap, s.controls.damping, s.controls.brake,
-		s.controls.parachute, s.secured or s.secure_on_contact]
-	for i in active.size():
-		var button := get_node(["Gear", "Flap", "Damp", "Brake", "Chute", "Secure"][i])
-		UI.paint(button, Color("194842") if active[i] else UI.EDGE, UI.SEA if active[i] else UI.SUB)
 	_sync = false

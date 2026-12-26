@@ -1,0 +1,208 @@
+extends "res://tests/flyline_ui.gd"
+## Exercise the same physical range and pointer targets as flyline_ui.
+const UI = preload("res://client/program/palette.gd")
+const RECTS := {
+	"Runway": Rect2(14, 5, 92, 27), "Departure": Rect2(112, 5, 111, 27),
+	"Target": Rect2(14, 61, 107, 35), "Guide": Rect2(14, 103, 209, 33),
+	"Throttle": Rect2(16, 174, 205, 24), "Full": Rect2(14, 204, 101, 33),
+	"Cut": Rect2(122, 204, 101, 33), "Stage": Rect2(14, 300, 209, 43),
+	"Gear": Rect2(14, 359, 101, 33), "Flap": Rect2(122, 359, 101, 33),
+	"Damp": Rect2(14, 403, 101, 33), "Brake": Rect2(122, 403, 101, 33),
+	"Chute": Rect2(14, 447, 101, 33), "Secure": Rect2(122, 447, 101, 33)}
+var panel: Control
+
+
+func check(id: String, actual: Variant, expected: Variant) -> void:
+	super.check("power." + id, actual, expected)
+
+
+func _contrast(ink: Color, fill: Color) -> float:
+	var a := ink.srgb_to_linear().get_luminance()
+	var b := fill.srgb_to_linear().get_luminance()
+	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
+
+
+func _marked(id: String) -> bool:
+	var mark := panel.get_node_or_null(id + "/Active") as ColorRect
+	return mark and mark.is_visible_in_tree() and mark.size.y >= 2 and mark.mouse_filter == Control.MOUSE_FILTER_IGNORE
+
+
+func _hover(position: Vector2) -> Control:
+	var motion := InputEventMouseMotion.new()
+	motion.position = position
+	root.push_input(motion, true)
+	return root.gui_get_hovered_control()
+
+
+func _faces() -> Array:
+	var result := []
+	for id in ["Guide", "Stage", "Gear", "Flap", "Damp", "Brake", "Chute", "Secure"]:
+		result.append(panel.get_node(id).get_theme_stylebox("normal"))
+	return result
+
+
+func _layout(tag: String, primary: String, accent: Color) -> void:
+	var moved := []
+	var clipped := []
+	var flat := true
+	var contrast := true
+	var focus := true
+	var named := true
+	for id in RECTS:
+		var item: Control = panel.get_node(id)
+		if item.get_rect() != RECTS[id] or not item.is_visible_in_tree():
+			moved.append(id)
+		named = named and not item.accessibility_name.is_empty() and not item.accessibility_description.is_empty()
+		if not item is Button:
+			continue
+		var font := item.get_theme_font("font")
+		if font.get_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, -1, item.get_theme_font_size("font_size")).x > item.size.x:
+			clipped.append(id)
+		var idle: StyleBoxFlat = item.get_theme_stylebox("normal")
+		if id != primary:
+			flat = flat and idle.bg_color.a == 0 and idle.shadow_size == 0
+		var ring: StyleBoxFlat = item.get_theme_stylebox("focus")
+		focus = focus and ring.border_color == UI.FOCUS and ring.border_width_top >= 2 and \
+			(ring.expand_margin_top > ring.border_width_top or _contrast(ring.border_color, UI.PANEL.blend(idle.bg_color)) >= 3)
+		for state in ["normal", "hover", "pressed", "disabled"]:
+			var fill := UI.PANEL.blend(item.get_theme_stylebox(state).bg_color)
+			var key := "font_color" if state == "normal" else "font_%s_color" % state
+			contrast = contrast and _contrast(item.get_theme_color(key), fill) >= 4.5
+	check(tag+".positions", moved, [])
+	check(tag+".text", clipped, [])
+	check(tag+".primary", panel.get_node(primary).get_theme_stylebox("normal").bg_color, accent)
+	check(tag+".secondary", flat, true)
+	check(tag+".focus", focus, true)
+	check(tag+".contrast", contrast, true)
+	check(tag+".named", named, true)
+
+
+func _tap(path: String) -> void:
+	# Pause in the same frame so guidance cannot stage before manual takeover.
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = app.get_node(path).get_global_rect().get_center()
+		event.pressed = down
+		root.push_input(event, true)
+
+
+func _pad() -> void:
+	_layout("spire", "Guide", UI.PRIMARY)
+	check("bounds", panel.get_global_rect(), Rect2(1029, 133, 237, 506))
+	check("gear_setting", _marked("Gear") and panel.get_node("Gear").accessibility_description.contains("command")
+		and panel.get_node("Gear").accessibility_description.contains("100%"), true)
+	var shortcuts := {"Runway":"R", "Departure":"H", "Full":"Z", "Cut":"X", "Stage":"Enter",
+		"Gear":"G", "Flap":"F", "Brake":"B", "Chute":"P"}
+	check("keys", shortcuts.keys().all(func(id): return panel.get_node(id).accessibility_description.contains(
+		"Shortcut " + shortcuts[id])), true)
+	var at: Label = panel.get("_flight")
+	# The status shares its top two rows with the Runway and Departure targets.
+	for id in ["Runway", "Departure"]:
+		var button: Button = panel.get_node(id)
+		check(id+".edge", _hover(button.get_global_rect().end - Vector2.ONE) == button, true)
+	check("status", _hover(at.get_global_rect().get_center()) == at and at.get_tooltip() == at.text and
+		at.accessibility_name == at.text, true)
+	var before := line.snapshot()
+	var faces := _faces()
+	app.refresh()
+	check("stable", faces == _faces() and line.snapshot() == before, true)
+	await capture("power_rocket")
+	await press(KEY_H)
+	check("departure", app.get_node("Departure").is_visible_in_tree(), true)
+	await press(KEY_H)
+	await click("Power/Secure")
+	check("secured", line.active().state.secured and _marked("Secure") and panel.get_node("Secure").text == "Release", true)
+	await click("Power/Secure")
+	check("release", not line.active().state.secured and not _marked("Secure"), true)
+	await text_in("Power/Target", "165")
+	_tap("Power/Guide")
+	_tap("Time/Speed0")
+	check("target", line.computer().active() and line.computer().state.target_m == 165000.0 and
+		not panel.get_node("Target").editable and panel.get_node("Guide").text == "Take manual control", true)
+	_layout("takeover", "Guide", UI.SUN)
+	await capture("power_takeover")
+	await click("Power/Guide")
+	check("manual", not line.computer().active() and panel.get_node("Guide").text == "Guide to orbit" and
+		panel.get_node("Target").editable and panel.get_node("Guide").get_theme_stylebox("normal").bg_color == UI.PRIMARY, true)
+
+
+func _release() -> void:
+	panel.get_node("Throttle").value = 0.417
+	check("precision", is_equal_approx(line.active().state.controls.throttle, 0.417) and panel.get("_percent").text == "42 %", true)
+	await press(KEY_Z)
+	check("full", line.active().state.controls.throttle, 1.0)
+	root.gui_release_focus()
+	await press(KEY_ENTER)
+	check("stage", line.active().state.stage == 1 and panel.get_node("Stage").text.begins_with("Stage 1"), true)
+	await jump("5")
+	var s: Dictionary = line.active().state
+	check("instruments", panel.get("_thrust").text == "%.2f kN   •   %.1f kg/s" % [s.thrust_n * 0.001, s.flow_kg_s] and
+		panel.get("_fuel").text == "%.1f kg propellant" % s.fuel_kg, true)
+	await click("Power/Secure")
+	check("arm", s.secure_on_contact and _marked("Secure") and panel.get_node("Secure").text == "On contact", true)
+	await click("Power/Secure")
+	check("disarm", not s.secure_on_contact and not _marked("Secure"), true)
+	await click("Power/Stage")
+	check("spent", line.pieces().size() == 2 and panel.get_node("Stage").disabled and
+		panel.get_node("Stage").text == "Staging complete", true)
+	await press(KEY_X)
+	check("cut", line.active().state.controls.throttle, 0.0)
+	await press(KEY_P)
+	check("deploy", line.active().state.controls.parachute and _marked("Chute") and
+		panel.get_node("Chute").text.begins_with("Cut chute"), true)
+	await click("Power/Chute")
+	check("cut_chute", not line.active().state.controls.parachute and not _marked("Chute"), true)
+	await click("Flights")
+	await click("Report/Focus1")
+	check("detached", line.focus == 1 and panel.get_node("Guide").disabled and
+		panel.get_node("Guide").accessibility_description.contains("Detached"), true)
+
+
+func _aircraft(workshop: Workshop) -> void:
+	check("aircraft", workshop.library.example("swift") and workshop.rollout(), true)
+	app.present(workshop)
+	_layout("swift", "Stage", UI.PRIMARY)
+	await press(KEY_R)
+	check("runway", app.get_node("Aircraft").is_visible_in_tree(), true)
+	await press(KEY_R)
+	for pair in [["Gear", KEY_G], ["Flap", KEY_F], ["Brake", KEY_B]]:
+		var id: String = pair[0]
+		var key := id.to_lower()
+		var start: float = line.active().state.controls[key]
+		await press(pair[1])
+		var desc: String = panel.get_node(id).accessibility_description
+		check(key+".key", line.active().state.controls[key] == 1.0 - start and _marked(id) == (start == 0) and
+			desc.contains("command 100%" if start == 0 else "command 0%"), true)
+		await click("Power/" + id)
+		check(key+".click", line.active().state.controls[key] == start and _marked(id) == (start != 0), true)
+	await click("Power/Damp")
+	check("damp", line.active().state.controls.damping == 0.75 and _marked("Damp") and
+		panel.get_node("Damp").accessibility_description.contains("75%"), true)
+	await capture("power_aircraft")
+	await click("Flights")
+	await click("Report/Focus0")
+	check("rocket_again", line.selected == 0 and not _marked("Damp") and panel.get_node("Stage").disabled, true)
+	await click("Flights")
+	await click("Report/Focus2")
+	check("swift_again", line.selected == 1 and _marked("Damp") and not panel.get_node("Stage").disabled, true)
+	await click("Power/Damp")
+	check("damp_off", line.active().state.controls.damping == 0.0 and not _marked("Damp"), true)
+
+
+func run() -> void:
+	var workshop := Workshop.new()
+	line = workshop.line
+	check("launch", workshop.rollout(), true)
+	app = Deck.new()
+	root.add_child(app)
+	await process_frame
+	app.present(workshop)
+	panel = app.get_node("Power")
+	await _pad()
+	await _release()
+	await _aircraft(workshop)
+	app.queue_free()
+	await process_frame
+	print("DONE ", count)
+	quit(1 if failed else 0)

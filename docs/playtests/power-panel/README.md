@@ -1,0 +1,22 @@
+# Check the flight power panel
+
+Run `godot --path .` at 1280 × 800. Start with Spire in the vertical bay.
+
+1. Choose **Roll out**. On the right, **Guide to orbit** should stand out above **Stage 0**. Tab through the controls and look for the amber focus ring. Hover the flight status to read its full text. Press **H** to open and close **Departure**.
+2. Set the orbit target to 165 km and choose **Guide to orbit**, then **Pause**. Check the target and the gold **Take manual control** button. Click it and check that the target is editable again.
+3. Use **Assembly bay → Roll out** for a fresh, paused Spire. Click **Secure**, then **Release**. Press **Z** for full throttle and click **Stage 0**. Enter 5 seconds and choose **Advance**. Check thrust, flow and propellant. Click **Secure**, then **On contact** to arm and disarm capture.
+4. Click **Stage 1** and check for **Staging complete**. Press **X** to cut throttle. Press **P** and click **Cut chute** to toggle the parachute command. In **Flights**, select the detached stage and check that guidance is unavailable.
+5. Choose **Assembly bay → Aircraft bay → Roll out** with Swift. **Stage 0** now stands out. Press **R** to open and close **Runway**. Use **G**, **F** and **B** for gear, flaps and brakes. Click each control to reverse it. Click **Damp**, switch to Spire and back in **Flights**, then click **Damp** again.
+
+An underline marks an active setting. The tooltip describes the command. A gear command can be set even on a rocket with no landing gear.
+
+## Reproduce the checks
+
+```sh
+python3 tools/check.py --suite power_panel --phase-timeout 0
+python3 tools/check.py --suite flyline_ui --phase-timeout 0
+python3 tools/check.py --suite relaunch_controls --phase-timeout 0
+python3 tools/check.py --suite power_panel --rendered --phase-timeout 0
+```
+
+The rendered run captures `power_rocket.png`, `power_takeover.png` and `power_aircraft.png`.
