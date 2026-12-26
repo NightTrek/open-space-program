@@ -1,0 +1,9 @@
+{
+  "suite": "placement_menu",
+  "script": "drafting/placement_menu.gd",
+  "phases": [{"id": "placement_menu", "checks": 33}],
+  "screenshots": {
+    "PROGRAM.render.placement_idle": "placement_idle.png",
+    "PROGRAM.render.placement_pair": "placement_pair.png"
+  }
+}

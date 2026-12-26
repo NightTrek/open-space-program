@@ -7,6 +7,8 @@ const Fields = preload("res://client/controls/inputs.gd")
 const UI = preload("res://client/program/palette.gd")
 const Row = preload("res://client/drafting/part_row.gd")
 const Placement = preload("res://core/drafting/placement.gd")
+const SURFACE := Color("24282c")
+enum NextPart { NONE, STAGE, RESTORED_FIT }
 signal large_placement(work: Placement)
 signal changed
 signal preview_changed
@@ -43,15 +45,29 @@ var _label: Label
 var _count: Label
 var _meta: Label
 var _fill_label: Label
+var _panel := Panel.new()
+var _mount_controls: Array
+var _next_part := NextPart.NONE
 
 
 func _ready() -> void:
-	UI.panel(self, Rect2(0, 0, 325, 638))
-	UI.text(self, Rect2(15, 9, 127, 29), "Assembly", 19).name = "Heading"
-	_count = UI.text(self, Rect2(141, 9, 167, 28), "", 14, UI.LIME, true)
+	var surface := UI.box(SURFACE, 0)
+	surface.border_width_left = 1
+	surface.border_color = UI.EDGE
+	_panel.add_theme_stylebox_override("panel", surface)
+	_panel.mouse_filter = MOUSE_FILTER_IGNORE
+	_panel.size = Vector2(325, 638)
+	add_child(_panel)
+	UI.text(self, Rect2(15, 9, 120, 29), "Assembly", 19).name = "Heading"
+	_count = UI.text(self, Rect2(141, 9, 167, 28), "", 14, UI.SUB, true)
 	UI.button(self, "Prev", Rect2(14, 45, 37, 39), "‹", _cycle.bind(-1), false, 21)
 	Fields.picker(self, "Installed", Rect2(57, 45, 211, 39), [], _choose_host)
 	UI.button(self, "Next", Rect2(274, 45, 37, 39), "›", _cycle.bind(1), false, 21)
+	$Prev.accessibility_name = "Previous installed part"
+	$Next.accessibility_name = "Next installed part"
+	$Installed.accessibility_name = "Assembly host"
+	for button in [$Prev, $Next]:
+		_option_style(button, false)
 	_meta = UI.text(self, Rect2(15, 89, 295, 27), "", 14, UI.SUB)
 	_meta.name = "HostInfo"
 	var i := 0
@@ -68,10 +84,13 @@ func _ready() -> void:
 
 func _attachments() -> Array:
 	var first := get_child_count()
-	_label = UI.text(self, Rect2(15, 174, 295, 29), "", 16, UI.LIME)
+	_label = UI.text(self, Rect2(15, 174, 295, 29), "", 17)
 	_label.name = "Candidate"
+	var mounts := get_child_count()
 	Fields.picker(self, "Socket", Rect2(14, 212, 145, 36), [], _socket)
 	Fields.picker(self, "Mate", Rect2(166, 212, 145, 36), [], _mate)
+	$Socket.accessibility_name = "Host socket"
+	$Mate.accessibility_name = "Incoming connector"
 	for i in 3:
 		var action: String = ["Below", "Side", "Surface"][i]
 		UI.button(self, action, Rect2(14 + 101 * i, 255, 95, 35), action, _preset.bind(action), false, 14)
@@ -79,16 +98,21 @@ func _attachments() -> Array:
 	for i in 3:
 		var sym: String = ["Single", "Mirror", "Radial"][i]
 		UI.button(self, sym, Rect2(14 + i * 76, 330, 70, 35), sym, _pattern.bind(sym), false, 14)
+	_mount_controls = get_children().slice(mounts)
 	_input_box("Count", Rect2(242, 330, 69, 35), "4")
+	$Count.accessibility_name = "Radial copies"
+	UI.text(self, Rect2(242, 298, 69, 29), "Copies", 14, UI.SUB).name = "Copies"
 	for i in 3:
 		var key: String = ["StandOff", "Twist", "Ignition"][i]
 		var copy: String = ["Gap · m", "Twist · °", "Stage"][i]
 		var caption := UI.text(self, Rect2(15 + i * 101, 376, 93, 26), copy, 14, UI.SUB)
-		if key == "Ignition":
-			caption.name = "StageCaption"
+		caption.name = ["GapCaption", "TwistCaption", "StageCaption"][i]
 		_input_box(key, Rect2(14 + i * 101, 405, 95, 36), "0")
+		get_node(key).accessibility_name = copy
 	UI.button(self, "ResetFit", Rect2(14, 456, 297, 35), "Reset placement", reset_placement, false, 14)
 	UI.button(self, "CancelAssembly", Rect2(166, 456, 145, 35), "Cancel", cancel_assembly, false, 14)
+	_option_style($ResetFit, false)
+	_option_style($CancelAssembly, false)
 	_stage_menu()
 	UI.button(self, "Commit", Rect2(14, 508, 297, 50), "Attach part", commit, true, 17)
 	return get_children().slice(first)
@@ -214,6 +238,7 @@ func _pattern(kind: String) -> void:
 ## host decides whether to retain or reset numeric placement settings.
 func begin_design() -> void:
 	cancel_assembly(false)
+	_next_part = NextPart.NONE
 	choice = ""
 	mode = "Attach"
 	_copy = 0
@@ -230,6 +255,7 @@ func begin_design() -> void:
 
 
 func reset_placement() -> void:
+	_next_part = NextPart.NONE
 	_copy = 0
 	_moving = false
 	symmetry = "single"
@@ -358,18 +384,22 @@ func cancel_assembly(refresh := true) -> void:
 	$Twist.text = _previous.twist
 	$Count.text = _previous.count
 	_previous = {}
+	_next_part = NextPart.RESTORED_FIT
 	_attachment_controls()
 	if refresh:
 		open_tab("Attach")
-		$Attach.grab_focus()
+		_restore_focus($CancelAssembly)
+
+
+func _restore_focus(previous: Control) -> void:
+	var target: Control = $Attach if $Attach.is_visible_in_tree() else previous.find_prev_valid_focus()
+	if target and target.is_visible_in_tree():
+		target.grab_focus()
 
 
 func _attachment_controls() -> void:
 	var placing := _fit != null
 	$Heading.text = "Host" if placing else "Assembly"
-	$CancelAssembly.visible = placing
-	$AssemblyStages.visible = placing
-	$Ignition.visible = not placing
 	$StageCaption.text = "Stages" if placing else "Stage"
 	$ResetFit.size.x = 145 if placing else 297
 	$ResetFit.text = "Reset fit" if placing else "Reset placement"
@@ -388,6 +418,108 @@ func _attachment_controls() -> void:
 		label.tooltip_text = ""
 
 
+func _layout() -> void:
+	var focus := get_viewport().gui_get_focus_owner()
+	var host: bool = bench.selected != 0
+	var pending := mode == "Attach" and not _candidate_part().is_empty()
+	var expanded := host and (pending or mode != "Attach")
+	$Heading.visible = expanded or not host
+	$Heading.size.x = 120 if host else 295
+	_count.visible = expanded
+	_meta.visible = expanded
+	for control in [$Prev, $Installed, $Next]:
+		control.visible = host
+		control.position.y = 45 if expanded else 10
+	for tab in _tabs.values():
+		tab.visible = host
+		tab.position.y = 125 if expanded else 55
+	_help.position.y = 571 if expanded else 99
+	_help.size = Vector2(294, 59 if expanded else 36)
+	var height := _attachment_layout(host, pending) if mode == "Attach" else 638
+	_panel.size.y = height
+	size.y = height
+	if focus and is_ancestor_of(focus) and not focus.is_visible_in_tree():
+		_restore_focus(focus)
+
+
+## A first part has no receiving socket. Between installations retain only
+## the next stage or the fit restored from before an assembly preview.
+func _attachment_layout(host: bool, pending: bool) -> int:
+	var mounted := host and pending
+	var first := pending and not host
+	var restored := host and not pending and _next_part == NextPart.RESTORED_FIT
+	var staging := host and not pending and _next_part == NextPart.STAGE
+	for control in _mount_controls:
+		control.visible = mounted
+	$Count.visible = mounted and $Count.editable
+	$Copies.visible = $Count.visible
+	var width := 70 if $Count.visible else 95
+	for i in 3:
+		var button: Button = [$Single, $Mirror, $Radial][i]
+		button.position.x = 14 + i * (width + 6)
+		button.size.x = width
+	_label.visible = pending
+	_label.position.y = 45 if first else 174
+	$Commit.visible = pending
+	$Commit.position.y = 180 if first else 508
+	$AssemblyStages.visible = _fit != null
+	$CancelAssembly.visible = _fit != null
+	$CancelAssembly.size.x = 297 if first else 145
+	$CancelAssembly.position = Vector2(14, 133) if first else Vector2(166, 456)
+	$ResetFit.visible = mounted or restored or (first and not _fit)
+	$ResetFit.position.y = 215 if restored else 456
+	$Ignition.visible = not _fit and (pending or restored or staging)
+	$StageCaption.visible = $Ignition.visible or $AssemblyStages.visible
+	$StageCaption.position = Vector2(217, 139 if restored else 376)
+	$StageCaption.size.x = 93
+	$Ignition.position.y = 168 if restored else 405
+	$AssemblyStages.position.y = 86 if first else 405
+	for caption in [$GapCaption, $TwistCaption]:
+		caption.visible = mounted or restored
+		caption.position.y = $StageCaption.position.y
+	for field in [$StandOff, $Twist]:
+		field.visible = mounted or restored
+		field.position.y = $Ignition.position.y
+	if mounted:
+		return 638
+	if first:
+		$Heading.text = "First assembly" if _fit else "First part"
+		$StageCaption.position = Vector2(15, 91)
+		$Ignition.position.y = 86
+		$ResetFit.position.y = 133
+		_help.position.y = 238
+		_help.size.y = 59
+		return 308
+	if not host:
+		$Heading.text = "Empty design"
+		_help.position.y = 45
+		return 92
+	if restored:
+		return 262
+	if staging:
+		_help.size.x = 127
+		$StageCaption.position = Vector2(152, 104)
+		$StageCaption.size.x = 60
+		$Ignition.position.y = 99
+	return 144
+
+
+func _option_style(button: Button, active: bool, tab := false) -> void:
+	UI.paint(button, UI.SELECTED if active and not tab else SURFACE, UI.LIME if active else UI.SUB)
+	for state in ["normal", "hover", "pressed"]:
+		var face := button.get_theme_stylebox(state) as StyleBoxFlat
+		if tab and not active:
+			face.border_color = face.bg_color.lightened(0.055)
+			face.shadow_color = Color("10121440")
+		else:
+			face.shadow_size = 0
+			face.border_width_top = 0
+		if tab and active:
+			face.border_color = UI.LIME
+			face.border_width_bottom = 2
+			face.content_margin_bottom = 0
+
+
 func set_candidate(id: String) -> void:
 	cancel_assembly(false)
 	choice = id
@@ -402,7 +534,7 @@ func open_tab(tab: String) -> void:
 		cancel_assembly(false)
 	mode = tab
 	for key in _tabs:
-		UI.paint(_tabs[key], UI.SELECTED if tab == key else UI.EDGE, UI.LIME if tab == key else UI.SUB)
+		_option_style(_tabs[key], tab == key, true)
 		for child in _visible[key]:
 			child.visible = key == tab
 	if mode == "Attach":
@@ -492,15 +624,18 @@ func preview() -> void:
 	if mode == "Attach":
 		var id := _candidate_part()
 		for key in ["single", "mirror", "radial"]:
-			UI.paint(get_node(key.capitalize()), UI.SELECTED if symmetry == key else UI.EDGE, UI.LIME if symmetry == key else UI.SUB)
+			_option_style(get_node(key.capitalize()), symmetry == key)
 		var single: bool = _moving or (_fit != null and not bench.selected)
 		$Count.editable = symmetry == "radial" and not single
 		$Mirror.disabled = single
 		$Radial.disabled = single
 		$Surface.disabled = not bench.selected
-		UI.paint($Surface, UI.SELECTED if pick_surface else UI.EDGE, UI.LIME if pick_surface else UI.SUB)
+		_option_style($Below, port == "bottom")
+		_option_style($Side, port == "starboard")
+		_option_style($Surface, pick_surface)
 		if _fit:
 			_preview_assembly()
+			_layout()
 			preview_changed.emit()
 			return
 		var count: int = bench.descendants(_copy).size() if _copy else 0
@@ -519,7 +654,13 @@ func preview() -> void:
 			$Commit.text = "Attach %d parts" % total if total > 1 else "Attach part"
 		$Commit.disabled = not candidate.get("ok", false)
 		if not id:
-			_help.text = "Choose hardware from the catalog. Pick a mounting point on the vehicle."
+			_help.text = "Choose a part from the catalog."
+			if not bench.selected:
+				_help.text = "Choose your first part from the catalog."
+			elif _next_part == NextPart.STAGE:
+				_help.text = "Select next part"
+			elif _next_part == NextPart.RESTORED_FIT:
+				_help.text = "Settings for the next catalog part"
 		elif not candidate.ok:
 			_help.text = candidate.reason
 		elif candidate.repetitions > candidate.placements.size():
@@ -527,8 +668,11 @@ func preview() -> void:
 				candidate.placements.size(), candidate.repetitions]
 		elif _copy:
 			_help.text = "Select the new parent in the scene or list. Children stay connected."
+		elif not bench.selected:
+			_help.text = "This part starts the vehicle."
 		else:
-			_help.text = "Preview only. Attach to apply. Drag to orbit, wheel to zoom, right-drag to pan."
+			_help.text = "Pick a connector on the vehicle or choose a socket above."
+	_layout()
 	preview_changed.emit()
 
 
@@ -618,6 +762,7 @@ func accept(work: Placement) -> void:
 
 
 func _applied() -> void:
+	_next_part = NextPart.STAGE
 	cancel_assembly(false)
 	_copy = 0
 	_moving = false
