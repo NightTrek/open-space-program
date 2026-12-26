@@ -135,6 +135,8 @@ For hosted CI, verify the current PR head, base and actual merge tree, workflow 
 
 Use [the board guide](agent-coordination.md) for claiming, drafts, shared contracts and retries. `python3 tools/dev.py exercise --agents 10000 --json` replays synthetic claim replacements, delayed releases, draft markers, renamed files and later task conflicts in isolated temporary storage. It uses serial SQLite batches in one process. It cannot predict network performance or simultaneous writer throughput. The count is an input you can change. There is no timing threshold. The separate `python3 -B tools/devtools/test_processes.py` check uses four spawned workers and a real disposable database. It is included in `quick`.
 
+[Replay a real scheduling mistake](agent-coordination.md#check-the-next-batch-against-actual-files) to see how a changed file can block a future assignment even when the first batch stays identical.
+
 The most useful parallelism comes from **independent questions**. For a suspicious restore, one reviewer can trace state, another can test the fixture, and a third can check the public contract while the assigned writer works in a separate checkout. The lead challenges each report, reproduces the strongest issue and records one decision. Refresh the integrated tree before reusing a result. Change the split when coordination costs more than the work it saves.
 
 ## Optional presets

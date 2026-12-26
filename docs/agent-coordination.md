@@ -68,6 +68,21 @@ Omit `--summary` to see which current tasks have comments. In `discussion`, comp
 
 You can supply `--pulls pulls.json` alongside a comment stream or pass both feeds as files. Only one can come from standard input. Use trusted local files and keep raw text out of Git. The queries above are read-only.
 
+### Check the next batch against actual files
+
+During the [M59 review](https://github.com/NightTrek/open-space-program/issues/102#issuecomment-8098346491) a snapshot of 23 open PRs and 247 comments produced 20 possible starts. Sixteen already had discussions to inspect. When we included all 147 file entries the first batch stayed the same, but one proposed successor disappeared. [PR #95](https://github.com/NightTrek/open-space-program/pull/95) changed a shared palette covered by the older M5-08 scope.
+
+Reproduce this with two small offline inputs. They contain just the PR fields needed to show the difference. Use a disposable checkout without existing claims. This is a planning example for a historical task.
+
+```sh
+printf '%s\n' '{"number":95}' | \
+  python3 tools/parallel.py --pulls - --task M5-04 M5-05 M5-06 M5-08
+printf '%s\n' '{"number":95,"files":[{"status":"modified","filename":"client/program/palette.gd"}]}' | \
+  python3 tools/parallel.py --pulls - --task M5-04 M5-05 M5-06 M5-08
+```
+
+With the [example task graph](https://github.com/NightTrek/open-space-program/tree/4167df394776632a6e91da8b9779515ff932e9f9/tasks) the first result includes M5-08 in `next_if_batch_recorded`. The second adds `files: [95]` under `excluded` for M5-08. Check the actual dependency state, PR heads, file lists including previous filenames and current conversation again before assigning the next batch. A task or file name alone cannot tell you whether two writers agreed to share it.
+
 ### Estimate a run across several workers
 
 ```sh
