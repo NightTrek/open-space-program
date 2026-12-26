@@ -1,6 +1,7 @@
 extends Control
 ## Presentation controller for one range session. The simulation owns the
 ## epochs and events. Time spent drawing only affects how soon we show them.
+const Caption = preload("res://client/controls/caption.gd")
 const Workshop = preload("res://core/flightline/workshop.gd")
 const UI = preload("res://client/program/palette.gd")
 const Exterior = preload("res://client/sky/view.gd")
@@ -273,7 +274,7 @@ func refresh(backlog := false) -> void:
 	UI.paint($Burns, UI.SUN if armed else Color("194842"), UI.DARK if armed else UI.SEA)
 	var craft = line.active()
 	var s: Dictionary = craft.state
-	_title.text = "%02d   /   %s" % [line.current().id, s.name]
+	_title.text = "%02d   /   %s" % [line.current().id, Caption.single_line(s.name)]
 	if line.focus:
 		_title.text += " · %d" % line.focus
 	_title.tooltip_text = _title.text

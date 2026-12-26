@@ -1,6 +1,7 @@
 extends "res://client/flightline/oriel/panel.gd"
 ## Oriel observes, never issues commands. A mark belongs to this view of
 ## one live piece in its current frame, outside the workshop save.
+const Caption = preload("res://client/controls/caption.gd")
 const Home = preload("res://core/flightline/home_bearing.gd")
 const Guidance = preload("res://client/controls/guidance.gd")
 signal back
@@ -70,7 +71,7 @@ func sync_flight(message := "") -> void:
 	var line = _deck.session.line
 	_read(line)
 	var title := "%s    /    %s" % [line.active().state.name, line.primary_id().capitalize()]
-	display(reading, title, Guidance.read(line).label, message if message else _message(), watching)
+	display(reading, Caption.single_line(title), Guidance.read(line).label, message if message else _message(), watching)
 	if _first:
 		_first = false
 		$Back.grab_focus()

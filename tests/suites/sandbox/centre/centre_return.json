@@ -1,0 +1,5 @@
+{
+  "suite": "centre_return",
+  "script": "sandbox/centre/return.gd",
+  "phases": [{"id": "centre_return", "checks": 40}]
+}

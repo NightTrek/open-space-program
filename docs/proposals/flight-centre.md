@@ -7,6 +7,8 @@
 - **Pause and resume.** Opening the centre uses the existing deck exit path. Time stops, held inputs settle, and Oriel's temporary display is put away. Returning leaves the clock paused. Preserving a running time multiplier would save a click but could fly through a maneuver while the player is still finding the controls.
 - **Browse and act.** The list previews a row before switching. An immediate switch would be quicker but would change the active flight even if the player was comparing fuel or distance before saving. The existing Flight range button still takes you straight to the current vehicle.
 - **Input.** The orbital mark and F1 toggle the centre. The top navigation strip consumes activation of a focused button before deck shortcuts. In the first failing case, Enter on navigation could send a command to flight. Review key placement, gamepad focus, text editing, first visits to long lists and accessibility names after opening an empty checkpoint. Existing key bindings outside navigation still apply.
+- **Workshop dialogs.** Returning to the same bench with Back preserves the open dialog, its draft and its focus when available. After a pointer visit, the dialog can focus Close. Picking a bay or restoring a checkpoint instead presents the selected design afresh. Review the distinction with keyboard and controller users. An earlier build lost all the rows in the Library and an unsaved launch point after a round trip. [The regression](../../tests/sandbox/centre/return.gd) covers the Library, launch coordinates, assembly search and an explicit bay change.
+- **Titles.** Single-line labels show mandatory line breaks as spaces. This keeps design IDs, fuel and mass visible when a copied title contains a Unicode separator. [The title journey](../../tests/sandbox/centre/titles.gd) follows a name from the editor to the bay, flight deck, roster, Oriel and a restored checkpoint. The original title remains editable and is saved exactly. Review readability and screen reader behavior with multilingual designs.
 - **Rendering.** Both bay previews and the robot use the real 3D assets. The centre loads on first request and refreshes the fleet on entry or a rejected command. A miniature is rebuilt only for a changed design. Review first-open cost and usability with large designs. The roster currently builds one control per live body. No benchmark here establishes an upper bound on the number of ships.
 
 ## Ownership and lifetime
@@ -20,6 +22,8 @@
 ```sh
 python3 tools/check.py --suite centre_roster
 python3 tools/check.py --suite centre_input
+python3 tools/check.py --suite centre_return
+python3 tools/check.py --suite centre_titles
 python3 tools/check.py --suite centre_day
 python3 tools/check.py --rendered --suite centre_day
 python3 tools/check.py --rendered --suite sandbox_day
