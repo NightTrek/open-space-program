@@ -43,6 +43,57 @@ func _stay_open() -> void:
 	check("dismiss", not menu.visible and app.get_node(FILES).has_focus(), true)
 
 
+func _focus_target(previous: Control = null) -> String:
+	var owner := root.gui_get_focus_owner()
+	if _inside(previous):
+		return "Library"
+	return str(app.get_path_to(owner)) if owner else "None"
+
+
+func _cancelled_save() -> void:
+	await click(FILES)
+	var save: Button = app.get_node("Nav/Save")
+	var at := save.get_global_rect().get_center()
+	var outside := at + Vector2(0, save.size.y * 2)
+	for key in [KEY_DOWN, KEY_TAB]:
+		var id := "cancel." + OS.get_keycode_string(key)
+		# Move onto Save, press it, drag into the workshop, then release.
+		for down in [true, false]:
+			var motion := InputEventMouseMotion.new()
+			motion.position = at if down else outside
+			if not down:
+				motion.relative = outside - at
+				motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+			root.push_input(motion, true)
+			await process_frame
+			var button := InputEventMouseButton.new()
+			button.position = motion.position
+			button.button_index = MOUSE_BUTTON_LEFT
+			button.pressed = down
+			if down:
+				button.button_mask = MOUSE_BUTTON_MASK_LEFT
+			root.push_input(button, true)
+			await process_frame
+			if down:
+				check(id + ".pressed", save.is_pressed(), true)
+		check(id + ".cancelled", not save.is_pressed() and not FileAccess.file_exists(app.slot + ".workshop"), true)
+		check(id + ".focus", _focus_target(), "Library")
+		for i in (3 if key == KEY_TAB else 1):
+			var before := root.gui_get_focus_owner()
+			await press(key)
+			check(id + ".move%d" % i, _focus_target(before), "Library")
+	await press(KEY_ESCAPE)
+	check("cancel.dismiss", not menu.visible and app.get_node(FILES).has_focus(), true)
+	await click("Nav/Workshop")
+	check("cancel.header_click", app.get_node("Nav/Workshop").has_focus(), true)
+	await press(KEY_TAB)
+	check("cancel.header_keyboard", app.get_node("Nav/Range").has_focus(), true)
+	var commands := []
+	app.nav.action.connect(func(id): commands.append(id), CONNECT_ONE_SHOT)
+	await press(KEY_ENTER)
+	check("cancel.header_activation", commands, ["Range"])
+
+
 func _save_and_activate() -> void:
 	await click(FILES)
 	await click("Nav/Save")
@@ -100,6 +151,7 @@ func run() -> void:
 	menu = app.get_node(SHEET)
 	original = app.session.snapshot().duplicate(true)
 	await _stay_open()
+	await _cancelled_save()
 	await _save_and_activate()
 	await _navigation()
 	await click("Workshop/Site")

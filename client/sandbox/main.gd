@@ -34,6 +34,7 @@ func _ready() -> void:
 	bay.resume_range.connect(show_page.bind("Range"))
 	bay.backup.connect(read_save.bind(true))
 	_mount("Workshop", bay)
+	bay.popup.visibility_changed.connect(_library_focus)
 	show_page("Workshop")
 	if "--self-test" in OS.get_cmdline_user_args():
 		preload("res://client/sandbox/checkride.gd").run(self)
@@ -162,6 +163,14 @@ func _update_bar() -> void:
 	nav.present(page, session.library.bench.bay, session.line)
 
 
+func _library_focus() -> void:
+	# Keep header clicks and shortcuts live without moving keyboard focus
+	# out of the Library, even if a press is dragged off and cancelled.
+	var overlay = panels.Workshop.popup
+	var library_open: bool = overlay.is_visible_in_tree() and overlay.mode == "Files"
+	nav.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED if library_open else FOCUS_BEHAVIOR_INHERITED
+
+
 func _process(_delta: float) -> void:
 	_update_bar()
 
@@ -208,10 +217,3 @@ func _action(id: String) -> void:
 		"Restore": read_save()
 		"Backup": read_save(true)
 	_update_bar()
-	# Clicking the header moves focus outside the Library's navigation loop.
-	# Keep the current row on a shortcut or return from the flight centre.
-	var overlay = panels.Workshop.popup
-	if overlay.is_visible_in_tree() and overlay.mode == "Files":
-		var owner := get_viewport().gui_get_focus_owner()
-		if not owner or not overlay.is_ancestor_of(owner):
-			overlay.get_node("Close").grab_focus()
