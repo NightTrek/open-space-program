@@ -6,7 +6,6 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
-import sys
 
 ROOT = Path(__file__).resolve().parent
 Z3_BANNER = re.compile(r"Z3 (?:version )?[0-9]+(?:\.[0-9]+)+(?: - [0-9]+ bit| C API)?")
@@ -86,8 +85,8 @@ def library(name, model):
 
 
 def solve(args, model):
-    tool = args.z3 or shutil.which("z3")
-    if tool and not args.library:
+    tool = None if args.library else (args.z3 or shutil.which("z3"))
+    if tool:
         version = subprocess.check_output([tool, "-version"], text=True, stderr=subprocess.STDOUT).strip()
         output = subprocess.check_output([tool, "-smt2", str(model)], text=True, stderr=subprocess.STDOUT)
     else:
@@ -104,10 +103,16 @@ def main(models=None):
     import json
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--z3")
-    modes.add_argument("--library")
+    modes.add_argument("--z3", action="append", metavar="EXECUTABLE")
+    modes.add_argument("--library", action="append", metavar="LIBZ3")
     parser.add_argument("--json", action="store_true", help="Print all checked solver answers as JSON")
     args = parser.parse_args()
+    for key in ("z3", "library"):
+        choices = getattr(args, key)
+        if choices is not None:
+            if len(choices) != 1 or not choices[0].strip():
+                parser.error(f"Specify one nonempty --{key} path, or omit it for automatic discovery.")
+            setattr(args, key, choices[0])
     evidence = {}
     try:
         for name in models or MODELS:

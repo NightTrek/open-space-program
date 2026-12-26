@@ -83,7 +83,7 @@ def main(argv=None):
         tests = sum(row["tests"] or 0 for row in rows)
         skipped = sum(row["skipped"] or 0 for row in rows)
         print(f"unittest reported {tests} tests including {skipped} skipped")
-        for command, row in zip(commands, rows):
+        for command, row in zip(commands, rows, strict=True):
             if row["status"] != "passed":
                 print(f"{row['status']} · rerun {row['command']}")
             elif Path(command[0]).name.startswith("test_") and (not row["tests"] or row["skipped"]):

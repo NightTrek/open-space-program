@@ -186,7 +186,7 @@ class CheckerTest(unittest.TestCase):
     def test_boolean_counts_are_diagnostic_mismatches(self):
         old = check.model.Observation(0, "headless", True)
         for field, event in (("stale", old), ("malformed", None)):
-            def wrong_type(expected, receipts):
+            def wrong_type(expected, receipts, field=field):
                 return replace(decide(expected, receipts), **{field: True})
 
             expected = check.model.oracle(1, (event,))

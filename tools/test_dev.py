@@ -191,6 +191,48 @@ class FullRun(unittest.TestCase):
                 self.assertFalse((self.destination / "receipt.json").exists())
                 self.assertTrue((self.destination / "intake.json").exists())
 
+    def assert_snapshot_rejected(self):
+        self.assertEqual(self.run_full(), (1, []))
+        self.assertEqual([p.name for p in self.destination.iterdir()], ["intake.json"])
+        intake = json.loads((self.destination / "intake.json").read_text())
+        self.assertEqual(intake["tree"], self.git("rev-parse", "HEAD^{tree}"))
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_export_substitution_cannot_change_the_tested_blob(self):
+        (self.project / ".gitattributes").write_bytes(b"stamp export-subst\n")
+        (self.project / "stamp").write_bytes(b"$Format:%H$")
+        self.git("add", ".gitattributes", "stamp")
+        self.git("commit", "-qm", "expand stamp on export")
+        self.assert_snapshot_rejected()
+
+    def test_tracked_reports_cannot_supply_a_new_attempt(self):
+        folder = self.project / "reports"
+        folder.mkdir()
+        reports(folder)
+        self.git("add", "-f", "reports")
+        self.git("commit", "-qm", "old successful reports")
+        self.assert_snapshot_rejected()
+
+    def test_linked_worktree_with_sha256_objects(self):
+        self.project = self.base / "sha256"
+        self.project.mkdir()
+        try:
+            self.git("init", "--quiet", "--object-format=sha256")
+        except subprocess.CalledProcessError:
+            self.skipTest("Git lacks SHA-256 repository support")
+        (self.project / "start").write_bytes(b"current")
+        self.git("add", "start")
+        self.git("-c", "commit.gpgsign=false", "commit", "-qm", "linked snapshot")
+        self.initial = self.git("rev-parse", "HEAD")
+        self.assertEqual(len(self.initial), 64)
+        linked = self.base / "linked worktree"
+        self.git("worktree", "add", "--quiet", "--detach", str(linked), self.initial)
+        self.project = linked
+        self.assertEqual(self.run_full(), (0, ["headless", "rendered", "self-test"]))
+        intake = json.loads((self.destination / "intake.json").read_text())
+        self.assertEqual(intake["head"], self.initial)
+        self.assertEqual(intake["tree"], self.git("rev-parse", "HEAD^{tree}"))
+
     def test_unrelated_or_dirty_input_never_gets_a_current_label(self):
         foreign = self.git("commit-tree", self.tree, "-m", "unrelated")
         for supplied in (foreign, "missing", "--help", ""):

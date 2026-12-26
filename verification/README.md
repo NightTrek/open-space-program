@@ -27,7 +27,7 @@ Use `python3 tools/dev.py proof` with the same options. `--list` shows check nam
 | `--only NAME` | Runs the named check. Coast and staging include their controls. For a focused propellant run, select `meter_mutation` separately to include the damaged meter. |
 | `--prove` | Adds all six SMT-LIB files to any selection. Use `--only solver` to run those files alone. |
 
-Only the solver needs a local Z3 executable or library. No software is downloaded. Use `python3 -B verification/solver.py --z3 EXECUTABLE` or `--library LIBZ3` to choose a trusted installation explicitly. For just the review replay and its own SMT model, use `python3 -B verification/review/check.py --prove --json`.
+Only the solver needs a local Z3 executable or library. No software is downloaded. Use `python3 -B verification/solver.py --z3 EXECUTABLE` or `--library LIBZ3` to choose a trusted installation explicitly. A repeated or empty path exits 2 before solver discovery. Omit both selectors to search for the CLI and then the shared library. For just the review replay and its own SMT model, use `python3 -B verification/review/check.py --prove --json`.
 
 The JSON report lists the selected checks, their evidence, relevant versions and whether a solver was requested. If one fails, the runner completes the other independent checks and exits 1. Run the failed check’s `commands` locally for details. The summary includes the invalid field or process exit code when available. It rejects unexpected report fields and unrecognized tool banners, omits raw logs and summarizes unfamiliar SQLite integrity errors. Review it before sharing.
 

@@ -71,6 +71,39 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn(solver.PROPELLANT, errors.getvalue())
         self.assertNotIn("private", errors.getvalue())
 
+    def test_explicit_solver_selection_cannot_be_shadowed_or_empty(self):
+        for flag in ("--z3", "--library"):
+            for options in ([flag, ""], [flag, "private-input", flag + "=other-input"]):
+                with self.subTest(options=options):
+                    with (patch("sys.argv", ["solver.py", "--json", *options]),
+                          patch.object(solver, "solve") as invoke, redirect_stderr(io.StringIO()) as errors,
+                          redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as caught):
+                        solver.main([solver.REVIEW])
+                    self.assertEqual(caught.exception.code, 2)
+                    self.assertNotIn("private-input", errors.getvalue())
+                    invoke.assert_not_called()
+
+    def test_explicit_library_keeps_its_identity_and_errors_private(self):
+        model = solver.REVIEW
+        expected = solver.MODELS[model]
+        replies = "\n".join(item for row in expected for item in row)
+        with (patch("sys.argv", ["solver.py", "--library", "private-input", "--json"]),
+              patch.object(solver, "library", return_value=(Z3_BANNER, replies)) as solve,
+              patch.object(subprocess, "check_output") as cli, redirect_stdout(io.StringIO()) as out):
+            solver.main([model])
+        solve.assert_called_once_with("private-input", solver.ROOT / model)
+        cli.assert_not_called()
+        self.assertEqual(json.loads(out.getvalue())[model]["answers"], solver.check(replies, expected))
+        self.assertNotIn("private-input", out.getvalue())
+        with (patch("sys.argv", ["solver.py", "--library", "private-input", "--json"]),
+              patch.object(solver, "library", side_effect=OSError("private-input")),
+              redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as errors,
+              self.assertRaises(SystemExit) as caught):
+            solver.main([model])
+        self.assertEqual(caught.exception.code, 1)
+        self.assertEqual(out.getvalue(), "")
+        self.assertNotIn("private-input", errors.getvalue())
+
     def test_json_is_neither_a_proof_nor_automatically_valid_evidence(self):
         for report in ['{}', '[]', '{"status":"failed"}', '{"ok":false}', '{"count":null}',
                        '{"result":{"status":"failed"}}', '{"results":[{"ok":0}]}',
@@ -245,7 +278,7 @@ class TrialTests(unittest.TestCase):
                        dict(circle=dict(clean["circle"], log="/private")),
                        dict(circle=dict(clean["circle"], quarter=dict(clean["circle"]["quarter"], log="/private")))):
             report = clean | change
-            summary = run.assess({"coast": lambda: self.measure("coast/check.py", report)})
+            summary = run.assess({"coast": lambda report=report: self.measure("coast/check.py", report)})
             with self.subTest(change=next(iter(change))):
                 self.assertEqual(summary["status"], "failed")
                 self.assertNotIn("private", json.dumps(summary))

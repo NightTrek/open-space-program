@@ -199,32 +199,79 @@ class ArchiveTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 observed.compare(EXPECTED, bad)
 
-    def call(self, *args, source=None):
+    def cli(self, *args, source=None):
         console = io.StringIO()
         with redirect_stdout(console), redirect_stderr(console):
-            status = main([str(source or self.folder), "--json", *args], registry=REGISTRY)
+            status = main([str(source or self.folder), *args], registry=REGISTRY)
         text = console.getvalue()
         self.assertNotIn(str(self.root), text)
+        return status, text
+
+    def call(self, *args, source=None):
+        status, text = self.cli("--json", *args, source=source)
         return status, json.loads(text)
+
+    def receipt_options(self):
+        receipt = self.root / "receipt.json"
+        receipt.write_text(json.dumps(inspect_bundle(self.folder, REGISTRY).manifest(EXPECTED)))
+        return ["--receipt", str(receipt), "--base", EXPECTED.base, "--head", EXPECTED.head,
+                "--tree", EXPECTED.tree, "--attempt", EXPECTED.attempt]
+
+    def test_plain_text_distinguishes_zip_content_receipt_and_retry(self):
+        self.compress()
+        digest = "sha256:" + hashlib.sha256(self.zip.read_bytes()).hexdigest()
+        code, content = self.cli("--archive-digest", digest, source=self.zip)
+        self.assertEqual(code, 0)
+        for cue in ("digest", "content only", "unverified", "no approval"):
+            self.assertIn(cue, content.lower())
+
+        opts = self.receipt_options()
+        code, matched = self.cli(*opts, source=self.zip)
+        self.assertEqual(code, 0)
+        self.assertRegex(matched.lower(), r"\bmatch(?:es|ed)\b.*receipt")
+        self.assertIn("trust", matched.lower())
+        self.assertIn("no approval", matched.lower())
+
+        code, stale = self.cli(*opts[:-1], "retry", source=self.zip)
+        self.assertEqual(code, 1)
+        self.assertIn("mismatch", stale.lower())
+        self.assertIn("stale", stale.lower())
+
+    def test_plain_text_rejects_bad_arguments_and_intake_without_echoing_paths(self):
+        private = str(self.root / "private-input")
+        opts = self.receipt_options()
+        opts[opts.index("--head") + 1] = private
+        for args, expected in [(["--unknown=" + private], 2), (opts, 1)]:
+            with self.subTest(expected=expected):
+                code, text = self.cli(*args)
+                self.assertEqual(code, expected)
+                self.assertTrue(text.strip())
+                self.assertNotIn("private-input", text)
+
+    def test_plain_text_rejects_a_link_to_an_otherwise_valid_receipt(self):
+        opts = self.receipt_options()
+        link = self.root / "private-link"
+        try:
+            link.symlink_to(opts[1])
+        except OSError:
+            self.skipTest("local filesystem does not support symlinks")
+        code, text = self.cli("--receipt", str(link), *opts[2:])
+        self.assertEqual(code, 1)
+        self.assertIn("receipt", text.lower())
+        self.assertNotIn("private-link", text)
 
     def test_caller_supplies_the_expected_revision_and_trusted_receipt(self):
         code, result = self.call()
         self.assertEqual(code, 0)
         self.assertEqual(result["status"], "content-only")
-        receipt = self.root / "receipt.json"
-        receipt.write_text(json.dumps(inspect_bundle(self.folder, REGISTRY).manifest(EXPECTED)))
-        opts = ["--receipt", str(receipt), "--base", EXPECTED.base, "--head", EXPECTED.head,
-                "--tree", EXPECTED.tree, "--attempt"]
-        self.assertEqual(self.call(*opts, EXPECTED.attempt)[1]["status"], "matched")
-        self.assertEqual(self.call(*opts, "later")[0], 1)
-        self.assertNotEqual(self.call("--receipt", str(receipt))[0], 0)
+        opts = self.receipt_options()
+        self.assertEqual(self.call(*opts)[1]["status"], "matched")
+        self.assertEqual(self.call(*opts[:-1], "later")[0], 1)
+        self.assertNotEqual(self.call(*opts[:2])[0], 0)
         self.assertNotEqual(self.call("--head", EXPECTED.head)[0], 0)
 
     def test_ambiguous_expectations_are_usage_errors_even_if_the_last_value_matches(self):
-        receipt = self.root / "receipt.json"
-        receipt.write_text(json.dumps(inspect_bundle(self.folder, REGISTRY).manifest(EXPECTED)))
-        opts = ["--receipt", str(receipt), "--base", EXPECTED.base, "--head", EXPECTED.head,
-                "--tree", EXPECTED.tree, "--attempt", EXPECTED.attempt]
+        opts = self.receipt_options()
         for flag in opts[::2] + ["--archive-digest"]:
             with self.subTest(option=flag):
                 final = opts if flag in opts else [flag, "sha256:" + "1" * 64]

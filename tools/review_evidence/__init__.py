@@ -1,6 +1,8 @@
 """Offline review evidence. No network, authorizations or repository writes."""
 from .state import Intake
 
+__all__ = ["Intake", "inspect_bundle", "main"]
+
 
 def inspect_bundle(source, registry, *, archive_digest=None):
     # The model checker imports the decision kernel without the game runner.
