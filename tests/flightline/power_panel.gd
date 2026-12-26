@@ -22,6 +22,14 @@ func _contrast(ink: Color, fill: Color) -> float:
 	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
 
 
+func _target_contrast(target: LineEdit) -> bool:
+	var face := "normal" if target.editable else "read_only"
+	var ink := target.get_theme_color("font_color" if target.editable else "font_uneditable_color")
+	var background := UI.PANEL.blend(target.get_theme_stylebox(face).bg_color)
+	var focused := background.blend(target.get_theme_stylebox("focus").bg_color)
+	return _contrast(background.blend(ink), background) >= 4.5 and _contrast(focused.blend(ink), focused) >= 4.5
+
+
 func _marked(id: String) -> bool:
 	var mark := panel.get_node_or_null(id + "/Active") as ColorRect
 	return mark and mark.is_visible_in_tree() and mark.size.y >= 2 and mark.mouse_filter == Control.MOUSE_FILTER_IGNORE
@@ -96,16 +104,32 @@ func _pad() -> void:
 		"Gear":"G", "Flap":"F", "Brake":"B", "Chute":"P"}
 	check("keys", shortcuts.keys().all(func(id): return panel.get_node(id).accessibility_description.contains(
 		"Shortcut " + shortcuts[id])), true)
+	var cut: Button = panel.get_node("Cut")
+	check("solid_cut", cut.get_tooltip() == "Cut throttle. Lit solid motors keep burning. Shortcut X."
+		and cut.accessibility_description == cut.get_tooltip(), true)
 	var at: Label = panel.get("_flight")
 	# The status shares its top two rows with the Runway and Departure targets.
 	for id in ["Runway", "Departure"]:
 		var button: Button = panel.get_node(id)
 		check(id+".edge", _hover(button.get_global_rect().end - Vector2.ONE) == button, true)
-	check("status", _hover(at.get_global_rect().get_center()) == at and at.get_tooltip() == at.text and
-		at.accessibility_name == at.text, true)
 	var before := line.snapshot()
 	var faces := _faces()
+	# A stopped pilot can change the status while the control owner stays manual.
+	var pilot = line.computer()
+	var original: String = pilot.status
+	var message := "No restart thrust • manual control"
+	var font := at.get_theme_font("font")
+	var points := at.get_theme_font_size("font_size")
+	pilot.status = message
 	app.refresh()
+	check("status", _hover(at.get_global_rect().get_center()) == at and at.get_tooltip() == at.text and
+		at.accessibility_name == at.text and at.text == message and
+		font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > at.size.x, true)
+	pilot.status = original
+	app.refresh()
+	check("short_status", _hover(at.get_global_rect().get_center()) == at and at.text == "Manual" and
+		at.get_tooltip().is_empty() and at.accessibility_name == at.text and
+		font.get_string_size(at.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x <= at.size.x, true)
 	check("stable", faces == _faces() and line.snapshot() == before, true)
 	await capture("power_rocket")
 	await press(KEY_H)
@@ -116,10 +140,20 @@ func _pad() -> void:
 	await click("Power/Secure")
 	check("release", not line.active().state.secured and not _marked("Secure"), true)
 	await text_in("Power/Target", "165")
+	var target: LineEdit = panel.get_node("Target")
+	check("editable_ink", target.editable and _target_contrast(target), true)
+	app.refresh()
+	await press(KEY_H)
+	check("editing", target.has_focus() and target.text == "165" and not app.get_node("Departure").visible, true)
+	await press(KEY_ESCAPE)
+	check("leave_field", not target.has_focus() and line.active().state.stage == 0, true)
 	_tap("Power/Guide")
 	_tap("Time/Speed0")
 	check("target", line.computer().active() and line.computer().state.target_m == 165000.0 and
 		not panel.get_node("Target").editable and panel.get_node("Guide").text == "Take manual control", true)
+	check("readonly_ink", not target.editable and _target_contrast(target), true)
+	check("guidance_status", at.text == "Vertical departure" and at.accessibility_name == at.text
+		and at.get_tooltip().is_empty(), true)
 	_layout("takeover", "Guide", UI.SUN)
 	await capture("power_takeover")
 	await click("Power/Guide")

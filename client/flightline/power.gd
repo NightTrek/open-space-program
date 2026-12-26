@@ -28,6 +28,13 @@ func _describe(control: Control, title: String, detail: String) -> void:
 	control.tooltip_text = detail
 
 
+func _status_tooltip() -> void:
+	var font := _flight.get_theme_font("font")
+	var points := _flight.get_theme_font_size("font_size")
+	var width := font.get_string_size(_flight.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	_flight.tooltip_text = _flight.text if width > _flight.size.x else ""
+
+
 func _quiet(button: Button) -> void:
 	for key in ["normal", "disabled"]:
 		button.add_theme_stylebox_override(key, UI.box(Color.TRANSPARENT, 4))
@@ -59,11 +66,14 @@ func _ready() -> void:
 	UI.panel(self, Rect2(0, 0, 237, 506))
 	_flight = UI.text(self, Rect2(14, 30, 210, 26), "", 16)
 	_flight.mouse_filter = MOUSE_FILTER_PASS
+	_flight.resized.connect(_status_tooltip)
+	_flight.theme_changed.connect(_status_tooltip)
 	UI.button(self, "Runway", Rect2(14, 5, 92, 27), "Runway   R", runway.emit, false, 13)
 	_describe($Runway, "Runway", "Fly a circuit, cruise by heading or line up with the runway. Shortcut R.")
 	UI.button(self, "Departure", Rect2(112, 5, 111, 27), "Departure   H", departure.emit, false, 13)
 	_describe($Departure, "Departure", "Choose a launch bearing and altitude or depart from a moon. Shortcut H.")
 	Fields.field(self, "Target", Rect2(14, 61, 107, 35), "km", "150")
+	$Target.add_theme_color_override("font_uneditable_color", UI.SUB)
 	_describe($Target, "Target orbit altitude", "Set the desired orbital altitude in kilometres.")
 	UI.text(self, Rect2(129, 61, 94, 35), "km orbit", 14, UI.SUB)
 	_button("Guide", 14, 103, 209, "Guide to orbit")
@@ -85,7 +95,7 @@ func _ready() -> void:
 	_button("Full", 14, 204, 101, "Full   Z")
 	_button("Cut", 122, 204, 101, "Cut   X")
 	_describe($Full, "Full throttle", "Set throttle to full. Shortcut Z.")
-	_describe($Cut, "Cut throttle", "Cut thrust. Shortcut X.")
+	_describe($Cut, "Cut throttle", "Cut throttle. Lit solid motors keep burning. Shortcut X.")
 	for button in [$Runway, $Departure, $Full, $Cut]:
 		_quiet(button)
 	_thrust = UI.text(self, Rect2(14, 244, 209, 24), "", 15)
@@ -189,13 +199,15 @@ func present(line) -> void:
 	var burns = line.burns()
 	var station := Guidance.read(line)
 	_guiding = station.assisted
-	_flight.text = station.label
+	var status: String = station.label
 	if station.id == "manual":
-		_flight.text = pilot.status
+		status = pilot.status
 		if burns and burns.status not in ["Manual", "Draft"]:
-			_flight.text = burns.status
-	_flight.tooltip_text = _flight.text
-	_flight.accessibility_name = _flight.text
+			status = burns.status
+	if status != _flight.text:
+		_flight.text = status
+		_flight.accessibility_name = status
+		_status_tooltip()
 	$Target.editable = station.can_steer and not _guiding
 	if pilot and pilot.active():
 		$Target.text = String.num(pilot.state.target_m / 1000.0)
