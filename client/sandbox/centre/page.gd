@@ -37,8 +37,7 @@ func _list() -> void:
 	var line := _workshop.line
 	_seats = Roster.seats(line)
 	var has_seats := not _seats.is_empty()
-	$Fleet.visible = has_seats
-	_empty.visible = not has_seats
+	_show_fleet(has_seats)
 	$Bearing.disabled = not has_seats
 	$Resume.disabled = not has_seats
 	var count := line.flights.size()
@@ -49,9 +48,9 @@ func _list() -> void:
 	if not has_seats:
 		$Resume.accessibility_name = $Resume.text
 		$Bearing.accessibility_name = $Bearing.text
-		$Reading.text = "I can show the way back to your launch site or a place you mark in flight."
-		$Chosen.text = "No flights in this session"
-		$Details.text = "Already flown? Select Restore to open your checkpoint."
+		$Reading.text = "In flight I can point you back to your launch site."
+		$Chosen.text = ""
+		$Details.text = ""
 		_portrait.sight(null)
 		return
 	var current := 0
