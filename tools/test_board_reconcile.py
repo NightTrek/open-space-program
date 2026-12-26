@@ -106,6 +106,48 @@ class Reconciliation(unittest.TestCase):
             self.assertIn("pull_link_unseen_on_board", reasons(result))
             self.assertNotIn("untagged_pull_link", reasons(result))
 
+    def test_reciprocal_plain_links_leave_activity_uncertain_only_on_their_thread(self):
+        comment = dict(notice(8, "review"), body="PR #87")
+        draft = dict(DRAFT, body="Refs #34")
+        issues = [ISSUE, dict(ISSUE, number=35)]
+        result = reconcile(TASKS, [comment], issues, [draft])
+        self.assertIn(dict(reason="draft_without_task", pull=87), result["review"])
+        self.assertNotIn(dict(reason="in_progress_without_activity", issue=34), result["review"])
+        self.assertIn(dict(reason="activity_unknown", issue=34), result["review"])
+        self.assertIn(dict(reason="in_progress_without_activity", issue=35), result["review"])
+        self.assertTrue({"review", "review_time_unknown", "untagged_pull_link"}.isdisjoint(reasons(result)))
+
+    def test_unrelated_or_hidden_references_do_not_pair_plain_links(self):
+        for thread, text, body in [(29, "PR #87", "Refs #34"), (35, "PR #87", "Refs #34"),
+                                   (34, "PR #88", "Refs #34"), (34, "PR #87", "Refs #35"),
+                                   (34, "See <!-- PR #87 -->", "Refs #34"),
+                                   (34, "PR #87", "Refs <!-- #34 -->")]:
+            with self.subTest(thread=thread, text=text, body=body):
+                comment = dict(notice(8, "review", issue=thread), body=text)
+                result = reconcile(TASKS, [comment], [ISSUE], [dict(DRAFT, body=body)])
+                self.assertIn("draft_without_task", reasons(result))
+                self.assertIn("in_progress_without_activity", reasons(result))
+                self.assertNotIn("activity_unknown", reasons(result))
+
+    def test_hidden_pull_is_not_a_review_link_and_hidden_issue_is_not_a_backlink(self):
+        review = dict(notice(12, "review", extra="Reviewed <!-- PR #87 -->"),
+                      created_at="2026-03-05T12:00:00Z")
+        draft = dict(DRAFT, body=MARKER + "\nRefs <!-- #34 -->", updated_at="2026-03-05T12:01:00Z")
+        result = reconcile(TASKS, [review], [ISSUE], [draft])
+        self.assertIn("review", reasons(result))
+        self.assertNotIn("pull_updated_after_review", reasons(result))
+        self.assertIn("pull_link_unseen_on_board", reasons(result))
+        self.assertIn("draft_missing_issue_link", reasons(result))
+
+    def test_visible_references_survive_neighboring_hidden_links(self):
+        review = dict(notice(12, "review", extra="Reviewed <!-- PR #88\nPR #89 --> PR #87"),
+                      created_at="2026-03-05T12:00:00Z")
+        drafts = [dict(DRAFT, number=n, body=MARKER + "\nRefs #34 <!-- #35 -->",
+                       updated_at="2026-03-05T12:01:00Z") for n in (87, 88, 89)]
+        result = reconcile(TASKS, [review], [ISSUE], drafts)
+        self.assertEqual([r["pull"] for r in result["review"] if r["reason"] == "pull_updated_after_review"], [87])
+        self.assertNotIn("draft_missing_issue_link", reasons(result))
+
     def test_ambiguous_notice_or_missing_feed_cannot_establish_a_stale_label(self):
         ambiguous = notice(2, "release", extra="Open-Orbit-Update claim")
         wanted = dict(ISSUE, labels=["help wanted"])

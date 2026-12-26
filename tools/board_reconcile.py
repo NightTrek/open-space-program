@@ -103,7 +103,9 @@ def claimant(row):
 def links(body, kind):
     prefix = board.ISSUES if kind == "issue" else PULLS
     pattern = rf"(?<![\w/#])(?:#|{re.escape(prefix)})([1-9][0-9]*)\b"
-    return {match for line in notice_lines(body) if not line.lstrip().startswith(">")
+    # notice_lines skips examples and comment blocks. Inline comments may span lines too.
+    visible = re.sub(r"<!--.*?(?:-->|\Z)", " ", "\n".join(notice_lines(body)), flags=re.DOTALL)
+    return {match for line in visible.splitlines() if not line.lstrip().startswith(">")
             for match in re.findall(pattern, line)}
 
 
@@ -248,8 +250,13 @@ def reconcile(tasks, comments=None, issues=None, pulls=None):
             report("unknown_draft_state", pull=number)
         if keys - tasks.keys():
             report("unknown_task", pull=number, count=len(keys - tasks.keys()))
+        refs_to_issues = links(row.get("body") or "", "issue")
         if not keys & tasks.keys():
             report(kind + "_without_task", pull=number)
+            # Reciprocal plain links suggest activity without identifying a task or claimant.
+            for issue in threads.values():
+                if str(issue) in refs_to_issues and (board.API + str(issue), str(number)) in untagged:
+                    uncertain.add(issue)
         for key in sorted(keys & tasks.keys()):
             issue = threads[key]
             refs = dict(task=key, issue=issue, pull=number)
@@ -257,7 +264,7 @@ def reconcile(tasks, comments=None, issues=None, pulls=None):
             if issues.get(issue, {}).get("state") == "closed":
                 report("open_pull_closed_issue", **refs)
                 continue
-            if str(issue) not in links(row.get("body") or "", "issue"):
+            if str(issue) not in refs_to_issues:
                 report(kind + "_missing_issue_link", **refs)
             if str(number) not in board_links[key] and has_comments:
                 plain = untagged.get((board.API + str(issue), str(number)))
