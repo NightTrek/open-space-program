@@ -26,6 +26,7 @@ func _ready() -> void:
 	add_child(nav)
 	var bay := Bay.new()
 	bay.message.connect(nav.notify)
+	bay.site_requested.connect(_select_site)
 	bay.rollout.connect(_launch)
 	bay.resume_range.connect(show_page.bind("Range"))
 	bay.backup.connect(read_save.bind(true))
@@ -56,6 +57,12 @@ func _launch(design: Dictionary) -> void:
 		nav.notify(session.reason)
 
 
+func _select_site(key: Dictionary) -> void:
+	if not session.select_site(key):
+		nav.notify(session.reason)
+	panels.Workshop.set_sites(session.sites(), session.launch_site())
+
+
 func show_page(id: String) -> void:
 	if id == "Range":
 		if not session.line.active():
@@ -72,6 +79,7 @@ func show_page(id: String) -> void:
 	for key in panels:
 		panels[key].visible = key == page
 	if page == "Workshop":
+		panels.Workshop.set_sites(session.sites(), session.launch_site())
 		panels.Workshop.present(session.library)
 	else:
 		panels.Range.present(session)

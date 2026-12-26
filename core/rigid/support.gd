@@ -24,15 +24,33 @@ static func engage(s: Dictionary, mass: Dictionary) -> void:
 		"angular_nms": F.apply(mass.tensor, F.add(w, s.angular_rps, -1.0))}
 	s.velocity_mps = v
 	s.angular_rps = w
-	# Keep the arrival impulse in the record. The sustained support
-	# readout is the weight less the radial centripetal requirement.
+	# Calm support. Any aerodynamic load is resolved from the held pose
+	# when the body refreshes its air and control-surface measurements.
 	var r := F.norm(s.position_m)
 	s.ground_n = maxf(0.0, mass.kg * (s.environment.mu / (r * r) - F.dot(v, v) / r))
 	s.coast = {}
 	s.secured = true
 
 
+## Inertial newtons exerted by the entire restraint on the craft.
+## A deck-fixed centre has acceleration Ω × v. Its reaction balances
+## gravity and the wind load, including the lateral component of lift.
+static func reaction(s: Dictionary) -> Dictionary:
+	if not s or not s.secured:
+		return {}
+	var radius := F.norm(s.position_m)
+	var up := F.scale(s.position_m, 1.0 / radius)
+	var centripetal := F.cross(s.environment.rotation_rps, s.velocity_mps)
+	var demand := F.add(centripetal, up, s.environment.mu / (radius * radius))
+	var aero := F.rotate(s.attitude_q, s.aero_body_n)
+	var force := F.add(F.scale(demand, s.mass_kg), aero, -1.0)
+	var normal := F.dot(up, force)
+	return {"force_n": force, "normal_n": normal, "lateral_n": F.add(force, up, -normal)}
+
+
 static func release(s: Dictionary) -> void:
+	if s.secured and s.analysis.passive.has("wind"):
+		s.analysis.passive = {}
 	s.secured = false
 	s.anchor = {}
 

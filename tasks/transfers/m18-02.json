@@ -28,5 +28,11 @@
     "docs/constraint-review.md",
     "contexts/astrodynamics.json"
   ],
-  "accept": "Through the actual sandbox, compare transfer times, refine around a cell, inspect both paths, rehearse thrust, explicitly arm a plan and save under power. Recover and verify the flown capture against the measured orbit and mass. Cancel stale searches safely."
+  "accept": "Through the actual sandbox, compare transfer times, refine around a cell, inspect both paths, rehearse thrust, explicitly arm a plan and save under power. Recover and verify the flown capture against the measured orbit and mass. Cancel stale searches safely.",
+  "status": "done",
+  "evidence": {
+    "revision": "29cbb4280945f5b37981f558e2abb9b2103b21d3",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "The sandbox flight compared timing cells, zoomed, rehearsed and armed a pair, then restored under thrust. Spire reached 120128.58 by 120147.15 m over Skein with 1290.16918 kg spent. Orbit and fuel agreed with the finite forecast within one metre and 0.00001 kg."
+  }
 }

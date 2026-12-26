@@ -1,0 +1,28 @@
+{
+  "id": "M19-03",
+  "goal": "QA-04",
+  "needs": [
+    "M19-02"
+  ],
+  "paths": [
+    "client/aeronautics",
+    "client/controls/guidance.gd",
+    "client/flightline/aircraft.gd",
+    "client/flightline/deck.gd",
+    "client/flightline/power.gd",
+    "client/sandbox/checkride.gd",
+    "contexts/interface.json",
+    "contexts/sandbox.json",
+    "docs/23-aircraft.md",
+    "docs/assets/runway_turn.png",
+    "docs/assets/runway_pattern.png",
+    "docs/assets/runway_final.png",
+    "tests/aeronautics/instrument.gd",
+    "tests/aeronautics/mission.gd",
+    "tests/suites/aeronautics/aeronautics_ui.json",
+    "tests/suites/aeronautics/airfield_day.json",
+    "project.godot",
+    "README.md"
+  ],
+  "accept": "Exercise the horizon, course, approach, warnings and controls with actual input. Roll out Swift, explicitly stage, fly the circuit and recover the same vehicle through four sandbox processes. Verify actual wheel contacts, fuel, braking and both save generations."
+}

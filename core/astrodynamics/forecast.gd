@@ -49,12 +49,18 @@ func rehearse(state: Dictionary, clock_s: float, span_s: float, offer: Dictionar
 func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progress: Dictionary, firings: Array) -> bool:
 	_reset()
 	var c := Coast.new()
-	if not is_finite(clock_s + span_s) or span_s < 0.0 or not c.read(state):
+	if not is_finite(clock_s + span_s) or span_s < 0.0:
 		return _reset("Check the projection interval and current position.")
 	var phase: Variant = state.get("partial_tick", 0.0)
-	if not F.number(phase) or phase < 0.0 or phase >= 1.0 or (phase and not state.has_all(["tick", "hz"])):
+	if not F.number(phase) or phase < 0.0 or phase >= 1.0:
 		return _reset("Invalid solver phase.")
-	world_s = clock_s - phase / state.hz if phase else clock_s
+	world_s = clock_s
+	if phase > 0.0:
+		if not state.has("tick") or not F.number(state.get("hz")) or state.hz <= 0.0:
+			return _reset("Invalid solver phase.")
+		world_s -= phase / state.hz
+	if not c.read_at_epoch(state, world_s):
+		return _reset("Check the projection interval and current position.")
 	elapsed_s = c.epoch_s
 	var env := Coast.Orbit.environment(state.environment)
 	primary = System.primary(env)
@@ -127,7 +133,7 @@ func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progr
 		var v_after := F.add(mark.velocity_mps, dv)
 		if firings:
 			var firing := Firing.new()
-			if trigger < elapsed_s + start or not firing.record(firings[index], body, env):
+			if trigger < elapsed_s + start or not firing.record(firings[index], body, env, world_s + end_s):
 				return _reset("The rehearsal and the coast disagree on time or primary.")
 			var cutoff_age: float = firings[index].back().epoch_s
 			var finish := minf(span_s, cutoff_age - elapsed_s)
@@ -145,8 +151,8 @@ func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progr
 			events.append(cutoff)
 		index += 1
 		c = Coast.new()
-		if not is_finite(total_delta_mps) or not c.read({"position_m": p_after,
-				"velocity_mps": v_after, "environment": env, "elapsed_s": elapsed_s + end_s}):
+		if not is_finite(total_delta_mps) or not c.read_at_epoch({"position_m": p_after,
+				"velocity_mps": v_after, "environment": env, "elapsed_s": elapsed_s + end_s}, world_s + end_s):
 			return _reset("The maneuver exceeds the numerical projection.")
 	events.sort_custom(func(a, b): return a.time_s < b.time_s)
 	return true

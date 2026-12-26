@@ -1,0 +1,24 @@
+{
+  "id": "M19-02",
+  "goal": "SAVE-01",
+  "needs": [
+    "M19-01",
+    "M18-02"
+  ],
+  "paths": [
+    "core/flightline/approach.gd",
+    "core/flightline/flight.gd",
+    "core/flightline/records.gd",
+    "core/flightline/runway.gd",
+    "core/flightline/workshop.gd",
+    "contexts/aeronautics.json",
+    "contexts/dynamics.json",
+    "contexts/range.json",
+    "docs/constraint-review.md",
+    "docs/proposals/aircraft-range.md",
+    "docs/12-domains.md",
+    "tests/aeronautics/range.gd",
+    "tests/suites/aeronautics/aircraft_range.json"
+  ],
+  "accept": "Transfer authority explicitly between the pilot, steering, the burn queue and manual controls. Save and restore a physical flight with one owner on the shared clock, preserving old records and rejecting contradictory history."
+}

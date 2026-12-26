@@ -7,10 +7,27 @@ const LEGACY := "vela-workshop/1"
 const VERSION := "vela-workshop/2"
 const COUPLED := "vela-workshop/3"
 const STEERING := "vela-workshop/4"
-const SCHEMAS := {LEGACY: Runway.LEGACY, VERSION: Runway.VERSION, COUPLED: Runway.COUPLED, STEERING: Runway.STEERING}
+const AIRCRAFT := "vela-workshop/5"
+const SITES := "vela-workshop/6"
+const SCHEMAS := {LEGACY: Runway.LEGACY, VERSION: Runway.VERSION, COUPLED: Runway.COUPLED,
+	STEERING: Runway.STEERING, AIRCRAFT: Runway.AIRCRAFT, SITES: Runway.SITES}
 var library := Library.new()
 var line := Runway.new()
 var reason := ""
+
+
+func sites() -> Array[Dictionary]:
+	return Runway.Origins.sites()
+
+
+func launch_site() -> Dictionary:
+	return line.launch_site()
+
+
+func select_site(key: Variant) -> bool:
+	var accepted := line.select_site(key)
+	reason = line.reason
+	return accepted
 
 
 func rollout() -> bool:

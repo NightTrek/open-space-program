@@ -53,7 +53,8 @@ func _target(tag: String, inclination: float, phase: float, lat: float, lon: flo
 	var contacts := []
 	var observe := func(kind, time):
 		if kind == "Touchdown":
-			contacts.append({"age": time, "point": Ground.sample(ship.state, ship.state.environment, time)})
+			var epoch: float = ship.reference.launch_epoch_s + time
+			contacts.append({"age": time, "point": Ground.sample(ship.state, ship.state.environment, epoch)})
 	check(tag + ".advance", queue.advance(ship, result.arrival_s + 1.0/ship.state.hz - ship.state.elapsed_s, observe), true)
 	check(tag + ".actual", not contacts.is_empty(), true)
 	check(tag + ".status", queue.status, "Maneuver complete")

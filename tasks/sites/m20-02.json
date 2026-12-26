@@ -1,0 +1,21 @@
+{
+  "id": "M20-02",
+  "goal": "SAVE-01",
+  "needs": [
+    "M20-01"
+  ],
+  "paths": [
+    "core/astrodynamics/origins.gd",
+    "core/flightline/flight.gd",
+    "core/flightline/records.gd",
+    "core/flightline/runway.gd",
+    "core/flightline/workshop.gd",
+    "contexts/astrodynamics.json",
+    "tests/flightline/sites.gd",
+    "tests/flightline/site_fleet.gd",
+    "tests/suites/range/launch_sites.json",
+    "tests/suites/range/site_fleet.json",
+    "docs/proposals/launch-sites.md"
+  ],
+  "accept": "Assign an edition and body to new launches, preserve each prior launch and released stage, recover both disk generations with multiple controllers, reproduce historical saves and reject conflicting frame or site histories without mutating the session."
+}

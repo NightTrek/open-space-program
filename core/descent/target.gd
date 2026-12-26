@@ -38,12 +38,15 @@ static func plan(ship: Craft, lead_s: float, target: Dictionary, stop := Callabl
 		return G.reject("Site targeting starts on an orbit clear of the surface.")
 	if reading.atmosphere:
 		return G.reject("This rehearsal assumes an airless surface.")
+	# Maneuver epochs and touchdown receipts are launch ages. The
+	# rotating destination and its release plane use absolute samples.
+	var origin := ship.launch_epoch_s()
 	var path := Landing.Coast.new()
-	if not path.read(s):
+	if not path.read(s, origin):
 		return G.reject("No orbital solution.")
 	var point := path.at(lead_s + s.partial_tick/float(s.hz))
 	var arc := Arc.new()
-	if not arc.prepare(point, s.environment, reading.site, s.elapsed_s + lead_s):
+	if not arc.prepare(point, s.environment, reading.site, origin + (s.elapsed_s + lead_s)):
 		return G.reject("No local descent arc for the proposed release.")
 	var velocity: Array = arc.seed().velocity_mps
 	var best := {}
@@ -56,14 +59,14 @@ static func plan(ship: Craft, lead_s: float, target: Dictionary, stop := Callabl
 				return shot
 			break
 		trials += 1
-		var distance: float = arc.miss(shot.site, shot.arrival_s).distance_m
+		var distance: float = arc.miss(shot.site, origin + shot.arrival_s).distance_m
 		if progress.is_valid():
 			progress.call(trials, minf(error, distance))
 		if distance >= error:
 			break
 		error = distance
 		best = shot
-		var change := arc.correction(shot.site, shot.arrival_s)
+		var change := arc.correction(shot.site, origin + shot.arrival_s)
 		if F.norm(change) <= Replay.Queue.Pilot.ACCURACY_MPS:
 			break
 		velocity = F.add(velocity, change)
@@ -72,6 +75,6 @@ static func plan(ship: Craft, lead_s: float, target: Dictionary, stop := Callabl
 	var result := Replay.confirm(ship, best.nodes, stop)
 	if result.ok:
 		result.target = arc.target
-		result.miss = arc.miss(result.site, result.arrival_s)
+		result.miss = arc.miss(result.site, origin + result.arrival_s)
 		result.trials = trials
 	return result

@@ -16,7 +16,7 @@ static func run(app: Control) -> void:
 		printerr("SELF-TEST FAIL | " + failure)
 		tree.quit(1)
 	else:
-		print("SELF-TEST PASS | sandbox bays, load paths, launch heading, powered ascent, attitude, map, orbital atlas, route comparison, burn planner, descent, docking, approach planner, flight selection, save and backup")
+		print("SELF-TEST PASS | sandbox bays, launch site, load paths, launch heading, powered ascent, attitude, map, orbital atlas, route comparison, burn planner, descent, docking, approach planner, flight selection, save and backup, runway instruments")
 		tree.quit()
 
 
@@ -27,6 +27,7 @@ static func _journey(app, tree: SceneTree) -> String:
 	var before_pair := {}
 	var steps := [
 		["Workshop/Horizontal", "Workshop"], ["Workshop/Vertical", "Workshop"],
+		["Workshop/Site", "Workshop"], ["Workshop/Overlay/Site0", "Workshop"],
 		["Workshop/Analysis", "Workshop"], ["Workshop/Overlay/Loads", "Workshop"],
 		["Workshop/LoadPaths/Next", "Workshop"], ["Workshop/LoadPaths/Back", "Workshop"],
 		["Nav/Save", "Workshop"], ["Workshop/Fly", "Range"],
@@ -59,7 +60,8 @@ static func _journey(app, tree: SceneTree) -> String:
 		["Range/Flights", "Range"], ["Range/Report/Live", "Range"],
 		["Range/Docking/Pairing/Plan", "Range"], ["Range/Docking/Approach/Back", "Range"],
 		["Range/Docking/Pairing/Cancel", "Range"],
-		["Nav/Workshop", "Workshop"], ["Workshop/Horizontal", "Workshop"], ["Workshop/Fly", "Range"]]
+		["Nav/Workshop", "Workshop"], ["Workshop/Horizontal", "Workshop"], ["Workshop/Fly", "Range"],
+		["Range/Power/Runway", "Range"], ["Range/Aircraft/Pattern", "Range"], ["Range/Aircraft/Return", "Range"]]
 	for index in steps.size():
 		var id: String = steps[index][0]
 		var button := app.get_node_or_null(id) as Button
@@ -83,6 +85,11 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Workshop/Vertical":
 				if app.session.library.bench.snapshot() != initial:
 					return "Launcher changed between bays"
+			"Workshop/Overlay/Site0":
+				if app.get_node("Workshop/Overlay").visible or app.session.launch_site().key.body_id != "vela":
+					return "The launch sites failed to return to the Vela bay"
+				if app.session.library.bench.snapshot() != initial or app.session.line.active():
+					return "Selecting the launch site changed or flew the design"
 			"Workshop/LoadPaths/Next":
 				var design = app.get_node("Workshop/LoadPaths").model
 				if design.id != 7 or design.chain != [7, 6, 5, 4, 3, 1]:
@@ -94,6 +101,13 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Workshop/Fly":
 				if not app.panels.Range.sky.visible or app.panels.Range.chart.visible:
 					return "Rollout opened the previous vehicle's map"
+			"Range/Aircraft/Pattern":
+				var runway = app.get_node("Range/Aircraft")
+				if not runway.is_visible_in_tree() or runway.reading.is_empty() or app.session.line.aircraft().active():
+					return "The runway preview changed the new flight"
+			"Range/Aircraft/Return":
+				if not app.panels.Range.sky.visible or app.get_node("Range/Aircraft").visible:
+					return "Runway instruments failed to return control"
 			"Range/Departure/West":
 				var climb = app.get_node("Range/Departure")
 				if not climb.is_visible_in_tree() or climb.reading.plan.heading_deg != 270.0 or app.session.line.computer().active():

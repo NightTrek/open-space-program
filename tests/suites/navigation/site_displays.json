@@ -1,0 +1,11 @@
+{
+  "suite": "site_displays",
+  "script": "navigation/site_displays.gd",
+  "phases": [
+    {
+      "id": "site_displays",
+      "checks": 28
+    }
+  ],
+  "rendered": ["PROJ.chart.identical", "PROJ.chart.drawn", "PROJ.chart.turned"]
+}

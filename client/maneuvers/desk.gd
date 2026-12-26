@@ -139,7 +139,7 @@ func _signature(other) -> Array:
 	if not other:
 		return []
 	var s: Dictionary = other.state
-	return [other,s.elapsed_s,s.position_m.duplicate(),s.velocity_mps.duplicate()]
+	return [other,other.launch_epoch_s(),s.elapsed_s,s.position_m.duplicate(),s.velocity_mps.duplicate()]
 
 
 func present(craft, burns, others: Array = [], playing := false, message := "") -> void:
@@ -175,7 +175,7 @@ func present(craft, burns, others: Array = [], playing := false, message := "") 
 		trace = {}
 		_forecast_at = reading.now_s
 		var orbit := Plot.Coast.new()
-		orbit.read(ship.state)
+		orbit.read(ship.state, ship.launch_epoch_s())
 		span_s = ceilf(orbit.span_s*10.0)/10.0 if orbit.span_s>0.0 and is_finite(orbit.span_s) else 600.0
 		ui.reset(span_s)
 	var accepted: bool = _pending!="" and message.is_empty()

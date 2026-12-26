@@ -36,6 +36,35 @@ static func _steering(flight: Flight, raw: Dictionary) -> bool:
 	return flight.attitude.active() and last == flight.steering_label()
 
 
+## A checkpoint can omit the live pilot only after release or parking.
+## Reconcile controller, phase and the starting sample of this engagement.
+static func _aircraft(flight: Flight, raw: Dictionary) -> bool:
+	var phase := ""
+	var started := 0.0
+	for event in flight.events:
+		if not event.kind.begins_with(Flight.AIR):
+			continue
+		var label: String = event.kind.trim_prefix(Flight.AIR)
+		if event.body != 0:
+			return false
+		if label in ["Released", "Parked"]:
+			if phase.is_empty():
+				return false
+			phase = ""
+		elif label in Flight.Aircraft.Course.ROUTE:
+			if phase.is_empty():
+				started = event.time
+			phase = label
+		else:
+			return false
+	if not raw.has("aircraft"):
+		return phase.is_empty()
+	var body: Craft = flight.bodies[0]
+	if not flight.aircraft.restore(raw.aircraft, body) or not flight.aircraft.active():
+		return false
+	return phase == flight.aircraft.status and started == raw.aircraft.start_tick / float(body.state.hz)
+
+
 static func _controllers(flight: Flight, raw: Dictionary, legacy_id: int) -> bool:
 	var primary: Craft = flight.bodies[0]
 	if not flight.pilot.restore(raw.get("pilot", {}), primary):
@@ -43,9 +72,9 @@ static func _controllers(flight: Flight, raw: Dictionary, legacy_id: int) -> boo
 	if legacy_id:
 		flight.id = legacy_id
 		for event in flight.events:
-			if BurnQueue.owns_event(event.kind):
+			if BurnQueue.owns_event(event.kind) or event.kind.begins_with(Flight.AIR):
 				return false
-		return not raw.has("burns") and not raw.has("id") and not raw.has("attitude")
+		return not raw.has("burns") and not raw.has("id") and not raw.has("attitude") and not raw.has("aircraft")
 	if not index_valid(raw.get("id")) or raw.id < 1:
 		return false
 	flight.id = int(raw.id)
@@ -53,13 +82,14 @@ static func _controllers(flight: Flight, raw: Dictionary, legacy_id: int) -> boo
 		return false
 	if not raw.get("burns") is Dictionary or not raw.burns or not flight.burns.restore(raw.burns, primary):
 		return false
-	return _steering(flight, raw) and flight.steering_count() <= 1 and flight.burns.matches_trace(flight.events)
+	return _steering(flight, raw) and _aircraft(flight, raw) and flight.steering_count() <= 1 \
+		and flight.burns.matches_trace(flight.events)
 
 
 # Track the frame of the parent at the moment of separation. A coast
 # can carry later pieces into different spheres. Never accept a changed
 # atmosphere, an invented world or a crossing with the wrong source.
-static func _frames(bodies: Array, events: Array, original: Dictionary, trial_mu: Variant) -> bool:
+static func _frames(bodies: Array, events: Array, original: Dictionary, trial_mu: Variant, origin: String) -> bool:
 	var local := {}
 	if trial_mu != null:
 		# A custom two-body trial has one explicit field. It cannot
@@ -79,7 +109,7 @@ static func _frames(bodies: Array, events: Array, original: Dictionary, trial_mu
 		if not root_id:
 			return false
 		roots.append(root_id)
-	var origins := {0: "vela"}
+	var origins := {0: origin}
 	var owners := {roots[0]: 0}
 	for event in events:
 		var piece: int = event.body
@@ -177,9 +207,17 @@ static func read(raw: Variant, epoch: float, legacy_id := 0) -> Flight:
 		events.append({"body": int(e.body), "time": e.time, "kind": e.kind})
 	if raw.has("trial_mu") and raw.trial_mu == null:
 		return null
-	if ids.size() + 1 != bodies.size() or events.is_empty() or not _frames(bodies, events, original, raw.get("trial_mu")):
+	if ids.size() + 1 != bodies.size() or events.is_empty():
+		return null
+	var origin: Variant = raw.get("origin", Flight.Origins.HOME)
+	if not Flight.Origins.environment(origin):
+		return null
+	if origin != Flight.Origins.HOME and (legacy_id or events.front().kind == "In formation"):
+		return null
+	if not _frames(bodies, events, original, raw.get("trial_mu"), origin.body_id):
 		return null
 	var flight := Flight.new()
+	flight.origin = origin.duplicate(true)
 	flight.blueprint = plan.snapshot()
 	flight.epoch_s = raw.epoch_s
 	flight.trial_mu = raw.get("trial_mu")

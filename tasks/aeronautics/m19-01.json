@@ -1,0 +1,16 @@
+{
+  "id": "M19-01",
+  "goal": "SIM-02",
+  "needs": [
+    "M17-01"
+  ],
+  "paths": [
+    "core/aeronautics",
+    "tests/aeronautics/air_data.gd",
+    "tests/aeronautics/circuit.gd",
+    "tests/suites/aeronautics/air_data.json",
+    "tests/suites/aeronautics/aeronautics.json",
+    "docs/proposals/aeronautics.md"
+  ],
+  "accept": "Use real aerodynamic controls, gear contacts, delivered thrust, lift, wind, bank, cross-track error and trim to fly a repeatable physical circuit. Prove fuel exhaustion, replay, glide and crosswind behavior without assigning position or velocity."
+}

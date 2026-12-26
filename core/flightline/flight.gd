@@ -4,23 +4,32 @@ extends RefCounted
 ## stops the payload's guidance program or advances the shared clock twice.
 const Craft = preload("res://core/rigid/craft.gd")
 const Attitude = preload("res://core/attitude/controller.gd")
+const Aircraft = preload("res://core/aeronautics/pilot.gd")
+const AIR := "Aircraft  /  "
 const AIM := "Attitude  /  "
 const Computer = preload("res://core/autopilot/computer.gd")
 const BurnQueue = preload("res://core/maneuvers/queue.gd")
 const BurnTrack = preload("res://core/astrodynamics/burn_track.gd")
+const Origins = preload("res://core/astrodynamics/origins.gd")
 const Reference = preload("res://core/astrodynamics/reference.gd")
 const Plan = preload("res://core/drafting/plan.gd")
 
 var id := 1
 var blueprint := {}
 var epoch_s := 0.0
+var origin := Origins.HOME.duplicate()
 var trial_mu: Variant = null
 var bodies: Array = []
 var events: Array = []
 var pilot := Computer.new()
 var attitude := Attitude.new()
+var aircraft := Aircraft.new()
 var burns := BurnQueue.new()
 var reason := ""
+
+
+func _init() -> void:
+	aircraft.phase_changed.connect(_air_phase)
 
 
 func _reject(text: String) -> bool:
@@ -28,7 +37,7 @@ func _reject(text: String) -> bool:
 	return false
 
 
-func launch(blueprint_data: Dictionary, epoch: float) -> bool:
+func launch(blueprint_data: Dictionary, epoch: float, site: Dictionary = Origins.HOME) -> bool:
 	if not bodies.is_empty():
 		return _reject("Start a separate flight for a new launch.")
 	var plan := Plan.new()
@@ -36,9 +45,13 @@ func launch(blueprint_data: Dictionary, epoch: float) -> bool:
 		return _reject(plan.reason)
 	if plan.selected == 0:
 		return _reject("Add hardware before rolling out.")
+	var field := Origins.environment(site)
+	if not field:
+		return _reject("Select a known launch site.")
 	var craft := Craft.new()
-	if not craft.configure(plan.resolved()):
+	if not craft.configure_on_surface(plan.resolved(), field, epoch):
 		return _reject(craft.reason)
+	origin = site.duplicate(true)
 	blueprint = plan.snapshot()
 	epoch_s = epoch
 	bodies.append(craft)
@@ -84,7 +97,7 @@ func _record(kind: String, time: float, body: int) -> void:
 
 
 func steering_count() -> int:
-	return int(pilot.active()) + int(burns.active()) + int(attitude.active())
+	return int(pilot.active()) + int(burns.active()) + int(attitude.active()) + int(aircraft.active())
 
 
 func steering_label() -> String:
@@ -99,12 +112,48 @@ func release_attitude() -> void:
 		_record(AIM + "Released", bodies[0].state.elapsed_s, 0)
 
 
+func _air_phase(status: String, at: float) -> void:
+	_record(AIR + status, at, 0)
+
+
+## Use the same solved sample as the aircraft pilot. A fractional tick
+## may still bring an immediate phase change on the next integration.
+func _sample_s() -> float:
+	var s: Dictionary = bodies[0].state
+	return s.tick / float(s.hz)
+
+
+func release_aircraft() -> void:
+	if aircraft.active():
+		aircraft.cancel(bodies[0])
+		_air_phase("Released", _sample_s())
+
+
+## Capture the new pilot's stamp only after the previous owner releases
+## its actuators, including a burn's throttle or a tracked target's jets.
+func take_aircraft(mode: String, options: Dictionary) -> bool:
+	if steering_count():
+		var trial := Aircraft.new()
+		if not trial.engage(bodies[0], mode, options):
+			return _reject(trial.reason)
+		_stop_burn()
+		pilot.cancel(bodies[0])
+		release_attitude()
+		release_aircraft()
+	if not aircraft.engage(bodies[0], mode, options):
+		return _reject(aircraft.reason)
+	_air_phase(aircraft.status, _sample_s())
+	reason = ""
+	return true
+
+
 ## Only accept a fully validated controller. A manual throttle setting
 ## survives engagement. An automated burn releases its own throttle.
 func take_heading(candidate: Attitude) -> void:
 	_stop_burn()
 	pilot.cancel(bodies[0])
 	release_attitude()
+	release_aircraft()
 	attitude = candidate
 	attitude.refresh(bodies[0])
 	_record(steering_label(), bodies[0].state.elapsed_s, 0)
@@ -117,6 +166,7 @@ func guide(target_m: float, heading_deg: Variant = null) -> bool:
 		return _reject(candidate.reason)
 	_stop_burn()
 	release_attitude()
+	release_aircraft()
 	pilot = candidate
 	_record(pilot.status, bodies[0].state.elapsed_s, 0)
 	reason = ""
@@ -138,6 +188,7 @@ func _stop_burn() -> void:
 func hand_over() -> void:
 	_stop_burn()
 	release_attitude()
+	release_aircraft()
 	pilot.cancel(bodies[0])
 	BurnQueue.Drive.neutral(bodies[0])
 
@@ -162,7 +213,7 @@ func accepts(control: String, value: float) -> bool:
 
 func burn(action: String, args: Dictionary) -> bool:
 	var craft: Craft = bodies[0]
-	if action == "arm" and (pilot.active() or attitude.active()):
+	if action == "arm" and (pilot.active() or attitude.active() or aircraft.active()):
 		# Validate the transfer first. A rejected request leaves both pilot
 		# and actuators alone. The real queue stamps the neutral controls.
 		var trial := BurnQueue.new()
@@ -170,6 +221,7 @@ func burn(action: String, args: Dictionary) -> bool:
 			return _reject(trial.reason)
 		pilot.cancel(craft)
 		release_attitude()
+		release_aircraft()
 	var was_active := burns.active()
 	if not burns.command(craft, action, args):
 		return _reject(burns.reason)
@@ -205,7 +257,7 @@ func command(piece: int, control: String, value: float) -> bool:
 	reason = ""
 	if not is_finite(value):
 		return _reject("Use a finite control value.")
-	var takeover := piece == 0 and control != "analysis" and (pilot.active() or burns.active())
+	var takeover := piece == 0 and control != "analysis" and (pilot.active() or burns.active() or aircraft.active())
 	if takeover:
 		# Check the requested command against the current physical state
 		# before cutting thrust or separating any live hardware.
@@ -213,6 +265,7 @@ func command(piece: int, control: String, value: float) -> bool:
 			return false
 		_stop_burn()
 		pilot.cancel(craft)
+		release_aircraft()
 		_record("Manual control", craft.state.elapsed_s, piece)
 	if piece == 0 and attitude.active() and control in ["manual", "pitch", "roll", "yaw", "damping"]:
 		if not accepts(control, value):
@@ -235,6 +288,8 @@ func command(piece: int, control: String, value: float) -> bool:
 func _drive(piece: int, seconds: float, tracking: Callable) -> bool:
 	var craft: Craft = bodies[piece]
 	var observer := _record.bind(piece)
+	if piece == 0 and aircraft.active():
+		return aircraft.advance(craft, seconds, observer) or _reject(aircraft.reason)
 	if piece == 0 and pilot.active():
 		return pilot.advance(craft, seconds, observer, _stage.bind(0)) or _reject(pilot.reason)
 	if piece == 0 and burns.active():
@@ -265,6 +320,8 @@ func _advance_to(piece: int, age_s: float, tracking: Callable) -> bool:
 			return false
 		if not craft.finish_interval(age_s):
 			return _reject(craft.reason)
+	if piece == 0 and aircraft.active():
+		return aircraft.advance(craft, 0.0) or _reject(aircraft.reason)
 	if piece == 0 and attitude.active():
 		return attitude.advance(craft, 0.0) or _reject(attitude.reason)
 	if piece == 0 and burns.active():
@@ -297,8 +354,12 @@ func snapshot() -> Dictionary:
 	var out := {"id": id, "blueprint": blueprint.duplicate(true), "epoch_s": epoch_s,
 		"pilot": pilot.snapshot(), "burns": burns.snapshot(),
 		"bodies": bodies.map(func(craft): return craft.snapshot()), "events": events.duplicate(true)}
+	if origin != Origins.HOME:
+		out.origin = origin.duplicate(true)
 	if attitude.active():
 		out.attitude = attitude.snapshot()
+	if aircraft.active():
+		out.aircraft = aircraft.snapshot()
 	if trial_mu != null:
 		out.trial_mu = trial_mu
 	return out

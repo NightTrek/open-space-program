@@ -1,0 +1,15 @@
+{
+  "suite": "aeronautics_ui",
+  "script": "aeronautics/instrument.gd",
+  "phases": [{"id": "aeronautics_ui", "checks": 76}],
+  "rendered": [
+    "RUNWAY_UI.contrast.lineup", "RUNWAY_UI.horizon.lineup", "RUNWAY_UI.contrast.turn", "RUNWAY_UI.horizon.turn",
+    "RUNWAY_UI.contrast.pattern", "RUNWAY_UI.contrast.final", "RUNWAY_UI.horizon.final"
+  ],
+  "screenshots": {
+    "RUNWAY_UI.png.lineup": "runway_ui_lineup.png",
+    "RUNWAY_UI.png.turn": "runway_ui_turn.png",
+    "RUNWAY_UI.png.pattern": "runway_ui_pattern.png",
+    "RUNWAY_UI.png.final": "runway_ui_final.png"
+  }
+}

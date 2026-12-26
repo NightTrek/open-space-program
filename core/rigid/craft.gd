@@ -16,6 +16,18 @@ func _refresh_field() -> void:
 	_inside_squared = radius * radius
 
 
+## Unbound trials use the local clock as their world clock. A linked
+## flight supplies the same launch origin to all of its separated pieces.
+func launch_epoch_s() -> float:
+	return reference.launch_epoch_s if reference else 0.0
+
+
+## Epoch of the actual inertial sample. The fractional tick is pending
+## integration and has no corresponding solved position or attitude yet.
+func solved_epoch_s() -> float:
+	return launch_epoch_s() + state.tick / float(state.hz) if state else NAN
+
+
 func recording_loads() -> bool:
 	return _load_sample != null
 

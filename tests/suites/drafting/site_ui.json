@@ -1,0 +1,13 @@
+{
+  "suite": "site_ui",
+  "script": "drafting/site.gd",
+  "phases": [
+    {"id": "site_ui", "checks": 99}
+  ],
+  "screenshots": {
+    "SITE_UI.render.site_ui_choices": "site_ui_choices.png",
+    "SITE_UI.render.site_ui_workshop": "site_ui_workshop.png",
+    "SITE_UI.render.site_ui_motors": "site_ui_motors.png",
+    "SITE_UI.render.site_ui_estimates": "site_ui_estimates.png"
+  }
+}

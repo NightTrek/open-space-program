@@ -106,6 +106,12 @@ func inspect(id: int, with_history := true) -> Dictionary:
 	return t.duplicate(true)
 
 
+## A positive normal is deck compression. A negative normal is tie-down
+## tension. Free vehicles have no restraint and return an empty reading.
+func support_reaction() -> Dictionary:
+	return Support.reaction(state)
+
+
 func transform_of(id: int) -> Transform3D:
 	return Transform3D(_rows[id].b, _rows[id].p) if _rows.has(id) else Transform3D.IDENTITY
 
@@ -185,6 +191,8 @@ func _readouts() -> void:
 	s.phase = "ascent" if s.vertical_mps > 0.0 else "descent"
 	if s.secured:
 		s.phase = "secured"
+		if air.rho > 0.0 and air.speed > 0.0:
+			s.ground_n = maxf(0.0, Support.reaction(s).normal_n)
 	elif s.contact_count or (s.tick == 0 and Support.grounded(s, _rows, _mass)):
 		s.phase = "runway" if s.bay == "horizontal" else "pad"
 	elif s.periapsis_m != null and s.periapsis_m >= O.boundary(s.environment, _reach) and s.period_s != null:
@@ -299,6 +307,31 @@ func _start(design: Dictionary, initial: Dictionary) -> bool:
 	if initial.get("analysis", false) and not Analysis.attach(_rows, s, initial.get("temperatures_k", {})):
 		return _reject("Initial wall temperatures must be finite kelvin values.")
 	return true
+
+
+## Build the default pad pose first to measure the full stack's clearance.
+## Rotate it into the inertial frame at rollout, using the same body rates
+## as a tied-down craft. Explicit custom poses and restored states never
+## go through this path.
+func configure_on_surface(design: Dictionary, environment: Dictionary, epoch_s: float) -> bool:
+	if not is_finite(epoch_s):
+		return _reject("Expected a finite launch epoch.")
+	var candidate = get_script().new(_library)
+	if not candidate._start(design, {"environment": environment}):
+		return _reject(candidate.reason)
+	var s: Dictionary = candidate.state
+	if not s.environment.surface:
+		return _reject("This body has no launch surface.")
+	var spin: Array = s.environment.rotation_rps
+	if epoch_s != 0.0 and spin != F.ZERO:
+		if not is_finite(epoch_s * F.norm(spin)):
+			return _reject("The rotation at this launch time cannot be represented.")
+		s.position_m = F.rotate(F.spin(F.IDENTITY, spin, epoch_s), s.position_m)
+		s.attitude_q = F.spin(s.attitude_q, s.angular_rps, epoch_s)
+		s.velocity_mps = F.cross(spin, s.position_m)
+		s.angular_rps = F.rotate(F.conjugate(s.attitude_q), spin)
+		candidate._readouts()
+	return _adopt(candidate)
 
 
 func configure(design: Dictionary, initial := {}) -> bool:

@@ -31,6 +31,7 @@
     "load_day",
     "return_day",
     "attitude_day",
-    "survey_day"
+    "survey_day",
+    "airfield_day"
   ]
 }

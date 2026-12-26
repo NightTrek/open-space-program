@@ -1,0 +1,10 @@
+{
+  "suite": "aeronautics",
+  "script": "aeronautics/circuit.gd",
+  "phases": [
+    {
+      "id": "aeronautics",
+      "checks": 103
+    }
+  ]
+}

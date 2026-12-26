@@ -26,7 +26,7 @@ static func gap(ship: Craft, point: Dictionary, attitude: Array) -> float:
 func prepare(ship: Craft) -> bool:
 	_ship = ship
 	var s := ship.state
-	if not path.read(s):
+	if not path.read(s, ship.launch_epoch_s()):
 		return false
 	_q = s.attitude_q
 	var extent2 := 0.0

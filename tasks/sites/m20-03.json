@@ -1,0 +1,33 @@
+{
+  "id": "M20-03",
+  "goal": "QA-04",
+  "needs": [
+    "M20-02"
+  ],
+  "paths": [
+    "client/drafting/builder.gd",
+    "client/drafting/overlay.gd",
+    "client/drafting/part_row.gd",
+    "client/drafting/shelf.gd",
+    "client/drafting/sites.gd",
+    "core/drafting/review.gd",
+    "client/sandbox/main.gd",
+    "client/sandbox/checkride.gd",
+    "tests/drafting/site.gd",
+    "tests/flightline/site_day.gd",
+    "tests/suites/drafting/site_ui.json",
+    "tests/suites/range/site_day.json",
+    "contexts/drafting.json",
+    "contexts/range.json",
+    "docs/23-aircraft.md",
+    "docs/24-launch-sites.md",
+    "docs/assets/site_selector.png",
+    "docs/assets/site_skein_orbit.png",
+    "docs/assets/site_orra_orbit.png",
+    "docs/proposals/site-ui.md",
+    "docs/constraint-review.md",
+    "project.godot",
+    "README.md"
+  ],
+  "accept": "Compare static launch conditions in both bays and fly one design from the three available worlds through four fresh sandbox processes. Save under power, complete two ascents, inspect both orbit maps and revisit the original launch without changing its history."
+}

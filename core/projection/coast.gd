@@ -10,7 +10,10 @@ const ATMOSPHERE_M := Orbit.Flight.ATMOSPHERE_M
 var kind := ""
 var events := {}
 var span_s := 0.0
+## epoch_s remains in the input clock for local burn schedules.
+## world_s includes any launch offset for body-fixed coordinates.
 var epoch_s := 0.0
+var world_s := 0.0
 var inclination_deg: Variant
 var eccentricity: Variant
 var period_s: Variant
@@ -37,7 +40,17 @@ var _origin_t := 0.0
 var _stop := INF
 
 
-func read(s: Dictionary) -> bool:
+func read(s: Dictionary, launch_epoch_s := 0.0) -> bool:
+	return _read(s, launch_epoch_s, false)
+
+
+## A range forecast already knows the solved world epoch. Keep that
+## value exact even when a large local flight age would lose precision.
+func read_at_epoch(s: Dictionary, solved_epoch_s: float) -> bool:
+	return _read(s, solved_epoch_s, true)
+
+
+func _read(s: Dictionary, clock_s: float, absolute: bool) -> bool:
 	kind = ""
 	events = {}
 	_stop = INF
@@ -61,6 +74,9 @@ func read(s: Dictionary) -> bool:
 		if not F.number(s.get("elapsed_s",0.0)):
 			return false
 		epoch_s = s.get("elapsed_s",0.0)
+	world_s = clock_s if absolute else clock_s + epoch_s
+	if not is_finite(epoch_s) or not is_finite(world_s):
+		return false
 	_p = s.position_m.duplicate()
 	_v = s.velocity_mps.duplicate()
 	var r := F.norm(_p)
@@ -222,9 +238,13 @@ func _linear(r: float) -> void:
 func geographic(p: Array, seconds: float) -> Array:
 	var fixed := p
 	if angular[0]!=0.0 or angular[1]!=0.0 or angular[2]!=0.0:
-		var q := F.spin(F.IDENTITY,angular,-(epoch_s+seconds))
+		var q := F.spin(F.IDENTITY,angular,-(world_s+seconds))
 		fixed = F.rotate(q,p)
-	return [atan2(-fixed[2],fixed[1]),atan2(-fixed[0],sqrt(fixed[1]*fixed[1]+fixed[2]*fixed[2]))]
+	var equator := sqrt(fixed[1]*fixed[1] + fixed[2]*fixed[2])
+	# At a pole use the same zero meridian as the local instruments.
+	# Undoing a tilted rotation leaves roundoff on either equatorial axis.
+	var lon := atan2(-fixed[2], fixed[1]) if equator > 32.0 * Universal.EPS * absf(fixed[0]) else 0.0
+	return [lon, atan2(-fixed[0], equator)]
 
 
 func _sample(p: Array, v: Array, seconds: float) -> Dictionary:

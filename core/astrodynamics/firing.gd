@@ -6,10 +6,12 @@ const Hermite = preload("res://core/astrodynamics/hermite.gd")
 var _ticks := []
 
 
-func record(samples: Array, body: String, environment: Dictionary) -> bool:
+## The measured ticks use flight ages. For a linked vehicle the range
+## supplies the absolute ignition epoch for the rotating surface.
+func record(samples: Array, body: String, environment: Dictionary, ignition_s: Variant = null) -> bool:
 	_ticks = []
 	kind = ""
-	if samples.size() < 2:
+	if samples.size() < 2 or (ignition_s != null and not F.number(ignition_s)):
 		return false
 	var previous := -INF
 	for tick in samples:
@@ -19,6 +21,7 @@ func record(samples: Array, body: String, environment: Dictionary) -> bool:
 		previous = tick.epoch_s
 	var first: Dictionary = samples.front()
 	epoch_s = first.epoch_s
+	world_s = epoch_s if ignition_s == null else ignition_s
 	span_s = previous - epoch_s
 	if span_s <= 0.0 or not is_finite(span_s):
 		return false

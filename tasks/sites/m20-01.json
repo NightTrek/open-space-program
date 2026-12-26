@@ -1,0 +1,43 @@
+{
+  "id": "M20-01",
+  "goal": "SIM-02",
+  "needs": [
+    "M19-03"
+  ],
+  "paths": [
+    "core/rigid/analysis.gd",
+    "core/rigid/body.gd",
+    "core/rigid/craft.gd",
+    "core/rigid/held_wall.gd",
+    "core/rigid/support.gd",
+    "core/rigid/thermal.gd",
+    "core/astrodynamics/firing.gd",
+    "core/astrodynamics/forecast.gd",
+    "core/autopilot/computer.gd",
+    "core/autopilot/course.gd",
+    "core/autopilot/readings.gd",
+    "core/descent",
+    "core/aeronautics/air_data.gd",
+    "core/projection/coast.gd",
+    "client/descent/review.gd",
+    "client/descent/survey.gd",
+    "client/maneuvers/desk.gd",
+    "client/maneuvers/lens.gd",
+    "client/maneuvers/plot.gd",
+    "client/projection/chart.gd",
+    "client/relaunch/compass.gd",
+    "tests/descent/target.gd",
+    "tests/relaunch/local.gd",
+    "tests/rigid/anchored_air.gd",
+    "tests/navigation/site_displays.gd",
+    "tests/navigation/site_time.gd",
+    "tests/suites/dynamics/anchored_air.json",
+    "tests/suites/navigation/site_displays.json",
+    "tests/suites/navigation/site_time.json",
+    "contexts/dynamics.json",
+    "contexts/navigation.json",
+    "docs/proposals/secured-wind.md",
+    "docs/proposals/site-time.md"
+  ],
+  "accept": "Agree on one rotating surface across vehicle ages, including pending steps, both poles and saved guided descents. Measure restraint reactions and heating at speed relative to moving air, including during secured time jumps."
+}

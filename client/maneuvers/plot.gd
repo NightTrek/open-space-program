@@ -50,19 +50,20 @@ func observe(state: Dictionary, peer, label: String) -> void:
 
 
 func receive(state: Dictionary, data: Dictionary, focus_id: String, frame: bool, update_state: bool) -> void:
-	set_world(state, Surfaces.at(desk.ship) if desk and desk.ship else state.elapsed_s)
+	var origin: float = desk.ship.launch_epoch_s() if desk and desk.ship else 0.0
 	result = data
 	probe = {}
 	if update_state or frame or base.is_empty():
-		coast.read(state)
+		coast.read(state, origin)
 		base = coast.curve(176)
+	set_world(state, coast.world_s)
 	marker = {}
 	for row in result.get("nodes",[]):
 		if row.id==focus_id:
 			marker = row
 			break
 	if frame or _reference.is_empty():
-		focus(state,_paths())
+		focus(state, _paths(), origin)
 	elif update_state:
 		_paint()
 	_layout()

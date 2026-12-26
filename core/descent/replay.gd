@@ -78,7 +78,7 @@ static func confirm(source: Craft, nodes: Array, stop: Callable) -> Dictionary:
 	var observe := func(kind: String, age: float):
 		if kind == "Touchdown" and not result:
 			result.arrival_s = age
-			result.site = Ground.sample(actor.state, actor.state.environment, age)
+			result.site = Ground.sample(actor.state, actor.state.environment, actor.launch_epoch_s() + age)
 			result.impact_mps = actor.state.impact_mps
 	if cancelled(stop):
 		return G.reject("Cancelled")

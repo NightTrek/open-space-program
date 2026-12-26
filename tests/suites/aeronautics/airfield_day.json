@@ -1,0 +1,38 @@
+{
+  "suite": "airfield_day",
+  "script": "aeronautics/mission.gd",
+  "phases": [
+    {
+      "id": "airfield_launch",
+      "checks": 23
+    },
+    {
+      "id": "airfield_pattern",
+      "checks": 18
+    },
+    {
+      "id": "airfield_landing",
+      "checks": 17
+    },
+    {
+      "id": "airfield_park",
+      "checks": 23
+    }
+  ],
+  "rendered": [
+    "RUNWAY.runway_turn.legible.0",
+    "RUNWAY.runway_turn.legible.1",
+    "RUNWAY.runway_turn.legible.2",
+    "RUNWAY.runway_pattern.legible.0",
+    "RUNWAY.runway_pattern.legible.1",
+    "RUNWAY.runway_pattern.legible.2",
+    "RUNWAY.runway_final.legible.0",
+    "RUNWAY.runway_final.legible.1",
+    "RUNWAY.runway_final.legible.2"
+  ],
+  "screenshots": {
+    "RUNWAY.render.runway_turn": "runway_turn.png",
+    "RUNWAY.render.runway_pattern": "runway_pattern.png",
+    "RUNWAY.render.runway_final": "runway_final.png"
+  }
+}

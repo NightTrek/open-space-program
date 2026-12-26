@@ -8,7 +8,8 @@ const Assembly = preload("res://core/rigid/assembly.gd")
 const GRAVITY := 9.375
 
 
-static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.225) -> Dictionary:
+static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.225,
+		gravity_mps2 := GRAVITY) -> Dictionary:
 	var parts := Assembly.resolve(design, Catalog)
 	var rows := Assembly.bind(parts, Catalog)
 	var props := Assembly.properties(rows)
@@ -18,6 +19,8 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 		"engines": 0, "cost_mcr": 0, "stages": [], "tanks": {}, "problems": [], "inertia": [], "propellants": {}}
 	var events := Craft.Budget.sequence(rows, Assembly.children)
 	result.vacuum = Craft.vacuum_budget(rows, events)
+	if gravity_mps2 == 0.0:
+		result.twr = null
 	if props.is_empty():
 		result.problems.append("Place the first part to begin.")
 		return result
@@ -52,7 +55,7 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 				departed[tank.d.propellant] = {"id": id, "stage": step}
 			rows.erase(id)
 			active.erase(id)
-		var stage := _performance(rows, transforms, active, pressure_pa, density, step, departed)
+		var stage := _performance(rows, transforms, active, pressure_pa, density, gravity_mps2, step, departed)
 		stage.index = step
 		stage.detached = event.drop.size()
 		result.stages.append(stage)
@@ -70,11 +73,13 @@ static func inspect(design: Dictionary, pressure_pa := 101325.0, density := 1.22
 
 
 static func _performance(rows: Dictionary, transforms: Dictionary, active: Dictionary,
-		pressure_pa: float, density: float, step: int, departed: Dictionary) -> Dictionary:
+		pressure_pa: float, density: float, gravity_mps2: float, step: int, departed: Dictionary) -> Dictionary:
 	var props := Assembly.properties(rows)
 	var result := {"thrust_n": 0.0, "twr": 0.0, "flow_kg_s": 0.0, "engines": 0, "burn_s": 0.0,
-		"mass_kg": props.get("kg", 0.0), "up_mps2": -GRAVITY, "dv_mps": 0.0, "problems": [],
+		"mass_kg": props.get("kg", 0.0), "up_mps2": -gravity_mps2, "dv_mps": 0.0, "problems": [],
 		"torque_nm": Vector3.ZERO, "force_n": Vector3.ZERO}
+	if gravity_mps2 == 0.0:
+		result.twr = null
 	if props.is_empty():
 		return result
 	# The resolved graph is a working copy. A detached tank cannot continue
@@ -121,8 +126,9 @@ static func _performance(rows: Dictionary, transforms: Dictionary, active: Dicti
 	var after := Propulsion.Readings.project(rows, {})
 	for id in active:
 		feeds.engines[id].after_kg = after.engines[id].stock_kg
-	result.twr = result.force_n.y / (props.kg * GRAVITY)
-	result.up_mps2 = result.force_n.y / props.kg - GRAVITY
+	if gravity_mps2 != 0.0:
+		result.twr = result.force_n.y / (props.kg * gravity_mps2)
+	result.up_mps2 = result.force_n.y / props.kg - gravity_mps2
 	result.burn_s = burn
 	result.dv_mps = result.force_n.length() / result.flow_kg_s * log(props.kg / (props.kg - consumed))
 	return result

@@ -19,13 +19,15 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 7. Choose **Library → Courier** for a [round trip with a surface stop](docs/20-return.md). Press **H** to set a launch bearing and fly the same upper stage back to orbit.
 8. Choose **Flights → Practice docking** to [bring two spacecraft together](docs/17-docking.md). Rehearse a two-burn approach from 800 m, switch to the port camera, lock and release.
 9. Press **T** to [control the orientation of a ship](docs/21-attitude.md). Set a heading or track another vehicle, read available torque and see how much propellant a turn uses.
-10. Choose **Assembly → Aircraft bay** to try Swift while the rocket remains in orbit. **Save** records every vehicle and design. **Restore** loads your last checkpoint. **Load backup** opens the preceding valid checkpoint.
+10. Choose **Assembly → Aircraft bay** to fly [a complete circuit with Swift](docs/23-aircraft.md) while the rocket remains in orbit. Open **Runway** with **R**. **Save** records every vehicle and design. **Restore** loads your last checkpoint. **Load backup** opens the preceding valid checkpoint.
 
 ![Aster above the atmosphere after staging, pictured in the running sandbox](docs/assets/sandbox_release.png)
 
 ## Build your own vehicle
 
-Search 482 parts in 19 categories. Drag a part to a connector, adjust its position and change its firing order. The flight model uses the installed equipment to calculate forces, torque, fuel draw and the changing centre of mass. Every detached stage has its own motion.
+Choose **Site** in either bay to [compare launch conditions on Vela, Skein and Orra](docs/24-launch-sites.md). Fly the same hardware from each surface and switch between flights on one clock.
+
+Search 504 parts in 19 categories. Build [Alder](docs/proposals/cryogenic-stages.md#build-and-fly-alder) to fly a methane first stage and a hydrogen upper stage. Drag a part to a connector, adjust its position and change its firing order. The flight model uses the installed equipment to calculate forces, torque, fuel draw and the changing centre of mass. Every detached stage has its own motion.
 
 The [workshop flight guide](docs/13-engineering.md) gives the seven-part recipe for a first orbit, explains manual controls and takes a jet off the runway. It also describes the current limitations of terrain, heating and contact.
 
@@ -89,6 +91,8 @@ The original design chapters describe the longer-term vision. Chapters 13 throug
 - [20 · Bring Courier home](docs/20-return.md)
 - [21 · Steer by a heading or another vehicle](docs/21-attitude.md)
 - [22 · Compare departure windows and fly a selected route](docs/22-routes.md)
+- [23 · Fly a circuit from the aircraft bay](docs/23-aircraft.md)
+- [24 · Launch from different worlds in one sandbox](docs/24-launch-sites.md)
 
 ## License and provenance
 

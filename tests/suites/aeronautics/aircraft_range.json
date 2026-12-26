@@ -1,0 +1,22 @@
+{
+  "suite": "aircraft_range",
+  "script": "aeronautics/range.gd",
+  "phases": [
+    {
+      "id": "aircraft_controls",
+      "checks": 108
+    },
+    {
+      "id": "aircraft_ownership",
+      "checks": 101
+    },
+    {
+      "id": "aircraft_records",
+      "checks": 118
+    },
+    {
+      "id": "aircraft_circuit",
+      "checks": 118
+    }
+  ]
+}

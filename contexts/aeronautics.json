@@ -1,0 +1,32 @@
+{
+  "name": "Aeronautics",
+  "owns": "Estimate wing support and trim, measure runway-relative motion and fly a circuit, cruise or final approach through installed controls.",
+  "terms": {
+    "circuit": "The sequence from takeoff through crosswind, downwind, base, final, flare and braking on the same runway.",
+    "course": "The ground track measured clockwise from grid north.",
+    "trim": "A predicted steady condition balancing aerodynamic force, thrust and pitching moment.",
+    "threshold": "The near end of the landing strip. Along-track distance increases down the strip."
+  },
+  "scopes": {
+    "domain": [
+      "core/aeronautics"
+    ],
+    "presentation": [
+      "client/aeronautics"
+    ]
+  },
+  "api": {
+    "core/aeronautics/pilot.gd": "Read a detached instrument sample, request an automatic path and advance, release or restore one aircraft."
+  },
+  "consumes": {
+    "dynamics": "Read the mounted controls, rotating atmosphere and wheel contacts. Actuate through the same forces and variable mass model as a manual flight.",
+    "interface": "Use shared controls for numeric settings and instrumentation."
+  },
+  "suites": [
+    "aeronautics",
+    "air_data",
+    "aeronautics_ui",
+    "aircraft_range",
+    "airfield_day"
+  ]
+}

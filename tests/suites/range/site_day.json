@@ -1,0 +1,38 @@
+{
+  "suite": "site_day",
+  "script": "flightline/site_day.gd",
+  "phases": [
+    {
+      "id": "site_workshop",
+      "checks": 12
+    },
+    {
+      "id": "site_moon",
+      "checks": 23
+    },
+    {
+      "id": "site_outer",
+      "checks": 39
+    },
+    {
+      "id": "site_compare",
+      "checks": 32
+    }
+  ],
+  "rendered": [
+    "SITES.site_selector.legible.0",
+    "SITES.site_selector.legible.1",
+    "SITES.site_selector.legible.2",
+    "SITES.site_skein_orbit.legible.0",
+    "SITES.site_skein_orbit.legible.1",
+    "SITES.site_skein_orbit.legible.2",
+    "SITES.site_orra_orbit.legible.0",
+    "SITES.site_orra_orbit.legible.1",
+    "SITES.site_orra_orbit.legible.2"
+  ],
+  "screenshots": {
+    "SITES.render.site_selector": "site_selector.png",
+    "SITES.render.site_skein_orbit": "site_skein_orbit.png",
+    "SITES.render.site_orra_orbit": "site_orra_orbit.png"
+  }
+}

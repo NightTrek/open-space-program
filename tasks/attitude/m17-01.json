@@ -31,5 +31,11 @@
     "tests/suites/attitude/attitude_tracking.json",
     "tests/suites/attitude/attitude_range.json"
   ],
-  "accept": "Track an inertial or moving direction with real installed actuators. Preserve physical limits, propellant and rotating mass. Synchronize companions across mixed clocks, save and restore the active pilot and prove automatic and manual handovers."
+  "accept": "Track an inertial or moving direction with real installed actuators. Preserve physical limits, propellant and rotating mass. Synchronize companions across mixed clocks, save and restore the active pilot and prove automatic and manual handovers.",
+  "status": "done",
+  "evidence": {
+    "revision": "29cbb4280945f5b37981f558e2abb9b2103b21d3",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Reaction wheel limits, actuator torque, fuel draw, save restoration and the range pilot handoff passed the full headless and rendered suites. The orbital flight resumed a partly completed control interval and preserved elapsed time."
+  }
 }

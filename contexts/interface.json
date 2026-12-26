@@ -21,6 +21,8 @@
     "attitude_ui",
     "attitude_day",
     "survey_ui",
-    "survey_day"
+    "survey_day",
+    "aeronautics_ui",
+    "airfield_day"
   ]
 }

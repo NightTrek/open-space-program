@@ -27,5 +27,11 @@
     "tests/suites/attitude/attitude_day.json",
     "tests/suites/attitude/attitude_ui.json"
   ],
-  "accept": "Preview steering, command a reversal, switch to a real target by flight ID and take back the controls through the shipping sandbox. Preserve the active heading and fuel meter across process restarts. Compare the spherical instrument with independent geometry and verify the owner on every control surface."
+  "accept": "Preview steering, command a reversal, switch to a real target by flight ID and take back the controls through the shipping sandbox. Preserve the active heading and fuel meter across process restarts. Compare the spherical instrument with independent geometry and verify the owner on every control surface.",
+  "status": "done",
+  "evidence": {
+    "revision": "29cbb4280945f5b37981f558e2abb9b2103b21d3",
+    "command": "python3 tools/verify.py --phase-timeout 0 && python3 tools/verify.py --rendered --phase-timeout 0 && godot --headless -- --self-test",
+    "result": "Plover held a 21.5 degree roll through a checkpoint, then tracked Beacon House by flight ID. Indicated error fell from 7.72 to 0.00 degrees. The final meter showed about 0.244 kg used. Separate geometry verified pointing and the pilot handed control back."
+  }
 }

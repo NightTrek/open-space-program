@@ -38,6 +38,8 @@
     "proximity",
     "station",
     "transfers",
-    "changing_target"
+    "changing_target",
+    "site_time",
+    "site_displays"
   ]
 }

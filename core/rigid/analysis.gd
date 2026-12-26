@@ -120,7 +120,11 @@ static func passive(s: Dictionary, rows: Dictionary, from_tick: int) -> void:
 	var data: Dictionary = s.analysis
 	if not data.enabled or from_tick >= s.tick:
 		return
-	if data.passive.is_empty() or data.passive.held != s.secured:
+	var air := Orbit.sample(s)
+	var wind: bool = s.secured and air.speed > 0.0 and air.rho > 0.0
+	# Pre-wind records stored an entirely passive interval. Preserve its
+	# measured energies and begin the new heat model at the loaded instant.
+	if data.passive.is_empty() or data.passive.held != s.secured or data.passive.has("wind") != wind:
 		var start := {}
 		for id in data.records:
 			var t: Dictionary = data.records[id]
@@ -129,11 +133,15 @@ static func passive(s: Dictionary, rows: Dictionary, from_tick: int) -> void:
 				seed[key] = t[key]
 			start[id] = seed
 		data.passive = {"tick": from_tick, "held": s.secured, "start": start}
+		if wind:
+			data.passive.wind = true
 	for id in data.records:
 		var t: Dictionary = data.records[id]
 		t.merge(data.passive.start[id], true)
-	var air := Orbit.sample(s)
 	air.center = Vector3.ZERO
+	if wind:
+		Thermal.held(rows, data, air, s)
+		return
 	var dt: float = (s.tick - data.passive.tick) / float(s.hz)
 	Thermal.step(rows, data, air, Vector3.ZERO, dt, s.tick / float(s.hz), true)
 
@@ -162,6 +170,16 @@ static func validate(rows: Dictionary, s: Dictionary) -> bool:
 			return false
 		if not p.get("start") is Dictionary:
 			return false
+		if p.has("wind"):
+			if not p.wind is bool or not p.wind or not p.held or not d.enabled:
+				return false
+			if not s.get("secured") is bool or not s.secured:
+				return false
+			if not s.get("anchor") is Dictionary or not F.whole(s.anchor.get("tick")):
+				return false
+			var air := Orbit.sample(s)
+			if p.tick < s.anchor.tick or p.tick == s.tick or air.speed <= 0.0 or air.rho <= 0.0:
+				return false
 		p.tick = int(p.tick)
 	for id in rows:
 		var a: Dictionary = rows[id]
