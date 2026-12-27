@@ -322,6 +322,7 @@ func run() -> void:
 	await click(BAR + "Horizontal")
 	await _keyboard_start("horizontal", "swift_cockpit", 1)
 	await _revisit_bays()
+	await _save_in_library()
 
 	for suffix in ["", ".bak", ".tmp", ".bak.tmp"]:
 		var path: String = app.slot + ".workshop" + suffix
@@ -762,3 +763,32 @@ func _sheet_keys() -> void:
 		await press(KEY_ESCAPE)
 		check(tag + ".dismiss", not bay.popup.visible and opener.has_focus(), true)
 		check(tag + ".same", app.session.snapshot() == before, true)
+
+
+# Pointer Save remains available while the sheet owns keyboard input.
+# A second write would rotate the first valid record into a backup.
+func _save_in_library() -> void:
+	var previous: String = app.slot
+	app.slot = previous + "-library"
+	var path: String = app.slot + ".workshop"
+	var before: Dictionary = app.session.snapshot()
+	var files: Button = app.get_node(BAR + "Files")
+	var save: Button = app.get_node(BAR + "Save")
+	files.grab_focus()
+	await press(KEY_ENTER)
+	var close: Button = bay.popup.get_node("Close")
+	check("floor.save_modal.start", bay.popup.is_visible_in_tree() and close.has_focus(), true)
+	check("floor.save_modal.pointer", save.get_mouse_filter_with_override(), Control.MOUSE_FILTER_STOP)
+	check("floor.save_modal.cycle", save.get_focus_mode_with_override(), Control.FOCUS_NONE)
+	await click(BAR + "Save")
+	check("floor.save_modal.written", FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak"), true)
+	check("floor.save_modal.owner", bay.popup.visible and close.has_focus(), true)
+	await press(KEY_ENTER)
+	check("floor.save_modal.return", not bay.popup.visible and files.has_focus(), true)
+	check("floor.save_modal.once", FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak"), true)
+	check("floor.save_modal.restored", save.get_focus_mode_with_override(), Control.FOCUS_ALL)
+	check("floor.save_modal.same", app.session.snapshot() == before, true)
+	app.slot = previous
+	for suffix in ["", ".bak", ".tmp", ".bak.tmp"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
