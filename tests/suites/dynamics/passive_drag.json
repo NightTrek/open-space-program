@@ -1,0 +1,7 @@
+{
+  "suite": "passive_drag",
+  "script": "rigid/passive_drag.gd",
+  "phases": [
+    {"id": "passive_drag", "checks": 117}
+  ]
+}
