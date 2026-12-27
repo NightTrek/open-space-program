@@ -1,0 +1,15 @@
+{
+  "suite": "orbital_view",
+  "script": "orbital_view.gd",
+  "phases": [
+    {
+      "id": "orbital_view",
+      "checks": 66
+    }
+  ],
+  "rendered": ["PROGRAM.orbital.atlas_pixels"],
+  "screenshots": {
+    "PROGRAM.render.orbital_view": "orbital_view.png",
+    "PROGRAM.render.orbital_pin": "orbital_pin.png"
+  }
+}
