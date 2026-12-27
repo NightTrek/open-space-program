@@ -122,13 +122,13 @@ func refresh() -> void:
 	labels.GapTitle.text = "COMPRESSION" if compressed else "AXIAL GAP"
 	labels.Gap.text = Glass.length_text(absf(s.gap_m) if compressed else s.gap_m)
 	labels.Offset.text = Glass.length_text(s.lateral_m)
-	labels.Value0.text = "%+.3f m"%s.right_m
-	labels.Value1.text = "%+.3f m"%s.up_m
+	labels.Value0.text = Glass.motion_text(s.right_m) + " m"
+	labels.Value1.text = Glass.motion_text(s.up_m) + " m"
 	labels.Value2.text = "%.2f°"%s.alignment_deg
 	labels.Value3.text = "%.3f m/s"%s.speed_mps
 	labels.Value4.text = "%.2f kg"%s.fuel_kg
-	labels.Detail0.text = "%+.3f m/s"%s.right_mps
-	labels.Detail1.text = "%+.3f m/s"%s.up_mps
+	labels.Detail0.text = Glass.motion_text(s.right_mps) + " m/s"
+	labels.Detail1.text = Glass.motion_text(s.up_mps) + " m/s"
 	labels.Detail2.text = "Roll  %+.2f°"%s.roll_deg
 	labels.Detail3.text = "No braking" if s.brake_distance_m==null else "Stop  "+Glass.length_text(s.brake_distance_m)
 	labels.Detail4.text = "%.3f kg used"%s.used_kg

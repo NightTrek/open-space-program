@@ -13,6 +13,12 @@ const LIGHT := Color("dcf6ff")
 var eye
 
 
+static func motion_text(value: float) -> String:
+	# Let the displayed precision decide whether a direction is visible.
+	var text := "%+.3f" % value
+	return "0.000" if text in ["+0.000", "-0.000"] else text
+
+
 static func length_text(m: float) -> String:
 	if absf(m)>=1000.0:
 		return "%.3f km"%(m*0.001)
@@ -60,7 +66,13 @@ func _readings(s: Dictionary) -> void:
 	_word(Vector2(26,58),length_text(s.distance_m),LIGHT,22)
 	draw_style_box(UI.box(SHADE,8),Rect2(size.x-188,12,174,58))
 	_word(Vector2(size.x-26,32),"CLOSURE",UI.SUB,12,2)
-	_word(Vector2(size.x-26,58),"%+.3f m/s"%s.closure_mps,UI.SEA if s.closure_mps>=0.0 else UI.SUN,22,2)
+	var closure := motion_text(s.closure_mps)
+	var ink := LIGHT
+	if closure.begins_with("+"):
+		ink = UI.SEA
+	elif closure.begins_with("-"):
+		ink = UI.SUN
+	_word(Vector2(size.x-26,58),closure + " m/s",ink,22,2)
 	var prompt := "Locked" if s.locked else ("Behind port" if s.gap_m<0.0 else "")
 	if prompt:
 		_word(Vector2(size.x*0.5,38),prompt.to_upper(),UI.SEA if s.locked else UI.SUN,16,1)
