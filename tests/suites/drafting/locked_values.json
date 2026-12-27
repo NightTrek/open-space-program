@@ -1,0 +1,15 @@
+{
+  "suite": "locked_values",
+  "script": "drafting/locked_values.gd",
+  "phases": [{"id": "locked_values", "checks": 33}],
+  "rendered": [
+    "PROGRAM.locked.assembly.StandOff.pixels", "PROGRAM.locked.assembly.Twist.pixels",
+    "PROGRAM.locked.circuit.Heading.pixels",
+    "PROGRAM.locked.cruise.pixels_text", "PROGRAM.locked.cruise.pixels_mark"
+  ],
+  "screenshots": {
+    "PROGRAM.locked.assembly.png": "locked_assembly.png",
+    "PROGRAM.locked.circuit.png": "locked_circuit.png",
+    "PROGRAM.locked.cruise.png": "selected_cruise.png"
+  }
+}
