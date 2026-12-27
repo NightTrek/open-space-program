@@ -1,0 +1,9 @@
+{
+  "suite": "solid_forecast",
+  "script": "solid_forecast.gd",
+  "phases": [
+    {"id": "solid_forecast", "checks": 33}
+  ],
+  "rendered": ["PROGRAM.solid.native"],
+  "screenshots": {"PROGRAM.render.solid_forecast": "solid_forecast.png"}
+}

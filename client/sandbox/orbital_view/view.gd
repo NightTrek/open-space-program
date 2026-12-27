@@ -3,6 +3,7 @@ extends Control
 ## pilot bar and surrounding controls. Chart keeps its samples and camera.
 const UI = preload("res://client/program/palette.gd")
 const Titles = preload("res://client/projection/legend.gd")
+const Catalog = preload("res://core/parts/catalog.gd")
 const HEADER := 56.0
 const PANEL := Color("20252c")
 const KEY := Color("39434e")
@@ -23,6 +24,8 @@ var _factor := 1.0
 var _original: Rect2
 var _button_rect: Rect2
 var _stamp := []
+var _parts := []
+var _solids: Array[Dictionary] = []
 
 
 func mount(deck: Control) -> void:
@@ -167,8 +170,24 @@ func _process(_delta: float) -> void:
 		_update()
 
 
+func _solid_burning(parts: Array) -> bool:
+	# Separation and restore replace the assembly. Keep live motor
+	# references and check their ignition and remaining grain in place.
+	if not is_same(_parts, parts):
+		_parts = parts
+		_solids.clear()
+		for part in parts:
+			if Catalog.get_part(part.part_id).get("engine", {}).get("propellant") == "solid":
+				_solids.append(part)
+	for motor in _solids:
+		if motor.enabled and motor.lit and motor.fuel_kg > 0.0:
+			return true
+	return false
+
+
 func _update() -> void:
-	var stamp := [_chart.coast, _chart.probe, _chart.pinned, _chart.tracking, _chart.end_s, _chart.powered]
+	var burning: bool = _chart.coast != null and _chart.powered and _solid_burning(_chart._ship.state.parts)
+	var stamp := [_chart.coast, _chart.probe, _chart.pinned, _chart.tracking, _chart.end_s, _chart.powered, burning]
 	if stamp == _stamp:
 		return
 	_stamp = stamp
@@ -185,6 +204,8 @@ func _update() -> void:
 		_model.text = "Trajectory unavailable"
 	elif _chart.coast.kind == "Grounded":
 		_model.text = "Ground support   ·   no free coast yet"
+	elif burning:
+		_model.text = "Solid burns on · plot omits thrust and drag"
 	elif _chart.powered:
 		_model.text = "If cut now   ·   no thrust or drag"
 	else:
