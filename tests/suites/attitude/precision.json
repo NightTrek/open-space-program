@@ -1,0 +1,29 @@
+{
+  "suite": "attitude_precision",
+  "script": "attitude/precision.gd",
+  "phases": [{"id": "attitude_precision", "checks": 64}],
+  "rendered": [
+    "ATTITUDE_MENU.precision.focus.attitude_precision_ready",
+    "ATTITUDE_MENU.precision.focus.attitude_precision_yaw",
+    "ATTITUDE_MENU.precision.yaw.clearance",
+    "ATTITUDE_MENU.precision.port.YawCommand.clearance",
+    "ATTITUDE_MENU.precision.port.YawMin.clearance",
+    "ATTITUDE_MENU.precision.port.YawMax.clearance",
+    "ATTITUDE_MENU.precision.starboard.YawCommand.clearance",
+    "ATTITUDE_MENU.precision.starboard.YawMin.clearance",
+    "ATTITUDE_MENU.precision.starboard.YawMax.clearance",
+    "ATTITUDE_MENU.precision.spin.PitchRate.clearance",
+    "ATTITUDE_MENU.precision.spin.PitchSlip.clearance",
+    "ATTITUDE_MENU.precision.spin.PitchRequest.clearance",
+    "ATTITUDE_MENU.precision.spin.RollRate.clearance",
+    "ATTITUDE_MENU.precision.spin.RollSlip.clearance",
+    "ATTITUDE_MENU.precision.spin.RollRequest.clearance",
+    "ATTITUDE_MENU.precision.spin.YawRate.clearance",
+    "ATTITUDE_MENU.precision.spin.YawSlip.clearance",
+    "ATTITUDE_MENU.precision.spin.YawRequest.clearance"
+  ],
+  "screenshots": {
+    "ATTITUDE_MENU.render.attitude_precision_ready": "attitude_precision_ready.png",
+    "ATTITUDE_MENU.render.attitude_precision_yaw": "attitude_precision_yaw.png"
+  }
+}
