@@ -1,0 +1,28 @@
+{
+  "suite": "plot_captions",
+  "script": "projection/plot_captions.gd",
+  "phases": [
+    {
+      "id": "plot_captions",
+      "checks": 16
+    }
+  ],
+  "rendered": [
+    "PROJUI.caption.normal.title",
+    "PROJUI.caption.normal.expanded",
+    "PROJUI.caption.normal.limit",
+    "PROJUI.caption.normal.scale",
+    "PROJUI.caption.wide.title",
+    "PROJUI.caption.wide.expanded",
+    "PROJUI.caption.wide.limit",
+    "PROJUI.caption.wide.scale",
+    "PROJUI.caption.same_pixels"
+  ],
+  "screenshots": {
+    "PROJUI.caption.png.normal": "plot_captions_normal.png",
+    "PROJUI.caption.png.wide": "plot_captions_wide.png",
+    "PROJUI.caption.png.native": "plot_captions_native.png",
+    "PROJUI.caption.png.flight": "plot_captions_flight.png",
+    "PROJUI.caption.png.restored": "plot_captions_restored.png"
+  }
+}

@@ -6,6 +6,8 @@ const Titles = preload("res://client/projection/legend.gd")
 const PALE := Color("bdcfe6")
 const SIBLING := Color("b593e8")
 const LABEL_SIZE := Vector2(136,41)
+const CAPTION_SIZE := 12
+const GUTTERS := 17.0 # 9 px before the text, 8 px after it.
 # Keep the existing side gutters and leave room for the distance scale.
 const LABEL_AREA := Rect2(285,113,710,302)
 const MARKER_PAD := 12.0 # Pin radius plus two pixels.
@@ -126,14 +128,20 @@ func _diamond(at: Vector2, tint: Color, radius: float) -> void:
 
 func _marker_layout() -> Array[Dictionary]:
 	var points := {}
+	var details := {}
 	for key in chart.markers:
 		var at: Vector2 = chart.project(chart.markers[key])
 		if chart.PLOT.grow(-1.0).has_point(at):
 			points[key] = at
-	return _place(points)
+			var event: Dictionary = chart.markers[key]
+			var detail := Titles.delay(event.time_s)
+			if key in ["AP","PE"]:
+				detail += "  ·  "+Titles.distance(event.altitude_m,false)
+			details[key] = detail
+	return _place(points,details)
 
 
-static func _place(points: Dictionary) -> Array[Dictionary]:
+static func _place(points: Dictionary, details: Dictionary = {}) -> Array[Dictionary]:
 	var labels: Array[Dictionary] = []
 	for key in points:
 		labels.append({"key":key, "at":points[key]})
@@ -151,7 +159,14 @@ static func _place(points: Dictionary) -> Array[Dictionary]:
 		var right := point.x > middle
 		if absf(point.x-middle)<34.0:
 			right = label.key in ["PE","CONTACT","ENTRY"]
-		var rect := _label_box(point.y,right,occupied)
+		# Measure before choosing a column so the final box clears every marker.
+		var extent := LABEL_SIZE
+		if details.has(label.key):
+			label.detail = details[label.key]
+			var font := ThemeDB.fallback_font
+			var line := font.get_string_size(label.detail,HORIZONTAL_ALIGNMENT_LEFT,-1,CAPTION_SIZE)
+			extent.x = maxf(extent.x,ceilf(line.x)+GUTTERS)
+		var rect := _label_box(point.y,right,occupied,extent)
 		label.rect = rect
 		label.right = rect.position.x > middle
 		occupied.append(rect.grow(LABEL_GAP))
@@ -160,30 +175,30 @@ static func _place(points: Dictionary) -> Array[Dictionary]:
 
 # Keep the edge column when possible. A crowded edge can move inward
 # without covering any diamond.
-static func _label_box(y: float, right: bool, occupied: Array[Rect2]) -> Rect2:
+static func _label_box(y: float, right: bool, occupied: Array[Rect2], extent: Vector2) -> Rect2:
 	var top_limit := LABEL_AREA.position.y
-	var bottom_limit := LABEL_AREA.end.y-LABEL_SIZE.y
-	var target := clampf(y-LABEL_SIZE.y*0.5,top_limit,bottom_limit)
+	var bottom_limit := LABEL_AREA.end.y-extent.y
+	var target := clampf(y-extent.y*0.5,top_limit,bottom_limit)
 	var left := LABEL_AREA.position.x
-	var last := LABEL_AREA.end.x-LABEL_SIZE.x
-	var stride := LABEL_SIZE.x+2.0*MARKER_PAD
+	var last := LABEL_AREA.end.x-extent.x
+	var stride := extent.x+2.0*MARKER_PAD
 	var columns: Array[float] = [left,left+stride,last-stride,last]
 	if right:
 		columns.reverse()
-	var best := Rect2(Vector2(columns[0],target),LABEL_SIZE)
+	var best := Rect2(Vector2(columns[0],target),extent)
 	var distance := INF
 	for x: float in columns:
 		# The nearest available position is either the target or flush
 		# against the padded edge of an obstacle in this column.
 		var tops: Array[float] = [target]
 		for block in occupied:
-			if block.end.x > x and block.position.x < x+LABEL_SIZE.x:
-				tops.append(floorf(block.position.y)-LABEL_SIZE.y)
+			if block.end.x > x and block.position.x < x+extent.x:
+				tops.append(floorf(block.position.y)-extent.y)
 				tops.append(ceilf(block.end.y))
 		for top: float in tops:
 			if top < top_limit or top > bottom_limit or absf(top-target) >= distance:
 				continue
-			var rect := Rect2(Vector2(x,top),LABEL_SIZE)
+			var rect := Rect2(Vector2(x,top),extent)
 			if not occupied.any(func(block): return rect.intersects(block)):
 				best = rect
 				distance = absf(top-target)
@@ -207,12 +222,16 @@ func _marks() -> void:
 		_diamond(label.at,tint,5.5)
 		draw_style_box(UI.box(Color("081927ed"),5,Color(tint,0.42)),rect)
 		var dot := rect.position+Vector2(9,15)
-		draw_string(ThemeDB.fallback_font,dot,Titles.NAMES[key],HORIZONTAL_ALIGNMENT_LEFT,119,12,tint)
-		var info: Dictionary = chart.markers[key]
-		var copy := Titles.delay(info.time_s)
-		if key in ["AP","PE"]:
-			copy += "  ·  "+Titles.distance(info.altitude_m,false)
-		draw_string(ThemeDB.fallback_font,dot+Vector2(0,17),copy,HORIZONTAL_ALIGNMENT_LEFT,119,12,UI.TEXT)
+		_caption(dot,Titles.NAMES[key],rect.size.x-GUTTERS,tint)
+		_caption(dot+Vector2(0,17),label.detail,rect.size.x-GUTTERS,UI.TEXT)
+
+
+func _caption(at: Vector2, copy: String, width: float, tint: Color) -> void:
+	# Match the plot's local enlargement. Keep automatic sampling on the ordinary chart.
+	var sampling := scale.x if scale.x > 1.0 else 0.0
+	draw_string(ThemeDB.fallback_font,at,copy,HORIZONTAL_ALIGNMENT_LEFT,width,CAPTION_SIZE,tint,
+		TextServer.JUSTIFICATION_KASHIDA | TextServer.JUSTIFICATION_WORD_BOUND,
+		TextServer.DIRECTION_AUTO,TextServer.ORIENTATION_HORIZONTAL,sampling)
 
 
 func _scale_bar() -> void:
@@ -229,9 +248,9 @@ func _scale_bar() -> void:
 	var a := Vector2(287,431)
 	var b := a + Vector2(span/scale,0)
 	var label := Titles.distance(span,false)
-	var width := ThemeDB.fallback_font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
+	var width := ThemeDB.fallback_font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,CAPTION_SIZE).x
 	draw_style_box(UI.box(Color("081927bb"),4),Rect2(a-Vector2(7,10),Vector2(b.x-a.x+width+22.0,19)))
 	var points := PackedVector2Array([a+Vector2.UP*4,a,b,b+Vector2.UP*4])
 	draw_polyline(points,UI.DARK,3.8,true)
 	draw_polyline(points,PALE,1.3,true)
-	draw_string(ThemeDB.fallback_font,b+Vector2(6,3),label,HORIZONTAL_ALIGNMENT_LEFT,80,12,PALE)
+	_caption(b+Vector2(6,3),label,80,PALE)
