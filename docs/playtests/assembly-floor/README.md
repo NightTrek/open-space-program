@@ -43,9 +43,13 @@ Run from the repository root with Godot 4.7.2 on the path. The rendered run need
 ```sh
 python3 tools/check.py --suite assembly_floor --phase-timeout 0 --jobs 1
 python3 tools/check.py --suite assembly_floor --phase-timeout 0 --jobs 1 --rendered
+python3 tools/check.py --suite parts_tray --phase-timeout 0 --jobs 1
+python3 tools/check.py --suite parts_tray --phase-timeout 0 --jobs 1 --rendered
 python3 tools/check.py --suite assembly_day --phase-timeout 0 --jobs 1
 python3 tools/check.py --suite sandbox_day --phase-timeout 0 --jobs 1
 ```
+
+An observer attached as the sandbox enters the tree must see the finished tray when the scene reports ready. The `parts_tray` test then replaces the visible controls with its own tray. A right-click must reach that tray’s inspection handler. The search field must own the pointer at its centre and near all four corners, and Ctrl+F must focus it.
 
 The replay starts the configured game scene, uses a temporary save slot and checks the draft during placement, cancellation, undo, restore and the trip to the range. It also rolls out with two uncommitted previews and compares the actual flight blueprint with the original seven installed parts. The opening image check inspects all 24 visible model interiors. The replay checks focus in both directions, accessible labels and pointer targets, including the bottom edge of the Assemblies sheet. It exercises the first and last suggestions in both bays and checks that each first installation preserves the chosen model’s identity. It also checks that switching back to an empty bay restores its starter parts and that an embedded workshop never allocates the floor’s placement controls. Screen readers and touch devices still need hands-on testing.
 

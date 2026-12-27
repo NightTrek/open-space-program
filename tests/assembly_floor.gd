@@ -5,9 +5,25 @@ const FLOOR := "AssemblyFloor/"
 const BAR := FLOOR + "Toolbar/"
 var bay
 var floor_ui
+var first_tray: Control
+var first_visible := false
+
+
+# An early Sandbox.ready listener can replace the visible controls. It
+# must see the finished floor so a later mount cannot cover its own tray.
+func _observe_sandbox(node: Node) -> void:
+	if node.name == "Sandbox" and node.get_parent() == root:
+		node_added.disconnect(_observe_sandbox)
+		node.ready.connect(_observe_floor.bind(node))
+
+
+func _observe_floor(node: Node) -> void:
+	first_tray = node.get_node_or_null(FLOOR + "Tools/Tray")
+	first_visible = first_tray != null and first_tray.is_visible_in_tree()
 
 
 func run() -> void:
+	node_added.connect(_observe_sandbox)
 	var scene: String = ProjectSettings.get_setting("application/run/main_scene")
 	check("floor.start", change_scene_to_file(scene), OK)
 	await scene_changed
@@ -24,6 +40,8 @@ func run() -> void:
 	if floor_ui == null:
 		quit(1)
 		return
+	check("floor.ready.visible", first_visible, true)
+	check("floor.ready.single", first_tray == app.get_node(FLOOR + "Tools/Tray"), true)
 	_embedded_lifetime()
 	DirAccess.make_dir_recursive_absolute("res://reports")
 	var initial: Dictionary = app.session.snapshot()

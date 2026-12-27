@@ -37,14 +37,15 @@ var pattern: Pattern
 
 func _ready() -> void:
 	host = get_parent()
-	host.ready.connect(_mount)
+	# Only the standalone scene mounts the floor, once the workshop is ready.
+	hide()
+	process_mode = PROCESS_MODE_DISABLED
 
 
 func _mount() -> void:
 	if get_tree().current_scene != host:
-		hide()
-		process_mode = PROCESS_MODE_DISABLED
 		return
+	process_mode = PROCESS_MODE_INHERIT
 	bay = host.panels.Workshop
 	_desk_rect = bay.studio.get_rect()
 	for item in bay.get_children():
