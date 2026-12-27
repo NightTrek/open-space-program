@@ -1,0 +1,7 @@
+{
+  "suite": "flight_stages",
+  "script": "flight_stages.gd",
+  "phases": [
+    {"id": "flight_stages", "checks": 90}
+  ]
+}
