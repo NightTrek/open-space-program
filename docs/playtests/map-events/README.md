@@ -28,6 +28,12 @@ These are native 1280 × 593 plot captures from a 1280 × 800 viewport. The [tes
 
 The first native review found a pin hiding the current ship and atmospheric labels crossing the vertical path. Both new regressions failed before the adjustment. They now check the arrow pixels and the clear path between the warnings. Controller events are synthetic. The checks inspect accessible names and descriptions without testing a physical gamepad or screen reader.
 
+## Check a changing forecast
+
+On the short ground track across the date line, hold Shift and roll down twice, pausing between steps. The last two windows show just **AP**. At `d3a1b19`, the second step left the marker and hit target 94.08 px behind the fitted path until a click. The regression compares the point with the chart before each click. It also covers an inertial rotation followed by a request beyond ground contact, where the fit changes even though the end time stays the same.
+
+Start a right drag on **AP**, then move it offscreen and release. Moving the pointer freely must leave the map still. Repeat from open space to check that hiding **AP** lets the original map drag finish. A press on one vehicle followed by release over another vehicle’s label must leave the second vehicle unpinned.
+
 ## Run the focused checks
 
 Run from the project root. The second pass needs a display.
@@ -40,11 +46,11 @@ do
 done
 ```
 
-The clean parent passed 16 caption checks and 46 marker checks. The local candidate passed the following focused runs.
+The clean parent passed 16 caption checks and 46 marker checks. The shared plot checks below ran on `d3a1b19`. The follow-up changed only the optional event layer, its tests and this guide. The expanded event run reproduced all six images byte for byte.
 
 | Suite | Headless | Rendered |
 |---|---:|---:|
-| `map_events` | 61 | 69 |
+| `map_events` | 86 | 94 |
 | `plot_captions` | 16 | 30 |
 | `marker_labels` | 46 | 46 |
 | `projection_ui` | 44 | 70 |

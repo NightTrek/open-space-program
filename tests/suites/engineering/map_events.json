@@ -2,7 +2,7 @@
   "suite": "map_events",
   "script": "projection/map_events.gd",
   "phases": [
-    {"id": "map_events", "checks": 61}
+    {"id": "map_events", "checks": 86}
   ],
   "rendered": ["PROJUI.events.restored_pixels", "PROJUI.events.ship_arrow"],
   "screenshots": {

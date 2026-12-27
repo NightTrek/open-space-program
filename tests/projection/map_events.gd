@@ -187,6 +187,7 @@ func _navigation() -> void:
 	await process_frame
 	var camera: Array = [chart.zoom, chart._spin, chart._pan, chart.tracking]
 	check("events.moved", chart._spin != Vector2.ZERO and chart._pan != Vector2.ZERO, true)
+	check("events.camera_point", layer.get_node("AP").point.is_equal_approx(_point(chart.markers.AP) - TOP), true)
 	_click(ap.get_global_rect().get_center())
 	check("events.oriented", layer.event_at_pin(), "AP")
 	check("events.camera", camera == [chart.zoom, chart._spin, chart._pan, chart.tracking], true)
@@ -198,6 +199,11 @@ func _navigation() -> void:
 
 func _later() -> void:
 	chart.cycle_camera()
+	var screen: PackedVector2Array = chart.traces[0].screen
+	var split := false
+	for i in range(1, screen.size()):
+		split = split or chart.seam(screen[i - 1], screen[i])
+	check("events.track_seam", split, true)
 	for i in 7:
 		button(Vector2(850, 440), MOUSE_BUTTON_WHEEL_UP, true, false, true)
 		button(Vector2(850, 440), MOUSE_BUTTON_WHEEL_UP, false, false, true)
@@ -208,6 +214,7 @@ func _later() -> void:
 	await process_frame
 	await process_frame
 	check("events.pass", chart.pass_index, 2.0)
+	check("events.pass_point", layer.get_node("AP").point.is_equal_approx(_point(chart.markers.AP) - TOP), true)
 	var first: float = chart.coast.events.AP.time_s
 	var expect: float = first + 2.0 * period
 	_click(layer.get_node("AP").get_global_rect().get_center())
@@ -291,17 +298,120 @@ func _tangent() -> void:
 		check("events.tangent." + key, layer.event_at_pin(), key)
 
 
-func _wrap() -> void:
+func _clamped_fit() -> void:
+	# Turn without a refit, then request more time than the impact permits.
+	# The same horizon can now lead to a different fit on the rotated axes.
+	var limit: float = chart.end_s
+	var events: Dictionary = chart.markers.duplicate(true)
+	drag(Vector2(225, 201), Vector2(110, -58), MOUSE_BUTTON_RIGHT)
+	await process_frame
+	await process_frame
+	var before := _point(events.AP)
+	for down in [true, false]:
+		button(Vector2(850, 440), MOUSE_BUTTON_WHEEL_UP, down, false, true)
+	await process_frame
+	await process_frame
+	var expected := _point(events.AP)
+	check("events.clamped.window", chart.end_s == limit and chart.markers == events, true)
+	check("events.clamped.refit", chart._spin != Vector2.ZERO and not before.is_equal_approx(expected), true)
+	var ap := layer.get_node("AP") as Events.Mark
+	check("events.clamped.target", ap.visible and ap.point.is_equal_approx(expected - TOP), true)
+
+
+func _horizon() -> void:
+	# Both shorter windows contain just AP. The chart refits the path even
+	# though the event and its exact time stay unchanged. Check before a click.
+	var ap := layer.get_node("AP") as Events.Mark
+	var event: Dictionary = chart.markers.AP
+	var limit: float = chart.end_s
+	for step in [1, 2]:
+		for down in [true, false]:
+			button(Vector2(850, 440), MOUSE_BUTTON_WHEEL_DOWN, down, false, true)
+		await process_frame
+		await process_frame
+		check("events.horizon.%d.window" % step, chart.end_s < limit and chart.markers == {"AP": event}, true)
+		var expected := _point(event) - TOP
+		check("events.horizon.%d.offset_px" % step, ap.point.distance_to(expected), 0.0)
+		check("events.horizon.%d.target" % step, layer.nearest(expected) == ap and not chart.pinned, true)
+		limit = chart.end_s
+	var rect := ap.get_global_rect()
+	_click(rect.get_center())
+	check("events.horizon.pin", chart.pinned and chart.probe == event and ap.get_global_rect() == rect, true)
+	chart.frame_all()
+	await process_frame
+	await process_frame
+	check("events.horizon.fit", not chart.pinned and ap.point.is_equal_approx(_point(event) - TOP), true)
+
+
+func _west() -> Craft:
 	var west := vehicle(36.0, [0.0, 360.0, 520.0])
 	west.state.position_m = [0.0, -(R + 36.0), -100.0]
 	west.state.velocity_mps = [0.0, -360.0, 520.0]
+	return west
+
+
+func _marker_input(west: Craft) -> void:
+	var ap: Button = layer.get_node("AP")
+	# The button can leave the map while the pointer is still inside it.
+	# A drag that starts on open space must keep its own capture.
+	for tag in ["label", "plot"]:
+		var from := ap.get_global_rect().get_center()
+		if tag == "plot":
+			from.x = 180
+		button(from, MOUSE_BUTTON_RIGHT, true)
+		var motion := InputEventMouseMotion.new()
+		motion.relative = Vector2(0, -300)
+		motion.position = from + motion.relative
+		motion.button_mask = MOUSE_BUTTON_MASK_RIGHT
+		root.push_input(motion, true)
+		await process_frame
+		await process_frame
+		check("events.drag." + tag + ".left", not ap.visible and chart._pan.y < 0, true)
+		if tag == "plot":
+			check("events.drag.owner", chart._drag, MOUSE_BUTTON_RIGHT)
+		button(motion.position, MOUSE_BUTTON_RIGHT, false)
+		var shift: Vector2 = chart._pan
+		move(Vector2(160, 175), Vector2(-50, -30))
+		check("events.drag." + tag + ".released", chart._drag, MOUSE_BUTTON_NONE)
+		check("events.drag." + tag + ".still", chart._pan, shift)
+		chart.frame_all()
+		await process_frame
+		await process_frame
+	for down in [true, false]:
+		button(Vector2(850, 440), MOUSE_BUTTON_WHEEL_UP, down)
+	check("events.drag.zoom", chart.zoom > 1, true)
+	chart.frame_all()
+	var point := ap.get_global_rect().get_center()
+	button(point, MOUSE_BUTTON_LEFT, true)
+	var next := _west()
+	next.state.velocity_mps[1] = -365.0
+	chart.present(next)
+	await process_frame
+	await process_frame
+	check("events.changed.target", ap.is_visible_in_tree() and ap.get_global_rect().has_point(point), true)
+	button(point, MOUSE_BUTTON_LEFT, false)
+	check("events.changed.release", chart.pinned, false)
+	_click(point)
+	check("events.changed.current", chart.pinned and chart.probe == chart.markers.AP, true)
+	chart.present(west)
+	await process_frame
+	await process_frame
+
+
+func _wrap() -> void:
+	var west := _west()
 	var state := west.snapshot()
 	chart.present(west)
+	await process_frame
+	await process_frame
+	await _clamped_fit()
 	chart.cycle_camera()
 	await process_frame
 	await process_frame
 	var tip: Dictionary = chart.markers.CONTACT
 	check("events.wrap", tip.lon_rad * chart.coast.initial.lon_rad < 0.0, true)
+	await _horizon()
+	await _marker_input(west)
 	_layout("date", ["AP", "CONTACT"])
 	_click(layer.get_node("AP").get_global_rect().get_center())
 	check("events.date_ap", chart.probe == chart.markers.AP, true)

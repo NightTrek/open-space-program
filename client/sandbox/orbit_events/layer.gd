@@ -11,6 +11,7 @@ const HEIGHT := 34.0
 var _chart
 var _report: Control
 var _surface: Control
+var _drag_owner: Mark
 var _ship
 var _stamp := []
 var _chosen := ""
@@ -72,6 +73,8 @@ func mount(deck: Control) -> void:
 
 func _exit_tree() -> void:
 	if is_instance_valid(_chart) and is_instance_valid(_chart._plot):
+		if _drag_owner:
+			_retire(_drag_owner)
 		_chart._plot.compact_events = false
 
 
@@ -84,8 +87,18 @@ func _visibility() -> void:
 		_refresh()
 	else:
 		for mark in _marks.values():
-			mark.hide()
+			_retire(mark)
 		queue_redraw()
+
+
+func _retire(mark: Mark) -> void:
+	# Hiding the button cancels its pending click. If the button started
+	# a right drag it will also miss the release, so end only that drag.
+	if _drag_owner == mark:
+		if _chart._drag == MOUSE_BUTTON_RIGHT:
+			_chart._drag = MOUSE_BUTTON_NONE
+		_drag_owner = null
+	mark.hide()
 
 
 func _available() -> bool:
@@ -139,9 +152,12 @@ func _on_input(event: InputEvent, mark: Mark) -> void:
 		# Preserve wheel zoom and right-drag rotation over the label.
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 			mark.release_focus()
+			_drag_owner = mark if event.pressed else null
 		var local: InputEventMouse = event.duplicate()
 		local.position += mark.position
 		_surface.gui_input.emit(local)
+		if _chart._drag != MOUSE_BUTTON_RIGHT:
+			_drag_owner = null
 
 
 func nearest(at: Vector2) -> Mark:
@@ -162,7 +178,10 @@ func _project(sample: Dictionary) -> Vector2:
 
 func _refresh() -> void:
 	var pin := event_at_pin()
-	var stamp := [_chart._ship, _chart.coast, _chart.markers, _chart.zoom, _chart._pan, _chart._spin, _chart.tracking, pin]
+	# A shorter window can retain all its events. A rotated track can even
+	# refit at the same horizon when contact limits a request for more time.
+	var stamp := [_chart._ship, _chart.coast, _chart.markers, _chart.end_s, _chart.pass_index,
+		_chart._origin, _chart._scale, _chart.zoom, _chart._pan, _chart._spin, _chart.tracking, pin]
 	if stamp == _stamp:
 		return
 	_stamp = stamp
@@ -172,18 +191,18 @@ func _refresh() -> void:
 	var blocked: Array[Rect2] = [Rect2(0, size.y - 50, 295, 50)]
 	for id in ORDER:
 		var mark: Mark = _marks[id]
-		if changed and mark.has_focus():
-			mark.release_focus()
 		if not _available() or not _chart.markers.has(id):
-			mark.hide()
+			_retire(mark)
 			continue
 		var event: Dictionary = _chart.markers[id]
 		var point := _project(event)
 		mark.outside = not bounds.has_point(point)
 		# Keep the hazards visible at the edge even when panned away.
 		if mark.outside and id not in ["ENTRY", "CONTACT"]:
-			mark.hide()
+			_retire(mark)
 			continue
+		if changed:
+			_retire(mark)
 		mark.point = point.clamp(bounds.position, bounds.end)
 		blocked.append(Rect2(mark.point, Vector2.ZERO).grow(EDGE))
 		var title: String = Titles.NAMES[id]
