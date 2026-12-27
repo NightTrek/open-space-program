@@ -1,0 +1,17 @@
+{
+  "suite": "port_motion",
+  "script": "port_motion.gd",
+  "phases": [
+    {"id": "port_motion", "checks": 39}
+  ],
+  "rendered": [
+    "DOCK_DAY.motion.open.paint",
+    "DOCK_DAY.motion.locked.paint",
+    "DOCK_DAY.motion.released.paint"
+  ],
+  "screenshots": {
+    "DOCK_DAY.motion.render.port_motion_open": "port_motion_open.png",
+    "DOCK_DAY.motion.render.port_motion_locked": "port_motion_locked.png",
+    "DOCK_DAY.motion.render.port_motion_released": "port_motion_released.png"
+  }
+}
