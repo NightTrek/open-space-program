@@ -22,8 +22,6 @@ var apply: Button
 var cancel: Button
 var note: Label
 var _hint: Label
-var _desk_rect: Rect2
-var _chrome: Array[Control] = []
 var _expanded := false
 var _previous: Control
 var _return_to: Control
@@ -47,10 +45,6 @@ func _mount() -> void:
 		return
 	process_mode = PROCESS_MODE_INHERIT
 	bay = host.panels.Workshop
-	_desk_rect = bay.studio.get_rect()
-	for item in bay.get_children():
-		if item is Control and item != bay.studio and item.visible:
-			_chrome.append(item)
 	_toolbar()
 	_controls()
 	_catalogue()
@@ -109,7 +103,8 @@ func _toolbar() -> void:
 		"Choose a launch site", _panel.bind("Sites"), Keycap.STEEL, "Site")
 	destination.clip_text = true
 	destination.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_key(toolbar, "New", Rect2(955, 4, 43, 38), "New vehicle", "New vehicle   Ctrl + N\nKeep this design in the library",
+	_key(toolbar, "New", Rect2(955, 4, 43, 38), "New vehicle",
+		"New vehicle   Ctrl + N\nTo keep an empty draft, choose Engineering → Save design first.",
 		host._action.bind("New"), cool)
 	_key(toolbar, "Files", Rect2(1000, 4, 43, 38), "Library", "Open the design library",
 		_panel.bind("Files"), Color("edbd58"))
@@ -204,11 +199,7 @@ func _layout() -> void:
 		return
 	host.move_child(self, -1)
 	visible = on_floor
-	for node in _chrome:
-		node.visible = not on_floor
-	var rect := WORK_SURFACE if on_floor else _desk_rect
-	bay.studio.position = rect.position
-	bay.studio.size = rect.size
+	bay.set_work_surface(WORK_SURFACE if on_floor else Rect2())
 	if on_floor:
 		_modal()
 		_sync()
@@ -371,8 +362,6 @@ func _sync() -> void:
 	for id in ["Undo", "Redo", "Fly"]:
 		toolbar.get_node(id).disabled = bay.get_node(id).disabled
 	var site: Button = bay.get_node("Site")
-	# Changing bay or restoring a save can re-enable the desk's site bar.
-	site.hide()
 	toolbar.get_node("Site").text = host.session.launch_site().label
 	toolbar.get_node("Site").tooltip_text = site.tooltip_text
 	toolbar.get_node("Site").accessibility_description = site.tooltip_text
@@ -503,7 +492,9 @@ func _commit() -> void:
 	# On the first placement, the tray remaps the focused tile by ID
 	# when it switches from suggested parts to the ordinary catalogue.
 	_return_to_tray()
+	var opener := get_viewport().gui_get_focus_owner()
 	bay.inspector.commit()
+	_remember_opener(opener)
 
 
 func _cancel() -> void:

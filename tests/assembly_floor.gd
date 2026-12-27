@@ -69,9 +69,12 @@ func run() -> void:
 	check("floor.site.named", site_button.text, app.session.launch_site().label)
 	await click(BAR + "Vertical")
 	check("floor.bay.still_on", app.get_node(BAR + "Vertical").button_pressed, true)
+	await click(FLOOR + "Tools/Axes")
+	_check_surface("axes")
+	await click(FLOOR + "Tools/Axes")
 	await click(BAR + "Engineering")
 	check("floor.desk.shown", bay.inspector.is_visible_in_tree() and app.nav.visible, true)
-	check("floor.desk.geometry", studio.get_global_rect() == Rect2(336, 148, 595, 475), true)
+	check("floor.desk.geometry", studio.get_global_rect(), Rect2(312, 138, 968, 518))
 	check("floor.desk.draft", app.session.snapshot() == initial, true)
 	check("floor.desk.return", app.get_node("Nav/Floor").is_visible_in_tree(), true)
 	await capture("assembly_desk")
@@ -188,6 +191,13 @@ func run() -> void:
 	check("floor.no_rollout", app.get_node(BAR + "Fly").disabled, true)
 	check("floor.empty_help", floor_ui._hint.text, "Choose first part")
 	check("floor.wait_to_fly", "part" in app.get_node(BAR + "Fly").tooltip_text, true)
+	var new_button: Button = app.get_node(BAR + "New")
+	check("floor.empty_save_hint", "Save design" in new_button.tooltip_text and
+		"Engineering" in new_button.tooltip_text and new_button.accessibility_description == new_button.tooltip_text, true)
+	await press(KEY_F2)
+	check("floor.empty_desk", not bay.inspector.visible and bay._metrics.all(func(item): return not item.visible), true)
+	check("floor.empty_studio", studio.get_global_rect(), Rect2(312, 138, 968, 518))
+	await press(KEY_F2)
 	await capture("assembly_empty")
 	var rack = app.get_node(FLOOR + "Tools/Tray")
 	var tiles := FLOOR + "Tools/Tray/"
@@ -204,6 +214,7 @@ func run() -> void:
 	check("floor.preview", bay.inspector.choice, "pod")
 	check("floor.preview.blank", bench.selected, 0)
 	check("floor.preview.active", app.get_node(FLOOR + "Tools/Commit").is_visible_in_tree(), true)
+	_check_surface("preview")
 	await press(KEY_ESCAPE)
 	check("floor.preview.cancel", bay.inspector.choice, "")
 	await click(tiles + "Part0")
@@ -213,6 +224,7 @@ func run() -> void:
 	check("floor.pod", bench.selected, 1)
 	check("floor.commit", bench.item(1).get("part_id"), "pod")
 	check("floor.commit.clear", app.get_node(FLOOR + "Tools/Commit").visible, false)
+	_check_surface("installed")
 	await _history(KEY_F)
 	check("floor.catalogue.find", rack.get_node("Search").has_focus(), true)
 	await text_in(tiles + "Search", "drum")
@@ -392,6 +404,15 @@ func _scroll_edge(point: Vector2, direction: MouseButton) -> void:
 		await process_frame
 
 
+func _check_surface(tag: String) -> void:
+	check("floor.surface." + tag + ".bounds", bay.studio.get_global_rect(), Rect2(270, 46, 1010, 754))
+	var visible := []
+	for item in bay.get_children():
+		if item is Control and item != bay.studio and item.is_visible_in_tree():
+			visible.append(item.name)
+	check("floor.surface." + tag + ".desk", visible, [])
+
+
 func _patterns() -> void:
 	var tools := FLOOR + "Tools/"
 	var search := tools + "Tray/Search"
@@ -427,8 +448,12 @@ func _patterns() -> void:
 	check("floor.pattern.pair", bay.ghosts.size(), 2)
 	await press(KEY_F2)
 	check("floor.pattern.desk", bay.inspector.symmetry, "radial")
+	check("floor.pattern.column", bay.studio.get_global_rect(), Rect2(312, 138, 643, 518))
+	check("floor.pattern.inspector", bay.inspector.is_visible_in_tree() and
+		not bay.studio.get_global_rect().intersects(bay.inspector.get_global_rect()), true)
 	await text_in("Workshop/Inspector/Count", "3")
 	await press(KEY_F2)
+	_check_surface("radial")
 	check("floor.pattern.back", app.get_node(tools + "Pattern/Count").text, "3")
 	check("floor.pattern.trio", bay.ghosts.size(), 3)
 	await text_in(tools + "Pattern/Count", "0")
@@ -447,6 +472,15 @@ func _patterns() -> void:
 	app.get_node(tools + "Tray/Part0").grab_focus()
 	await press(KEY_TAB)
 	check("floor.pattern.disabled_tab", app.get_node(tools + "Commit").has_focus(), false)
+	await text_in(tools + "Pattern/Count", str(bay.inspector.preview_slots + 1))
+	app.get_node(tools + "Tray/Part0").grab_focus()
+	await press(KEY_TAB)
+	check("floor.pattern.large_submit", floor_ui.apply.has_focus(true), true)
+	await press(KEY_ENTER)
+	check("floor.pattern.large_review", bay.batch.is_visible_in_tree() and bay.batch.get_node("Cancel").has_focus(), true)
+	await press(KEY_ESCAPE)
+	check("floor.pattern.large_return", app.get_node(tools + "Tray/Part0").has_focus(true), true)
+	check("floor.pattern.large_cancel", not bay.batch.visible and floor_ui.apply.visible and bench.snapshot() == before, true)
 	await text_in(tools + "Pattern/Count", "2")
 	check("floor.pattern.description_clear", floor_ui.apply.accessibility_description, "")
 	await click(tools + "Commit")
@@ -647,6 +681,19 @@ func _keyboard_start(kind: String, lead: String, slot: int) -> void:
 	var tile: Button = tray.get_node("Part%d" % slot)
 	check(prefix + "same_part", tile.has_focus(true) and tile.part.id == lead, true)
 	check(prefix + "no_ghost", not action.visible and bay.inspector.choice.is_empty(), true)
+	# The final starter is outside the first page of the ordinary catalogue.
+	await _history(KEY_N)
+	await _history(KEY_F)
+	await press(KEY_DOWN)
+	await press(KEY_END)
+	var last: String = root.gui_get_focus_owner().part.id
+	await press(KEY_ENTER)
+	await press(KEY_TAB)
+	await press(KEY_ENTER)
+	plan = bay.library.bench
+	check(prefix + "last_installed", plan.selected != 0 and plan.item(plan.selected).part_id == last, true)
+	check(prefix + "last_fallback", first.has_focus(true) and first.part.id == "pod" and
+		tray.get_node("Heading").text == "All parts" and tray.results.find_custom(func(p): return p.id == last) >= 24, true)
 
 
 # A filed bay restores into the current plan object. The matching first
