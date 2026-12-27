@@ -11,5 +11,11 @@
     "verification/propellant/README.md"
   ],
   "accept": "Demonstrate the equal-valued Boolean and floating-point identifier substitutions on a valid flight. Keep real mass measurements numeric and unchanged through the split. Check every phase, all original interval and flight examples, the broken meter and the existing model controls. Leave simulation and solver assumptions unchanged.",
-  "issue": 210
+  "issue": 210,
+  "status": "done",
+  "evidence": {
+    "revision": "109d284b84d02fb958e40ba188d3b0577f22311d",
+    "command": "python3 -B verification/propellant/test_check.py && python3 -B verification/propellant/check.py --json && python3 -B verification/propellant/prove.py",
+    "result": "Five regression tests passed. Godot 4.7.2 replayed 1,492 intervals and 15 flights. The fixture matched real observations. All 840 ID substitutions in the flight sample were rejected in their expected phase. The broken meter failed tie.used_kg and the solver returned all five proof pairs and the overwrite witness."
+  }
 }
