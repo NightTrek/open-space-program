@@ -551,6 +551,50 @@ func _guided_chords() -> void:
 	check("view.chord.return", hud.visible and deck.sky.is_visible_in_tree() and not deck.chart.visible and not target.has_focus(), true)
 
 
+func _panel_stage_keys() -> void:
+	await press(KEY_F3)
+	var stage: Button = deck.get_node("Power/Stage")
+	var initial: Dictionary = app.session.snapshot()
+	var plain := stage.text
+	var tip := stage.tooltip_text
+	var spoken := stage.accessibility_description
+	var points := stage.get_theme_font_size("font_size")
+	var rect := stage.get_global_rect()
+	deck.get_node("Power/Cut").grab_focus()
+	await press(KEY_TAB)
+	check("view.stage_panel.tab", root.gui_get_focus_owner() == stage, true)
+	check("view.stage_panel.ring", _button_ring(stage), true)
+	check("view.stage_panel.hint", stage.text, "Stage 0   ·   Enter or Space")
+	check("view.stage_panel.describe", "Space" in stage.accessibility_description and "Esc" in stage.accessibility_description, true)
+	var face := stage.get_theme_font("font")
+	var px := stage.get_theme_font_size("font_size")
+	var bounds := face.get_string_size(stage.text, HORIZONTAL_ALIGNMENT_CENTER, -1, px)
+	check("view.stage_panel.fit", stage.get_global_rect() == rect and bounds.x <= rect.size.x - 8 and bounds.y <= rect.size.y - 4, true)
+	check("view.stage_panel.peek", [stage.tooltip_text, app.session.snapshot() == initial], [tip, true])
+	await capture("flight_view_panel")
+	await press(KEY_F3)
+	check("view.stage_panel.leave", [stage.text, stage.accessibility_description, stage.get_theme_font_size("font_size")], [plain, spoken, points])
+	await press(KEY_F3)
+	stage.grab_focus()
+	await process_frame
+	await press(KEY_Z)
+	check("view.stage_panel.refresh", stage.text, "Stage 0   ·   Enter or Space")
+	await press(KEY_SPACE)
+	var line = app.session.line
+	check("view.stage_panel.once", [line.active().state.stage, line.clock_s, deck.rate], [1, 0.0, 0.0])
+	check("view.stage_panel.next", stage.text, "Stage 1   ·   Enter or Space")
+	await _gamepad(JOY_BUTTON_B)
+	check("view.stage_panel.clear", [root.gui_get_focus_owner() == null, stage.text], [true, "Stage 1     ↵"])
+	check("view.stage_panel.restored", [stage.tooltip_text, stage.accessibility_description, stage.get_theme_font_size("font_size")], [tip, spoken, points])
+	stage.grab_focus()
+	await process_frame
+	await press(KEY_ENTER)
+	check("view.stage_panel.spent", [stage.disabled, stage.text, line.active().state.stage, line.clock_s], [true, "Staging complete", -1, 0.0])
+	check("view.stage_panel.end", [stage.get_global_rect(), stage.accessibility_description], [rect, spoken])
+	await press(KEY_F3)
+	await _restore_pad()
+
+
 func _stage_keys_fit(stage: Button) -> bool:
 	var face := stage.get_theme_font("font")
 	var size_px := stage.get_theme_font_size("font_size")
@@ -815,6 +859,7 @@ func run() -> void:
 	await _chords()
 	await _guided_chords()
 	await _stage_keys()
+	await _panel_stage_keys()
 	await _detached()
 	await _journey_orbit()
 	await _orders()
