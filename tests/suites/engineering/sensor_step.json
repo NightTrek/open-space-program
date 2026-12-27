@@ -1,0 +1,15 @@
+{
+  "suite": "sensor_step",
+  "script": "sensor_step.gd",
+  "phases": [
+    {
+      "id": "sensor_step",
+      "checks": 67
+    }
+  ],
+  "screenshots": {
+    "SENSOR_STEP.render.sensor_live": "sensor_live.png",
+    "SENSOR_STEP.render.sensor_paused": "sensor_paused.png",
+    "SENSOR_STEP.render.sensor_retry": "sensor_retry.png"
+  }
+}
