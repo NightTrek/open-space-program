@@ -1,0 +1,25 @@
+{
+  "suite": "burn_ruler",
+  "script": "burn_ruler.gd",
+  "phases": [
+    {
+      "id": "burn_ruler",
+      "checks": 44
+    }
+  ],
+  "rendered": [
+    "BURNUI.detail.ruler_moved",
+    "BURNUI.caption.ink",
+    "BURNUI.caption.overlap",
+    "BURNUI.caption.ticks",
+    "BURNUI.caption.near",
+    "BURNUI.caption.return",
+    "BURNUI.detail.ruler_draft",
+    "BURNUI.detail.ruler_offer"
+  ],
+  "screenshots": {
+    "BURNUI.png.ruler_moved": "maneuver_ruler_moved.png",
+    "BURNUI.png.ruler_draft": "maneuver_ruler_draft.png",
+    "BURNUI.png.ruler_offer": "maneuver_ruler_offer.png"
+  }
+}
