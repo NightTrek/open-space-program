@@ -1,0 +1,31 @@
+{
+  "suite": "flight_view",
+  "script": "flight_view.gd",
+  "phases": [
+    {
+      "id": "flight_view",
+      "checks": 593
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.flight_view_departure": "flight_view_departure.png",
+    "PROGRAM.render.flight_view_flight": "flight_view_flight.png",
+    "PROGRAM.render.flight_view_orbit": "flight_view_orbit.png",
+    "PROGRAM.render.flight_view_track": "flight_view_track.png",
+    "PROGRAM.render.flight_view_pad": "flight_view_pad.png",
+    "PROGRAM.render.flight_view_keys": "flight_view_keys.png",
+    "PROGRAM.render.flight_view_overhead": "flight_view_overhead.png",
+    "PROGRAM.render.flight_view_ascent": "flight_view_ascent.png",
+    "PROGRAM.render.flight_view_coast": "flight_view_coast.png",
+    "PROGRAM.render.flight_view_side": "flight_view_side.png",
+    "PROGRAM.render.flight_view_pilot": "flight_view_pilot.png",
+    "PROGRAM.render.flight_view_panel": "flight_view_panel.png",
+    "PROGRAM.render.flight_view_group": "flight_view_group.png",
+    "PROGRAM.render.flight_view_runway": "flight_view_runway.png"
+  },
+  "rendered": [
+    "PROGRAM.view.runway.tab_pixels",
+    "PROGRAM.view.stage_panel.edge.pad",
+    "PROGRAM.view.stage_panel.edge.runway"
+  ]
+}
