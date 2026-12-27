@@ -267,7 +267,12 @@ func _modal() -> void:
 	var sheet := _sheet()
 	var blocking := sheet != null
 	if blocking and not _edge.visible:
-		_previous = get_viewport().gui_get_focus_owner()
+		# The library and estimates close before opening a second sheet.
+		# Their original floor commands still own the return journey.
+		match sheet.name:
+			"Assemblies": _previous = toolbar.get_node("Files")
+			"LoadPaths": _previous = deck.get_node("Analysis")
+			_: _previous = get_viewport().gui_get_focus_owner()
 	# Small dialogs dim the whole editor. Keep the shelf in view behind
 	# the shade, without letting focus, shortcuts or drags reach it.
 	var overlay: bool = sheet == bay.popup
@@ -303,15 +308,26 @@ func _modal() -> void:
 	queue_redraw()
 
 
+# The host can disable all background focus as soon as the sheet
+# appears. Keep the opener across that synchronous visibility signal.
+func _remember_opener(opener: Control) -> void:
+	if _has_panel() and is_instance_valid(opener) and is_ancestor_of(opener):
+		_previous = opener
+
+
 func _panel(id: String) -> void:
+	var opener := get_viewport().gui_get_focus_owner()
 	match id:
 		"Files": bay._show_files()
 		"Sites": bay._choose_site()
 		"Analysis": bay._analysis()
+	_remember_opener(opener)
 
 
 func _inspect(id: String) -> void:
+	var opener := get_viewport().gui_get_focus_owner()
 	bay.popup.present("Details", bay.library, Catalog.get_part(id))
+	_remember_opener(opener)
 
 
 func _choose(id: String) -> void:
