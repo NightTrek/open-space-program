@@ -1,0 +1,283 @@
+extends Control
+## Read-only catalog for the assembly floor. The host owns part placement,
+## the selected design and the full specification sheet.
+signal choose(part_id: String)
+signal inspect_part(part_id: String)
+const Catalog = preload("res://core/parts/catalog.gd")
+const Inputs = preload("res://client/controls/inputs.gd")
+const Tile = preload("res://client/sandbox/parts_tray/tile.gd")
+const Group = preload("res://client/sandbox/parts_tray/category.gd")
+const Models = preload("res://client/sandbox/parts_tray/models.gd")
+const COLUMNS := 3
+const PAGE := 24
+# A cross-section of both studios. Search, categories and the rest of the
+# list keep catalog order. Each ID appears exactly once.
+const FIRST := [
+	"pod", "swift_cockpit", "radio",
+	"kite", "drum", "sprit",
+	"swift_wing", "swift_engine", "swift_gear",
+	"haven_125", "spine_125", "hostel",
+	"dawn", "cell", "sonar",
+	"split_160", "veil_400", "bottle",
+	"swift_intake", "swift_fuselage", "swift_fin",
+	"foothold", "towline", "hatch"]
+var results: Array[Dictionary] = []
+var start := 0
+var picked := ""
+var _category := ""
+var _tiles: Array[Tile] = []
+var _groups: Array[Group] = []
+var _models := Models.new()
+var _details := RichTextLabel.new()
+var _source: Button
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("39404be8"))
+	draw_rect(Rect2(0, 42, 39, size.y - 42), Color("252c3766"))
+	draw_line(Vector2(0, 42), Vector2(size.x, 42), Color("232936"))
+	draw_line(Vector2(size.x - 1, 0), size - Vector2(1, 0), Color("96a6ba77"))
+
+
+func _ready() -> void:
+	size = Vector2(270, 692)
+	var search := Inputs.field(self, "Search", Rect2(7, 5, 256, 33), "Search parts    ·    Ctrl+F", "", 14)
+	search.accessibility_name = "Search parts"
+	search.accessibility_description = "Filter by name, fuel, part ID or type. Down moves to the results."
+	search.clear_button_enabled = true
+	search.text_changed.connect(func(_text): _filter(_category))
+	search.gui_input.connect(_search_key)
+	search.text_submitted.connect(func(_text): _first_result())
+	for mode in ["normal", "focus"]:
+		var style := Tile.box(Color("222934"), Tile.GOLD if mode == "focus" else Color("77808c"))
+		style.content_margin_left = 9
+		style.content_margin_right = 6
+		search.add_theme_stylebox_override(mode, style)
+	_label("Heading", Rect2(44, 44, 216, 29), "", 16, Tile.GOLD)
+	var groups := [""] + Catalog.categories()
+	var stride := floorf(640.0 / groups.size())
+	for i in groups.size():
+		var button := Group.new()
+		button.category = groups[i]
+		var title := "All parts" if not button.category else button.category
+		_add(button, "Group" + (button.category if button.category else "All"), title,
+			Rect2(4, 46 + stride * i, 31, stride - 3), Color("424b58ea"))
+		button.accessibility_description = "Browse " + title.to_lower()
+		button.pressed.connect(_filter.bind(button.category))
+		_groups.append(button)
+	for i in PAGE:
+		var tile := Tile.new()
+		_add(tile, "Part%d" % i, "", Rect2(43 + i % COLUMNS * 74, 76 + floori(i / 3.0) * 72, 69, 67),
+			Color("5a616cde"))
+		tile.pressed.connect(_choose.bind(tile))
+		tile.gui_input.connect(_input_tile.bind(i))
+		_tiles.append(tile)
+	_models.position = Vector2(40.5, 73.5)
+	_models.size = Vector2(222, 576)
+	add_child(_models)
+	var page := _label("Page", Rect2(77, 651, 149, 34), "", 14)
+	page.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for delta in [-1, 1]:
+		var button := Button.new()
+		var prev: bool = delta < 0
+		_add(button, "Prev" if prev else "Next", "Previous page" if prev else "Next page",
+			Rect2(43 if prev else 226, 651, 34, 34), Color("454f5d"))
+		button.text = "‹" if prev else "›"
+		button.add_theme_font_size_override("font_size", 22)
+		button.tooltip_text = button.accessibility_name
+		button.pressed.connect(_scroll.bind(delta * PAGE))
+	var empty := _label("Empty", Rect2(45, 271, 214, 40), "No matching parts", 16)
+	empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var clear := Button.new()
+	_add(clear, "Clear", "Show all parts", Rect2(67, 319, 169, 37), Color("475565"))
+	clear.text = clear.accessibility_name
+	clear.pressed.connect(_clear)
+	_details.name = "Details"
+	_details.mouse_filter = MOUSE_FILTER_IGNORE
+	_details.z_index = 10
+	_details.bbcode_enabled = true
+	_details.scroll_active = false
+	_details.add_theme_font_size_override("normal_font_size", 14)
+	var card := Tile.box(Color("222831fa"), Color("929ba8"))
+	card.content_margin_left = 13
+	card.content_margin_right = 11
+	card.content_margin_top = 9
+	card.content_margin_bottom = 8
+	_details.add_theme_stylebox_override("normal", card)
+	_details.hide()
+	add_child(_details)
+	_filter("")
+
+
+func _add(button: Button, id: String, label: String, box: Rect2, tint: Color) -> void:
+	button.name = id
+	button.accessibility_name = label
+	button.position = box.position
+	button.size = box.size
+	Tile.finish(button, tint)
+	if button is Tile or button is Group:
+		button.focus_entered.connect(_describe.bind(button))
+		button.mouse_entered.connect(_describe.bind(button))
+		button.focus_exited.connect(_dismiss.bind(button))
+		button.mouse_exited.connect(_dismiss.bind(button))
+	add_child(button)
+
+
+func _label(id: String, box: Rect2, title: String, points: int, color := Tile.PALE) -> Label:
+	var label := Label.new()
+	label.name = id
+	label.text = title
+	label.mouse_filter = MOUSE_FILTER_IGNORE
+	label.position = box.position
+	label.size = box.size
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", points)
+	label.add_theme_color_override("font_color", color)
+	add_child(label)
+	return label
+
+
+func focus_search() -> void:
+	$Search.grab_focus()
+	$Search.select_all()
+
+
+func _shortcut_input(event: InputEvent) -> void:
+	if is_visible_in_tree() and event is InputEventKey and event.pressed and not event.echo \
+			and event.keycode == KEY_F and event.is_command_or_control_pressed():
+		focus_search()
+		get_viewport().set_input_as_handled()
+
+
+func _search_key(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_DOWN:
+		_first_result()
+		accept_event()
+
+
+func _first_result() -> void:
+	if results:
+		_tiles[0].grab_focus()
+	else:
+		$Clear.grab_focus()
+
+
+func _clear() -> void:
+	$Search.text = ""
+	_filter("")
+	focus_search()
+
+
+func _filter(category: String) -> void:
+	_category = category
+	start = 0
+	var query: String = $Search.text.strip_edges()
+	results = Catalog.search(query, category)
+	if not query and not category:
+		results = results.filter(func(part): return part.id not in FIRST)
+		for i in range(FIRST.size() - 1, -1, -1):
+			var part := Catalog.get_part(FIRST[i])
+			if part:
+				results.push_front(part)
+	$Heading.text = category if category else "All parts"
+	for group in _groups:
+		group.active = group.category == category
+		group.queue_redraw()
+	_refresh()
+
+
+func set_part(part_id: String) -> void:
+	picked = part_id
+	for tile in _tiles:
+		tile.bind(tile.part, picked)
+
+
+func _choose(tile: Tile) -> void:
+	set_part(tile.part.id)
+	choose.emit(picked)
+
+
+func _refresh() -> void:
+	for i in PAGE:
+		_tiles[i].bind(results[start + i] if start + i < results.size() else {}, picked)
+	_models.present(_tiles)
+	$Empty.visible = results.is_empty()
+	$Clear.visible = results.is_empty()
+	$Prev.disabled = start == 0
+	$Next.disabled = start + PAGE >= results.size()
+	$Page.text = "%d–%d of %d" % [start + 1, mini(start + PAGE, results.size()), results.size()] if results else "0 parts"
+	if _source is Tile:
+		_describe(_source)
+
+
+func _scroll(step: int) -> void:
+	if step > 0 and start + PAGE >= results.size():
+		return
+	start = maxi(0, start + step)
+	_refresh()
+
+
+func _input_tile(event: InputEvent, index: int) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_RIGHT: inspect_part.emit(_tiles[index].part.id)
+			MOUSE_BUTTON_WHEEL_UP: _scroll(-COLUMNS)
+			MOUSE_BUTTON_WHEEL_DOWN: _scroll(COLUMNS)
+			_: return
+		accept_event()
+	if not event is InputEventKey or not event.pressed:
+		return
+	var target := start + index
+	if event.keycode == KEY_MENU or (event.keycode == KEY_F10 and event.shift_pressed):
+		if not event.echo:
+			inspect_part.emit(_tiles[index].part.id)
+		accept_event()
+		return
+	match event.keycode:
+		KEY_UP: target -= COLUMNS
+		KEY_DOWN: target += COLUMNS
+		KEY_LEFT: target -= 1
+		KEY_RIGHT: target += 1
+		KEY_PAGEUP: target -= PAGE
+		KEY_PAGEDOWN: target += PAGE
+		KEY_HOME: target = 0
+		KEY_END: target = results.size() - 1
+		_: return
+	target = clampi(target, 0, results.size() - 1)
+	if target < start or target >= start + PAGE:
+		start = target - target % PAGE
+		_refresh()
+	_tiles[target - start].grab_focus()
+	accept_event()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_BEGIN and _source:
+		_dismiss(_source)
+
+
+func _dismiss(button: Button) -> void:
+	if button == _source:
+		_details.hide()
+		_source = null
+
+
+func _describe(button: Button) -> void:
+	if not button.is_visible_in_tree() or get_viewport().gui_is_dragging():
+		_dismiss(button)
+		return
+	_source = button
+	var heading := "[color=#ffce59][font_size=17]%s[/font_size][/color]"
+	if button is Group:
+		_details.text = heading % button.accessibility_name
+		_details.size = Vector2(186, 42)
+	elif button is Tile:
+		var part: Dictionary = button.part
+		_details.text = heading % part.name + "\n%s   ·   %s\n%s\n%s" % [
+			part.category, part.family, button.mass, button.capability]
+		_details.text += "\n\n[color=#cbd6e2]Enter to choose   ·   Drag to attach\nRight-click, Menu or Shift+F10 for details[/color]"
+		_details.size = Vector2(322, 187)
+	else:
+		return
+	_details.position = Vector2(276, clampf(button.position.y, 0, size.y - _details.size.y))
+	_details.show()
