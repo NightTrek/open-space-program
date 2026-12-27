@@ -14,5 +14,11 @@
     "docs/early-feedback.md"
   ],
   "accept": "Use a trusted registry and actual phase results to emit one optional local hint in observation order. Separate normal private output. Cover misleading child output, shards, rendered capture errors, overlapping workers, timeouts and the absence of a hint. Preserve all tests, final reports and exit status. Leave CI and default CLI output unchanged.",
-  "issue": 212
+  "issue": 212,
+  "status": "done",
+  "evidence": {
+    "revision": "8f374d0965ad2236c1892410f6ca023c2824f547",
+    "command": "cd tools && python3 -B -m unittest -q test_live_check test_first_failure test_check",
+    "result": "All 66 checks passed on Python 3.10, 3.12 and 3.13. Unreadable output, private logs, parallel workers and fresh rerun paths were exercised. An isolated Godot 4.7.2 replay preserved the historical failure and its correction in both modes. The four-phase sandbox example passed all 134 checks without a hint."
+  }
 }
