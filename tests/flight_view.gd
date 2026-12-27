@@ -115,6 +115,28 @@ func _notice_lifetime() -> void:
 		await process_frame
 	check("view.notice.dismiss", notice.visible, false)
 	check("view.notice.paused", [deck.rate, app.session.snapshot() == before], [0.0, true])
+	# A second notify changes the label without a second show signal.
+	# Neither message reaches the ordinary polling path before expiry.
+	var stage: Button = app.get_node(OUT + "Stage")
+	stage.grab_focus()
+	app.nav.notify("Workshop saved")
+	var failure := "Save failed. Previous file kept."
+	app.nav.notify(failure)
+	check("view.notice.pending", [source.visible, source.text], [true, failure])
+	_expire_toast()
+	for i in 2:
+		await process_frame
+	check("view.notice.latest", [notice.is_visible_in_tree(), notice.text, notice.tooltip_text], [true, failure, failure])
+	check("view.notice.focus", root.gui_get_focus_owner() == stage, true)
+	await process_frame
+	check("view.notice.dismiss_latest", notice.visible, false)
+	await press(KEY_ESCAPE)
+	app.nav.notify("Workshop saved")
+	await press(KEY_F3)
+	_expire_toast()
+	await press(KEY_F3)
+	check("view.notice.hidden", [hud.visible, notice.visible], [true, false])
+	check("view.notice.same", [deck.rate, app.session.snapshot() == before], [0.0, true])
 
 
 func _edit_target(path: String, value: String) -> void:
@@ -472,6 +494,32 @@ func _chords() -> void:
 	await press(KEY_F3)
 
 
+# Desktop shortcuts delivered to the game must not hand a guided
+# rocket to the manual pilot, even in the map or detailed view.
+func _guided_chords() -> void:
+	await click(OUT + "Guide")
+	await click(TOP + "Pause")
+	var line = app.session.line
+	var before: Dictionary = app.session.snapshot()
+	check("view.chord.start", [line.control_owner(), deck.rate], ["ascent", 0.0])
+	await _chord(KEY_W, &"ctrl_pressed")
+	check("view.chord.pitch", [line.control_owner(), deck._held.is_empty()], ["ascent", true])
+	await press(KEY_M)
+	await _chord(KEY_A, &"alt_pressed")
+	check("view.chord.roll", [line.control_owner(), deck.chart.visible], ["ascent", true])
+	await press(KEY_M)
+	await press(KEY_F3)
+	await _chord(KEY_E, &"meta_pressed")
+	check("view.chord.yaw", [line.control_owner(), hud.visible], ["ascent", false])
+	await press(KEY_F3)
+	check("view.chord.observe", [app.session.snapshot() == before, deck.rate], [true, 0.0])
+	await _key(KEY_W, true)
+	check("view.chord.manual", [line.control_owner(), line.active().state.controls.pitch], ["manual", 1.0])
+	await _chord(KEY_W, &"alt_pressed", false)
+	check("view.chord.neutral", [line.active().state.controls.pitch, deck._held.is_empty()], [0.0, true])
+	await _restore_pad()
+
+
 func _stage_keys_fit(stage: Button) -> bool:
 	var face := stage.get_theme_font("font")
 	var size_px := stage.get_theme_font_size("font_size")
@@ -734,6 +782,7 @@ func run() -> void:
 	await _focus_exit()
 	await _sliders()
 	await _chords()
+	await _guided_chords()
 	await _stage_keys()
 	await _detached()
 	await _journey_orbit()
