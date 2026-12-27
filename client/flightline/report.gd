@@ -83,7 +83,7 @@ func _ready() -> void:
 	$End.tooltip_text = "Hand both vehicles back to independent flight. Both stay on the range."
 	$Activate.tooltip_text = "Open the chaser's enabled attitude jets for manual docking."
 	for button in [$Loads, $Propellants, $Close, $PageUp, $PageDown] + _rows:
-		Controls.quiet(button)
+		Controls.quiet(button, button in _rows)
 		Controls.navigation(button)
 	for button in [$Structure, $Rehearse, $Live]:
 		Controls.quiet(button)
@@ -93,11 +93,40 @@ func _ready() -> void:
 
 
 func _on_visibility() -> void:
+	set_process_input(is_visible_in_tree())
 	if is_visible_in_tree():
 		return
 	if is_instance_valid(_opener) and _opener.is_visible_in_tree() and not _opener.disabled:
 		_opener.grab_focus()
 	_opener = null
+
+
+func _input(event: InputEvent) -> void:
+	# Save and other header clicks can move focus outside this modal.
+	# Re-enter on the next navigation event, leaving shortcuts, activation
+	# and the report's own native focus traversal to their normal owners.
+	if not is_visible_in_tree():
+		return
+	var owner := get_viewport().gui_get_focus_owner()
+	if owner and is_ancestor_of(owner):
+		return
+	if event.is_action_pressed("ui_focus_prev", true, true) or event.is_action_pressed("ui_left") \
+			or event.is_action_pressed("ui_up"):
+		$Close.grab_focus()
+	elif event.is_action_pressed("ui_focus_next", true, true) or event.is_action_pressed("ui_right") \
+			or event.is_action_pressed("ui_down"):
+		_focus_tab()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _focus_tab() -> void:
+	if _tabs == "flights":
+		var slot := _focus - _page
+		_rows[slot if slot >= 0 and slot < _rows.size() else 0].grab_focus()
+	else:
+		($Propellants if _tabs == "propellants" else $Loads).grab_focus()
 
 
 func _routes() -> void:
@@ -148,7 +177,8 @@ func present(line, tab: String) -> void:
 				var pair = line.berthing(flight.id) if i == 0 else null
 				if pair:
 					part = "Chaser" if flight.bodies[0] == pair.primary else "Receiver"
-				_choices.append({"label": "%02d  ·  %s  /  %s    •    %s" % [flight.id, body.name, part, body.phase],
+				# Keep the vehicle identity and phase ahead of a long design name.
+				_choices.append({"label": "%02d  ·  %s  /  %s    •    %s" % [flight.id, part, body.phase, body.name],
 					"flight": f, "body": i})
 	elif tab == "propellants":
 		_choices = _mixtures.choices(line.active())
@@ -158,12 +188,10 @@ func present(line, tab: String) -> void:
 			_choices.append({"label": "#%d    %s" % [part.id, title]})
 	_page = floori(_focus / float(_rows.size())) * _rows.size()
 	refresh()
-	show()
-	_routes()
-	if tab == "flights":
-		_rows[_focus - _page].grab_focus()
-	else:
-		($Propellants if tab == "propellants" else $Loads).grab_focus()
+	if not visible:
+		show()
+		_routes()
+	_focus_tab()
 
 
 func _pick(slot: int) -> void:
@@ -248,7 +276,7 @@ func refresh() -> void:
 		if button.visible:
 			button.text = _choices[n].label
 			button.tooltip_text = button.text
-			button.clip_text = true
+			button.accessibility_name = button.text
 			Controls.select(button, _focus == n, true)
 	for pair in _cells:
 		for label in pair:

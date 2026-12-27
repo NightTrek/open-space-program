@@ -2,6 +2,7 @@ extends "res://tests/program.gd"
 ## Follow focus in the live report without sending keyboard events to a covered flight button.
 const REPORT := "Range/Report/"
 const MIX := "Mixtures/"
+const LONG_NAME := "Orbital survey and recovery with a secondary payload"
 var panel
 var before: Dictionary
 var accepted := 0
@@ -166,6 +167,30 @@ func _history() -> void:
 	_unchanged("history.unchanged")
 
 
+func _mapped() -> void:
+	# Repeat a view change with an explicit project mapping. Only the
+	# native handler may accept an already mapped controller button.
+	var accept := InputEventJoypadButton.new()
+	accept.button_index = JOY_BUTTON_A
+	var added := not InputMap.action_has_event("ui_accept", accept)
+	if added:
+		InputMap.action_add_event("ui_accept", accept)
+	await click("Range/Measure")
+	await _item("Propellants")
+	await _item("Focus0")
+	await _back()
+	check("mapped.tab", _owner(), "Propellants")
+	var visits := accepted
+	panel.get_node("Propellants").pressed.connect(_count)
+	await _joy(JOY_BUTTON_A)
+	check("mapped.once", [accepted - visits, _owner()], [1, "Propellants"])
+	panel.get_node("Propellants").pressed.disconnect(_count)
+	if added:
+		InputMap.action_erase_event("ui_accept", accept)
+	await press(KEY_ESCAPE)
+	_unchanged("mapped.unchanged")
+
+
 func _pages() -> void:
 	await click("Nav/Workshop")
 	await click("Nav/New")
@@ -175,6 +200,7 @@ func _pages() -> void:
 		if not plan.place(id, plan.selected, "bottom"):
 			check("pages.place", plan.reason, "")
 			return
+	plan.rename_design(LONG_NAME)
 	app.panels.Workshop.rebuilt()
 	await process_frame
 	await click("Workshop/Fly")
@@ -200,6 +226,49 @@ func _pages() -> void:
 	_unchanged("pages.unchanged")
 
 
+func _header() -> void:
+	# A pointer click in the always visible header moves focus outside the
+	# report. Navigation must not visit the flight controls behind it.
+	var path: String = app.slot + ".workshop"
+	await click("Range/Measure")
+	await click("Nav/Save")
+	check("header.write", panel.visible and FileAccess.file_exists(path), true)
+	await press(KEY_TAB)
+	check("header.forward", _owner(), "Loads")
+	await click("Nav/Range")
+	await _back()
+	check("header.reverse", _owner(), "Close")
+	await click("Nav/Range")
+	await _joy(JOY_BUTTON_DPAD_DOWN)
+	check("header.down", _owner(), "Loads")
+	await click("Nav/Range")
+	await press(KEY_ESCAPE)
+	check("header.escape", not panel.visible and _owner() == "Range/Measure", true)
+	_unchanged("header.unchanged")
+	check("header.cleanup", DirAccess.remove_absolute(ProjectSettings.globalize_path(path)), OK)
+
+
+func _long_row() -> void:
+	await click("Range/Flights")
+	var button: Button = panel.get_node("Focus1")
+	var rail := button.get_node("Selected") as ColorRect
+	var font := button.get_theme_font("font")
+	var width := font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		button.get_theme_font_size("font_size")).x
+	check("long.fixture", button.has_focus() and _marked("Focus1") and width > button.size.x, true)
+	check("long.identity", button.text.contains("Primary") and button.text.find("Primary") < button.text.find(LONG_NAME), true)
+	check("long.label", button.text.contains(LONG_NAME) and button.tooltip_text == button.text
+		and button.accessibility_name == button.text and button.clip_text, true)
+	var clear := true
+	for state in ["normal", "hover", "pressed"]:
+		var face := button.get_theme_stylebox(state)
+		clear = clear and face.get_content_margin(SIDE_LEFT) > rail.get_rect().end.x
+	check("long.rail", clear, true)
+	await capture("report_history")
+	await press(KEY_ESCAPE)
+	_unchanged("long.unchanged")
+
+
 func run() -> void:
 	app = preload("res://client/sandbox/main.tscn").instantiate()
 	app.slot = "user://report-navigation-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
@@ -211,8 +280,11 @@ func run() -> void:
 	await _inventory()
 	await _pad()
 	await _history()
+	await _mapped()
 	await _pages()
 	check("slot", FileAccess.file_exists(app.slot + ".workshop"), false)
+	await _header()
+	await _long_row()
 	app.queue_free()
 	await process_frame
 	print("DONE ", count)

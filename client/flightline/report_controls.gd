@@ -10,13 +10,21 @@ static func ring() -> StyleBoxFlat:
 	return edge
 
 
-static func quiet(button: Button) -> void:
+static func quiet(button: Button, row := false) -> void:
 	button.add_theme_stylebox_override("normal", UI.box(Color.TRANSPARENT))
 	button.add_theme_stylebox_override("hover", UI.box(UI.EDGE, 4))
 	button.add_theme_stylebox_override("pressed", UI.box(UI.EDGE.darkened(0.15), 4))
 	button.add_theme_stylebox_override("focus", ring())
 	button.add_theme_stylebox_override("disabled", UI.box(Color.TRANSPARENT))
 	button.add_theme_color_override("font_disabled_color", Color("9ba5ab"))
+	if row:
+		button.clip_text = true
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		# Reserve the selection rail on either edge, even for long names.
+		for state in ["normal", "hover", "pressed"]:
+			var face := button.get_theme_stylebox(state)
+			face.content_margin_left = 12
+			face.content_margin_right = 12
 
 
 static func select(button: Button, active: bool, row := false) -> void:
