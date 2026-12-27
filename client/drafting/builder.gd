@@ -14,6 +14,7 @@ const Overlay = preload("res://client/drafting/overlay.gd")
 const Batch = preload("res://client/drafting/batch.gd")
 const LoadPanel = preload("res://client/load_paths/panel.gd")
 const Loads = preload("res://core/load_paths/loads.gd")
+const DESK_STUDIO := Rect2(312, 138, 643, 518)
 signal rollout(blueprint: Dictionary)
 signal site_requested(key: Dictionary)
 signal pad_requested(key: Dictionary, pad: Dictionary)
@@ -32,6 +33,8 @@ var _view: LoadPanel
 var ghosts := []
 var _metrics := []
 var _metric_titles: Array[Label] = []
+var _desk_controls: Array[Control] = []
+var _desk_visible := true
 var _placing := false
 var _status: Label
 var _spread := false
@@ -72,8 +75,8 @@ func _ready() -> void:
 	shelf.engine_sets.connect(func(): popup.present("Sets", library))
 	shelf.inspect_part.connect(func(id): popup.present("Details", library, Catalog.get_part(id)))
 	studio.name = "Scene"
-	studio.position = Vector2(312, 138)
-	studio.size = Vector2(643, 518)
+	studio.position = DESK_STUDIO.position
+	studio.size = DESK_STUDIO.size
 	add_child(studio)
 	studio.selected_part.connect(inspector.request_host)
 	studio.selected_mount.connect(_mount)
@@ -91,6 +94,10 @@ func _ready() -> void:
 	_status = UI.text(self, Rect2(340, 765, 590, 25), "", 14, UI.SUB)
 	Style.action(UI.button(self, "Analysis", Rect2(775, 718, 160, 42), "Flight estimates  ›", _analysis, false, 15),
 		false, UI.FOCUS)
+	# Sheets stay available in both layouts. The inspector docks separately.
+	for item in get_children():
+		if item is Control and item != studio:
+			_desk_controls.append(item)
 	inspector.name = "Inspector"
 	inspector.position = Vector2(955, 147)
 	inspector.size = Vector2(325, 638)
@@ -130,9 +137,13 @@ func set_sites(options: Array, selected: Dictionary) -> void:
 		popup.hide()
 
 
+func _has_site() -> bool:
+	return not _sites.is_empty() and not _site.is_empty()
+
+
 func _site_bar() -> void:
-	var enabled := not _sites.is_empty() and not _site.is_empty()
-	$Site.visible = enabled
+	var enabled := _has_site()
+	$Site.visible = _desk_visible and enabled
 	var compact := {"Title": [305, 178], "Undo": [490, 57], "Redo": [554, 57], "Files": [618, 78],
 		"SaveDesign": [703, 118], "Resume": [828, 113], "Fly": [1117, 138]}
 	for key in compact:
@@ -183,9 +194,28 @@ func present(store) -> void:
 	studio.frame_all()
 
 
+## An alternate surface shares the camera and draft. Return to the current
+## desk layout when it closes, even if the inspector changed while hidden.
+func set_work_surface(area := Rect2()) -> void:
+	_desk_visible = not area.has_area()
+	for item in _desk_controls:
+		item.visible = _desk_visible
+	$Site.visible = _desk_visible and _has_site()
+	_show_metrics()
+	var rect := DESK_STUDIO if _desk_visible else area
+	studio.position = rect.position
+	studio.size = rect.size
+	_dock_inspector()
+
+
 ## With the short inspector, dock all tools below the hangar. A full
 ## inspector gets its own column so it never covers a projected connector.
 func _dock_inspector() -> void:
+	if not _desk_visible:
+		inspector.hide()
+		return
+	if library:
+		inspector.visible = library.bench.selected != 0 or _placing or inspector.assembly_id != 0
 	var compact := inspector.size.y <= size.y - studio.get_rect().end.y
 	inspector.position.y = studio.get_rect().end.y if compact else 147.0
 	studio.size.x = (size.x if compact or not inspector.visible else inspector.position.x) - studio.position.x
@@ -204,11 +234,15 @@ func rebuilt() -> void:
 	inspector.present(bench)
 
 
+func _show_metrics() -> void:
+	for i in _metrics.size():
+		_metric_titles[i].visible = _desk_visible and library != null and library.bench.selected != 0
+		_metrics[i].visible = _metric_titles[i].visible
+
+
 func _estimates() -> void:
 	stats = Sites.estimate(library.bench.resolved(), _site)
-	for i in _metrics.size():
-		_metric_titles[i].visible = library.bench.selected != 0
-		_metrics[i].visible = _metric_titles[i].visible
+	_show_metrics()
 	_metrics[0].text = Shelf.Row.kg(stats.mass_kg)
 	_metrics[1].text = Sites.ratio(stats)
 	_metrics[2].text = "%.0f m/s" % stats.vacuum.dv_mps
@@ -252,17 +286,14 @@ func _refresh() -> void:
 	var placing := inspector.mode == "Attach" and not inspector.assembly_id and not inspector.candidate.is_empty()
 	if placing and inspector.choice.is_empty() and not shelf.picked.is_empty():
 		shelf.set_part("")
-	var show_inspector: bool = plan.selected != 0 or placing or inspector.assembly_id != 0
-	if inspector.visible != show_inspector:
-		inspector.visible = show_inspector
-		_dock_inspector()
-	shelf.placement_hint(not show_inspector, placing)
+	shelf.placement_hint(not plan.selected and not placing and not inspector.assembly_id, placing)
 	if _placing != placing:
 		_placing = placing
 		if placing:
 			Style.action($Fly)
 		else:
 			UI.paint($Fly, UI.SEA, UI.DARK)
+	_dock_inspector()
 	ghosts = inspector.candidate.get("placements", [])
 	var options := {"surface": inspector.pick_surface, "mounts": _mounts and inspector.mode == "Attach",
 		"axes": _axes, "linked": plan.linked(plan.selected), "exploded": 0.75 if _spread else 0.0, "labels": true}

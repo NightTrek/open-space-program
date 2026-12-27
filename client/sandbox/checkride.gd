@@ -27,6 +27,7 @@ static func _journey(app, tree: SceneTree) -> String:
 	var before_map := {}
 	var before_pair := {}
 	var steps := [
+		["AssemblyFloor/Toolbar/Engineering", "Workshop"],
 		["Nav/Centre", "Centre"], ["Centre/Vertical", "Workshop"],
 		["Workshop/Horizontal", "Workshop"], ["Workshop/Vertical", "Workshop"],
 		["Workshop/Files", "Workshop"], ["Workshop/Overlay/Assemblies", "Workshop"],
@@ -90,6 +91,11 @@ static func _journey(app, tree: SceneTree) -> String:
 		if app.page != steps[index][1]:
 			return "Wrong page after " + id
 		match id:
+			"AssemblyFloor/Toolbar/Engineering":
+				if not app.panels.Workshop.inspector.is_visible_in_tree() or not app.nav.visible:
+					return "Engineering desk did not open"
+				if app.session.library.bench.snapshot() != initial:
+					return "The layout switch changed the vehicle"
 			"Nav/Centre":
 				var menu = app.panels.Centre
 				if menu.get_node("Vertical").model.rig.actors.size() != initial.parts.size():
