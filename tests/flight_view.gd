@@ -807,7 +807,7 @@ func _long_stage() -> void:
 	await press(KEY_ESCAPE)
 	await press(KEY_M)
 	var cue: Label = app.get_node(TOP + "Propulsion")
-	check("view.long.cue", cue.text, "Throttle 100%   ·   Next %d   Ignite + release" % ORDER)
+	check("view.long.cue", cue.text, "Throttle 100%%   ·   Next %d   Ignite + release" % ORDER)
 	check("view.long.map", _cue_fits(cue) and cue.get_global_rect().end.x <= 1280 and cue.get_global_rect().position.x >= 818, true)
 	await press(KEY_M)
 	await press(KEY_F3)
