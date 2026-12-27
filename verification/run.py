@@ -4,6 +4,7 @@ from functools import partial
 import json
 import math
 from pathlib import Path
+import re
 import sqlite3
 import subprocess
 import sys
@@ -282,10 +283,127 @@ def confirm_mutation(result):
     return {"field": "tie.used_kg", "expected_kg": 0.78125, "observed_kg": 0.46875, "loss_kg": 0.3125}
 
 
+def authority(lines, fault):
+    model = dict(states=17, transitions=108, rejected=28, depth=4)
+    summary = "Model: {states} states, {transitions} transitions, {rejected} rejected, depth {depth}"
+    observations = dict(powered=12, burn=4, runway=4, separated=8, docking=11)
+    require(len(lines) >= 2 and lines[0] == summary.format(**model)
+            and replays.GODOT_BANNER.fullmatch(lines[1]), "authority.model")
+    require([line for line in lines[2:] if line] == [f"PASS {k} {n}" for k, n in observations.items()],
+            "authority.observations")
+    witness = "FAIL powered / pitch=2: rejection changed owner ascent to manual"
+    require(not fault.stderr and fault.stdout.splitlines() == [witness], "authority.control")
+    return dict(model=model, godot=lines[1], observations=observations, control=witness)
+
+
+def samples(line, template, field):
+    """Keep only finite numbers in the documented positions of a text report."""
+    pattern = r"(-?[0-9]+(?:\.[0-9]+)?(?:e[+-]?[0-9]+)?)".join(map(re.escape, template.split("{}")))
+    match = re.fullmatch(pattern, line)
+    require(match, field)
+    values = list(map(float, match.groups()))
+    require(all(map(math.isfinite, values)), field)
+    return values
+
+
+def inertia(lines, fault):
+    require(len(lines) == 3 and lines[2] == "PASS 8 bench, 8 launch, 9 powered/separated/restored body readings",
+            "inertia.readings")
+    mass, *center = samples(lines[0], "asymmetric pad | kg {} | center m [{}, {}, {}]", "inertia.pad")
+    tensor = samples(lines[1], "I xx yy zz xy xz yz kg m^2 [{}, {}, {}, {}, {}, {}]", "inertia.tensor")
+    # The tilted Drum and Cask retain the same origins regardless of rotation.
+    drum, cask = 520 + 5700 / 4, 1800 + 20000 * 3 / 4
+    require(mass == drum + cask and min(tensor[:3]) > 0 and all(tensor[3:]), "inertia.asymmetric")
+    for actual, a, b in zip(center, (-0.75, 2.25, 1.5), (1.25, -3.25, -1), strict=True):
+        require(abs(actual - (drum*a + cask*b) / mass) <= 64 * math.ulp(max(abs(a), abs(b))),
+                "inertia.center")
+    # Omitting the Drum's parallel-axis contribution changes Ixx by this
+    # amount. Use the existing trace-scaled allowance, not a golden rotation.
+    shift = drum * ((2.25 - center[1])**2 + (1.5 - center[2])**2)
+    trace = math.fsum(tensor[:3])
+    require(not fault.stdout and len(fault.stderr.splitlines()) == 1, "inertia.control")
+    expected, observed, tolerance = samples(fault.stderr.splitlines()[0],
+        "FAIL asymmetric.bench.Ixx expected {}, observed {}, tolerance {}", "inertia.control")
+    require(abs(observed - tensor[0]) <= 64 * math.ulp(trace)
+            and abs(observed - expected - shift) <= 64 * math.ulp(trace)
+            and tolerance == float(f"{64 * math.ulp(trace - shift):.3g}"), "inertia.control.Ixx")
+    return dict(bench=8, launch=8, powered_separated_restored=9, mass_kg=mass, center_m=center,
+                tensor_kg_m2=tensor, control=dict(expected_Ixx=expected, observed_Ixx=observed))
+
+
+def wheels(lines, reaction, drive):
+    require(len(lines) == 18 and replays.GODOT_BANNER.fullmatch(lines[0])
+            and lines[-1] == "PASS wheels", "wheels.coverage")
+    rows = iter(lines[1:-1])
+    axial = {}
+    for name in ("free", "jets", "disabled"):
+        for tick in (1, 2, 3):
+            label = f"{name}.tick{tick}"
+            rotor, external, error, endpoint = samples(next(rows), label +
+                " rotor x {}, external {}, balance error {}, endpoint minus external {} N m s", label)
+            charged = 48 if tick == 1 else 48 - 14.5 / 64
+            require(rotor == (0 if name == "disabled" else charged)
+                    and external == (190 / 64 if name == "jets" else 0) and error >= 0, label)
+            axial[label] = dict(rotor_nms=rotor, external_nms=external, balance_error_nms=error,
+                                endpoint_minus_external_nms=endpoint)
+    x, y, z, error = samples(next(rows), "oblique rotor ({}, {}, {}), balance error {} N m s", "wheels.oblique")
+    require(x > 0 > y and z > 0 and error >= 0, "wheels.oblique")
+    split = samples(next(rows), "split balance error {}, worst following tick {} N m s", "wheels.split")
+    require(min(split) >= 0, "wheels.split")
+    mixed = {}
+    for hz in (64, 128, 256):
+        peak, drift = samples(next(rows), f"mixed {hz} Hz, " +
+                              "peak component per tick {}, endpoint L1 drift {} N m s", "wheels.mixed")
+        require(min(peak, drift) >= 0, "wheels.mixed")
+        mixed[hz] = dict(peak_nms=peak, drift_nms=drift)
+        if hz > 64:
+            gap, = samples(next(rows), f"pose {hz//2}/{hz} Hz gap " + "{} rad", "wheels.pose")
+            require(gap >= 0, "wheels.pose")
+            mixed[hz]["gap_rad"] = gap
+    controls = {
+        "reaction": "FAIL free.tick1.balance_nms expected (47.88671875, 0.0, 0.0), "
+                    "observed (48.11328125, 0.0, 0.0), error 0.2265625, bound 1.91545e-13",
+        "drive": "FAIL free.tick1.rotor_nms expected (48.0, 0.0, 0.0), "
+                 "observed (47.66015625, 0.0, 0.0), error 0.33984375, bound 0",
+    }
+    for name, fault in (("reaction", reaction), ("drive", drive)):
+        require(fault.stdout.splitlines() == [lines[0]] and fault.stderr.splitlines() == [controls[name]],
+                f"wheels.control.{name}")
+    return dict(godot=lines[0], axial=axial, oblique_rotor_nms=[x, y, z], oblique_error_nms=error,
+                split_error_nms=split[0], following_error_nms=split[1], mixed=mixed, controls=controls)
+
+
+# The standalone flight checkers report text, not JSON. Describe each
+# invocation once for both the command listing and the actual subprocesses.
+FLIGHT_TRIALS = {
+    "authority": (authority, (("--mutant",),)),
+    "inertia": (inertia, (("--drop-axis",),)),
+    "wheels": (wheels, (("--mutant", "reaction"), ("--mutant", "drive"))),
+}
+
+
+def flight_commands(name):
+    _, controls = FLIGHT_TRIALS[name]
+    return [(f"{name}/check.py", *args) for args in ((), *controls)]
+
+
+def flight_trial(name):
+    validate, _ = FLIGHT_TRIALS[name]
+    normal, *controls = flight_commands(name)
+    clean = execute(*normal)
+    clean.check_returncode()
+    require(not clean.stderr, f"{name}.stderr")
+    faults = [execute(*args) for args in controls]
+    require(all(f.returncode == 1 for f in faults), f"{name}.control.exit_code")
+    return validate(clean.stdout.splitlines(), *faults)
+
+
 def commands(name):
     """Local reproductions with no process output or checkout-specific paths."""
     if name in replays.COMMANDS:
         return ["python3 -B verification/" + " ".join(args) for args in replays.COMMANDS[name]]
+    if name in FLIGHT_TRIALS:
+        return ["python3 -B verification/" + " ".join(args) for args in flight_commands(name)]
     scripts = {
         "claims": ["claims/test_claims.py", "claims/check.py"],
         "meter_mutation": ["propellant/check.py --json --mutant"],
@@ -319,6 +437,7 @@ def main(argv=None):
         "propellant": lambda: measurements("propellant/check.py", "--json"),
         "meter_mutation": lambda: confirm_mutation(execute("propellant/check.py", "--json", "--mutant")),
     }
+    checks.update({name: partial(flight_trial, name) for name in FLIGHT_TRIALS})
     defaults = set(checks)
     checks.update({name: partial(replays.replay, name, execute) for name in replays.COMMANDS})
     checks["solver"] = proofs
