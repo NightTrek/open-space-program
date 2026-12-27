@@ -41,6 +41,7 @@ func _ready() -> void:
 	_source = UI.text(self, Rect2(923, 11, 321, 40), "", 15, UI.SUB, true)
 	_optics()
 	_tables()
+	visibility_changed.connect(_restore_rows)
 	UI.button(self, "Applied", Rect2(737, 15, 174, 32), "Applied forces", _external, false, 14)
 	$Applied.tooltip_text = "Compare measured forces and moments by source, with the signed components of each vector."
 	_sources.name = "Sources"
@@ -77,6 +78,8 @@ func _tables() -> void:
 	UI.button(self, "Prev", Rect2(742, 79, 45, 37), "‹", _cycle.bind(-1))
 	Fields.picker(self, "Part", Rect2(795, 79, 404, 37), [], _choose)
 	UI.button(self, "Next", Rect2(1207, 79, 45, 37), "›", _cycle.bind(1))
+	$Prev.accessibility_name = "Previous part"
+	$Next.accessibility_name = "Next part"
 	_selected = UI.text(self, Rect2(745, 121, 504, 31), "", 14, UI.SUB)
 	var x := 743
 	for key in MODES:
@@ -89,13 +92,15 @@ func _tables() -> void:
 	_chain = UI.text(self, Rect2(744, 227, 355, 30), "", 14, UI.SUB)
 	UI.button(self, "Less", Rect2(1112, 227, 64, 29), "Prev", _turn.bind(-1), false, 13)
 	UI.button(self, "More", Rect2(1183, 227, 69, 29), "Next", _turn.bind(1), false, 13)
+	$Less.accessibility_name = "Previous connection page"
+	$More.accessibility_name = "Next connection page"
 	_empty = UI.text(self, Rect2(746, 265, 481, 123), "Root part    /    No parent connection", 16, UI.SUB)
 	for slot in ROWS:
 		var y := 263 + slot * 37
-		var b := UI.button(self, "Row%d" % slot, Rect2(743, y, 508, 33), "", _row.bind(slot))
-		_rows.append([b, UI.text(self, Rect2(755, y, 104, 33), "", 14),
-			UI.text(self, Rect2(863, y, 219, 33), "", 14),
-			UI.text(self, Rect2(1088, y, 151, 33), "", 14, UI.SEA, true)])
+		var b := Sources.row_button(self, "Row%d" % slot, Rect2(743, y, 508, 33), _row.bind(slot))
+		_rows.append([b, UI.text(b, Rect2(12, 0, 104, 33), "", 14),
+			UI.text(b, Rect2(120, 0, 219, 33), "", 14),
+			UI.text(b, Rect2(345, 0, 151, 33), "", 14, UI.SEA, true)])
 	UI.panel(self, Rect2(728, 427, 538, 173))
 	_joint = UI.text(self, Rect2(745, 436, 500, 33), "", 16, UI.SUN)
 	for k in 4:
@@ -113,6 +118,9 @@ func show_sample(sample: Dictionary, title: String, aircraft: bool, prefer := 0,
 	_title.text = title
 	var changed := model.present(sample, prefer)
 	if not model.report.ok:
+		_sources.hide()
+		for row in _rows:
+			row[0].hide()
 		_notice.text = model.report.reason
 		return
 	if changed or reset:
@@ -159,6 +167,15 @@ func _switch(key: String) -> void:
 func _external() -> void:
 	_sources.visible = not _sources.visible
 	_refresh(false)
+
+
+# Flight centre can cover the workshop and return without a new sample.
+func _restore_rows() -> void:
+	if is_visible_in_tree() and model.report.get("ok", false):
+		if _sources.visible:
+			_sources.present(model)
+		else:
+			_show_chain()
 
 
 func _refresh(rebuilt: bool) -> void:
@@ -210,8 +227,7 @@ func _show_chain() -> void:
 	for slot in ROWS:
 		var n := _sheet + slot
 		var cells: Array = _rows[slot]
-		for node in cells:
-			node.visible = n < count
+		cells[0].visible = n < count
 		if n >= count:
 			continue
 		var id: int = model.chain[n]
@@ -224,12 +240,17 @@ func _show_chain() -> void:
 				cells[j].add_theme_color_override("font_color", UI.SUN if focus else UI.TEXT if j == 2 else UI.SUB)
 		cells[1].text = "#%d  →  #%d" % [id, model.chain[n + 1]]
 		cells[2].text = model.parts[id].name
+		var kind := "branch mass"
 		if model.mode == "impulse":
+			kind = "separation impulse"
 			cells[3].text = Reading.units(Reading.F.norm(row.impulse_ns), "N·s") if row else Reading.EMPTY
 		elif model.report.available:
+			kind = "share from part #%d" % model.id if model.mode == "share" else "whole joint"
 			cells[3].text = Reading.units(row.load_n, "N")
 		else:
 			cells[3].text = Reading.mass(row.branch_kg)
+		Sources.describe(cells[0], "Inspect connection #%d to #%d, %s, %s %s" % [
+			id, model.chain[n + 1], cells[2].text, kind, cells[3].text], focus)
 	_highlight = model.index
 
 
