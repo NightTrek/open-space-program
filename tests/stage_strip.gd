@@ -141,6 +141,12 @@ func _visible() -> bool:
 	return true
 
 
+# Opening Stages moves the Inspector into its own column. Keep the
+# fixture over the Studio so empty pixels still exercise click-through.
+func _dock_strip() -> void:
+	strip.position = bay.studio.get_rect().end - strip.size - Vector2(4,0)
+
+
 func _read() -> void:
 	bay.rebuilt()
 	bay.inspector.open_tab("Stages")
@@ -159,6 +165,7 @@ func _spire() -> void:
 	check("spire.no_marker", _marked(), [])
 	check("spire.hit", _visible(), true)
 	var empty: Vector2 = strip.global_position + Vector2(26,10)
+	check("spire.dock", [bay.studio.get_rect().encloses(strip.get_rect()), strip.get_rect().end], [true, bay.studio.get_rect().end - Vector2(4,0)])
 	check("spire.clear", _move(empty) == bay.studio, true)
 	var first := _tile(7)
 	_move(first.get_global_rect().get_center())
@@ -373,7 +380,8 @@ func run() -> void:
 		strip.name = "StageStrip"
 		strip.selected.connect(func(id: int):picks.append(id))
 		bay.add_child(strip)
-		strip.position = bay.studio.position + bay.studio.size - strip.size - Vector2(4,0)
+		bay.studio.resized.connect(_dock_strip)
+		_dock_strip()
 		await _spire()
 		await _busy()
 		await _long()
