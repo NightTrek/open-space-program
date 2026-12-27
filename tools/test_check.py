@@ -629,6 +629,7 @@ class Assembly(unittest.TestCase):
     def test_engine_timeout_keeps_failure_and_version_flag(self):
         for engine in ("godot", "/opt/Flight Tools/Example User/bin/godot",
                        "/opt/Pilot's Workshop/Godot 4/godot",
+                       "//server/Flight Tools/Example User/Godot.exe",
                        r"C:\Flight Tools\Example User\Godot.exe"):
             stop = subprocess.TimeoutExpired([engine, "--version"], 15, output=b"local log")
             with self.subTest(engine=engine), patch("check.subprocess.check_output", side_effect=stop), \
@@ -666,6 +667,32 @@ class Assembly(unittest.TestCase):
         save_report(self.first, report)
         self.assertEqual(json.loads(self.first.read_text())["cases"][0]["actual"],
                          [{"file": expected, "sources": paths}, r'filename=\"<local>\"'])
+
+    def test_quoted_forward_unc_keeps_flags_and_qualified_urls(self):
+        flags = ["-s", "res://tests/ship.gd", "user://Flight Plans/ship.json",
+                 "--url=https://example.org/logs", "http://example.org/ship", "//", "//server", "--version"]
+        for path in ("//server/Flight Logs/Example User/run.log", r"//server\Flight Logs/Example User/run.log",
+                     "//server/'Pilot Docs/Example User/run.log", "//server/ Flight Logs/Example User/run.log"):
+            with self.subTest(path=path):
+                stop = subprocess.TimeoutExpired(["godot", "--log-file=" + path, *flags], 45)
+                error = check.timeout_failure("leave", stop)
+                save_report(self.first, self.ship | {"ok": False, "errors": [error]})
+                expected = str(stop).replace(repr(path)[1:-1], "<local>")
+                self.assertEqual(json.loads(self.first.read_text())["errors"],
+                                 [{"phase": "leave", "problems": [expected]}])
+
+    def test_redacted_keys_preserve_all_values_and_literal_labels(self):
+        private = {"/private/one": 1, "/private/two": 2, "/private/three": 3}
+        literal = {"<local>": "first label", "<local> (2)": "second label"}
+        items = [private, private | literal, literal | private]
+        original = json.dumps(items)
+        first, *others = self.ship["cases"]
+        report = self.ship | {"cases": [first | {"actual": items}, *others]}
+        save_report(self.first, report)
+        self.assertEqual(json.dumps(items), original)
+        renamed = literal | {"<local> (3)": 1, "<local> (4)": 2, "<local> (5)": 3}
+        self.assertEqual(json.loads(self.first.read_text())["cases"][0]["actual"],
+                         [{"<local>": 1, "<local> (2)": 2, "<local> (3)": 3}, renamed, renamed])
 
     def test_windows_directory_separator_keeps_the_next_argument(self):
         errors = [r'file "C:\Flight Tools\Example User\" was missing',

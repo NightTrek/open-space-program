@@ -44,7 +44,8 @@ def _public_copy(report: dict, private_paths=()) -> dict:
             (?:[a-zA-Z]:\\|\\\\)(?!\\)
             (?:\\(?P=quote)(?=\w)|(?!(?P=quote))[^\r\n])*
           | # TimeoutExpired uses repr, escaping quotes and backslashes.
-            (?=[a-zA-Z]:[\\/]|\\\\|/(?!/))
+            # A quoted //host/share can mix separators. Leave qualified URLs alone.
+            (?=[a-zA-Z]:[\\/]|\\\\|/(?!/)|//[^\s/'"\\]+[\\/](?!(?P=quote)))
             (?:(?!(?P=quote))(?:\\.|[^\\\r\n]))*
         )(?P=quote)
     """, re.VERBOSE)
@@ -52,7 +53,18 @@ def _public_copy(report: dict, private_paths=()) -> dict:
 
     def redact(value):
         if isinstance(value, dict):
-            return {redact(key): redact(item) for key, item in value.items()}
+            # Distinct filenames can redact to the same key. Reserve literal keys
+            # even if they occur later, including labels like "<local> (2)".
+            result = {}
+            copies = Counter()
+            for key, item in value.items():
+                name = base = redact(key)
+                if name != key:
+                    while name in value or name in result:
+                        copies[base] += 1
+                        name = f"{base} ({copies[base] + 1})"
+                result[name] = redact(item)
+            return result
         if isinstance(value, list):
             return [redact(item) for item in value]
         if isinstance(value, str) and ("/" in value or "\\" in value):
