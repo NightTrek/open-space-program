@@ -63,13 +63,15 @@ func _button(id: String, rect: Rect2, title: String, fn: Callable, accent := fal
 	return button
 
 
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), UI.DARK)
+	for y in [58, 622]:
+		draw_line(Vector2(28, y), Vector2(1250, y), UI.EDGE)
+	draw_line(Vector2(30, 465), Vector2(278, 465), UI.EDGE)
+
+
 func _ready() -> void:
 	size = Vector2(1280, 724)
-	var fill := ColorRect.new()
-	fill.size = size
-	fill.color = UI.DARK
-	add_child(fill)
-	UI.panel(self, Rect2(14, 8, 1252, 50))
 	_button("Return", Rect2(26, 16, 105, 34), "‹  Flight", back.emit)
 	_label("", Rect2(149, 12, 118, 40), "Attitude", 22)
 	_label("Vessel", Rect2(273, 12, 318, 40), "", 17, UI.SEA)
@@ -78,7 +80,6 @@ func _ready() -> void:
 	_label("TimeMode", Rect2(1127, 12, 120, 40), "", 15, UI.SEA, true)
 	_choices()
 	_optics()
-	UI.panel(self, Rect2(886, 68, 380, 544))
 	telemetry.position = Vector2(886, 68)
 	telemetry.size = Vector2(380, 544)
 	telemetry.name = "Telemetry"
@@ -90,29 +91,31 @@ func _ready() -> void:
 
 
 func _choices() -> void:
-	UI.panel(self, Rect2(14, 68, 280, 544))
-	_label("", Rect2(30, 80, 146, 25), "POINT THE NOSE", 13, UI.SEA)
+	_label("", Rect2(30, 77, 146, 29), "Point the nose", 17)
 	_label("Draft", Rect2(169, 80, 109, 25), "", 13, UI.SUB, true)
 	var i := 0
 	for mode in MODES:
-		var rect := Rect2(30 + (i % 2) * 128, 113 + floori(i / 2.0) * 45, 120, 38)
+		var rect := Rect2(30 + (i % 2) * 128, 111 + floori(i / 2.0) * 41, 120, 38)
 		var button := _button(mode.capitalize(), rect, MODES[mode], choose.bind(mode))
+		button.toggle_mode = true
 		button.tooltip_text = GUIDES[mode]
+		button.accessibility_description = GUIDES[mode]
 		i += 1
-	_picker = Fields.picker(self, "Companion", Rect2(30, 300, 248, 36), [], _pick)
+	_picker = Fields.picker(self, "Companion", Rect2(30, 284, 248, 36), [], _pick)
 	for style in ["normal", "hover", "pressed", "disabled"]:
 		var frame := _picker.get_theme_stylebox(style)
 		frame.content_margin_left = 12.0
 		frame.content_margin_right = 10.0
 	_picker.tooltip_text = "Choose a target by launch number"
-	_button("RollLock", Rect2(30, 353, 120, 37), "Roll locked", _toggle_roll)
-	_roll = Fields.field(self, "RollOffset", Rect2(158, 353, 86, 37), "0", "0")
+	_button("RollLock", Rect2(30, 334, 120, 37), "Roll locked", _toggle_roll)
+	_roll = Fields.field(self, "RollOffset", Rect2(158, 334, 86, 37), "0", "0")
 	_roll.tooltip_text = "Roll from the reference orientation in degrees"
 	_roll.text_changed.connect(_roll_changed)
-	_label("", Rect2(254, 353, 24, 37), "°", 19, UI.SUB)
-	_button("Jets", Rect2(30, 400, 248, 36), "Jet steering   Off", _toggle_jets)
-	_label("", Rect2(30, 443, 248, 22), "Lit jets spend fuel. Uneven thrust", 13, UI.SUB)
-	_label("", Rect2(30, 464, 248, 22), "can also move the vehicle.", 13, UI.SUB)
+	_label("", Rect2(254, 334, 24, 37), "°", 19, UI.SUB)
+	_button("Jets", Rect2(30, 380, 248, 36), "Jet steering   Off", _toggle_jets)
+	_label("", Rect2(30, 420, 248, 20), "Lit jets spend fuel. Uneven thrust", 13, UI.SUB)
+	_label("", Rect2(30, 440, 248, 20), "can also move the vehicle.", 13, UI.SUB)
+	_label("Status", Rect2(30, 471, 248, 28)).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button("Engage", Rect2(30, 504, 248, 43), "Engage hold", _engage, true)
 	_button("Cancel", Rect2(30, 557, 248, 38), "Take manual control", _send.bind("cancel", {}))
 
@@ -134,7 +137,6 @@ func _optics() -> void:
 
 
 func _time() -> void:
-	UI.panel(self, Rect2(14, 622, 1252, 88))
 	_button("Play", Rect2(28, 634, 132, 36), "Play   Space", _play)
 	_interval = Fields.field(self, "Interval", Rect2(169, 634, 83, 36), "s", "1")
 	_interval.tooltip_text = "Seconds of physical flight"
@@ -142,7 +144,10 @@ func _time() -> void:
 	_label("", Rect2(259, 634, 17, 36), "s", 15, UI.SUB)
 	_button("Advance", Rect2(277, 634, 104, 36), "Advance", _step)
 	_label("Guide", Rect2(400, 634, 465, 36), "", 14, UI.SUB)
-	_label("Hint", Rect2(28, 674, 843, 27), "", 14, UI.TEXT)
+	var hint := _label("Hint", Rect2(28, 677, 843, 44), "", 14)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	hint.mouse_filter = Control.MOUSE_FILTER_PASS
 	_label("", Rect2(902, 634, 105, 36), "Damping", 15, UI.SUB)
 	_damping = Fields.field(self, "Damping", Rect2(1002, 634, 75, 36), "%", "100")
 	_damping.text_submitted.connect(func(_value): _damp())
@@ -210,6 +215,40 @@ func _targets():
 	return _peers[index].craft if index >= 0 else null
 
 
+func _mode(id: String, on: bool) -> void:
+	var button: Button = _buttons[id]
+	button.set_pressed_no_signal(on)
+	if _styles.get(id) == on:
+		return
+	_styles[id] = on
+	for key in ["normal", "hover", "pressed", "hover_pressed"]:
+		var over: bool = key in ["hover", "hover_pressed"]
+		var fill := UI.ROW if over else (UI.EDGE if key == "pressed" else Color.TRANSPARENT)
+		if on:
+			fill = UI.SELECTED.lightened(0.05) if over else UI.SELECTED
+		var face := UI.box(fill, 4)
+		if on:
+			face.border_width_left = 4
+			face.border_color = UI.LIME
+		face.content_margin_left = 4
+		face.content_margin_right = 4
+		button.add_theme_stylebox_override(key, face)
+	for key in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		button.add_theme_color_override(key, UI.LIME if on else UI.TEXT)
+
+
+func _authority() -> void:
+	# A controller can be armed with no present torque. Keep the range's
+	# permissions while placing the physical limitation beside the action.
+	var unavailable: bool = reading.status in ["No steering authority", "Heading unavailable"]
+	var caution: bool = unavailable or reading.saturated or reading.limited
+	_labels.Status.text = reading.status
+	_labels.Status.add_theme_color_override("font_color", UI.SUN if caution else UI.TEXT)
+	if _styles.get("Engage") != unavailable:
+		_styles.Engage = unavailable
+		UI.paint(_buttons.Engage, UI.EDGE if unavailable else UI.PRIMARY, UI.TEXT if unavailable else UI.DARK)
+
+
 func _paint(id: String, on: bool) -> void:
 	if _styles.get(id) != on:
 		UI.paint(_buttons[id], Color("1f5055") if on else UI.EDGE, UI.SEA if on else UI.TEXT)
@@ -261,7 +300,8 @@ func _sync() -> void:
 	sphere.present(s, reading)
 	telemetry.present(reading, actual.get("used_kg", 0.0))
 	for key in MODES:
-		_paint(key.capitalize(), selected == key)
+		_mode(key.capitalize(), selected == key)
+	_authority()
 	_paint("RollLock", _locked)
 	_paint("Jets", _jets)
 	_buttons.RollLock.text = "Roll locked" if _locked else "Free roll"
@@ -307,6 +347,7 @@ func _sync() -> void:
 		_message("Following flight %02d. Steering follows the moving sightline." % target_id, UI.SEA)
 	else:
 		_message("Pilot active. Slip shows desired rotation minus actual rotation.", UI.SEA)
+	_buttons.Engage.accessibility_description = _labels.Status.text + ". " + _labels.Hint.text
 
 
 func choose(mode: String) -> void:
