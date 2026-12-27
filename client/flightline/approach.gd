@@ -202,6 +202,43 @@ func _notice(busy: bool, arrived: bool) -> void:
 		advise("Pick a gap ahead of the target. Rehearse on copies to see the cost, stopping error and arrival angle.")
 
 
+func _describe_actions(busy: bool, arrived: bool) -> void:
+	var preview := "Show the predicted handoff."
+	if working():
+		preview = "The predicted handoff is unavailable during calculation."
+	elif $Arrival.disabled:
+		preview = "Rehearse both burns to preview the handoff."
+	elif busy:
+		preview = "Show the predicted handoff without pausing the range."
+	describe($Arrival, preview)
+	$Use.text = "Replace schedule" if _budget.count else "Load both burns"
+	describe($Use, "Replace the chaser’s schedule with these two burns as an unarmed draft."
+		if _budget.count else "Load both burns as an unarmed draft for the chaser.")
+	$Fly.text = "Pause" if busy else "Advance to handoff"
+	describe($Fly, "Pause the range clock for all flights. Keep the burn schedule."
+		if busy else "Advance all flights to the predicted handoff after cutoff.")
+
+	# Keep the consequence visible alongside the locked fields, clear of warnings.
+	$Comparison.visible = plan.installed
+	$Supply.size.y = 22 if plan.installed else 43
+	if plan.installed:
+		$Solve.text = "New rehearsal"
+		describe($Solve, "Pause the range before closing this comparison." if busy else
+			"Close the comparison and unlock the fields. Keep the chaser’s burn schedule.")
+		$Comparison.text = "New rehearsal keeps both burns in the draft."
+		if arrived:
+			$Comparison.text = "New rehearsal keeps the flight and its burn history."
+		elif plan.armed:
+			$Comparison.text = "New rehearsal leaves scheduled burns armed."
+	elif working():
+		$Solve.text = "Stop rehearsal"
+		describe($Solve, "Stopping the calculation." if _task.stopped() else
+			"Stop the calculation. Keep all live flights and scheduled burns unchanged.")
+	else:
+		$Solve.text = "Rehearse"
+		describe($Solve, "Test both burns on independent copies of the two ships.")
+
+
 func sync_flight(issue := "") -> void:
 	if not visible or not _budget:
 		return
@@ -224,15 +261,11 @@ func sync_flight(issue := "") -> void:
 	$Live.disabled = false
 	$Arrival.disabled = plan.predicted() == null
 	$Use.disabled = not plan.result or plan.installed
-	$Use.text = "Replace schedule" if _budget.count else "Load both burns"
 	$Arm.disabled = not plan.installed or plan.armed
 	$Fly.disabled = not plan.armed or arrived
-	$Fly.text = "Pause" if busy else "Advance to handoff"
 	$Handoff.disabled = not arrived or busy
-	$Solve.text = "Stop rehearsal" if working() else "Rehearse"
-	if plan.installed:
-		$Solve.text = "New rehearsal"
 	$Solve.disabled = busy or (working() and _task.stopped())
+	_describe_actions(busy, arrived)
 	for field in [$Delay, $Span, $Gap]:
 		field.editable = not plan.installed
 	emphasize("Solve", not plan.result)
