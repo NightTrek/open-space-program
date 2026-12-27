@@ -262,14 +262,19 @@ func _sweep(dv: Array, shift: Array, at: float, dt: float) -> Dictionary:
 func _step(max_dt: float, observer: Callable, at: float, measure: Callable,
 		sample: LoadSample, accounting: Callable) -> float:
 	var s := state
-	var grounded: bool = s.contact_count > 0 or (s.tick == 0 and Support.grounded(s, _rows, _mass))
+	# Seed support only at the start of the flight. Later substeps of tick
+	# zero have their own contact result, even when still near the surface.
+	var grounded: bool = s.contact_count > 0 or (at == 0.0 and Support.grounded(s, _rows, _mass))
 	var prior := _mass
 	var air := O.sample(s)
 	var near_surface: bool = s.environment.density_kg_m3 == 0.0 and s.environment.surface \
 		and F.norm(s.position_m) < s.environment.radius_m + _reach
 	var axes := Airframe.axes(s.controls, s.angular_rps)
 	var groups := _demand(air)
-	var dt := Propulsion.duration(groups, max_dt)
+	var available := Propulsion.duration(groups, max_dt)
+	var aero := Airframe.interval(_layout.members, prior, s, air, axes, available)
+	var dt: float = aero.dt
+	var fixed_direction: bool = aero.fixed_direction
 	var trace := {}
 	var initial_rates: Array = s.angular_rps
 	if s.analysis.enabled or sample:
@@ -281,7 +286,10 @@ func _step(max_dt: float, observer: Callable, at: float, measure: Callable,
 	var burn := Propulsion.fire(groups, prior, axes, dt, trace)
 	if sample:
 		sample.motors(trace, _layout.motors)
-	var aero := Airframe.forces(_layout.members, prior, s, air, axes, dt, trace)
+	# Keep per-member load recording in engine/air/contact order. Only
+	# inflate canopies for the accepted duration, exactly once.
+	if aero.changed_canopy or not trace.is_empty():
+		aero = Airframe.forces(_layout.members, prior, s, air, axes, dt, trace)
 	if sample:
 		sample.aero(trace)
 	var torque := F.add(burn.torque, F.array(aero.torque))
@@ -302,6 +310,9 @@ func _step(max_dt: float, observer: Callable, at: float, measure: Callable,
 	if burn.used > 1e-7 * prior.kg:
 		mass_factor = dt * log(prior.kg / _mass.kg) / burn.used
 	var dv := F.rotate(turn[2], F.scale(force, mass_factor))
+	if fixed_direction:
+		dv = F.add(F.rotate(turn[2], F.scale(burn.body, mass_factor)),
+			F.rotate(s.attitude_q, F.scale(F.array(aero.force), mass_factor)))
 	var shift := F.rotate(turn[2], delta)
 	var crossing := _sweep(dv, shift, at, dt) if reference else {}
 	O.translate(s, dv, shift, dt)
