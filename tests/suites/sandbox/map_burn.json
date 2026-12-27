@@ -1,0 +1,9 @@
+{
+  "suite": "map_burn",
+  "script": "sandbox/map_burn.gd",
+  "phases": [{"id": "map_burn", "checks": 113}],
+  "screenshots": {
+    "PROGRAM.render.map_burn_pin": "map_burn_pin.png",
+    "PROGRAM.render.map_burn_proposal": "map_burn_proposal.png"
+  }
+}
