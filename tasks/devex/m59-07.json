@@ -1,0 +1,18 @@
+{
+  "id": "M59-07",
+  "title": "Show a focused rerun while a local verification is still running",
+  "goal": "QA-02",
+  "needs": [
+    "M50-06",
+    "M53-01"
+  ],
+  "paths": [
+    "tools/check.py",
+    "tools/first_failure.py",
+    "tools/live_check.py",
+    "tools/test_live_check.py",
+    "docs/early-feedback.md"
+  ],
+  "accept": "Use a trusted registry and actual phase results to emit one optional local hint in observation order. Separate normal private output. Cover misleading child output, shards, rendered capture errors, overlapping workers, timeouts and the absence of a hint. Preserve all tests, final reports and exit status. Leave CI and default CLI output unchanged.",
+  "issue": 212
+}
