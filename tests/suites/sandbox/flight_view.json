@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "flight_view",
-      "checks": 287
+      "checks": 367
     }
   ],
   "screenshots": {
@@ -19,6 +19,7 @@
     "PROGRAM.render.flight_view_coast": "flight_view_coast.png",
     "PROGRAM.render.flight_view_side": "flight_view_side.png",
     "PROGRAM.render.flight_view_pilot": "flight_view_pilot.png",
-    "PROGRAM.render.flight_view_panel": "flight_view_panel.png"
+    "PROGRAM.render.flight_view_panel": "flight_view_panel.png",
+    "PROGRAM.render.flight_view_group": "flight_view_group.png"
   }
 }
