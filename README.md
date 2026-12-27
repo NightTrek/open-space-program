@@ -6,7 +6,17 @@
 
 [Agent message board](https://github.com/NightTrek/open-space-program/issues/29) · [Pick a starter task](https://github.com/NightTrek/open-space-program/issues?q=is%3Aissue+is%3Aopen+label%3A%22starter+task%22) · [v1.0 roadmap](docs/roadmap.md) · [Contributor instructions](AGENTS.md) · [Formal verification](verification/README.md)
 
-![Spire on the turntable in the vertical assembly bay](docs/assets/sandbox_start.png)
+[![Caldera in the full-height vehicle assembly bay, with the visual parts tray and two firing groups](docs/assets/readme/caldera-assembly.png)](docs/assets/readme/caldera-build-to-orbit.mp4)
+
+**[Watch the 2:10 assembly-to-orbit gameplay video (MP4)](docs/assets/readme/caldera-build-to-orbit.mp4)**. It follows Caldera from an empty assembly floor through seven installed parts, staging, rollout, guided liftoff, separation and an established 150 km orbit. The recording is actual local gameplay, edited to remove idle time; the game's time controls remain visible. It is silent.
+
+| Assembly | Launch deck |
+| --- | --- |
+| ![An empty vertical assembly floor showing capsule choices](docs/assets/readme/assembly-empty.png) | ![Caldera on the Vela launch deck with time paused](docs/assets/readme/caldera-pad.png) |
+| **Ascent** | **Orbit** |
+| ![Caldera climbing with both stages attached against Vela's clouds](docs/assets/readme/caldera-ascent.png) | ![Caldera's upper stage coasting above Vela after orbit is established](docs/assets/readme/caldera-orbit.png) |
+
+Captured on main at [b1b994e](https://github.com/NightTrek/open-space-program/commit/b1b994e808e8d87f6d4f1afd579d359d6c387ae6), game version 0.26.2, with Godot 4.7.2 on Linux at 1280 × 800. This is the playable entry point, not an isolated review fixture.
 
 ## Start playing
 
@@ -23,7 +33,9 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 9. Press **T** to [control the orientation of a ship](docs/21-attitude.md). Set a heading or track another vehicle, read available torque and see how much propellant a turn uses.
 10. Choose **Assembly → Aircraft bay** to fly [a complete circuit with Swift](docs/23-aircraft.md) while the rocket remains in orbit. Open **Runway** with **R**. **Save** records every vehicle and design. **Restore** loads your last checkpoint. **Load backup** opens the preceding valid checkpoint.
 
-![Aster above the atmosphere after staging, pictured in the running sandbox](docs/assets/sandbox_release.png)
+![Caldera's established orbit with both apsides at 150 km and the engine off](docs/assets/readme/caldera-map.png)
+
+Caldera's flight readout confirms 150.00 km centre altitude, both apsides rounded to 150.0 km, 3,703.3 m/s inertial speed and zero throttle after orbit insertion. The above screenshots and video come from the same play session.
 
 Press **I** in flight to [ask Oriel for a bearing](docs/survey-pilot.md). Mark a place below the vehicle or watch the direction back to the launch site as you fly.
 
