@@ -11,6 +11,13 @@ const KEYS := {
 	KEY_R: ["In","R  In","forward",1.0], KEY_F: ["Out","F  Out","forward",-1.0],
 	KEY_Q: ["RollLeft","Q  Roll","roll",-1.0], KEY_E: ["RollRight","E  Roll","roll",1.0]}
 const MODES := ["Exterior","Port","Instruments","Chase"]
+const STEERING := {
+	"Brake":"Match relative velocity. Press B.",
+	"Hold":"Maintain the current gap or the distance you enter. Press H.",
+	"Retreat":"Move clear or use the distance you enter.",
+	"Manual":"Clear steering commands and take manual control.",
+	"Guide":"Steer toward the receiving port. Press G. Manual input takes control."
+}
 var panel
 var labels := {}
 var buttons := {}
@@ -18,6 +25,8 @@ var interval: LineEdit
 var distance: LineEdit
 var gain: LineEdit
 var _styles := {}
+var _captions := {}
+var _command_state := []
 
 
 func _text(key: String, rect: Rect2, copy := "", points := 14, color := UI.SUB, right := false) -> Label:
@@ -32,6 +41,12 @@ func _button(id: String, rect: Rect2, copy: String, action: Callable, points := 
 	var button := UI.button(self,id,rect,copy,action,false,points)
 	buttons[id] = button
 	return button
+
+
+func _describe(item: Control, title: String, detail: String) -> void:
+	item.accessibility_name = title
+	item.accessibility_description = detail
+	item.tooltip_text = detail
 
 
 func _ready() -> void:
@@ -66,10 +81,10 @@ func _ready() -> void:
 		var b := _button(item[0],Rect2(930+(i%4)*82,365+floori(i/4.0)*40,76,34),item[1],func():pass,14)
 		b.button_down.connect(panel.touch.bind(key,true))
 		b.button_up.connect(panel.touch.bind(key,false))
-		b.tooltip_text = "Click while paused to set a command. Hold during play to steer."
 		i += 1
 	_text("",Rect2(931,490,74,34),"Input %",14)
 	gain = Fields.field(self,"Gain",Rect2(1008,490,79,34),"%", "100")
+	_describe(gain,"Steering input percentage","Set manual steering authority from 0 to 100 percent.")
 	_button("Zero",Rect2(1095,490,157,34),"Clear commands",panel.issue.bind("manual"),14)
 	_text("Hands",Rect2(931,533,319,25),"",14,UI.TEXT)
 	_text("Jets",Rect2(931,565,319,26),"",14,UI.SUB)
@@ -77,18 +92,22 @@ func _ready() -> void:
 	_button("Play",Rect2(27,628,132,36),"Play   Space",panel.play)
 	interval = Fields.field(self,"Interval",Rect2(167,628,110,36),"s","1")
 	_text("",Rect2(282,628,13,36),"s",15)
-	interval.tooltip_text = "Elapsed seconds"
+	_describe(interval,"Advance interval in seconds","Press Enter to advance by this many seconds, then pause.")
 	interval.text_submitted.connect(func(_value):panel.step())
 	_button("Advance",Rect2(298,628,86,36),"Advance",panel.step)
-	_button("Brake",Rect2(392,628,88,36),"Brake   B",panel.issue.bind("brake"))
-	_button("Hold",Rect2(488,628,88,36),"Hold   H",panel.issue.bind("hold"))
-	_button("Retreat",Rect2(585,628,105,36),"Retreat",panel.issue.bind("retreat"))
-	distance = Fields.field(self,"StandOff",Rect2(698,628,101,36),"Gap in m","",14)
-	distance.tooltip_text = "Optional target gap in metres for Hold or Retreat. Leave empty for automatic spacing."
-	_button("Manual",Rect2(823,628,103,36),"Manual",panel.issue.bind("manual"))
-	_button("Guide",Rect2(934,628,174,36),"Guide in   G",panel.issue.bind("guide"))
+	_describe(buttons.Advance,"Advance","Advance all flights for the entered seconds, then pause.")
+	_button("Brake",Rect2(406,628,98,36),"Brake   B",panel.issue.bind("brake"))
+	_button("Hold",Rect2(512,628,94,36),"Hold   H",panel.issue.bind("hold"))
+	_button("Retreat",Rect2(614,628,104,36),"Retreat",panel.issue.bind("retreat"))
+	distance = Fields.field(self,"StandOff",Rect2(726,628,101,36),"Gap in m","",14)
+	_describe(distance,"Target gap in metres","Optional gap for Hold or Retreat. Leave empty for automatic spacing.")
+	_button("Manual",Rect2(835,628,103,36),"Manual",panel.issue.bind("manual"))
+	_button("Guide",Rect2(946,628,148,36),"Guide in   G",panel.issue.bind("guide"))
 	_button("Release",Rect2(1116,628,137,36),"Release",panel.issue.bind("release"))
-	_text("Hint",Rect2(28,671,814,31),"",14,UI.TEXT)
+	for id in STEERING:
+		_captions[id] = buttons[id].text
+	_text("Hint",Rect2(28,671,803,31),"",14,UI.TEXT)
+	labels.Hint.accessibility_name = "Docking status"
 	_text("Event",Rect2(839,671,410,31),"",14,UI.SUB,true)
 
 
@@ -102,7 +121,40 @@ func _paint(id: String, ink: Color, fg: Color) -> void:
 func advise(note: String, color := UI.SUB) -> void:
 	labels.Hint.text = note
 	labels.Hint.tooltip_text = note
+	labels.Hint.accessibility_description = note
 	labels.Hint.add_theme_color_override("font_color",color)
+
+
+func _commands(s: Dictionary) -> void:
+	# Time and steering are independent. A timed advance also reports running.
+	var state := [panel.running, s.mode, s.locked]
+	if state == _command_state:
+		return
+	_command_state = state
+	var clock := "Pause" if panel.running else "Play"
+	buttons.Play.text = clock + "   Space"
+	_describe(buttons.Play,clock,"Pause all flights. Press Space." if panel.running else "Start the range clock. Press Space.")
+	_paint("Play",UI.SUN if panel.running else UI.SEA,UI.DARK)
+	var locked_help := "Release the joint to steer."
+	for key in KEYS:
+		var axis: Button = buttons[KEYS[key][0]]
+		axis.disabled = s.locked
+		_describe(axis,axis.text,locked_help if s.locked else
+			"Click while paused to set a command. Hold during play to steer.")
+	for id in STEERING:
+		var selected: bool = s.mode == id.to_lower()
+		var button: Button = buttons[id]
+		button.disabled = s.locked
+		button.text = ("✓ " if selected else "") + _captions[id]
+		var title: String = "Guide in" if id == "Guide" else id
+		var detail: String = STEERING[id] + ("" if panel.running else " The clock stays paused.")
+		_describe(button,title + (", selected" if selected else ""),locked_help if s.locked else detail)
+		_paint(id,Color("194842") if selected else UI.EDGE,UI.SEA if selected else UI.TEXT)
+	buttons.Zero.disabled = s.locked
+	_describe(buttons.Zero,"Clear commands",locked_help if s.locked else STEERING.Manual)
+	buttons.Release.disabled = not s.locked
+	_describe(buttons.Release,"Release","Separate the ships now without changing the clock." if s.locked else "Available when the ports lock.")
+	_paint("Release",Color("49372a") if s.locked else UI.EDGE,UI.SUN if s.locked else UI.TEXT)
 
 
 func refresh() -> void:
@@ -137,22 +189,11 @@ func refresh() -> void:
 	if s.locked:
 		labels.Hands.text = "Joint locked. Release to fly apart."
 		labels.Jets.text = "Contact at %.3f m/s    ·    %.3f J lost"%[s.impact_mps,s.dissipated_j]
-	buttons.Play.text = "Pause   Space" if panel.running else "Play   Space"
-	_paint("Play",UI.SUN if panel.running else UI.SEA,UI.DARK)
+	_commands(s)
 	for key in KEYS:
 		var item: Array = KEYS[key]
 		var lit: bool = s.controls[item[2]]*item[3]>0.0
 		_paint(item[0],UI.SUN if lit else UI.EDGE,UI.DARK if lit else UI.TEXT)
-		buttons[item[0]].disabled = s.locked
-	for id in ["Guide","Manual","Hold","Brake","Retreat","Zero"]:
-		buttons[id].disabled = s.locked
-		var selected: bool = s.mode==id.to_lower()
-		if id=="Guide" and not selected:
-			_paint(id,UI.SEA,UI.DARK)
-		else:
-			_paint(id,Color("17665e") if selected else UI.EDGE,UI.SEA if selected else UI.TEXT)
-	buttons.Release.disabled = not s.locked
-	_paint("Release",UI.SEA if s.locked else UI.EDGE,UI.DARK if s.locked else UI.TEXT)
 	labels.Event.text = "C    Camera     •     Esc    Back"
 	if s.events:
 		var last: Dictionary = s.events.back()
@@ -171,10 +212,15 @@ func refresh() -> void:
 	elif s.closure_mps>0.0 and (s.brake_distance_m==null or s.brake_distance_m>=s.gap_m):
 		advise("The ideal stopping distance exceeds the gap. Brake or retreat now.",UI.SUN)
 	elif s.mode in ["hold","retreat"]:
-		advise("Requested standoff   %s    /    Play or advance to fly."%Glass.length_text(s.hold_m),UI.SEA)
+		var action := "active" if panel.running else "selected"
+		var gap := "%s %s. Target gap %s." % [s.mode.capitalize(),action,Glass.length_text(s.hold_m)]
+		advise(gap + ("" if panel.running else " Play or Advance to move."),UI.SEA)
 	elif s.mode=="guide":
-		advise("Guidance active. Play or advance to approach. A manual input takes control.",UI.SEA)
+		advise("Guide in active. Steer manually to take control." if panel.running else
+			"Guide in selected. Play or Advance to approach.",UI.SEA)
 	elif s.mode=="brake":
-		advise("Matching relative velocity. Use Hold to control your distance.")
+		advise("Brake active. Matching relative velocity." if panel.running else
+			"Brake selected. Play or Advance to match velocity.")
 	else:
-		advise("Guide in or steer manually. Hold and Retreat accept an optional gap in metres.")
+		advise("Manual steering. Choose Guide in for assistance." if panel.running else
+			"Manual steering. Set inputs or choose Guide in, then Play or Advance.")
