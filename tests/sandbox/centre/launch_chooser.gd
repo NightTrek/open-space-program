@@ -106,6 +106,26 @@ func _selected_marker(row: Button) -> bool:
 		and not source.get_rect().intersects(bounds) and not parts.get_rect().intersects(bounds)
 
 
+# The preview tick leaves less room for the row heading. Check the
+# actual font and each button state, including the unselected row.
+func _row_readable(row: Button) -> bool:
+	for key in ["Source", "Parts"]:
+		var label: Label = row.get_node(key)
+		var face := label.get_theme_font("font")
+		var points := label.get_theme_font_size("font_size")
+		if face.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > label.size.x:
+			return false
+		var ink := label.get_theme_color("font_color").srgb_to_linear().get_luminance()
+		for state in ["normal", "hover", "pressed"]:
+			var plate := row.get_theme_stylebox(state) as StyleBoxFlat
+			if not plate:
+				return false
+			var fill := plate.bg_color.srgb_to_linear().get_luminance()
+			if (maxf(ink, fill) + 0.05) / (minf(ink, fill) + 0.05) < 4.5:
+				return false
+	return true
+
+
 func _browse() -> void:
 	var before := _freeze()
 	app.get_node(SITE).grab_focus()
@@ -232,6 +252,7 @@ func _draft() -> void:
 	var sheet = app.get_node("LaunchChooser")
 	var current: Button = app.get_node(ROW + "Bench")
 	check("draft.edited", current.accessibility_name.contains("Edited") and current.has_focus(), true)
+	check("draft.edited_readable", _row_readable(current) and _selected_marker(current), true)
 	check("draft.single_line", current.accessibility_name.contains(NAME.replace("\u2028", " ")), true)
 	check("draft.only_installed", sheet.get_node("Preview").rig.actors.size() == design.parts.size(), true)
 	check("draft.same_name", app.get_node(ROW + "Filed1").accessibility_name != app.get_node(ROW + "Filed7").accessibility_name, true)
@@ -239,6 +260,8 @@ func _draft() -> void:
 	await capture("launch_chooser")
 	var first_request = sheet.ticket
 	_tap(ROW + "Filed7")
+	check("draft.filed_readable", _row_readable(app.get_node(ROW + "Filed7")), true)
+	check("draft.deselected_readable", _row_readable(current) and not _selected_marker(current), true)
 	check("draft.select_only", _freeze() == before and app.page == "Centre", true)
 	sheet.rollout_requested.emit(first_request)
 	check("draft.late_selection", _freeze() == before and sheet.get_node("Status").text.contains("selection"), true)
@@ -323,7 +346,16 @@ func _filed() -> void:
 	_reject("file.removed", "changed")
 	store.files[1] = store.files[7].duplicate(true)
 	_reject("file.replaced", "changed")
+	# Invalidate identity and contents independently. An equal copy at the
+	# same ID is a new revision. An edit can also preserve the dictionary.
+	store.files[1] = chosen.duplicate(true)
+	_reject("file.identical_replacement", "changed")
 	store.files[1] = chosen
+	var saved_stage: int = chosen.parts[3].stage
+	chosen.parts[3].stage = store.files[7].parts[3].stage
+	check("file.fixture", chosen.parts[3].stage != saved_stage, true)
+	_reject("file.in_place", "changed")
+	chosen.parts[3].stage = saved_stage
 	# The same file can move in the recency list without changing identity.
 	check("file.reordered", store.files.keys().back(), 1)
 	var original = app.session

@@ -16,6 +16,7 @@ signal rollout_requested(selection: RefCounted)
 var ticket: RefCounted
 var _choices: Choices
 var _selected := -1
+var _advisory := ""
 var _order: Array[Control] = []
 var _rows := VBoxContainer.new()
 var _preview := Studio.new()
@@ -103,6 +104,7 @@ func dismiss() -> void:
 	ticket = null
 	_choices = null
 	_selected = -1
+	_advisory = ""
 	_order.clear()
 	for item in _rows.get_children():
 		_rows.remove_child(item)
@@ -119,7 +121,16 @@ func _add_row(index: int) -> void:
 	var row := UI.button(_rows, item.key, Rect2(), "", _select.bind(index))
 	row.custom_minimum_size.y = 68
 	Nav.style(row, Nav.STEEL)
-	UI.text(row, Rect2(15, 5, 222, 24), item.source, 14, Nav.MUTED).name = "Source"
+	UI.text(row, Rect2(15, 5, 192, 24), item.source, 14, Nav.MUTED).name = "Source"
+	# Focus can move to another row without changing the design to fly.
+	var mark := Control.new()
+	mark.name = "Selected"
+	mark.position = Vector2(214, 8)
+	mark.size = Vector2(18, 18)
+	mark.mouse_filter = MOUSE_FILTER_IGNORE
+	mark.draw.connect(_tick.bind(mark))
+	mark.hide()
+	row.add_child(mark)
 	UI.text(row, Rect2(241, 5, 153, 24), "%s   ·   %s" % [bay, count], 14, Nav.MUTED, true).name = "Parts"
 	UI.text(row, Rect2(15, 30, 380, 30), title, 18, Nav.TEXT)
 	row.accessibility_name = "%s, %s, %s bay, %s" % [item.source, title, bay, count]
@@ -128,8 +139,14 @@ func _add_row(index: int) -> void:
 	_order.append(row)
 
 
+func _tick(mark: Control) -> void:
+	var points := PackedVector2Array([Vector2(2, 9), Vector2(7, 14), Vector2(16, 4)])
+	mark.draw_polyline(points, Nav.LIME, 2.5, true)
+
+
 func _mark(index: int, selected: bool) -> void:
 	var row: Button = _order[index]
+	row.get_node("Selected").visible = selected
 	Nav.style(row, Color("334633") if selected else Nav.STEEL)
 	row.get_node("Source").add_theme_color_override("font_color", Nav.LIME if selected else Nav.MUTED)
 	row.accessibility_description = "Selected for preview." if selected else "Select for preview."
@@ -160,9 +177,10 @@ func _select(index: int) -> void:
 		var stats := Sites.estimate(design, _choices.site)
 		var events := "1 stage event" if stats.stages.size() == 1 else "%d stage events" % stats.stages.size()
 		$Stats.text = "Thrust / weight %s    ·    %s" % [Sites.ratio(stats), events]
-		_status(stats.problems[0] if stats.problems else "Estimate at full throttle on this surface.", not stats.problems.is_empty())
+		_advisory = stats.problems[0] if stats.problems else ""
 	else:
-		_status("Add hardware in Assembly or select another vehicle." if valid else plan.reason, true)
+		_advisory = "Add hardware in Assembly or select another vehicle." if valid else plan.reason
+	_status(_advisory if _advisory else "Estimate at full throttle on this surface.", not _advisory.is_empty())
 	_order.resize(_choices.rows.size())
 	_order.append($Cancel)
 	if ready:
@@ -171,6 +189,11 @@ func _select(index: int) -> void:
 
 
 func _status(text: String, warning: bool) -> void:
+	# A disabled confirmation is outside the focus cycle. Announce the
+	# reason on the selected design, where the player can still reach it.
+	if _selected >= 0:
+		var blocked := "Roll out unavailable. " if $Rollout.disabled else ""
+		_order[_selected].accessibility_description = "Selected for preview. " + blocked + text
 	$Status.text = text
 	$Status.add_theme_color_override("font_color", Nav.GOLD if warning else Nav.MUTED)
 	$Rollout.accessibility_description = "%s. %s. %s. %s. %s" % [
@@ -184,7 +207,10 @@ func _request() -> void:
 
 func resolve(session, selection: RefCounted) -> Dictionary:
 	if not ticket or selection != ticket or $Rollout.disabled:
-		_status("The selection changed. Check the highlighted vehicle.", true)
+		var message := "The selection changed. Check the highlighted vehicle."
+		if not _advisory.is_empty():
+			message += " " + _advisory
+		_status(message, true)
 		return {}
 	var data := _choices.resolve(session, _selected)
 	if data.is_empty():
@@ -209,6 +235,9 @@ func _input(event: InputEvent) -> void:
 	if key in [KEY_ESCAPE, KEY_F1] or pad == JOY_BUTTON_B:
 		cancelled.emit()
 	elif key in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] or pad == JOY_BUTTON_A:
+		# Consume shortcuts inside the sheet without confirming a launch.
+		if event is InputEventKey and (event.ctrl_pressed or event.alt_pressed or event.meta_pressed or event.shift_pressed):
+			return
 		if focus in _order and focus is Button and not focus.disabled:
 			focus.pressed.emit()
 	elif key == KEY_TAB:
