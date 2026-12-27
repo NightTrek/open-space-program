@@ -1,0 +1,5 @@
+{
+  "suite": "button_focus",
+  "script": "flightline/button_focus.gd",
+  "phases": [{"id": "button_focus", "checks": 91}]
+}
