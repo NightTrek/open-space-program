@@ -1064,6 +1064,28 @@ func _orders() -> void:
 	check("view.orders.manual", [line.control_owner(), line.burns().active(), deck.rate], ["manual", false, 0.0])
 
 
+# The standalone header also runs with the transparent navigation theme.
+# Read the sky behind the actual tab, away from the letter strokes.
+func _assembly_contrast(tab: Button) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	var frame := root.get_texture().get_image()
+	var area := tab.get_global_rect()
+	var ink := tab.get_theme_color("font_color").srgb_to_linear().get_luminance()
+	var minimum := INF
+	for y in [area.position.y + 8, area.end.y - 8]:
+		for x in range(int(area.position.x + 9), int(area.end.x - 9), 6):
+			var bg := frame.get_pixel(x, int(y)).srgb_to_linear().get_luminance()
+			minimum = minf(minimum, (maxf(ink, bg) + 0.05) / (minf(ink, bg) + 0.05))
+	check("view.runway.tab_pixels", minimum >= 4.5, true)
+
+
+func _emphasis(button: Button) -> float:
+	var face := button.get_theme_stylebox("normal") as StyleBoxFlat
+	return face.bg_color.srgb_to_linear().get_luminance()
+
+
 func _runway() -> void:
 	await click("Nav/Workshop")
 	check("view.runway.build", app.page, "Workshop")
@@ -1074,6 +1096,26 @@ func _runway() -> void:
 	check("view.runway.departure", app.get_node(OUT + "Departure").is_visible_in_tree(), false)
 	check("view.runway.no_hint", "Enter" in app.get_node(OUT + "Status").text, false)
 	check("view.runway.paused", deck.rate, 0.0)
+	var shortcut: Button = app.get_node(OUT + "Guide")
+	var runway: Button = app.get_node(OUT + "Runway")
+	var tab: Button = app.get_node("Nav/Workshop")
+	var before: Dictionary = app.session.snapshot()
+	check("view.runway.primary", _emphasis(runway) > _emphasis(shortcut), true)
+	check("view.runway.orbit", not shortcut.disabled and "1×" in shortcut.text, true)
+	check("view.runway.rings", _button_ring(runway) and _button_ring(shortcut), true)
+	await _hover_map(Vector2(600, 410))
+	await _assembly_contrast(tab)
+	await capture("flight_view_runway")
+	await _hover_map(tab.get_global_rect().get_center())
+	check("view.runway.target", root.gui_get_hovered_control() == tab, true)
+	await press(KEY_F3)
+	check("view.runway.layout", tab.get_rect() == hud._tab_rect, true)
+	await press(KEY_F3)
+	check("view.runway.unchanged", app.session.snapshot() == before, true)
+	await _restore_pad()
+	check("view.runway.rocket", app.session.line.active().state.name, "Spire")
+	check("view.runway.guide", _emphasis(shortcut) > _emphasis(runway) and _button_ring(shortcut), true)
+	check("view.runway.commands", [deck.rate, app.session.line.active().state.stage], [0.0, 0])
 
 
 func run() -> void:

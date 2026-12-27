@@ -13,6 +13,7 @@ var _stage_points := 0
 var _sky_rect: Rect2
 var _tab_rect: Rect2
 var _tab_points := 0
+var _tab_back: Panel
 var _chrome: Array[Control] = []
 var _compact := true
 var _wide := false
@@ -39,7 +40,7 @@ func _watch(node: Node) -> void:
 
 func _bind(deck: Control) -> void:
 	build(deck, _toggle)
-	var centre := _button($Top, "Centre", Rect2(1131, 1, 68, 36), "Centre F1",
+	var centre := _button($Top, "Centre", Rect2(1126, 1, 73, 36), "Centre F1",
 		"Pause and open Flight centre   F1", _host.nav.action.emit.bind("Centre"), CASE, 14)
 	centre.accessibility_name = "Flight centre"
 	_panel_stage = _power.get_node("Stage")
@@ -51,6 +52,12 @@ func _bind(deck: Control) -> void:
 	_sky_rect = _deck.sky.get_rect()
 	_tab_rect = _host.nav.get_node("Workshop").get_rect()
 	_tab_points = _host.nav.get_node("Workshop").get_theme_font_size("font_size")
+	# Navigation can use transparent tabs on its full-width strip.
+	# When the strip is hidden, keep Assembly readable over the sky.
+	_tab_back = UI.panel(_host.nav.get_node("Workshop"), Rect2(0, 0, 72, 36), CASE)
+	_tab_back.add_theme_stylebox_override("panel", UI.box(CASE, 7))
+	_tab_back.show_behind_parent = true
+	_tab_back.hide()
 	for item in deck.get_children():
 		if item is Control and item.visible and item not in [_deck.sky, _deck.chart]:
 			_chrome.append(item)
@@ -157,7 +164,8 @@ func _layout() -> void:
 	var tab: Button = nav.get_node("Workshop")
 	tab.add_theme_font_size_override("font_size", 14 if visible else _tab_points)
 	tab.position = Vector2(1204, 1) if visible else _tab_rect.position
-	tab.size = Vector2(72, 36) if visible else _tab_rect.size
+	tab.size = _tab_back.size if visible else _tab_rect.size
+	_tab_back.visible = visible
 
 
 # The detailed desk updates its caption whenever the flight changes.

@@ -20,6 +20,7 @@ var _buttons: Array[Button] = []
 var _selected_ring: StyleBoxFlat
 var _idle_ring: StyleBoxFlat
 var _active := false
+var _plane := false
 var _guide_stamp := []
 var _notice_started := -2
 var _last_view := -1
@@ -129,9 +130,9 @@ func _top(toggle: Callable) -> void:
 	# Reserve a separate cutoff target to the left of Map. A pointer
 	# left over the camera must never change thrust when M is pressed.
 	_button($Top, "Map", Rect2(885, 1, 70, 36), "Map  M", "Toggle orbital map   M", _deck._map, CASE, 14)
-	_button($Top, "Camera", Rect2(960, 1, 97, 36), "", "Change camera   C", _deck._camera, CASE, 14)
+	_button($Top, "Camera", Rect2(960, 1, 90, 36), "", "Change camera   C", _deck._camera, CASE, 14)
 	_button($Top, "Cut", Rect2(824, 1, 56, 36), "Cut  X", "Set throttle to zero   X\nLit solid motors keep burning.", _power.activate.bind("Cut"), CASE, 14)
-	_button($Top, "Details", Rect2(1062, 1, 64, 36), "Panel F3",
+	_button($Top, "Details", Rect2(1055, 1, 66, 36), "Panel F3",
 		"Detailed controls, burns, steering, saves and telemetry   F3", toggle, CASE, 14)
 	var cue := _text($Top, "Propulsion", Rect2(851, 38, 309, 18), 13, PAPER)
 	cue.size.y = 18
@@ -255,7 +256,7 @@ func present(message: Label) -> void:
 	$Exterior/Dial.present(craft)
 	$Exterior/Full.disabled = locked
 	$Exterior/Cut.disabled = locked
-	_guide_button(station)
+	_guide_button(station, s.bay == "horizontal")
 	$Exterior/Status.text = pilot
 	if station.id == "manual" and s.phase == "pad" and s.bay == "vertical" and s.fuel_kg > 0.0 \
 			and not s.secured and not _deck.rate and not _deck.busy() \
@@ -272,18 +273,26 @@ func present(message: Label) -> void:
 	$Exterior/Runway.visible = not $Exterior/Departure.visible
 
 
-func _guide_button(station: Dictionary) -> void:
+func _guide_button(station: Dictionary, plane: bool) -> void:
 	var original: Button = _power.get_node("Guide")
 	var guide: Button = $Exterior/Guide
 	var target: String = _power.get_node("Target").text
-	var stamp := [station.assisted, original.disabled, original.text, original.tooltip_text, target]
+	var stamp := [plane, station.assisted, original.disabled, original.text, original.tooltip_text, target]
 	if stamp == _guide_stamp:
 		return
 	_guide_stamp = stamp
-	if _active != station.assisted:
+	if _active != station.assisted or _plane != plane:
 		_active = station.assisted
-		UI.paint(guide, AMBER if _active else MINT, INK)
-		guide.add_theme_stylebox_override("focus", _selected_ring)
+		_plane = plane
+		# Put Runway first visually for an aircraft. Taking manual
+		# control still takes precedence whenever a pilot is active.
+		var runway: Button = $Exterior/Runway
+		var airfield := _plane and not _active
+		var fill := AMBER if _active else MINT
+		UI.paint(guide, KEY if airfield else fill, PAPER if airfield else INK)
+		guide.add_theme_stylebox_override("focus", _idle_ring if airfield else _selected_ring)
+		UI.paint(runway, MINT if airfield else KEY, INK if airfield else PAPER)
+		runway.add_theme_stylebox_override("focus", _selected_ring if airfield else _idle_ring)
 	guide.disabled = original.disabled
 	guide.text = original.text
 	guide.tooltip_text = original.tooltip_text
