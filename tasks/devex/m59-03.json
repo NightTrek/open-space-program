@@ -19,5 +19,11 @@
     "verification/replays.py",
     "verification/test_replays.py"
   ],
-  "accept": "Demonstrate discovery, command planning without executing workflow input, isolated failures and missing solver behavior. Include repeatable positive and negative checks. Avoid automatic downloads, service dependencies and changes to required CI gates."
+  "accept": "Demonstrate discovery, command planning without executing workflow input, isolated failures and missing solver behavior. Include repeatable positive and negative checks. Avoid automatic downloads, service dependencies and changes to required CI gates.",
+  "status": "done",
+  "evidence": {
+    "revision": "ff5a20430d959908f4c2f0f4486a36cfd83fa852",
+    "command": "python3 tools/dev.py quick && python3 tools/dev.py proof --all --prove && python3 tools/dev.py exercise --agents 10000 --json",
+    "result": "All 29 commands passed with 332 Python tests on Python 3.12. All eight groups and 47 solver answers passed. A serial exercise refused 20,000 delayed releases. This does not measure simultaneous users."
+  }
 }

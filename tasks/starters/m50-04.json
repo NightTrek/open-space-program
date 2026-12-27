@@ -7,5 +7,11 @@
   "paths": [
     "tools/benchmarks/chart"
   ],
-  "accept": "Measure layout, projection and submission separately where the renderer permits it. Report frame-time distribution, warmup and visible counts. Check world-space tracking, selected ID and keyboard behavior. Distinguish software results from physical GPU data and attach a small synthetic example. Avoid changing frame budgets."
+  "accept": "Measure layout, projection and submission separately where the renderer permits it. Report frame-time distribution, warmup and visible counts. Check world-space tracking, selected ID and keyboard behavior. Distinguish software results from physical GPU data and attach a small synthetic example. Avoid changing frame budgets.",
+  "status": "done",
+  "evidence": {
+    "revision": "38bc2df3178a383b095c62632a92b9a62871294d",
+    "command": "godot --rendering-method gl_compatibility --audio-driver Dummy --resolution 320x200 --disable-vsync -s tools/benchmarks/chart/run.gd -- --smoke",
+    "result": "The chart workload passed 841 checks across two resolutions and three traffic patterns. The nearest-rank p95 for 120 samples is the 114th value. This software render does not establish hardware performance."
+  }
 }

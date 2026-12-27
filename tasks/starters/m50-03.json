@@ -8,5 +8,11 @@
     "tests/flightline/resume_trace.gd",
     "tests/suites/range/resume_trace.json"
   ],
-  "accept": "Compare per-vessel frame, phase, control, motion, fuel and active selection across another switch. Report the first changed field, tick and units. Include a deliberate one-tick control difference and demonstrate that it is located. Use synthetic local profiles only."
+  "accept": "Compare per-vessel frame, phase, control, motion, fuel and active selection across another switch. Report the first changed field, tick and units. Include a deliberate one-tick control difference and demonstrate that it is located. Use synthetic local profiles only.",
+  "status": "done",
+  "evidence": {
+    "revision": "38bc2df3178a383b095c62632a92b9a62871294d",
+    "command": "python3 tools/check.py --suite resume_trace --phase-timeout 0 && python3 tools/check.py --suite resume_trace --rendered --phase-timeout 0",
+    "result": "The resume and switch trace passed 51 checks in each mode, including per-vessel controls, movement, fuel and active selection."
+  }
 }

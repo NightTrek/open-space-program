@@ -7,5 +7,11 @@
   "paths": [
     "tools/art/finish_lab"
   ],
-  "accept": "Provide a deterministic capture command, paired views including grazing angles, roughness and metalness sources or clearly marked estimates, and measurements for clipping and readability. Include a small low-detail view and report draw cost. Document provenance. Keep the scene separate from production shaders so artists can compare alternatives."
+  "accept": "Provide a deterministic capture command, paired views including grazing angles, roughness and metalness sources or clearly marked estimates, and measurements for clipping and readability. Include a small low-detail view and report draw cost. Document provenance. Keep the scene separate from production shaders so artists can compare alternatives.",
+  "status": "done",
+  "evidence": {
+    "revision": "38bc2df3178a383b095c62632a92b9a62871294d",
+    "command": "godot --rendering-method gl_compatibility --audio-driver Dummy --resolution 320x180 -s tools/art/finish_lab/capture.gd",
+    "result": "The lab rendered 14 workshop, sunlight and shadow views. The Mesa comparison sheet matched the committed image byte for byte. The estimated finishes remain a tool experiment."
+  }
 }

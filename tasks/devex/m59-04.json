@@ -22,5 +22,11 @@
     "docs/proposals/review-practice.md",
     "docs/10-verification.md"
   ],
-  "accept": "Offer copyable, optional project-local instructions for review, investigation, verification and parallel work. Show how to prove a model, challenge a test and report gaps. Verify commands and links. Keep prescriptions reviewable, explicit and separate from any new mandate."
+  "accept": "Offer copyable, optional project-local instructions for review, investigation, verification and parallel work. Show how to prove a model, challenge a test and report gaps. Verify commands and links. Keep prescriptions reviewable, explicit and separate from any new mandate.",
+  "status": "done",
+  "evidence": {
+    "revision": "9105d31bf7af3f9b7215dc379c902de1277df29d",
+    "command": "python3 -B tools/devtools/test_guide.py",
+    "result": "Seven guide checks passed. Optional roles, source links, a real board and PR example, a comparison of paired run trees, and rollback options are documented. CI experiments remain pending human review."
+  }
 }

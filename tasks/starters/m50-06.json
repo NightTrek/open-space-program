@@ -8,5 +8,11 @@
     "tools/first_failure.py",
     "tools/test_first_failure.py"
   ],
-  "accept": "Show suite, phase, reproduction command from known registry IDs, and missing evidence. Cover malformed, truncated and successful inputs, duplicate workers, unknown IDs, log fields and private paths. Do not copy untrusted text into commands or imply that a partial run passed."
+  "accept": "Show suite, phase, reproduction command from known registry IDs, and missing evidence. Cover malformed, truncated and successful inputs, duplicate workers, unknown IDs, log fields and private paths. Do not copy untrusted text into commands or imply that a partial run passed.",
+  "status": "done",
+  "evidence": {
+    "revision": "38bc2df3178a383b095c62632a92b9a62871294d",
+    "command": "python3 -B tools/test_first_failure.py",
+    "result": "All 14 diagnosis tests passed, including damaged reports and missing image evidence. Reproduction commands use known registry entries."
+  }
 }
