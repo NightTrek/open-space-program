@@ -1,0 +1,16 @@
+{
+  "suite": "map_events",
+  "script": "projection/map_events.gd",
+  "phases": [
+    {"id": "map_events", "checks": 86}
+  ],
+  "rendered": ["PROJUI.events.restored_pixels", "PROJUI.events.ship_arrow"],
+  "screenshots": {
+    "PROJUI.events.png.before": "map_events_before.png",
+    "PROJUI.events.png.orbit": "map_events_orbit.png",
+    "PROJUI.events.png.selected": "map_events_selected.png",
+    "PROJUI.events.png.crowd": "map_events_crowd.png",
+    "PROJUI.events.png.warnings": "map_events_warnings.png",
+    "PROJUI.events.png.track": "map_events_track.png"
+  }
+}
