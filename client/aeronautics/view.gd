@@ -60,22 +60,26 @@ func _button(id: String, rect: Rect2, title: String, action: Callable, accent :=
 	return button
 
 
+func _surface(rect: Rect2, color := UI.PANEL) -> void:
+	UI.panel(self, rect, color).add_theme_stylebox_override("panel", UI.box(color, 6))
+
+
 func _ready() -> void:
 	size = Vector2(1280, 724)
 	var fill := ColorRect.new()
 	fill.size = size
 	fill.color = UI.DARK
 	add_child(fill)
-	UI.panel(self, Rect2(14, 8, 1252, 50))
 	_button("Return", Rect2(26, 16, 105, 34), "‹  Flight   R", back.emit)
+	_paint("Return", false)
 	_label("", Rect2(149, 12, 118, 40), "Runway", 22)
-	_label("Vessel", Rect2(268, 12, 282, 40), "", 17, UI.SEA)
+	_label("Vessel", Rect2(268, 12, 282, 40), "", 17, UI.SUB).mouse_filter = Control.MOUSE_FILTER_PASS
 	_label("Owner", Rect2(556, 12, 350, 40), "", 16, UI.TEXT, true)
 	_label("Clock", Rect2(910, 12, 211, 40), "", 16, UI.SUB, true)
 	_label("TimeMode", Rect2(1127, 12, 120, 40), "", 15, UI.SEA, true)
 	_controls()
 	_display()
-	UI.panel(self, Rect2(900, 68, 366, 544))
+	_surface(Rect2(900, 68, 366, 544))
 	_telemetry.position = Vector2(900, 68)
 	_telemetry.size = Vector2(366, 544)
 	_telemetry.name = "Telemetry"
@@ -87,8 +91,8 @@ func _ready() -> void:
 
 
 func _controls() -> void:
-	UI.panel(self, Rect2(14, 68, 278, 544))
-	_label("", Rect2(30, 78, 136, 25), "FLIGHT DIRECTOR", 13, UI.SEA)
+	_surface(Rect2(14, 68, 278, 544))
+	_label("", Rect2(30, 77, 150, 29), "Flight director", 18)
 	_label("Draft", Rect2(164, 78, 112, 25), "", 13, UI.SUB, true)
 	for i in 3:
 		var mode: String = MODES[i]
@@ -113,7 +117,7 @@ func _controls() -> void:
 
 
 func _display() -> void:
-	UI.panel(self, Rect2(302, 68, 588, 544), Color("091b2b"))
+	_surface(Rect2(302, 68, 588, 544), Color("20272c"))
 	_label("Nose", Rect2(318, 79, 136, 30), "", 15, UI.TEXT)
 	_label("Track", Rect2(456, 79, 151, 30), "", 15, UI.SUB)
 	_button("Horizon", Rect2(638, 77, 114, 33), "Horizon", _chart.bind(false))
@@ -135,7 +139,7 @@ func _display() -> void:
 
 
 func _time() -> void:
-	UI.panel(self, Rect2(14, 622, 1252, 88))
+	_surface(Rect2(14, 622, 1252, 88))
 	_button("Play", Rect2(28, 634, 132, 36), "Play   Space", _play)
 	_interval = Fields.field(self, "Interval", Rect2(169, 634, 87, 36), "s", "10")
 	_interval.tooltip_text = "Advance the shared clock by this number of seconds"
@@ -151,6 +155,8 @@ func _time() -> void:
 func present(craft, pilot: Pilot, playing := false, issue := "", pad := {}) -> void:
 	if not craft or craft.state.is_empty():
 		return
+	if _craft != craft and is_node_ready():
+		_telemetry.summary()
 	var current := pilot.mode if pilot else ""
 	var refresh: bool = _craft != craft or _pilot != pilot or (_sent == "engage" and not issue)
 	refresh = refresh or (current != "" and _mode != current) or _pad != pad
@@ -198,9 +204,26 @@ func _read() -> Dictionary:
 
 
 func _paint(id: String, on: bool) -> void:
-	if _colors.get(id) != on:
-		UI.paint(_buttons[id], Color("1f5055") if on else UI.EDGE, UI.SEA if on else UI.TEXT)
-		_colors[id] = on
+	if _colors.get(id) == on:
+		return
+	_colors[id] = on
+	var button: Button = _buttons[id]
+	button.accessibility_name = button.text + (", selected" if on else "")
+	for state in ["normal", "hover", "pressed"]:
+		var face := UI.box({"normal":Color.TRANSPARENT, "hover":UI.ROW, "pressed":UI.DARK}[state], 2)
+		if on:
+			face.border_width_bottom = 2
+			face.border_color = UI.PRIMARY
+		button.add_theme_stylebox_override(state, face)
+	for ink in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(ink, UI.LIME if on else UI.TEXT)
+
+
+func _emphasize(id: String, on: bool) -> void:
+	if _colors.get(id) == on:
+		return
+	_colors[id] = on
+	UI.paint(_buttons[id], UI.PRIMARY if on else UI.EDGE, UI.DARK if on else UI.TEXT)
 
 
 static func _degrees(value: Variant) -> String:
@@ -228,6 +251,10 @@ func _sync() -> void:
 		_paint(mode.capitalize(), selected == mode)
 	_paint("Horizon", _director.visible)
 	_paint("Pattern", _route.visible)
+	# Emphasis only. Guidance and staging remain independent explicit commands.
+	var winged: bool = _pilot != null and reading.wing.area_m2 > 0
+	_emphasize("Stage", winged and not reading.lit and stage >= 0)
+	_emphasize("Engage", winged and reading.lit)
 	_labels.Draft.text = "PREVIEW" if preview else "ACTIVE"
 	_labels.Draft.add_theme_color_override("font_color", UI.SUN if preview else UI.SEA)
 	_labels.Vessel.text = reading.name
@@ -251,6 +278,9 @@ func _unavailable() -> void:
 	_director.hide()
 	_route.hide()
 	_telemetry.hide()
+	_paint("Horizon", false)
+	_paint("Pattern", false)
+	_emphasize("Stage", false)
 	for key in ["Nose", "Track", "NoseUp", "Slip", "Along", "Across", "Guide", "Legend",
 			"Engines", "Hardware", "Clock", "Direction"]:
 		_labels[key].text = ""
@@ -313,7 +343,8 @@ func _snapshot(preview: bool) -> void:
 
 
 func _message(preview: bool) -> void:
-	_buttons.NextNote.hide()
+	# Hiding and immediately showing the button loses keyboard focus on each note.
+	_buttons.NextNote.visible = _pilot != null and not _issue and not _draft.is_empty() and reading.warnings.size() > 1
 	if not _pilot:
 		_note("Inspecting separated hardware. Select the primary vehicle to fly.", UI.SUN)
 	elif _issue:
@@ -324,7 +355,6 @@ func _message(preview: bool) -> void:
 		var total: int = reading.warnings.size()
 		_notice %= total
 		_note(reading.warnings[_notice], UI.SUN)
-		_buttons.NextNote.visible = total > 1
 		_buttons.NextNote.text = "Next   %d/%d" % [_notice + 1, total]
 	elif reading.status == "Parked":
 		_note("Rollout complete. Brakes are set and manual control is available.", UI.SEA)
