@@ -52,6 +52,7 @@ func run() -> void:
 	await process_frame
 	if ResourceLoader.exists(ACTION):
 		await _transfer_fields()
+		await _changed_queue()
 	print("DONE ", count)
 	quit(1 if failed else 0)
 
@@ -248,6 +249,7 @@ func _return_and_edit() -> void:
 	_key(KEY_ESCAPE)
 	_tap(wide.ruler_rect.get_center())
 	_blocked("draft")
+	check("map_burn.queue.stable", action.tooltip_text.contains("review") and not action.tooltip_text.contains("discard"), true)
 	check("map_burn.keep_value", planner.editing.forward_mps == 13.75 and planner.dirty
 		and forward.text == "13.75" and app.session.snapshot() == before, true)
 	check("map_burn.peer", line.select(1), true)
@@ -300,13 +302,7 @@ func _replace_text(field: LineEdit, value: String) -> void:
 	_key(KEY_ESCAPE)
 
 
-func _transfer_fields() -> void:
-	# Fresh desk. No pending burn, submitted transfer or scheduled node can
-	# account for the guard on any one of these unsubmitted fields.
-	var workshop := Deck.Workshop.new()
-	line = workshop.line
-	check("map_burn.transfer.pair", line.advance(137.25) and line.rehearse()
-		and line.berth("end") and line.advance(12.03125), true)
+func _mount_map(workshop) -> void:
 	deck = Deck.new()
 	root.add_child(deck)
 	deck.present(workshop)
@@ -321,6 +317,16 @@ func _transfer_fields() -> void:
 			node.hide()
 	action = load(ACTION).new()
 	action.mount(wide, deck, AREA)
+
+
+func _transfer_fields() -> void:
+	# Fresh desk. No pending burn, submitted transfer or scheduled node can
+	# account for the guard on any one of these unsubmitted fields.
+	var workshop := Deck.Workshop.new()
+	line = workshop.line
+	check("map_burn.transfer.pair", line.advance(137.25) and line.rehearse()
+		and line.berth("end") and line.advance(12.03125), true)
+	await _mount_map(workshop)
 	_tap(Vector2(900, 721))
 	await _refresh_help()
 	var original: Dictionary = workshop.snapshot()
@@ -463,3 +469,40 @@ func _other_flights() -> void:
 	_tap(wide.ruler_rect.get_center())
 	check("map_burn.stage", chart.pinned and line.burns() == null, true)
 	_blocked("stage")
+
+
+func _changed_queue() -> void:
+	var workshop := Deck.Workshop.new()
+	line = workshop.line
+	check("map_burn.queue.orbit", workshop.rollout() and line.guide(150000.0) and line.advance_to(366.0), true)
+	var burn := {"epoch_s":455.0, "forward_mps":30.0, "outward_mps":0.0, "normal_mps":0.0}
+	check("map_burn.queue.arm", line.burn("add", burn) and line.burn("arm"), true)
+	await _mount_map(workshop)
+	_key(KEY_N)
+	await _refresh_help()
+	planner = deck.pages.current
+	_tap(planner.ui.buttons.NewBurn.get_global_rect().get_center())
+	await _replace_text(planner.ui.fields.Epoch, "580")
+	await _replace_text(planner.ui.fields.Forward, "12.750")
+	_key(KEY_ESCAPE)
+	check("map_burn.queue.draft", planner.dirty and planner.editing.epoch_s == 580.0
+		and planner.editing.forward_mps == 12.75 and planner.reading.nodes.size() == 1, true)
+	check("map_burn.queue.flown", line.advance_to(476.0) and line.control_owner() == "manual"
+		and line.burns().snapshot().nodes.is_empty(), true)
+	deck.refresh()
+	await _refresh_help()
+	_tap(wide.ruler_rect.get_center())
+	await _refresh_help()
+	var before := workshop.snapshot()
+	action.pressed.emit()
+	check("map_burn.queue.guard", action.disabled and deck.pages.current == null
+		and planner.ui.fields.Forward.text == "12.750" and workshop.snapshot() == before, true)
+	var hint: String = action.tooltip_text
+	check("map_burn.queue.warning", hint.contains("queue changed") and hint.contains("discard")
+		and action.accessibility_description == hint, true)
+	# Exercise the exact shortcut the hint describes on this disposable draft.
+	_key(KEY_N)
+	check("map_burn.queue.reload", [deck.pages.current == planner, planner.dirty, planner.ui.number("Forward"),
+		planner.ui.number("Epoch"), workshop.snapshot() == before], [true, false, 0.0, 536.0, true])
+	deck.queue_free()
+	await process_frame

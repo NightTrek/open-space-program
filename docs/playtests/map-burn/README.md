@@ -16,6 +16,12 @@ The pin in these pictures is 1847.938593018050824 s after that solved position. 
 
 ## Hand off safely
 
+This is an optional map control in a test host. The paused setup holds the selected forecast still while the editor opens. It does not change the flight clock, the ordinary planner or which burns a player may schedule. Live pin handling in a production host remains open for review.
+
+**Check for a changed queue before reopening the planner.** If a scheduled burn finishes while you have an unapplied draft, pressing **N** can reload the queue and discard that edit. The map now warns about this risk. It cannot recover an edit after the planner replaces it.
+
+To reproduce on a disposable flight, arm a 30 m/s burn for T+455 s. Start an unsaved 12.750 m/s draft for T+580 s, close the desk and advance to T+476 s. Pin a future point. **Plan burn** leaves the draft intact and warns about reopening the desk. On this disposable flight only, press **N** and check that the original editor resets the draft.
+
 - A hover, a point at or behind the clock and a missing trajectory cannot supply a burn. Pin again after the forecast advances. The chart can retain the old delay as the craft moves.
 - Finish a held steering command or an active pilot order before using this action. A detached stage cannot own a schedule. An unarmed schedule stays intact while a new draft is reviewed.
 - Returning to the same unchanged proposal shows **Burn** again and keeps the existing edit, forecast and Target fields. The range has one shared planner. When another flight has an unfinished edit, return to the flight named in the hint **before** opening **Burns** with **N**. Opening the planner for a different vehicle directly can discard the edit.

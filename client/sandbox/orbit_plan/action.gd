@@ -111,6 +111,8 @@ func _pending(planner, ship, queue, row: Dictionary) -> bool:
 
 func _edit_hint(planner, line) -> String:
 	if planner.ship == line.active() and planner.queue == line.burns():
+		if planner.reading.nodes != planner.queue.snapshot().nodes:
+			return "The burn queue changed. Opening Burns (N) can discard unsaved edits."
 		return "An edit is pending. Open Burns (N) to review it."
 	for flight in line.flights:
 		if flight.burns == planner.queue and flight.bodies[0] == planner.ship:
