@@ -22,7 +22,18 @@ func _observe_floor(node: Node) -> void:
 	first_visible = first_tray != null and first_tray.is_visible_in_tree()
 
 
+# An embedded Workshop can receive its surface before its first draft.
+func _unbound_workshop() -> void:
+	var workshop = preload("res://client/drafting/builder.gd").new()
+	root.add_child(workshop)
+	workshop.set_work_surface(Rect2(270, 46, 1010, 754))
+	workshop.set_work_surface()
+	check("floor.unbound.metrics", workshop._metrics.any(func(item): return item.visible), false)
+	workshop.free()
+
+
 func run() -> void:
+	_unbound_workshop()
 	node_added.connect(_observe_sandbox)
 	var scene: String = ProjectSettings.get_setting("application/run/main_scene")
 	check("floor.start", change_scene_to_file(scene), OK)

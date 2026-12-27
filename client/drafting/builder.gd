@@ -236,7 +236,7 @@ func rebuilt() -> void:
 
 func _show_metrics() -> void:
 	for i in _metrics.size():
-		_metric_titles[i].visible = _desk_visible and library.bench.selected != 0
+		_metric_titles[i].visible = _desk_visible and library != null and library.bench.selected != 0
 		_metrics[i].visible = _metric_titles[i].visible
 
 

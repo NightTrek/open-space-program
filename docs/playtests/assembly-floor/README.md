@@ -15,7 +15,9 @@ Open the game in a fresh profile. Spire is already on the stand in the vertical 
 
 ### Place the first part with the keyboard
 
-On a blank stand, press **Ctrl+F**, then **Down**. Move through the models with the arrow keys. Press **Enter** to preview a model. When the placement is valid, press **Tab** once to reach the placement button and **Enter** to install the part. The full catalogue opens on its first page. If the installed model appears there, it keeps focus. Otherwise focus moves to the first tile, Wayfinder. Try **End** to install the last suggestion in either bay and verify the chosen part on the stand.
+On a blank stand, press **Ctrl+F**, then **Down**. Move through the models with the arrow keys or press **End** to reach the last suggestion. Press **Enter** to preview a model. When the placement is valid, press **Tab** once to reach the placement button and **Enter** to install the part.
+
+The full catalogue opens on its first page. If the installed model appears there, it keeps focus. Otherwise focus moves to the first tile, Wayfinder. Try installing the last suggestion in each bay and verify the chosen part on the stand.
 
 From the placement button, **Shift+Tab** goes back to the chosen model. **Tab** takes you through Cancel and on to the next model, or to **Browse all** after the last suggestion. Press **Esc** to dismiss the preview. When you cancel from the placement controls, focus goes back to the chosen model.
 
