@@ -21,6 +21,7 @@ func run() -> void:
 	await _pointer()
 	await _categories()
 	await _selection()
+	await _resume_keyboard()
 	await _starters_button()
 	check("session", current_scene.session.snapshot() == original, true)
 	print("DONE ", count)
@@ -59,6 +60,7 @@ func _pointer() -> void:
 		check("pixels.hover", _backing(hover, pod).get_luminance() > _backing(rest, pod).get_luminance()
 			and not _ring(hover, pod) and not _flag(hover, pod), true)
 	_move(Vector2(1040, 130))
+	check("pointer.leave", _description(), "")
 
 
 func _categories() -> void:
@@ -126,9 +128,32 @@ func _selection() -> void:
 	check("inspection", help, ["swift_cockpit", "pod"])
 	await _begin_drag(pod)
 	check("drag", root.gui_get_drag_data(), {"source": "hardware", "part_id": "pod"})
+	check("drag.hidden", _description(), "")
 	await press(KEY_ESCAPE)
 	_mouse(Vector2(1040, 130), MOUSE_BUTTON_LEFT, false)
 	check("unchanged", [root.gui_is_dragging(), pod.chosen, choices], [false, true, ["pod"]])
+
+
+func _resume_keyboard() -> void:
+	app.focus_search()
+	await press(KEY_DOWN)
+	await press(KEY_RIGHT)
+	var swift = app.get_node("Part1")
+	_hover("Part0")
+	check("resume.hover", [swift.has_focus(), _description().contains("Wayfinder")], [true, true])
+	_move(Vector2(1040, 130))
+	check("resume.leave", [swift.has_focus(), _description().contains("Swift canopy")], [true, true])
+	await press(KEY_ENTER)
+	var hint := "Tab then Enter to place  ·  Esc to cancel"
+	app.set_part(app.picked, hint)
+	check("resume.choose", [swift.chosen, choices, _description().contains(hint)],
+		[true, ["pod", "swift_cockpit"], true])
+	app.focus_search()
+	check("resume.search", _description(), "")
+	_hover("Part0")
+	_tap("Part0")
+	_move(Vector2(1040, 130))
+	check("pointer.clicked_leave", [app.picked, _description()], ["pod", ""])
 
 
 func _starters_button() -> void:

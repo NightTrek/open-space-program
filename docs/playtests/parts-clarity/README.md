@@ -15,6 +15,8 @@ With **All parts** open and the search field empty, press **Ctrl+F** or **Comman
 
 Hover over Wayfinder first without a selection, then after moving focus to Swift canopy. The lighter backing and fine edge identify the hovered part. **Menu** inspects the keyboard target. A right-click inspects the pointer target. Dragging the selected tile supplies its own hardware ID. **Escape** cancels the drag.
 
+With the blue ring on Swift canopy, move the pointer from Wayfinder into the studio without clicking. The card returns to Swift canopy. Press **Enter** to select it and read the placement hint. Moving away after a mouse click or a hover alone hides the card. Starting a drag also hides it.
+
 | Pointer only | Pointer on the choice, keyboard on its neighbour |
 |---|---|
 | ![Wayfinder hover without a selection](clarity_hover.png) | ![Wayfinder hover with Swift canopy focused](clarity_mixed.png) |
@@ -40,7 +42,7 @@ python3 tools/check.py --suite parts_tray --rendered --phase-timeout 0 --jobs 1
 python3 tools/check.py --suite parts_clarity --rendered --phase-timeout 0 --jobs 1
 ```
 
-The [original tray journey](../parts-tray/) and its images are unchanged. The new journey uses that test's Sandbox scene, studio and real viewport event handlers. It hides the other workshop controls and mounts the tray at (0, 46). The host records choices without installing parts or changing the design. The two full images show the 1280 × 800 game window. The comparison images use unscaled regions of the rendered window, starting at (0, 46). The pointer views include the adjacent card.
+The [original tray journey](../parts-tray/) and its images are unchanged. The new journey uses that test's Sandbox scene, studio and real viewport event handlers. It hides the other workshop controls and mounts the tray at (0, 46). The host records choices and supplies a sample placement hint without installing parts or changing the design. The two full images show the 1280 × 800 game window. The comparison images use unscaled regions of the rendered window, starting at (0, 46). The pointer views include the adjacent card.
 
 ## What changed in the game pixels
 

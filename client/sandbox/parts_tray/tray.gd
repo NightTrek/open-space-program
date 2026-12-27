@@ -126,7 +126,7 @@ func _add(button: Button, id: String, label: String, box: Rect2, tint: Color) ->
 		button.focus_entered.connect(_describe.bind(button))
 		button.mouse_entered.connect(_describe.bind(button))
 		button.focus_exited.connect(_dismiss.bind(button))
-		button.mouse_exited.connect(_dismiss.bind(button))
+		button.mouse_exited.connect(_leave.bind(button))
 	add_child(button)
 
 
@@ -314,6 +314,16 @@ func _input_tile(event: InputEvent, index: int) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_BEGIN and _source:
 		_dismiss(_source)
+
+
+func _leave(button: Button) -> void:
+	if button != _source:
+		return
+	_dismiss(button)
+	# A click can give a button hidden focus. Restore only the card for a visible focus ring.
+	var focused := get_viewport().gui_get_focus_owner() as Button
+	if (focused is Tile or focused is Group) and focused.get_parent() == self and focused.has_focus(true):
+		_describe(focused)
 
 
 func _dismiss(button: Button) -> void:

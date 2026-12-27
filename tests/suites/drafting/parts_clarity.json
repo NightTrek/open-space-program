@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "parts_clarity",
-      "checks": 19
+      "checks": 26
     }
   ],
   "rendered": [
