@@ -1,16 +1,16 @@
 extends "res://client/flight_art/geometry.gd"
-## A floating fabrication hall on Vela. The walls share the same mesh and
-## face the centre. Indoor details are batched by room, hoist and platform.
+## Vela's fabrication hall. Three bulkheads share a mesh. The fourth
+## has a clear span between two braced lifting towers.
 
-const PLATE := Color("3b5062")
-const PILLAR := Color("45566a")
-const INSET := Color("182839")
-const SEAM := Color("122133")
+const PLATE := Color("818183")
+const PILLAR := Color("a4a39c")
+const INSET := Color("3a4249")
+const SEAM := Color("242c32")
 const RUST := Color("b74727")
-const YELLOW := Color("e49d38")
-const LIGHT := Color("a1ffff")
+const YELLOW := Color("f5b336")
+const LIGHT := Color("b2ffff")
 const BULB := Color("ffbf64")
-const BLUE := Color("18678e")
+const BLUE := Color("38758b")
 
 
 func _walkway(start: float, y: float, width: float, z: float) -> void:
@@ -41,18 +41,53 @@ func _wall_frame(x: float, height: float) -> void:
 		box(base + Vector3.UP * 2.22, Vector3(0.144, 2.82, 0.084), LIGHT)
 
 
-func wall() -> void:
+func _well() -> void:
 	# Continue down into the below-deck engine service well. When the
 	# turntable is cut away the camera can inspect the nozzle interiors.
-	box(Vector3(0, -13.1, -0.5), Vector3(34, 24.7, 0.93), SEAM)
+	box(Vector3(0, -13.3, -0.5), Vector3(34, 24.7, 0.93), SEAM)
 	for k in 6:
 		var x := (k - 2.5) * 5.42
-		box(Vector3(x, -6.99, 0.18), Vector3(4.839, 12.22, 0.32), INSET)
+		box(Vector3(x, -7.08, 0.18), Vector3(4.839, 12.22, 0.32), INSET)
 		strut(Vector3(x - 2.32, -1.02, 0.447), Vector3(x + 2.32, -7.88, 0.447), 0.327, PILLAR)
 		box(Vector3(x, -1.231, 0.594), Vector3(4.54, 0.103, 0.12), BULB)
-	for y in [-0.921, -4.64, -8.13]:
+	for y in [-1.12, -4.64, -8.13]:
 		box(Vector3(0, y, 0.741), Vector3(33.83, 0.32, 1.07), PILLAR)
 		box(Vector3(0, y, 1.32), Vector3(33.83, 0.094, 0.18), BLUE)
+
+
+func gate() -> void:
+	_well()
+	for side in [-1, 1]:
+		var x: float = 13.62 * side
+		box(Vector3(x, 11.95, -0.78), Vector3(6.76, 26.1, 1.01), INSET)
+		for beam in [10.24, 16.55]:
+			_wall_frame(beam * side, 24)
+		for level in 5:
+			var a := Vector3(x - 2.74, level * 4.74 - 0.77, 0.42)
+			var b := a + Vector3(5.48, 4.54, 0.0)
+			strut(a, b, 0.235, PILLAR)
+			a.z += 0.25
+			b.z += 0.25
+			strut(Vector3(a.x, b.y, a.z), Vector3(b.x, a.y, b.z), 0.235, PILLAR)
+			box(Vector3(x, b.y, 0.35), Vector3(5.83, 0.32, 1.37), STEEL)
+		if side < 0:
+			box(Vector3(-13.35, 7.91, 1.115), Vector3(5.18, 3.92, 0.224), DARK)
+		for y in [3.82, 13.3, 18.04]:
+			box(Vector3(x, y, 1.05), Vector3(2.1, 0.106, 0.14), LIGHT)
+		var rail := Vector3(9.92 * side, 9.18, 1.22)
+		box(rail, Vector3(0.45, 20.14, 0.54), GASKET)
+		for j in 21:
+			var stripe := Vector3(rail.x, j * 0.94 - 0.35, 1.53)
+			box(stripe, Vector3(0.39, 0.35, 0.04), YELLOW, Basis(Vector3.BACK, 0.37 * side))
+	# Raised lifting shutter and its bottom seal.
+	box(Vector3(0, 22.14, -0.23), Vector3(21, 5.86, 0.71), INSET)
+	for i in 9:
+		box(Vector3(0, 19.63 + i * 0.58, 0.31), Vector3(19.95, 0.51, 0.4), PLATE)
+	box(Vector3(0, 19.21, 0.612), Vector3(20.62, 0.271, 0.56), YELLOW)
+
+
+func wall() -> void:
+	_well()
 	box(Vector3(0, 11.95, -0.28), Vector3(34, 26.1, 0.54), INSET)
 	for i in 24:
 		var x := (i - 11.5) * 1.409
@@ -151,17 +186,16 @@ func crane() -> void:
 
 func equipment() -> void:
 	for k in 4:
-		var a := k * PI / 2.0 + 0.946
-		var rack := radial(a) * 10.82
+		var rack := Vector3(-11.25 if k < 2 else 12.76, 0, -10.01 if k % 2 else 10.01)
 		for j in 3:
 			var pos := rack + Vector3(j * 0.825, 0, 0)
-			drum(-0.88, 2.09, 0.364, ORANGE if j == 0 else BLUE, pos, 16)
+			drum(-0.902, 2.112, 0.364, ORANGE if j == 0 else BLUE, pos, 16)
 			for y in [-0.661, -0.022, 1.023]:
 				drum(y, 0.115, 0.383, STEEL, pos, 16)
 			ring(1.163, 0.364, 1.381, 0.119, METAL, pos, 16)
 			drum(1.38, 0.151, 0.102, GOLD, pos, 10)
 		for j in 4:
-			var crate := rack + Vector3(-1.519 - 1.336 * (j % 2), 0.884 * (j / 2) - 0.462, 0)
+			var crate := rack + Vector3(-1.519 - 1.336 * (j % 2), 0.884 * (j / 2) - 0.48, 0)
 			box(crate, Vector3(1.244, 0.844, 1.446), BLUE if j % 3 else RUST)
 			for side in [-1, 1]:
 				box(crate + Vector3(side * 0.458, 0, 0), Vector3(0.121, 0.88, 1.519), STEEL)

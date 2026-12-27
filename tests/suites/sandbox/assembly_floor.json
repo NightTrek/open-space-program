@@ -1,0 +1,30 @@
+{
+  "suite": "assembly_floor",
+  "script": "assembly_floor.gd",
+  "phases": [
+    {
+      "id": "assembly_floor",
+      "checks": 317
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.assembly_open": "assembly_open.png",
+    "PROGRAM.render.assembly_desk": "assembly_desk.png",
+    "PROGRAM.render.assembly_library": "assembly_library.png",
+    "PROGRAM.render.assembly_site": "assembly_site.png",
+    "PROGRAM.render.assembly_collection": "assembly_collection.png",
+    "PROGRAM.render.assembly_estimates": "assembly_estimates.png",
+    "PROGRAM.render.assembly_loads": "assembly_loads.png",
+    "PROGRAM.render.assembly_plane": "assembly_plane.png",
+    "PROGRAM.render.assembly_empty": "assembly_empty.png",
+    "PROGRAM.render.assembly_place": "assembly_place.png",
+    "PROGRAM.render.assembly_focus": "assembly_focus.png",
+    "PROGRAM.render.assembly_details": "assembly_details.png",
+    "PROGRAM.render.assembly_stages": "assembly_stages.png",
+    "PROGRAM.render.assembly_sequence": "assembly_sequence.png",
+    "PROGRAM.render.assembly_mirror": "assembly_mirror.png",
+    "PROGRAM.render.assembly_count": "assembly_count.png",
+    "PROGRAM.render.assembly_capsule": "assembly_capsule.png",
+    "PROGRAM.render.assembly_cockpits": "assembly_cockpits.png"
+  }
+}
