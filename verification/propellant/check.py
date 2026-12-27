@@ -94,9 +94,6 @@ class Comparison:
         dry = [700, 87, 255, collar, 117, 93, 304]
         initial = states["start"]
         total = sum(dry) + float(sum(initial))
-        # Each actual part ID, hardware type and residual travels unchanged.
-        cut = [part for ledger in observation["cut"] for part in ledger["parts"]]
-        self.same(name + ".partition", cut, observation["before"][0]["parts"])
         for phase, fuel in states.items():
             ledgers = observation[phase]
             label = name + "." + phase
@@ -107,9 +104,16 @@ class Comparison:
                 ticks = {"start": 0, "finish": trial["hz"]}.get(phase, trial["hz"] // 2)
                 self.same(tag + ".tick", ledger["tick"], ticks)
                 self.same(tag + ".pending", ledger["partial_tick"], 0.0)
-                self.same(tag + ".identity", [p[:2] for p in ledger["parts"]], [[i+1, parts[i]] for i in ids])
-                for i, record in zip(ids, ledger["parts"]):
-                    self.close(f"{label}.tank{i+1}", record[2], fuel[i], "kg", initial[i])
+                records = ledger["parts"]
+                self.same(tag + ".part_count", len(records), len(ids))
+                for i, record in zip(ids, records):
+                    part = f"{label}.part{i + 1}"
+                    if not isinstance(record, list) or len(record) != 3:
+                        raise ValueError(f"{part}.record: expected [id, hardware, residual_kg]")
+                    # List equality would accept True or 1.0 in place of the integer ID 1.
+                    self.same(part + ".id", record[0], i + 1)
+                    self.same(part + ".hardware", record[1], parts[i])
+                    self.close(f"{label}.tank{i + 1}", record[2], fuel[i], "kg", initial[i])
                 stock = sum(fuel[i] for i in ids)
                 burned = sum(initial[i] - fuel[i] for i in ids)
                 mass = sum(dry[i] for i in ids) + float(stock)
@@ -118,6 +122,9 @@ class Comparison:
                 self.close(tag + ".mass", ledger["mass_kg"], mass, "kg", total)
             observed = math.fsum(l["mass_kg"] + l["burned_kg"] for l in ledgers)
             self.close(label + ".combined", observed, total, "kg", total)
+        # After the per-part checks, require exact residual carry-over at separation.
+        cut = [part for ledger in observation["cut"] for part in ledger["parts"]]
+        self.same(name + ".partition", cut, observation["before"][0]["parts"])
 
 
 def main():
