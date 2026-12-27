@@ -10,10 +10,10 @@ python3 tools/dev.py review --task M50-01 --path tests/rigid/clock_partitions.gd
 python3 tools/dev.py review --path core/rigid/propulsion.gd --path tools/work/claims.py
 ```
 
-- Review the original committed objects even when a local `git replace` overlay exists. This keeps revision comparisons consistent with `full`. With no revisions, compare HEAD to the index and the index to the working tree. Include untracked files that Git does not ignore. An unstaged reversal leaves the staged change visible. Use `--base` alone to start the index comparison at another commit.
+- Review the original committed objects even when a local `git replace` overlay exists. This keeps revision comparisons consistent with `full`. With no revisions, compare HEAD to the index and the index to the working tree. Include untracked files that Git does not ignore. An unstaged reversal leaves the staged change visible. Use `--base` alone to start the index comparison at another commit. Git hooks can set `GIT_INDEX_FILE`. A gap calls out that alternate index without printing its path. Compare from a clean shell when it was inherited by mistake.
 - With both revisions, compare their merge base to the head, as in a pull request. Use `--exact` for the two named trees. Both commits must be available locally. Run the planner on trusted tooling and point `--head` at the candidate. The planner reads Git data without checking out the candidate.
 - In a source archive, use `--path` with repository-relative names, including proposed or deleted files. Repeat it or supply multiple names. This mode needs no Git and has no earlier test declarations to compare. Revision and working tree comparisons require the checkout’s own `.git` entry, even inside another repository.
-- `--task` highlights paths outside an assignment. A path can appear in several historical tasks. Check [the conversation and current claims](../agent-coordination.md) before treating an overlap as active.
+- `--task` highlights paths outside an assignment. A Godot script sidecar such as `clock_partitions.gd.uid` keeps its own name in the diff and also contributes the script’s task and check suggestions. A path can appear in several historical tasks. Check [the conversation and current claims](../agent-coordination.md) before treating an overlap as active.
 
 ## Review a sandbox change
 
@@ -40,7 +40,7 @@ python3 tools/dev.py review --path client/program/palette.gd
 python3 tools/check.py --rendered --suite berthing_ui
 ```
 
-Inspect `berth_ports.png` in the focused report’s image folder. The planner keeps this observed regression alongside static references and checks that the [suite still declares the case](../../tests/suites/engineering/berthing_ui.json). If the case disappears, look for replacement coverage.
+Inspect `berth_ports.png` in the focused report’s image folder. For overlapping attempts, give each run a distinct `--report` path. Match the PNG’s SHA-256 to its screenshot entry in that report. A previous capture can remain in a reused folder after an interrupted attempt. The planner keeps this observed regression alongside static references and checks that the [suite still declares the case](../../tests/suites/engineering/berthing_ui.json). If the case disappears, look for replacement coverage.
 
 ## Read the evidence gaps
 

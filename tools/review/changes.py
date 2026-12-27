@@ -97,6 +97,8 @@ def collect(root, args):
         add("revision", diff(root, start, head))
     else:
         comparison = dict(kind="worktree", base=base)
+        if "GIT_INDEX_FILE" in os.environ:
+            gaps.append("GIT_INDEX_FILE selects an alternate index. Confirm it belongs to this checkout.")
         # Keep both observations even when an unstaged edit undoes a staged one.
         add("index", diff(root, "--cached", base))
         add("worktree", diff(root))

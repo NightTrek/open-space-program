@@ -51,6 +51,18 @@ class PlanTests(ReviewCase):
         self.assertIn("python3 tools/check.py --suite clock_partitions", plan["commands"]["focused"])
         self.assertNotIn(str(review.ROOT), json.dumps(plan))
 
+    def test_godot_uid_uses_its_script_scope_without_hiding_the_changed_file(self):
+        uid = "tests/rigid/clock_partitions.gd.uid"
+        other = uid + ".bak"
+        result = self.plan("--task", "M50-01", "--path", uid, other)
+        self.assertEqual(result["outside_task"], [other])
+        self.assertEqual(result["tasks"]["M50-01"]["paths"], [uid])
+        self.assertEqual(result["paths"], [uid, other])
+        self.assertIn("clock_partitions", result["focus"])
+        engine = self.plan("--path", ENGINE + ".uid")
+        self.assertIn("dynamics", engine["impact"]["direct"])
+        self.assertTrue(any("propellant" in cmd for cmd in engine["commands"]["formal"]))
+
     def test_distinct_paths_mixed_areas_and_outside_task(self):
         args = ["--task", "M50-01", "--path", ENGINE, "tools/work/claims.py",
                 "--path", "./" + ENGINE, "tests/rigid/clock_partitions.gd", "new area/file.txt"]
@@ -238,6 +250,14 @@ class GitTests(ReviewCase):
             self.assertFalse(any(plan["commands"].values()))
             self.assertIn("No changes", self.call(*args))
 
+    def test_alternate_index_is_visible_without_revealing_the_location(self):
+        private = self.root / ".git/private-index"
+        with patch.dict(os.environ, GIT_INDEX_FILE=str(private)):
+            plan = self.plan()
+            self.assertIn("GIT_INDEX_FILE", " ".join(plan["gaps"]))
+            self.assertNotIn("private-index", json.dumps(plan))
+            self.assertEqual(self.plan("--base", self.base, "--head", "HEAD")["gaps"], [])
+
     def test_local_replacement_cannot_hide_changes_in_a_public_commit(self):
         self.put(ENGINE, "extends RefCounted\n# revised implementation")
         tip = self.commit()
@@ -392,6 +412,15 @@ class GitTests(ReviewCase):
         for detail in ("phase order", "launch", "restore", "thrust.png", "replacement.png"):
             self.assertIn(detail, risks)
         self.assertNotIn("reduced", risks)
+
+    def test_nonprinting_capture_names_cannot_break_the_plain_report(self):
+        for char in ("\ud800", "\u2028"):
+            with self.subTest(code=ord(char)):
+                self.put(MANIFEST, dict(self.declaration, screenshots={"thrust": char + "replacement.png"}))
+                text = self.call()
+                self.assertIn("capture renamed", text)
+                self.assertNotIn(char, text)
+                text.encode("utf-8")
 
     def test_regression_route_without_its_suite_is_a_gap(self):
         plan = self.plan("--path", "client/program/palette.gd")

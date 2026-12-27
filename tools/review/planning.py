@@ -66,19 +66,27 @@ INTEGRATION = [
 ]
 
 
+def related_paths(path):
+    """Keep the original file and include the script its Godot sidecar belongs to."""
+    if path.endswith((".gd.uid", ".gdshader.uid", ".gdshaderinc.uid", ".cs.uid")):
+        return (path, path.removesuffix(".uid"))
+    return (path,)
+
+
 def task_matches(root, paths, selected):
     tasks, _ = load_graph(root)
     if selected is not None and selected not in tasks:
         raise ReviewError("Unknown task. Use a task ID from the trusted checkout.")
     index = ScopeIndex.from_records(tasks)
-    matches = {path: sorted(index.affected([path])) for path in paths}
+    matches = {path: sorted(index.affected(related_paths(path))) for path in paths}
     overlaps = {path: ids for path, ids in matches.items() if len(ids) > 1}
     outside = []
     relevant = {key for ids in matches.values() for key in ids}
     if selected:
         relevant.add(selected)
-        outside = [p for p in paths if not any(PurePosixPath(p).is_relative_to(scope)
-                                               for scope in tasks[selected]["paths"])]
+        scopes = tasks[selected]["paths"]
+        outside = [path for path in paths if not any(PurePosixPath(p).is_relative_to(scope)
+                                                     for p in related_paths(path) for scope in scopes)]
 
     links = {}
     for chapter in sorted((root / "docs").glob("*.md")):
@@ -179,10 +187,13 @@ def plan(root, args):
     comparison, changes, gaps = collect(root, args)
     paths = sorted({row[key] for row in changes for key in ("path", "previous") if key in row})
     tasks, overlaps, outside = task_matches(root, paths, args.task)
+    related = sorted({p for path in paths for p in related_paths(path)})
     try:
         registry = Registry.read(root / "tests", must_exist=False)
         project = Project(root)
-        impact = project.impact(paths)
+        impact = project.impact(related)
+        unassigned = set(impact["unassigned"])
+        impact["unassigned"] = [p for p in paths if unassigned.issuperset(related_paths(p))]
         contracts = sorted({path for key in impact["direct"] for path in project.contexts[key]["api"]
                             if path in paths})
     except (ValueError, KeyError, TypeError, OSError):
@@ -209,8 +220,8 @@ def plan(root, args):
         gaps.append("Review paths outside the context map separately.")
     focus, commands = {}, []
     if registry:
-        focus, commands = focused(root, project, registry, paths, impact, removed, risks, gaps)
-    supporting, formal = supporting_checks(paths)
+        focus, commands = focused(root, project, registry, related, impact, removed, risks, gaps)
+    supporting, formal = supporting_checks(related)
     commands.extend(supporting)
     if paths and not commands and not formal:
         gaps.append("No focused check identified. Choose a manual example.")

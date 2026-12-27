@@ -6,6 +6,11 @@ import suites
 from .changes import ReviewError, blob
 
 
+def display_name(name):
+    """A JSON escape can introduce a nonprinting character or an unpaired surrogate."""
+    return name if name.isprintable() else ascii(name)
+
+
 def differences(old, new):
     if not new:
         yield "suite removed or renamed"
@@ -29,9 +34,9 @@ def differences(old, new):
     for image in old.images:
         replacement = images.get(image.case)
         if replacement and replacement.filename != image.filename:
-            yield f"capture renamed from {image.filename} to {replacement.filename}"
+            yield f"capture renamed from {display_name(image.filename)} to {display_name(replacement.filename)}"
         elif replacement != image:
-            yield f"capture {image.filename} removed or remapped"
+            yield f"capture {display_name(image.filename)} removed or remapped"
 
 
 def declaration(root, ref, path):
