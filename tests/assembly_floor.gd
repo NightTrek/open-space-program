@@ -24,6 +24,7 @@ func run() -> void:
 	if floor_ui == null:
 		quit(1)
 		return
+	_embedded_lifetime()
 	DirAccess.make_dir_recursive_absolute("res://reports")
 	var initial: Dictionary = app.session.snapshot()
 	var plan = app.session.library.bench
@@ -122,8 +123,11 @@ func run() -> void:
 	check("floor.assemblies.saved", app.get_node("Workshop/Assemblies").is_visible_in_tree(), true)
 	check("floor.assemblies.notice", floor_ui.note.is_visible_in_tree() and floor_ui.note.text == "Workshop saved", true)
 	await capture("assembly_collection")
+	await _sheet_foot()
 	await click("Workshop/Assemblies/Back")
 	check("floor.assemblies.back", app.get_node(FLOOR + "Tools").visible, true)
+	await _move(Vector2(1000, 798), Vector2.ZERO)
+	check("floor.assemblies.released", root.gui_get_hovered_control() == studio, true)
 	await click(FLOOR + "Tools/Analysis")
 	await capture("assembly_estimates")
 	await click("Workshop/Overlay/Loads")
@@ -272,6 +276,7 @@ func run() -> void:
 	await _keyboard_start("vertical", "pod", 0)
 	await click(BAR + "Horizontal")
 	await _keyboard_start("horizontal", "swift_cockpit", 1)
+	await _revisit_bays()
 
 	for suffix in ["", ".bak", ".tmp", ".bak.tmp"]:
 		var path: String = app.slot + ".workshop" + suffix
@@ -279,6 +284,23 @@ func run() -> void:
 			DirAccess.remove_absolute(path)
 	print("DONE ", count)
 	quit(1 if failed else 0)
+
+
+# Other workshop hosts retain the detailed desk. Their unused floor must
+# not allocate an orphan placement control when it leaves the tree.
+func _embedded_lifetime() -> void:
+	check("floor.pattern.parent", floor_ui.pattern.get_parent() == floor_ui.deck, true)
+	var embedded := Control.new()
+	var view = floor_ui.get_script().new()
+	embedded.add_child(view)
+	root.add_child(embedded)
+	check("floor.embedded.inactive", view.process_mode == Node.PROCESS_MODE_DISABLED, true)
+	check("floor.embedded.empty", view.get_child_count(), 0)
+	check("floor.embedded.hidden", view.is_visible_in_tree(), false)
+	var unused: Node = view.pattern
+	check("floor.embedded.unallocated", is_instance_valid(unused), false)
+	embedded.free()
+	check("floor.embedded.released", is_instance_valid(unused), false)
 
 
 # A tile may take clicks even when its viewport captured every mesh at the
@@ -307,6 +329,45 @@ func _opening_frame(tray: Control) -> void:
 			missing.append(i)
 	check("render.assembly_open", [frame.get_size(), missing, frame.save_png("res://reports/assembly_open.png")],
 		[Vector2i(1280, 800), [], OK])
+
+
+# The 720-pixel collection sits below the detailed desk's header. Dragging
+# or scrolling at the bottom edge must not reach the live camera behind it.
+func _sheet_foot() -> void:
+	var bottom := Vector2(1000, 798)
+	var camera: Transform3D = bay.studio.camera.transform
+	var before: Dictionary = app.session.snapshot()
+	var uncovered := []
+	for point in [Vector2(270, 796), bottom, Vector2(1279, 799)]:
+		await _move(point, Vector2.ZERO)
+		var owner := root.gui_get_hovered_control()
+		if not owner or owner == bay.studio:
+			uncovered.append(point)
+	check("floor.assemblies.foot", uncovered, [])
+	await _move(bottom, Vector2.ZERO)
+	await _scroll_edge(bottom, MOUSE_BUTTON_WHEEL_UP)
+	check("floor.assemblies.wheel", bay.studio.camera.transform == camera, true)
+	await _scroll_edge(bottom, MOUSE_BUTTON_WHEEL_DOWN)
+	var motion := Vector2(36, -21)
+	await _mouse(bottom, true)
+	await _move(bottom + motion, motion)
+	await _mouse(bottom + motion, false)
+	check("floor.assemblies.drag", bay.studio.camera.transform == camera, true)
+	await _move(bottom, -motion)
+	check("floor.assemblies.draft", app.session.snapshot() == before, true)
+	check("floor.assemblies.open", app.get_node("Workshop/Assemblies").is_visible_in_tree(), true)
+
+
+func _scroll_edge(point: Vector2, direction: MouseButton) -> void:
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = direction
+		event.position = point
+		event.global_position = point
+		event.factor = 1.0
+		event.pressed = down
+		root.push_input(event, true)
+		await process_frame
 
 
 func _patterns() -> void:
@@ -350,6 +411,7 @@ func _patterns() -> void:
 	check("floor.pattern.trio", bay.ghosts.size(), 3)
 	await text_in(tools + "Pattern/Count", "0")
 	check("floor.pattern.invalid", app.get_node(tools + "Commit").disabled, true)
+	check("floor.pattern.description", floor_ui.apply.accessibility_description, "Enter a positive number of copies.")
 	check("floor.pattern.explained", floor_ui.reason.is_visible_in_tree() and floor_ui.reason.text == bay.inspector.get_node("Help").text, true)
 	check("floor.pattern.rollout_help", "installed parts" in launch.tooltip_text, true)
 	var warning: Rect2 = floor_ui.reason.get_global_rect()
@@ -364,10 +426,12 @@ func _patterns() -> void:
 	await press(KEY_TAB)
 	check("floor.pattern.disabled_tab", app.get_node(tools + "Commit").has_focus(), false)
 	await text_in(tools + "Pattern/Count", "2")
+	check("floor.pattern.description_clear", floor_ui.apply.accessibility_description, "")
 	await click(tools + "Commit")
 	check("floor.pattern.committed", bench.linked(bench.selected).size(), 2)
 	check("floor.pattern.rollout_reset", launch.tooltip_text, bay.get_node("Fly").tooltip_text)
 	check("floor.pattern.hidden", strip.visible, false)
+	check("floor.pattern.description_hidden", floor_ui.apply.accessibility_description, "")
 	check("floor.pattern.committed_hint", floor_ui._hint.text, "Vertical bay")
 	await click(BAR + "Undo")
 	check("floor.pattern.undo", bench.snapshot() == before, true)
@@ -561,3 +625,37 @@ func _keyboard_start(kind: String, lead: String, slot: int) -> void:
 	var tile: Button = tray.get_node("Part%d" % slot)
 	check(prefix + "same_part", tile.has_focus(true) and tile.part.id == lead, true)
 	check(prefix + "no_ghost", not action.visible and bay.inspector.choice.is_empty(), true)
+
+
+# A filed bay restores into the current plan object. The matching first
+# parts and filters must still change, in both directions.
+func _revisit_bays() -> void:
+	var tray = floor_ui.tray
+	var query: LineEdit = tray.get_node("Search")
+	if bay.library.bench.bay != "vertical":
+		await click(BAR + "Vertical")
+	await click(BAR + "New")
+	var rocket: Dictionary = bay.library.bench.snapshot()
+	check("floor.recall.first_capsules", tray.get_node("Heading").text, "Capsules")
+	await click(BAR + "Horizontal")
+	await click(BAR + "New")
+	var plane: Dictionary = bay.library.bench.snapshot()
+	check("floor.recall.first_cockpits", tray.get_node("Heading").text, "Cockpits")
+	await click(BAR + "Vertical")
+	check("floor.recall.rocket", bay.library.bench.snapshot() == rocket, true)
+	check("floor.recall.capsules", tray.get_node("Heading").text, "Capsules")
+	check("floor.recall.first_pod", tray.get_node("Part0").part.id, "pod")
+	check("floor.recall.pods", _shown_parts(tray, "capsule"), 8)
+	check("floor.recall.rocket_browse", _can_browse(tray), true)
+	await text_in(FLOOR + "Tools/Tray/Search", "drum")
+	check("floor.recall.filtered", query.text, "drum")
+	await click(BAR + "Horizontal")
+	check("floor.recall.aircraft", bay.library.bench.snapshot() == plane, true)
+	check("floor.recall.cleared", query.text, "")
+	check("floor.recall.cockpits", tray.get_node("Heading").text, "Cockpits")
+	check("floor.recall.first_cockpit", tray.get_node("Part0").part.id, "swift_cockpit")
+	check("floor.recall.canopies", _shown_parts(tray, "cockpit"), 7)
+	check("floor.recall.plane_browse", _can_browse(tray), true)
+	await click(BAR + "Vertical")
+	check("floor.recall.repeat", _shown_parts(tray, "capsule"), 8)
+	check("floor.recall.draft", bay.library.bench.snapshot() == rocket, true)

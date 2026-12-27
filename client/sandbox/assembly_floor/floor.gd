@@ -3,6 +3,7 @@ extends Control
 ## inspector, history, shelf and flight session. Embedded desks keep their
 ## existing geometry and controls.
 const PartTile = preload("res://client/sandbox/parts_tray/tile.gd")
+const Pattern = preload("res://client/sandbox/assembly_floor/pattern.gd")
 const Keycap = preload("res://client/sandbox/assembly_floor/key.gd")
 const UI = preload("res://client/program/palette.gd")
 const Fields = preload("res://client/controls/inputs.gd")
@@ -27,9 +28,11 @@ var _expanded := false
 var _previous: Control
 var _return_to: Control
 var _design
+var _design_bay := ""
 var _edge: ColorRect
+var _foot: ColorRect
 var reason: Label
-var pattern := preload("res://client/sandbox/assembly_floor/pattern.gd").new()
+var pattern: Pattern
 
 
 func _ready() -> void:
@@ -39,6 +42,7 @@ func _ready() -> void:
 
 func _mount() -> void:
 	if get_tree().current_scene != host:
+		hide()
 		process_mode = PROCESS_MODE_DISABLED
 		return
 	bay = host.panels.Workshop
@@ -138,6 +142,7 @@ func _controls() -> void:
 	apply.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	cancel = _key(deck, "Cancel", Rect2(879, 743, 44, 44), "Cancel placement",
 		"Cancel placement   Esc", _cancel)
+	pattern = Pattern.new()
 	pattern.setup(bay.inspector)
 	deck.add_child(pattern)
 	reason = UI.text(deck, Rect2(283, 676, 343, 60), "", 15, Color("ffe5b1"))
@@ -158,6 +163,14 @@ func _controls() -> void:
 	_edge.mouse_filter = MOUSE_FILTER_STOP
 	_edge.hide()
 	add_child(_edge)
+	# The assembly collection is shorter than the live studio. Give any
+	# uncovered rows the sheet colour and stop input above the camera.
+	_foot = ColorRect.new()
+	_foot.name = "SheetFoot"
+	_foot.color = UI.DARK
+	_foot.mouse_filter = MOUSE_FILTER_STOP
+	_foot.hide()
+	add_child(_foot)
 	note = UI.text(self, Rect2(473, 58, 574, 50), "", 16, Color.WHITE)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -264,7 +277,13 @@ func _modal() -> void:
 	bay.popup.z_index = 20 if overlay else 0
 	_edge.color = Color("242c35")
 	_edge.visible = blocking
+	_foot.hide()
 	if blocking:
+		var bottom := sheet.get_rect().end.y
+		if bottom < size.y:
+			_foot.position = Vector2(0, bottom)
+			_foot.size = Vector2(size.x, size.y - bottom)
+			_foot.show()
 		_edge.size = Vector2(1280, maxf(0, sheet.position.y - toolbar.size.y))
 		note.position = _edge.position
 		note.size = _edge.size
@@ -321,8 +340,10 @@ func _sync() -> void:
 		return
 	var plan = bay.library.bench
 	var editor = bay.inspector
-	if _design != plan:
+	# Recalling a filed design can change bay on the existing plan.
+	if _design != plan or _design_bay != plan.bay:
 		_design = plan
+		_design_bay = plan.bay
 		_return_to = null
 		tray.reset_filters(plan.bay if not plan.selected else "")
 	if plan.selected:
@@ -487,6 +508,7 @@ func _placement(editor, plan) -> void:
 	cancel.visible = apply.visible
 	pattern.visible = apply.visible and plan.selected != 0
 	reason.hide()
+	apply.accessibility_description = ""
 	var hint := ""
 	if apply.visible:
 		var command: Button = editor.get_node("Commit")
@@ -498,6 +520,7 @@ func _placement(editor, plan) -> void:
 		apply.accessibility_name = apply.text
 		apply.tooltip_text = editor.get_node("Help").text if command.disabled else action
 		if command.disabled:
+			apply.accessibility_description = apply.tooltip_text
 			reason.text = apply.tooltip_text
 			reason.show()
 		if pattern.visible:

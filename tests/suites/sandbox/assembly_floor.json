@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "assembly_floor",
-      "checks": 286
+      "checks": 317
     }
   ],
   "screenshots": {
