@@ -12,6 +12,7 @@ signal departure
 signal guide(target_m: float)
 signal message(text: String)
 var _flight: Label
+var _guide_rate: Label
 var _percent: Label
 var _thrust: Label
 var _fuel: Label
@@ -52,7 +53,13 @@ func _emphasize(mode: String) -> void:
 	_emphasis = mode
 	var primary: Button = $Stage if mode == "stage" else $Guide
 	_quiet($Guide if primary == $Stage else $Stage)
+	_guide_rate.add_theme_color_override("font_color", UI.SUB if primary == $Stage else UI.DARK)
 	UI.paint(primary, UI.SUN if mode == "manual" else UI.PRIMARY, UI.DARK)
+	if mode != "manual":
+		# Center the action and its clock cue together. Each face belongs
+		# to this button. Disabled and takeover faces keep the full width.
+		for state in ["normal", "hover", "pressed"]:
+			$Guide.get_theme_stylebox(state).content_margin_right = 60
 	# Separate the amber ring from the light face with a strip of graphite.
 	var ring := UI.focus_ring()
 	ring.set_expand_margin_all(3)
@@ -91,6 +98,9 @@ func _ready() -> void:
 	_describe($Target, "Target orbit altitude", "Set the desired orbital altitude in kilometres.")
 	UI.text(self, Rect2(129, 61, 94, 35), "km orbit", 14, UI.SUB)
 	_button("Guide", 14, 103, 209, "Guide to orbit")
+	# Guide on this deck starts time. Departure leaves Play to the player.
+	_guide_rate = UI.text($Guide, Rect2(135, 2, 47, 29), "Play 1×", 13)
+	_guide_rate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.text(self, Rect2(14, 148, 135, 23), "THROTTLE", 13, UI.SUB)
 	_percent = UI.text(self, Rect2(144, 148, 78, 23), "", 16, UI.TEXT, true)
 	_throttle = HSlider.new()
@@ -240,8 +250,9 @@ func _buttons(s: Dictionary, station: Dictionary) -> void:
 	_describe($Cut, "Cut throttle", "Cut throttle. Lit solid motors keep burning. Shortcut X." + power_note)
 	$Guide.disabled = not station.can_steer
 	$Guide.text = "Take manual control" if _guiding else "Guide to orbit"
+	_guide_rate.visible = station.can_steer and not _guiding
 	var detail := "Stop guidance and take manual control." if _guiding else \
-		"Launch and attempt a circular orbit at the specified altitude using the fitted engines."
+		"If accepted, the flight clock runs at 1×.\nAim for a circular orbit at this altitude."
 	if station.id == "locked":
 		detail = "Release the joint in Flights to resume independent steering."
 	elif station.id == "detached":

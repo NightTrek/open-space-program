@@ -1,0 +1,9 @@
+{
+  "suite": "guide_clock",
+  "script": "flightline/guide_clock.gd",
+  "phases": [{"id": "guide_clock", "checks": 36}],
+  "screenshots": {
+    "PROGRAM.power.render.guide_clock": "guide_clock.png",
+    "PROGRAM.power.render.guide_departure": "guide_departure.png"
+  }
+}
