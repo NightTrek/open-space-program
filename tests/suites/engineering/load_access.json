@@ -1,0 +1,26 @@
+{
+  "suite": "load_access",
+  "script": "load_paths/accessibility.gd",
+  "phases": [
+    { "id": "load_access", "checks": 247 }
+  ],
+  "rendered": [
+    "STRESS.load_access_stack.stripe",
+    "STRESS.load_access_stack.legible.0",
+    "STRESS.load_access_stack.legible.1",
+    "STRESS.load_access_stack.legible.2",
+    "STRESS.load_access_air.stripe",
+    "STRESS.load_access_air.legible.0",
+    "STRESS.load_access_air.legible.1",
+    "STRESS.load_access_air.legible.2",
+    "STRESS.load_access_release.stripe",
+    "STRESS.load_access_release.legible.0",
+    "STRESS.load_access_release.legible.1",
+    "STRESS.load_access_release.legible.2"
+  ],
+  "screenshots": {
+    "STRESS.render.load_access_stack": "load_access_stack.png",
+    "STRESS.render.load_access_air": "load_access_air.png",
+    "STRESS.render.load_access_release": "load_access_release.png"
+  }
+}
