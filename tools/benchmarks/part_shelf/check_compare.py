@@ -25,11 +25,23 @@ def main():
         sys.exit("Incomplete comparison of the original reports.")
     originals = [Report(json.loads(p.read_text(encoding="utf-8"))) for p in paths]
     failures = []
+    # Both modes can agree on the wrong part, even with a consistent selection.
+    shared_errors = {
+        "both_cistern": ("horizontal", "warm.preview", {
+            "picked": "cistern", "chosen": ["cistern"], "inspector": "cistern", "preview": ["cistern"],
+        }),
+        "both_picked": ("vertical", "warm.preview", {"picked": "cistern"}),
+        "both_inspector": ("vertical", "cold.preview", {"inspector": "cistern"}),
+        "both_selection": ("horizontal", "cold.preview", {"chosen": []}),
+        "both_preview": ("vertical", "warm.preview", {"preview": ["cistern"]}),
+        "both_no_rows": ("horizontal", "warm.preview", {"ids": []}),
+    }
     for case in ("swapped", "missing", "truncated", "broken_count", "bad_time",
-                 "both_reordered", "late_field", "identity", "mesh"):
+                 "both_reordered", "late_field", "identity", "mesh", *shared_errors):
         reports = deepcopy(originals)
         run = reports[1]["horizontal"]
         rows, times = run["trace"], run["times"]
+        message = "Invalid"
         if case == "swapped":
             times[3], times[4] = times[4], times[3]
         elif case == "missing":
@@ -47,17 +59,24 @@ def main():
                     data[3], data[4] = data[4], data[3]
         elif case == "late_field":
             del times[-1]["post_draw_us"]
-        elif case == "identity":
-            rows[-1][1]["picked"] = "cistern"
+        elif case in shared_errors:
+            bay, action, changes = shared_errors[case]
+            for report in reports:
+                state = next(row[1] for row in report[bay]["trace"] if row[0] == action)
+                state.update(changes)
+            message = f"Invalid {bay} at {action}"
         else:
-            rows[-1][2]["meshes"] += 1
-        message = "First mismatch in horizontal at warm.preview" if case in ("identity", "mesh") else "Invalid"
+            message = "First mismatch in horizontal at warm.preview"
+            if case == "identity":
+                rows[-1][1]["picked"] = "cistern"
+            else:
+                rows[-1][2]["meshes"] += 1
         output = StringIO()
         try:
             with redirect_stdout(output):
                 compare(reports)
         except SystemExit as error:
-            if str(error).startswith(message) and "dispatch_us" not in output.getvalue():
+            if str(error).startswith(message) and not output.getvalue():
                 print(case, str(error).splitlines()[0])
                 continue
         except (ValueError, KeyError, TypeError) as error:
