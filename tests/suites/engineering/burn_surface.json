@@ -1,0 +1,38 @@
+{
+  "suite": "burn_surface",
+  "script": "maneuvers/burn_surface.gd",
+  "phases": [
+    {
+      "id": "burn_surface",
+      "checks": 20
+    }
+  ],
+  "rendered": [
+    "PROJUI.burn_surface.track.orbit",
+    "PROJUI.burn_surface.handed.orbit",
+    "PROJUI.burn_surface.track.plane",
+    "PROJUI.burn_surface.handed.plane",
+    "PROJUI.burn_surface.track.edge",
+    "PROJUI.burn_surface.handed.edge",
+    "PROJUI.burn_surface.track.turned",
+    "PROJUI.burn_surface.handed.turned",
+    "PROJUI.burn_surface.track.spin",
+    "PROJUI.burn_surface.handed.spin",
+    "PROJUI.burn_surface.globe.orbit",
+    "PROJUI.burn_surface.globe.plane",
+    "PROJUI.burn_surface.wrap",
+    "PROJUI.burn_surface.light.turned",
+    "PROJUI.burn_surface.light.spin"
+  ],
+  "screenshots": {
+    "PROJUI.burn_surface.png.map": "burn_surface_map.png",
+    "PROJUI.burn_surface.png.track": "burn_surface_track.png",
+    "PROJUI.burn_surface.png.orbit": "burn_surface_orbit.png",
+    "PROJUI.burn_surface.png.plane": "burn_surface_plane.png",
+    "PROJUI.burn_surface.png.edge": "burn_surface_edge.png",
+    "PROJUI.burn_surface.png.turned": "burn_surface_turned.png",
+    "PROJUI.burn_surface.png.spin": "burn_surface_spin.png",
+    "PROJUI.burn_surface.png.skein": "burn_surface_skein.png",
+    "PROJUI.burn_surface.png.spin_track": "burn_surface_spin_track.png"
+  }
+}

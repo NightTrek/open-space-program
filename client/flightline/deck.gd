@@ -402,9 +402,10 @@ func _input(event: InputEvent) -> void:
 			focus.release_focus()
 			get_viewport().set_input_as_handled()
 		return
-	# Let the focused pilot button consume activation without also staging
-	# or changing the clock. Focus is cleared when the panel hides.
-	if survey_pilot and focus == _transport.pilot and key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+	# Let Godot activate the keyboard-focused cockpit button. A pointer click
+	# leaves hidden focus, so Enter and Space still control staging and time.
+	if key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and focus is BaseButton \
+			and is_ancestor_of(focus) and focus.has_focus(true):
 		return
 	if AXES.has(key):
 		if event.pressed:

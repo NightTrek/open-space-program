@@ -126,6 +126,9 @@ func _ink(image: Image, baseline: Vector2i) -> bool:
 
 
 func _mixed() -> void:
+	# Leave the previous flight as a player would. Closing the Flights
+	# report restores keyboard focus to its button, which owns Enter.
+	app.show_page("Workshop")
 	# The Ketch keeps producing thrust before and after the short solid burn.
 	var bench = app.session.library.bench
 	var built: bool = bench.new_design("vertical", "Mixed") and bench.place("pod") \
@@ -137,7 +140,7 @@ func _mixed() -> void:
 	check("legend.mixed", launched, true)
 	if not launched:
 		return
-	deck.present(app.session)
+	app.show_page("Range")
 	check("legend.ground", await _caption(), "Ground support   ·   no free coast yet")
 	var s: Dictionary = app.session.line.active().state
 	_key(KEY_Z)

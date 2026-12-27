@@ -4,6 +4,8 @@ extends Control
 const F = preload("res://core/rigid/frame.gd")
 const Coast = preload("res://core/projection/coast.gd")
 const Surfaces = preload("res://client/worlds/surfaces.gd")
+const STANDARD_GLOBE = preload("res://client/worlds/globe.gdshader")
+const VELA_GLOBE = preload("res://client/maneuvers/vela.gdshader")
 var primary_name := "Vela"
 const INITIAL := Vector2(-0.29,0.38)
 const MODES := ["Orbit","Plane","Edge"]
@@ -52,7 +54,7 @@ func _ready() -> void:
 	shape.radial_segments = 120
 	shape.rings = 64
 	globe.mesh = shape
-	_ground.shader = preload("res://client/worlds/globe.gdshader")
+	_ground.shader = STANDARD_GLOBE
 	_ground.set_shader_parameter("weather", Surfaces.texture())
 	globe.material_override = _ground
 	_viewport.add_child(globe)
@@ -81,7 +83,16 @@ func _orient() -> void:
 func set_world(state: Dictionary, epoch_s: float) -> void:
 	var home := Surfaces.System.primary(state.environment)
 	primary_name = home.capitalize() if home else "Local"
-	_ground.set_shader_parameter("world", Surfaces.terrain(home))
+	var selected := VELA_GLOBE if home == "vela" else STANDARD_GLOBE
+	if _ground.shader != selected:
+		var weather = _ground.get_shader_parameter("weather")
+		_ground.shader = selected
+		_ground.set_shader_parameter("weather", weather)
+	if home == "vela":
+		_ground.set_shader_parameter("radius_m", coast.radius_m)
+		_ground.set_shader_parameter("atmosphere", coast.atmosphere)
+	else:
+		_ground.set_shader_parameter("world", Surfaces.terrain(home))
 	_ground.set_shader_parameter("sun", Surfaces.light(home, epoch_s))
 
 
