@@ -24,8 +24,8 @@ Use `python3 tools/dev.py proof` with the same options. `--list` shows check nam
 | Selection | What runs |
 | --- | --- |
 | Default | `claims`, `coast`, `staging`, `propellant`, `meter_mutation`, `authority`, `inertia` and `wheels` use disposable databases and copies of the game core. |
-| `--all` | Adds `berthing`, `editor_history` and `review`. Each runs a positive replay and checks the exact counterexample from a deliberately broken version. |
-| `--only NAME` | Runs the named check. Coast, staging, authority, inertia and wheels include their controls. For a focused propellant run, select `meter_mutation` separately to include the damaged meter. |
+| `--all` | Adds `berthing`, `editor_history`, `review` and `thermal_balance`. Each runs a positive replay and checks the exact counterexample from a deliberately broken version. |
+| `--only NAME` | Runs the named check. Coast, staging, authority, inertia, wheels and the four optional replays include their controls. For a focused propellant run, select `meter_mutation` separately to include the damaged meter. |
 | `--prove` | Adds all six SMT-LIB files to any selection. Use `--only solver` to run those files alone. |
 
 Only the solver needs a local Z3 executable or library. No software is downloaded. Use `python3 -B verification/solver.py --z3 EXECUTABLE` or `--library LIBZ3` to choose a trusted installation explicitly. A repeated or empty path exits 2 before solver discovery. Omit both selectors to search for the CLI and then the shared library. For just the review replay and its own SMT model, use `python3 -B verification/review/check.py --prove --json`.
@@ -47,6 +47,7 @@ The JSON report lists the selected checks, their evidence, relevant versions and
 | [One-sided release](berthing/README.md) | Exhaust 90 states of a serialized model with two tugs, two collars and one saved configuration. | Compare four production traces over 108 commands, including 40 unchanged rejections and 16 exact restores. | Change only the issuing pilot's control owner on release in the model. |
 | [Lost redo after rejection](editor_history/README.md) | Explore two-part draft histories through depth five. | Check 1,511 edges and 76 extra journey steps against the editor's public history operations. | Clear redo on a rejected attachment in a temporary game copy. |
 | [Mixing review attempts](review/README.md) | Four properties cover receipt counts, exact completion, invalidation and stale identity under distinct attempts. | Compare 32,750 transitions with the Python decision function using synthetic receipts. Vary one field at a time in 24 separate identity probes. | Ignore the attempt ID to accept a late self-test. A separate solver witness shows the risk of reusing an ID. |
+| [Heat across a joint](thermal_balance/README.md) | Solve a two-wall cooling problem with fixed capacities and one conducting joint. | Check 4,941 wall pairs including staging, resume and axial heating, then check 13 broadside readings at 120 Hz. | Omit the parent temperature update in a temporary core and detect the lost heat in part 1 at tick 1. |
 
 The six solver files contain 20 properties and 12 separate witnesses or feasibility checks. Fifteen properties first require a feasible case, making 47 solver answers in all. The runner checks every model, solver version, obligation and answer. It also checks the fixture counts, ownership traces, coast ticks, error measurements and counterexamples in each experiment's report. A repeated JSON key, nonfinite value, unexpected failure or missing required field in these reports invalidates the run. For the analytic circle the adapter can recompute the existing scaled allowances. For aggregate propellant peaks it checks the largest existing 64-ulp allowance in each fixed fixture and unit. Only the standalone checkers have the per-observation inputs to apply tighter local allowances or evaluate position and velocity at each solved tick. Review the underlying comparisons in each checker and the expectations in `run.py`, `replays.py` or `solver.py` when changing a fixture.
 
@@ -70,6 +71,7 @@ python3 -B verification/wheels/check.py --mutant drive
 python3 -B verification/berthing/check.py --mutant
 python3 -B verification/editor_history/check.py --mutant
 python3 -B verification/review/check.py --mutant
+python3 -B verification/thermal_balance/check.py --mutant
 python3 -B verification/solver.py
 ```
 

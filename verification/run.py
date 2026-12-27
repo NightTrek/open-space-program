@@ -4,7 +4,6 @@ from functools import partial
 import json
 import math
 from pathlib import Path
-import re
 import sqlite3
 import subprocess
 import sys
@@ -16,6 +15,7 @@ else:
 
 ROOT = Path(__file__).resolve().parent
 require = replays.require
+samples = replays.samples
 
 
 def execute(script, *args):
@@ -294,16 +294,6 @@ def authority(lines, fault):
     witness = "FAIL powered / pitch=2: rejection changed owner ascent to manual"
     require(not fault.stderr and fault.stdout.splitlines() == [witness], "authority.control")
     return dict(model=model, godot=lines[1], observations=observations, control=witness)
-
-
-def samples(line, template, field):
-    """Keep only finite numbers in the documented positions of a text report."""
-    pattern = r"(-?[0-9]+(?:\.[0-9]+)?(?:e[+-]?[0-9]+)?)".join(map(re.escape, template.split("{}")))
-    match = re.fullmatch(pattern, line)
-    require(match, field)
-    values = list(map(float, match.groups()))
-    require(all(map(math.isfinite, values)), field)
-    return values
 
 
 def inertia(lines, fault):

@@ -33,6 +33,18 @@ EDITOR = GODOT + "\nPASS depth 5, 648 histories, 1511 edges (478 rejected), 76 a
 REDO = "root child undo bad_socket.can_redo expected True, observed False\n"
 
 
+HEAT = GODOT + """
+4941 wall pairs checked at 120 Hz. Staging and resume at tick 73 + 3/8.
+hot equilibrium 450 K, part 1 transfer -626.130380314 J at tick 1, tick 2400 temperatures 450.000023798 K, 449.999992067 K
+reversed equilibrium 750 K, part 1 transfer 626.130380314 J at tick 1, tick 2400 temperatures 749.999976202 K, 750.000007933 K
+Maximum errors in the controlled cases were 2.0518e-09 J balance, 2.6148e-12 K temperature, 7.276e-10 J transfer
+13 crossflow wall pairs checked at 120 Hz. Maximum balance error 2.1419e-10 J
+Crossflow peak speed 1000 m/s at tick 0
+PASS
+"""
+MISSING_HEAT = "hot tick 1 part 1 energy balance 626.949982233 J exceeds 3.725e-09 J\n"
+
+
 def process(code, out="", err=""):
     return subprocess.CompletedProcess([], code, json.dumps(out) if isinstance(out, dict) else out, err)
 
@@ -84,6 +96,32 @@ class ReplayTests(unittest.TestCase):
                     process(1, err="unrelated error\n" + REDO), process(1, EDITOR, REDO),
                     process(1, err=REDO.replace("can_redo", "can_undo")), process(0, err=REDO)):
             self.reject("editor_history", process(0, EDITOR), bad)
+
+    def test_heat_requires_both_directions_and_the_complete_broadside_run(self):
+        fault = process(1, GODOT + "\n", MISSING_HEAT)
+        report = self.replay("thermal_balance", process(0, HEAT), fault)
+        self.assertEqual(report["crossflow"]["wall_pairs"], 13)
+        self.assertEqual(report["crossflow"]["peak_mps"], 1000)
+        self.assertEqual(report["control"], MISSING_HEAT.strip())
+        later = HEAT.replace("1000 m/s at tick 0", "1200 m/s at tick 3")
+        self.assertEqual(self.replay("thermal_balance", process(0, later), fault)["crossflow"]["tick"], 3)
+        for old, new in ((GODOT, "/private"), ("4941", "4940"), ("3/8", "1/8"),
+                         ("-626.", "626."), ("749.999", "750.999"), ("reversed", "hot"),
+                         ("2.0518e-09", "1e999"), ("7.276e-10", "9"),
+                         ("13 crossflow", "12 crossflow"), ("2.1419e-10", "2.1419e-2"),
+                         ("1000 m/s", "nan m/s"), ("tick 0", "tick 13"), ("PASS", "")):
+            with self.subTest(field=old):
+                self.reject("thermal_balance", process(0, HEAT.replace(old, new)), fault)
+        self.reject("thermal_balance", process(1, HEAT), fault)
+        self.reject("thermal_balance", process(0, HEAT + "/private"), fault)
+
+    def test_heat_control_needs_the_first_lost_transfer(self):
+        for fault in (process(1, err="Missing Godot"), process(0, GODOT, MISSING_HEAT),
+                      process(2, GODOT, MISSING_HEAT), process(1, GODOT, "crossflow tick 6"),
+                      process(1, GODOT, MISSING_HEAT.replace("tick 1", "tick 2")),
+                      process(1, GODOT, MISSING_HEAT.replace("626.", "0.")),
+                      process(1, GODOT, MISSING_HEAT + "/private"), process(1, "/private", MISSING_HEAT)):
+            self.reject("thermal_balance", process(0, HEAT), fault)
 
     def test_review_uses_registered_queries_and_keeps_process_details_private(self):
         self.assertIs(check.OBLIGATIONS, check.solver.MODELS["review/intake.smt2"])
