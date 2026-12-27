@@ -57,6 +57,25 @@ func _numbers() -> Array:
 	return strip.find_children("Stage*", "Label", true, false).map(func(label): return label.text.replace("\n",""))
 
 
+func _first_stages() -> Array:
+	var numbers := []
+	for cue in strip.find_children("First", "Label", true, false):
+		var heading: Label = cue.get_parent()
+		if cue.text != "First" or cue.mouse_filter != Control.MOUSE_FILTER_IGNORE or cue.focus_mode != Control.FOCUS_NONE:
+			return ["unexpected cue"]
+		if not cue.is_visible_in_tree() or not heading.get_global_rect().encloses(cue.get_global_rect()):
+			return ["outside header"]
+		if not heading.accessibility_name.contains("First") or cue.size.x < cue.get_combined_minimum_size().x:
+			return ["missing or clipped text"]
+		numbers.append(heading.text.replace("\n", ""))
+	return numbers
+
+
+func _order_hint(id: int, order: String) -> bool:
+	var detail: Label = strip.get_node("Detail")
+	return detail.is_visible_in_tree() and detail.text.ends_with(order) and _tile(id).accessibility_name.contains(order)
+
+
 func _tile(id: int) -> Button:
 	return strip.find_child("Part%d" % id, true, false)
 
@@ -135,6 +154,7 @@ func _spire() -> void:
 	check("spire.bounds", strip.size, Vector2(66,476))
 	check("spire.order", _ids(), [7,4,5])
 	check("spire.stages", _numbers(), ["00","01"])
+	check("spire.first", _first_stages(), ["00"])
 	check("spire.inspector", _matches_inspector(), true)
 	check("spire.no_marker", _marked(), [])
 	check("spire.hit", _visible(), true)
@@ -144,6 +164,7 @@ func _spire() -> void:
 	_move(first.get_global_rect().get_center())
 	await process_frame
 	check("spire.hover", _details(7,0,"Fire","Towline"), true)
+	check("spire.order_hover", _order_hint(7, "First"), true)
 	check("spire.passive", picks.is_empty() and before == bench.snapshot(), true)
 	await _click(first.get_global_rect().get_center())
 	check("spire.clicked", picks, [7])
@@ -163,10 +184,13 @@ func _spire() -> void:
 	_key(KEY_TAB)
 	await process_frame
 	check("spire.tab", root.gui_get_focus_owner() == _tile(4) and _details(4,1,"Fire","Kite"), true)
+	check("spire.paired_motor", _order_hint(4, "After 00   ·   2 together"), true)
 	check("spire.focus_separate", _marked(), [7])
 	_key(KEY_DOWN)
 	await process_frame
 	check("spire.release_focus", root.gui_get_focus_owner() == _tile(5) and _details(5,1,"Drop","Fallow 160"), true)
+	check("spire.paired_joint", _order_hint(5, "After 00   ·   2 together"), true)
+	await capture("stage_strip_focus")
 	await press(KEY_ENTER)
 	check("spire.enter", [picks, bench.selected], [[7,5],7])
 	_key(KEY_TAB,true)
@@ -192,6 +216,8 @@ func _busy() -> void:
 	_move(disabled.get_global_rect().get_center())
 	await process_frame
 	check("busy.off_help", _details(4,1,"Fire","Kite") and strip.get_node("Detail").text.contains("Off"), true)
+	check("busy.skip_off", not _tile(4).accessibility_name.contains("After") and _tile(5).accessibility_name.contains("After 00"), true)
+	check("busy.join", _tile(7).accessibility_name.contains("First   ·   5 together"), true)
 	await capture("stage_strip_busy")
 	await _click(disabled.get_global_rect().get_center())
 	check("busy.editable", picks, [7,5,4])
@@ -242,6 +268,7 @@ func _long() -> void:
 	var last := _tile(25)
 	check("long.end", root.gui_get_focus_owner() == last and bounds.encloses(last.get_global_rect()), true)
 	check("long.name", _details(25,LAST,"Fire",Catalog.get_part("sprit").name), true)
+	check("long.paired", _order_hint(25, "After 01   ·   18 together"), true)
 	_key(KEY_HOME)
 	await process_frame
 	check("long.home", root.gui_get_focus_owner() == first and bounds.encloses(first.get_global_rect()), true)
@@ -267,6 +294,7 @@ func _empty() -> void:
 	strip.present(plan)
 	await process_frame
 	check("empty.clear", _tiles().is_empty() and _numbers().is_empty() and not strip.get_node("Detail").visible, true)
+	check("empty.no_first", _first_stages(), [])
 	var point: Vector2 = strip.get_global_rect().end - Vector2(20,15)
 	check("empty.surface", _move(point) == bay.studio, true)
 	plan.place("pod")
@@ -283,6 +311,44 @@ func _empty() -> void:
 	strip.present(bench)
 	await process_frame
 	check("empty.return", _matches_inspector() and _marked() == [5], true)
+
+
+func _stage_order() -> void:
+	# A clipped stack with disabled rows before the first active group, and
+	# an isolated motor before the one active joint in that group.
+	var plan := Library.new().bench
+	check("order.setup", plan.place("sprit",6,"starboard",{"symmetry":"radial","count":18,"stage":0,"mate":"port","enabled":false})
+		and plan.edit(7,{"enabled":false}) and plan.edit(4,{"enabled":false,"stage":LAST}) and plan.edit(5,{"stage":LAST}), true)
+	plan.select(6)
+	var before := plan.snapshot()
+	_move(Vector2(510,280))
+	strip.present(plan)
+	await process_frame
+	_tile(7).grab_focus()
+	_key(KEY_END)
+	await process_frame
+	var heading: Label = strip.find_child("Stage%d" % LAST, true, false)
+	var bounds: Rect2 = strip.get_node("Scroll").get_global_rect()
+	check("order.high_first", _first_stages(), [str(LAST)])
+	check("order.reveal", bounds.encloses(heading.get_global_rect()) and bounds.encloses(_tile(5).get_global_rect()), true)
+	check("order.solo", _details(5,LAST,"Drop","Fallow 160") and _order_hint(5, "First"), true)
+	check("order.off_sibling", not _tile(4).accessibility_name.contains("First") and not _tile(4).accessibility_name.contains("together"), true)
+	check("order.passive", before == plan.snapshot(), true)
+	check("order.earlier", plan.edit(4,{"enabled":true,"stage":37}), true)
+	strip.present(plan)
+	await process_frame
+	check("order.moved", [_first_stages(), _marked()], [["37"],[4]])
+	check("order.after", root.gui_get_focus_owner() == _tile(5) and _order_hint(5, "After 37"), true)
+	check("order.undo", plan.undo(), true)
+	strip.present(plan)
+	await process_frame
+	check("order.restored", before == plan.snapshot() and _first_stages() == [str(LAST)] and _order_hint(5, "First"), true)
+	check("order.disable", plan.edit(5,{"enabled":false}), true)
+	strip.present(plan)
+	await process_frame
+	check("order.off_only", [_numbers(),_first_stages()], [["00",str(LAST)],[]])
+	check("order.off_help", _details(5,LAST,"Drop","Fallow 160") and strip.get_node("Detail").text.contains("Off")
+		and not strip.get_node("Detail").text.contains("First"), true)
 
 
 func run() -> void:
@@ -308,5 +374,6 @@ func run() -> void:
 		await _busy()
 		await _long()
 		await _empty()
+		await _stage_order()
 	print("DONE ", count)
 	quit(1 if failed else 0)

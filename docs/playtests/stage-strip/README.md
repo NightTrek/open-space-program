@@ -1,26 +1,34 @@
 # Stage events beside the vehicle
 
-Read the stages from top to bottom. Each amber number starts a group. Enabled events in that group happen together. The bell and flame mean **Fire**. The split flanges and arrows mean **Drop**. A diagonal stroke marks an event that is **Off**. It remains available for editing.
+Read the draft’s amber stage numbers from top to bottom. **First** marks the lowest number with an enabled action. The bell and flame mean **Fire**. The split flanges and arrows mean **Drop**. A diagonal stroke marks a part that is **Off**. You can still select it for editing.
 
-The mint pointer marks the installed part selected in the draft. The white outline follows keyboard focus. Point at a tile or move focus to it to read the full stage number, operation, part name and installed ID. Click or press Enter to request the part in **Stages**.
+The mint pointer marks the selected part. The white outline follows keyboard focus. Hover over a tile or focus it to see the stage number, action, part name and installed ID. For enabled actions, the last line says **First** or names the preceding active stage. It also gives a count when multiple actions share the stage. The button’s accessible name includes the same details. Click or press Enter to request the part in **Stages**.
 
-## Read the two examples
+## Read the strip
 
-These 1280 × 800 captures show the test mounting the component in the sandbox Workshop. It switches **Axes** off with the existing button to leave the corner clear. The strip draws its own hardware symbols in `tile.gd`.
+[The test](../../../tests/stage_strip.gd) mounts the component in the sandbox Workshop and switches **Axes** off to clear the corner. These 1280 × 800 captures come from that scene. The strip draws its own hardware symbols in [tile.gd](../../../client/sandbox/stage_strip/tile.gd).
 
-![Spire with Towline selected in stage 00 and a motor and joint together in stage 01](stage_strip_spire.png)
+![Spire with First above stage 00 and Towline selected](stage_strip_spire.png)
 
-On Spire, **00** contains Towline #7. **01** contains Kite #4 and Fallow 160 #5. Tab from #7 to #4 and press Down to inspect #5. The pointer stays on #7 until the host handles a new selection. Shift+Tab moves back.
+On Spire, **Towline #7** fires first at **00**. With that tile focused, press Tab to reach Kite #4 and Down to inspect Fallow 160 #5. Shift+Tab moves back.
 
-![Four added motors under 00, a crossed-out Kite under 01 and the selected release under 37](stage_strip_busy.png)
+![The white outline surrounds Fallow 160 while the mint pointer stays on Towline](stage_strip_focus.png)
 
-Four Sprit boosters join Towline at **00**. Their installed IDs run from #8 through #11. The pointer marks Fallow 160 #5 at **37** while the hover readout describes Kite #4 at **01**. The strip leaves out unused stage numbers. The inspector shows the first five events on its current page and the selected part’s stage in the entry field.
+**After 00 · 2 together** means that Kite fires and Fallow 160 releases in the same stage, **01**. Moving focus leaves #7 selected.
+
+![Five motors at 00, a crossed-out Kite at 01 and the selected release at 37](stage_strip_busy.png)
+
+Four Sprit boosters, #8 through #11, join Towline at **00**. Inspect any of those five motors to see **First · 5 together**. The hover card shows why the sequence skips **01**. Kite is **Off**, so the selected release at **37** reads **After 00** when you inspect it. The inspector shows the first five actions on this page and the selected part’s stage in the entry field.
 
 ## Connect the assembly floor
 
-- Instantiate `res://client/sandbox/stage_strip/strip.gd` as a 66 × 476 Control. Anchor it inside the lower right of the vehicle view, above the camera surface and below modal overlays. Leave room to the left for the readout and keep the axis guide clear. Unused space above short stacks passes pointer input to the view.
-- Call `present(library.bench)` with the live Plan after loading, changing bay, editing, selecting, undoing or redoing. The strip reads installed motors and release joints in the same order as the inspector. It groups them by ascending stage, then sorts by installed ID. Blank designs and parts without stage events leave the strip empty.
-- Connect `selected(part_id: int)` to the host’s selection handler. Resolve that installed ID on the current bench, present the selection, open the inspector’s **Stages** tab and refresh the strip. Only the host changes the selection. All edits stay in the existing inspector.
+- Instantiate [strip.gd](../../../client/sandbox/stage_strip/strip.gd) as a 66 × 476 Control at the lower right of the vehicle view, above the camera surface and below modal overlays. Leave room on the left for the card and keep the axis guide clear. Unused space above short stacks passes pointer input to the view.
+- Call `present(library.bench)` with the live Plan after loading, changing bay, editing, selecting, undoing or redoing. The strip lists the same installed motors and release joints as the [inspector](../../../client/drafting/inspector.gd). It sorts by stage, then installed ID. Unused numbers have no rows. A design without stage events leaves the strip empty. If every event is off, all tiles remain and **First** disappears.
+- Connect `selected(part_id: int)` to the host’s selection handler. Resolve the installed ID on the current bench, select the part, open the inspector’s **Stages** tab and refresh the strip. Only the host changes selection. All edits stay in the inspector. Hover and focus leave the draft unchanged.
+
+The strip describes the inspector’s plan. Flight determines which joints can separate and which motors remain attached after each release.
+
+For a manual check after integration, select Towline #7 on Spire. Enter `2` under **Stage number for selection** and press **Apply**. The pointer should stay on #7, **First** should move to **01** and #7 should say **After 01**. Choose **Undo** to restore **First** to **00**.
 
 ## Reproduce
 
@@ -34,8 +42,11 @@ python3 tools/check.py --suite stage_strip --phase-timeout 0 --jobs 1
 python3 tools/check.py --suite stage_strip --phase-timeout 0 --jobs 1 --rendered
 ```
 
-The clean `assembly_day` baseline passed 122 checks on `9aa3feb`. With the client unchanged, the new suite first failed at `STAGE_STRIP.component` because the strip was absent. The component passed 61 checks headless and 63 with the two screenshots. The keyboard checks run separately from those pictures.
+The clean `assembly_day` baseline passed 122 checks on `9aa3feb`. The original test first failed at `STAGE_STRIP.component` because the strip was absent. The first version passed 61 checks headless and 63 with two captures.
 
-The regression compares the visible list with the inspector, tests click and keyboard requests against unchanged draft snapshots, then checks a reorder and undo. It also covers a blank design, a pod without stage events and Swift.
+On `ca96f2c`, the expanded suite exposed 13 failures in 83 checks. The first was `STAGE_STRIP.spire.first`, which found no marker for **00**. The revised strip passed 83 checks headless. The rendered run passed 86 checks, including all three captures above.
 
-The long-list fixture has 21 events. Wheel input scrolls the strip without moving the camera. Home and End reach the first and last tiles, and Tab visits every installed event. The largest stage, `9223372036854775807`, wraps across lines in the narrow heading and appears in full in the readout.
+The suite compares the strip with the inspector and checks that mouse and keyboard requests preserve the draft. It covers a blank design, a pod without stage events, Swift and two 21-event lists.
+
+- In the first list, scrolling leaves the camera still. Home and End reach the first and last tiles. Tab visits every event. The stage number `9223372036854775807` wraps in its heading and appears in full on the card.
+- In the second, only the release at that highest number is active. End focuses it. Enabling Kite at **37** moves **First** there while the release stays in view with **After 37**. Undo restores the original order. Disabling the release removes **First** and keeps the **Off** card visible.

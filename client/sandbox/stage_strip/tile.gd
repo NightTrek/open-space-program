@@ -15,7 +15,7 @@ var _active: bool
 var _chosen := false
 
 
-func _init(data: Dictionary) -> void:
+func _init(data: Dictionary, order: String) -> void:
 	part_id = data.id
 	_release = data.release
 	_active = data.enabled
@@ -25,6 +25,8 @@ func _init(data: Dictionary) -> void:
 	focus_mode = FOCUS_ALL
 	var operation := "Drop" if _release else "Fire"
 	hint = "Stage %02d   ·   %s%s\n%s   #%d" % [data.stage, operation, "" if _active else "   ·   Off", data.name, part_id]
+	if _active:
+		hint += "\n" + order
 	accessibility_name = hint.replace("\n", ", ")
 	add_theme_stylebox_override("normal", UI.box(Color("2b3943"), 3, SHADE))
 	add_theme_stylebox_override("hover", UI.box(Color("3c505e"), 3, STEEL))

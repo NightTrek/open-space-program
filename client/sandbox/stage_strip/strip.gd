@@ -72,11 +72,14 @@ func present(bench) -> void:
 		tile.mark(tile.part_id == _choice)
 		if restore and tile.part_id == restore:
 			tile.grab_focus()
+			# The rebuilt list still has the previous scroll offset until layout.
+			if replace:
+				_reveal.call_deferred(tile)
 		elif not restore and tile.part_id == _choice:
 			_reveal.call_deferred(tile)
 
 
-func _header(stage: int, y: float) -> float:
+func _header(stage: int, y: float, first: bool) -> float:
 	var label := Label.new()
 	label.name = "Stage%d" % stage
 	label.mouse_filter = MOUSE_FILTER_IGNORE
@@ -84,13 +87,20 @@ func _header(stage: int, y: float) -> float:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 13)
 	label.add_theme_color_override("font_color", Color("ffd08a"))
-	label.add_theme_stylebox_override("normal", UI.box(Color("392f23"), 3, Color("88683e")))
+	var box := UI.box(Color("392f23"), 3, Color("88683e"))
+	label.add_theme_stylebox_override("normal", box)
 	var number := "%02d" % stage
 	# Keep every digit of a large stage without making the strip wider.
 	for i in range(number.length() - 6, 0, -6):
 		number = number.insert(i, "\n")
 	label.text = number
 	label.accessibility_name = "Stage %02d" % stage
+	if first:
+		var cue := UI.text(label, Rect2(0, 1, Tile.EXTENT.x, 19), "First", 13)
+		cue.name = "First"
+		cue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.content_margin_top = cue.position.y + cue.size.y
+		label.accessibility_name += ", First"
 	_rows.add_child(label)
 	label.position.y = y
 	label.size = Vector2(Tile.EXTENT.x, maxf(22, label.get_combined_minimum_size().y))
@@ -106,15 +116,28 @@ func _rebuild() -> void:
 	for item in _rows.get_children():
 		_rows.remove_child(item)
 		item.queue_free()
+	# Off hardware stays editable but does not advance the firing order.
+	var active := {}
+	for event in _events:
+		if event.enabled:
+			active[event.stage] = active.get(event.stage, 0) + 1
 	var y := 0.0
 	var stage := -1
+	var previous := -1
+	var order := ""
 	for data in _events:
 		if stage != data.stage:
 			stage = data.stage
 			if y:
 				y += 4
-			y += _header(stage, y) + 1
-		var tile := Tile.new(data)
+			var count: int = active.get(stage, 0)
+			y += _header(stage, y, count > 0 and previous < 0) + 1
+			if count > 0:
+				order = "First" if previous < 0 else "After %02d" % previous
+				if count > 1:
+					order += "   ·   %d together" % count
+				previous = stage
+		var tile := Tile.new(data, order)
 		tile.position.y = y
 		_rows.add_child(tile)
 		if _tiles:
@@ -146,7 +169,7 @@ func _travel(event: InputEvent) -> void:
 
 
 func _reveal(tile: Tile) -> void:
-	if not is_instance_valid(tile) or not tile.is_visible_in_tree():
+	if not is_instance_valid(tile) or not tile.is_visible_in_tree() or (_focus and tile != _focus):
 		return
 	_scroll.ensure_control_visible(tile)
 	if tile == _tiles[0]:

@@ -9,6 +9,7 @@
   ],
   "screenshots": {
     "STAGE_STRIP.render.stage_strip_spire": "stage_strip_spire.png",
+    "STAGE_STRIP.render.stage_strip_focus": "stage_strip_focus.png",
     "STAGE_STRIP.render.stage_strip_busy": "stage_strip_busy.png"
   }
 }
