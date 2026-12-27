@@ -15,6 +15,8 @@ These workflows are optional. [Existing contributor instructions](../AGENTS.md) 
 | Who owns this task? | `python3 tools/dev.py packet M50-01` | A local work brief with overlaps, links and draft commands. Check live ownership separately. |
 | What did I affect? | `python3 tools/dev.py review` | Plans checks from staged, unstaged and untracked paths. It runs none of them. |
 | Can I reproduce the journey? | `python3 tools/dev.py focus sandbox_day` | One isolated multi-session test. Add `--rendered` for visual assertions and images. |
+| Can I see a failed phase before the run ends? | `python3 -B tools/live_check.py --suite sandbox_day --phase-timeout 0` | [Separate the private log from the first observed failure](early-feedback.md#try-it). A quiet run still needs its exit code and report. This example uses the CI watchdog setting. |
+| Can an observation fool a proof? | `python3 -B verification/propellant/test_check.py` | Replay [an observation regression](../verification/propellant/README.md#check-the-observations-without-godot) with Python alone. |
 | Which experiment groups can I run? | `python3 tools/dev.py proof --list` | Lists groups and rerun commands. Use `proof --all --prove` for every registered local replay, control and Z3 model. |
 | Did guarded handoffs survive retries? | `python3 tools/dev.py exercise --agents 7` | Compares a synthetic, serial handoff and scheduling trace to its known outcomes. |
 | Does the production entry point work? | `python3 tools/dev.py self-test` | Runs the game headlessly in a disposable profile. Use `--log FILE` for a new private log. |
@@ -24,6 +26,8 @@ These workflows are optional. [Existing contributor instructions](../AGENTS.md) 
 The quick path runs child checks without inherited Git environment variables or global and system Git configuration. This keeps disposable repositories separate from an index supplied by a Git hook. It discovers `test_*.py` recursively under `tools/` and `verification/` in separate interpreters. It also checks the task graph and runs the context audit. An audit warning is advisory. Python tests can skip platform-specific cases. Rerun a listed script directly to see per-test details and local diagnostics. A failed command does not hide later results. The legacy game verifier runs its own selected Python checks. Use both routes to cover the developer tools and the game.
 
 For local setup on Linux, `python3 tools/doctor.py --json` inspects prerequisites. Before a long run, `python3 tools/journey_card.py sandbox_day` lists the planned phases and capture names. After a failure, use `python3 tools/first_failure.py reports/checks-sandbox_day.json` or the matching rendered file. It reads saved JSON in registry order. The evidence reader also inspects image files. Full runs use `checks.json` and `rendered.json` inside the run folder. A focused run uses `checks-SUITE.json` or `rendered-SUITE.json` unless you set `--report`.
+
+For a run in progress, [the optional live viewer](early-feedback.md) can surface a failed phase before other journeys finish. Standard output carries at most one hint. Keep standard error private and drain it or redirect it to a new file. Parallel workers can finish out of order. An earlier phase in the saved report may therefore differ from the first hint. Inspect the suggested command and use a fresh report path so the original evidence survives. Let the original run finish.
 
 To verify production alone, run `python3 tools/dev.py self-test` from a trusted checkout. It runs `godot --headless -- --self-test` in a fresh player profile and checks the process exit and log. It does not write a receipt or replace either test mode. A shell with only `HOME` overridden can still write Godot logs and caches to inherited XDG directories.
 
@@ -85,6 +89,12 @@ python3 -B verification/review/check.py --mutant
 The first four should succeed with their dependencies available. `proof --list` is a catalogue. Plain `proof` retains the original replay selection. `--all` adds docking, editor history and review receipts. `--prove` also requires the Z3 catalogue, including the review model. The final control should exit **1** and identify the earlier self-test incorrectly completing a retry. Exit 2, a missing solver or an arbitrary exception is a failed experiment. The [review model](../verification/review/README.md) contains the expected trace. The [main catalogue](../verification/README.md) explains the separate flight and claim models, including numerical limitations.
 
 A credible claim names the property and domain, feasible starting state, model bounds, solver result, deliberately broken control, production observation and remaining assumptions. A safety claim such as “a stale result cannot complete a bundle” does not guarantee eventual completion. An unsatisfiable negation is useful when the premises are satisfiable. A finite state exploration covers its defined abstraction. The bridge to the application needs a separate test. Include model changes and any new assumptions in the review.
+
+### Check a measurement before trusting the proof
+
+In the [propellant replay](../verification/propellant/README.md#check-the-observations-without-godot), the test `test_numerically_equal_ids_are_still_wrong` changes the first integer ID in a copy of the observed part rows from `1` to `True` (JSON `true`). Python’s list comparison treats the two values as equal. An unchanged total mass cannot detect this substitution either. The [regression test](../verification/propellant/test_check.py) checks the identity at every phase, accepts a numeric mass and challenges the exact carry-over during separation. Use `python3 -B verification/propellant/test_check.py` for the recorded example. Use `python3 -B verification/propellant/check.py --json` with Godot to compare fresh observations against the independent reference.
+
+For your own change, name a value the model assumes is genuine, supply one wrong value that would otherwise compare equal and show which check catches it. Record the model assumptions separately from what was observed.
 
 ## Read evidence
 

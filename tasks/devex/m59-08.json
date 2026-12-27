@@ -1,0 +1,17 @@
+{
+  "id": "M59-08",
+  "title": "Connect early diagnostics and verification examples to the contributor guide",
+  "goal": "QA-02",
+  "needs": [
+    "M59-04",
+    "M59-06",
+    "M59-07"
+  ],
+  "paths": [
+    "docs/developer-experience.md",
+    "docs/proposals/review-practice.md",
+    "tools/devtools/test_guide.py"
+  ],
+  "accept": "Show how to find the live viewer, distinguish saved order from observation order and try a real observation regression offline. Catch stale suite names and broken local references without running commands from the guides. Document the observed tradeoffs in the optional pilot and leave all CI settings and requirements unchanged.",
+  "issue": 219
+}
