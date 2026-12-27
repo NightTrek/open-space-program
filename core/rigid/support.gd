@@ -10,9 +10,18 @@ static func grounded(s: Dictionary, rows: Dictionary, mass: Dictionary) -> bool:
 		return false
 	var radius := F.norm(s.position_m)
 	var normal := F.vector(F.rotate(F.conjugate(s.attitude_q), F.scale(s.position_m, 1.0 / radius)))
-	var lowest := Contact.clearance(rows, mass, normal, s.controls.gear)
+	var height: float = radius - s.environment.radius_m
+	# Preserve the original projection for manual restraints and old saves.
+	if _touching(height, Contact.clearance(rows, mass, normal, s.controls.gear)):
+		return true
+	# Contact.solve normalizes after conversion to Vector3. A captured hull
+	# can rest on that plane even if the raw projection leaves a tiny gap.
+	return s.secured and _touching(height, Contact.clearance(rows, mass, normal.normalized(), s.controls.gear))
+
+
+static func _touching(height: float, lowest: float) -> bool:
 	# Positions are doubles. Local catalogue dimensions are Godot floats.
-	return radius - s.environment.radius_m + lowest <= 1.2e-7 * maxf(1.0, absf(lowest))
+	return height + lowest <= 1.2e-7 * maxf(1.0, absf(lowest))
 
 
 static func engage(s: Dictionary, mass: Dictionary) -> void:
