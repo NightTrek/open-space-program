@@ -2,6 +2,6 @@
   "suite": "anchored_air",
   "script": "rigid/anchored_air.gd",
   "phases": [
-    {"id": "anchored_air", "checks": 153}
+    {"id": "anchored_air", "checks": 160}
   ]
 }

@@ -24,6 +24,8 @@ func _initialize() -> void:
 	_warp()
 	_aircraft()
 	_touchdown()
+	_tilted_touchdown()
+	_manual_edge()
 	_still_and_vacuum()
 	_compatibility()
 	print("DONE ", count)
@@ -251,6 +253,39 @@ func _touchdown() -> void:
 	check("held.auto_restore", restored.restore(c.snapshot()), true)
 	check("held.resume", c.advance(40000.0) and restored.advance(40000.0), true)
 	check("held.auto_replay", c.snapshot() == restored.snapshot(), true)
+
+
+func _tilted_touchdown() -> void:
+	# A tilted box lands on an edge. The contact solver corrects penetration
+	# along the unit normal, which can differ from its float conversion.
+	var half := deg_to_rad(21.0) / 2.0
+	var c := make([part(1, "block")], {"position_m": [0.0, R + 4.0, 0.0],
+		"velocity_mps": [0.0, -10.0, 0.0], "attitude_q": [sin(half), 0.0, 0.0, cos(half)]})
+	check("held.tilt.capture", c.command("secure_on_contact", 1.0) and c.advance(1.0) and c.state.secured, true)
+	var saved := c.snapshot()
+	var copy := Craft.new(Reference)
+	check("held.tilt.reload", copy.restore(saved) and copy.snapshot() == saved, true)
+	# Move the anchor with the box so only ground clearance can reject it.
+	var raised := saved.duplicate(true)
+	raised.position_m[1] += 0.000001
+	raised.anchor.p = raised.position_m.duplicate()
+	check("held.tilt.airborne", Craft.new(Reference).restore(raised), false)
+
+
+func _manual_edge() -> void:
+	# Manual restraints can sit exactly at the original float projection.
+	# This is the stored height of a spar secured using that projection.
+	var spar := part(1, "spar_800", Vector3.ZERO, 1, 0, 1.0, Basis(Vector3.RIGHT, PI / 4))
+	var half := deg_to_rad(38.8) / 2.0
+	var c := Craft.new()
+	check("held.manual.setup", c.configure({"parts": [spar]}, {"environment": VACUUM,
+		"position_m": [0.0, R + 0.6382836103439331, 0.0],
+		"attitude_q": [sin(half), 0.0, 0.0, cos(half)]}), true)
+	check("held.manual.pad", c.state.phase, "pad")
+	check("held.manual.secure", c.command("secure"), true)
+	var saved: Dictionary = Wire.decode(JSON.parse_string(JSON.stringify(Wire.encode(c.snapshot()))))
+	var copy := Craft.new()
+	check("held.manual.reload", saved.secured and copy.restore(saved) and copy.snapshot() == saved, true)
 
 
 func _still_and_vacuum() -> void:
