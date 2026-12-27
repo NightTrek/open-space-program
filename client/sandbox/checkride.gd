@@ -25,6 +25,8 @@ static func _journey(app, tree: SceneTree) -> String:
 	var saved := {}
 	var sight := {}
 	var before_map := {}
+	var rollout := {}
+	var inspecting := false
 	var before_pair := {}
 	var steps := [
 		["AssemblyFloor/Toolbar/Engineering", "Workshop"],
@@ -36,6 +38,8 @@ static func _journey(app, tree: SceneTree) -> String:
 		["Workshop/Analysis", "Workshop"], ["Workshop/Overlay/Loads", "Workshop"],
 		["Workshop/LoadPaths/Next", "Workshop"], ["Workshop/LoadPaths/Back", "Workshop"],
 		["Nav/Save", "Workshop"], ["Workshop/Fly", "Range"],
+		["FlightView/Top/Map", "Range"], ["FlightView/Top/Map", "Range"],
+		["FlightView/Top/Details", "Range"], ["Nav/Flight", "Range"], ["FlightView/Top/Details", "Range"],
 		["Range/Measure", "Range"], ["Range/Report/Focus6", "Range"], ["Range/Report/Structure", "Range"],
 		["Range/LoadPaths/Watch", "Range"], ["Range/LoadPaths/Back", "Range"],
 		["Range/Power/Departure", "Range"], ["Range/Departure/West", "Range"], ["Range/Departure/Back", "Range"],
@@ -90,6 +94,9 @@ static func _journey(app, tree: SceneTree) -> String:
 			await tree.process_frame
 		if app.page != steps[index][1]:
 			return "Wrong page after " + id
+		if id.begins_with("FlightView/") or id == "Nav/Flight":
+			if app.panels.Range.rate != 0.0 or app.session.snapshot() != rollout:
+				return "Flight changed while switching instruments"
 		match id:
 			"AssemblyFloor/Toolbar/Engineering":
 				if not app.panels.Workshop.inspector.is_visible_in_tree() or not app.nav.visible:
@@ -166,6 +173,18 @@ static func _journey(app, tree: SceneTree) -> String:
 			"Workshop/Fly":
 				if not app.panels.Range.sky.visible or app.panels.Range.chart.visible:
 					return "Rollout opened the previous vehicle's map"
+				rollout = app.session.snapshot().duplicate(true)
+			"FlightView/Top/Map":
+				inspecting = not inspecting
+				var wide := app.get_node("Range/Chart/OrbitalView") as Control
+				if wide.is_visible_in_tree() != inspecting or app.panels.Range.sky.visible == inspecting:
+					return "Map switch did not change the flight view"
+			"FlightView/Top/Details", "Nav/Flight":
+				var compact := id == "Nav/Flight"
+				if app.get_node("FlightView/Exterior/Dial").is_visible_in_tree() != compact:
+					return "Wrong attitude instrument after " + id
+				if app.get_node("Range/Power").is_visible_in_tree() == compact:
+					return "Wrong flight controls after " + id
 			"Range/Aircraft/Pattern":
 				var runway = app.get_node("Range/Aircraft")
 				if not runway.is_visible_in_tree() or runway.reading.is_empty() or app.session.line.aircraft().active():
