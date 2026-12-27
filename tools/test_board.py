@@ -65,6 +65,32 @@ class BoardTests(unittest.TestCase):
         self.assertNotIn("status", first)
         self.assertEqual(board.index(self.items, stream=io.StringIO("[]"))["comments"], 0)
 
+    def test_hidden_release_is_still_the_latest_comment(self):
+        hidden = ("Review notes <!-- private-example\r\nOpen-Orbit-Task: NAV-1\r\n"
+                  "Open-Orbit-Update release\r\n-->")
+        rows = [dict(self.row, id=103, body=hidden), self.row]
+        result = board.index(self.items, stream=io.StringIO(json.dumps(rows)))
+        first = result["tasks"]["NAV-1"]
+        self.assertEqual(first["last_comment"], board.ISSUES + "37#issuecomment-103")
+        self.assertEqual(first["last_notice"], {"event": "claim", "url": board.ISSUES + "37#issuecomment-102"})
+        self.assertNotIn("private-", json.dumps(result))
+
+    def test_visible_task_and_update_survive_neighboring_comments(self):
+        body = ("Open-Orbit-Task: NAV-1\nNotes <!-- one --> <!-- two\n"
+                "Open-Orbit-Update release\n-->Open-Orbit-Update blocked\n"
+                "Open-Orbit-Update review\nMore <!-- three\nOpen-Orbit-Update complete\n-->")
+        result = board.index(self.items, stream=io.StringIO(json.dumps(dict(self.row, body=body))))
+        self.assertEqual(result["tasks"]["NAV-1"]["last_notice"],
+                         {"event": "review", "url": board.ISSUES + "37#issuecomment-102"})
+
+    def test_comments_cannot_turn_a_fragment_into_an_update(self):
+        for text in ("release<!-- -->d", "rel<!-- -->ease", "release <!-- --> later"):
+            with self.subTest(text=text):
+                body = "Open-Orbit-Task NAV-1\nOpen-Orbit-Update " + text
+                rows = [self.row, dict(self.row, id=103, body=body)]
+                result = board.index(self.items, stream=io.StringIO(json.dumps(rows)))
+                self.assertEqual(result["tasks"]["NAV-1"]["last_notice"]["event"], "claim")
+
     def test_draft_round_trip_and_review_is_deliberate(self):
         for event in board.EVENTS:
             draft = board.draft(self.items["NAV-1"], event, base="CF8ca68f", pr=51)
