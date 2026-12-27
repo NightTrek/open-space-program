@@ -4,20 +4,26 @@
   "phases": [
     {
       "id": "parts_tray",
-      "checks": 70
+      "checks": 116
     }
   ],
   "rendered": [
     "PROGRAM.tray.models.first",
     "PROGRAM.tray.models.search",
     "PROGRAM.tray.models.power",
+    "PROGRAM.tray.models.capsules",
+    "PROGRAM.tray.models.cockpits",
     "PROGRAM.tray.coverage.first",
     "PROGRAM.tray.coverage.search",
-    "PROGRAM.tray.coverage.power"
+    "PROGRAM.tray.coverage.power",
+    "PROGRAM.tray.coverage.capsules",
+    "PROGRAM.tray.coverage.cockpits"
   ],
   "screenshots": {
     "PROGRAM.tray.png.first": "tray_first.png",
     "PROGRAM.tray.png.search": "tray_search.png",
-    "PROGRAM.tray.png.power": "tray_power.png"
+    "PROGRAM.tray.png.power": "tray_power.png",
+    "PROGRAM.tray.png.capsules": "tray_capsules.png",
+    "PROGRAM.tray.png.cockpits": "tray_cockpits.png"
   }
 }

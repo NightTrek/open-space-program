@@ -103,7 +103,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _get_drag_data(_at: Vector2) -> Variant:
-	if part.is_empty():
+	if part.is_empty() or disabled or not is_visible_in_tree():
 		return null
 	var ghost := Label.new()
 	ghost.text = "  " + part.name + "  "

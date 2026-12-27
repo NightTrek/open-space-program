@@ -118,6 +118,7 @@ func _exercise() -> void:
 	_placement()
 	await _reset_filters()
 	check("no_other_commands", [choices.size(), help.size()], [3, 3])
+	await _starters()
 	check("unchanged", store.snapshot() == original, true)
 	check("session", current_scene.session.snapshot() == workshop, true)
 	check("no_files", files == DirAccess.get_files_at("user://"), true)
@@ -189,20 +190,24 @@ func _tap(path: String, code := MOUSE_BUTTON_LEFT) -> void:
 	_mouse(at, code, false)
 
 
-func _cancel_drag() -> void:
-	var tile = app.get_node("Part2")
+func _begin_drag(tile: Button) -> void:
 	var at: Vector2 = tile.get_global_rect().get_center()
 	_move(at)
 	_mouse(at, MOUSE_BUTTON_LEFT, true)
 	await process_frame
 	_move(at + Vector2.RIGHT * 26, Vector2.RIGHT * 26)
 	await process_frame
-	check("dragging", root.gui_is_dragging(), true)
-	check("payload", root.gui_get_drag_data(), {"source": "hardware", "part_id": tile.part.id})
+
+
+func _cancel_drag(prefix := "", before := 2) -> void:
+	var tile = app.get_node("Part2")
+	await _begin_drag(tile)
+	check(prefix + "dragging", root.gui_is_dragging(), true)
+	check(prefix + "payload", root.gui_get_drag_data(), {"source": "hardware", "part_id": tile.part.id})
 	await press(KEY_ESCAPE)
-	check("cancelled", root.gui_is_dragging(), false)
+	check(prefix + "cancelled", root.gui_is_dragging(), false)
 	_mouse(Vector2(1020, 114), MOUSE_BUTTON_LEFT, false)
-	check("no_drag_choice", choices.size(), 2)
+	check(prefix + "no_drag_choice", choices.size(), before)
 
 
 func _browse() -> void:
@@ -335,6 +340,107 @@ func _reset_filters() -> void:
 	check("reset.focus", root.gui_get_focus_owner() == owner, true)
 	_hover("Part0")
 	check("reset.selection", [_tiles()[0].chosen, _description().contains("Place first part")], [true, true])
+
+
+func _starters() -> void:
+	var full: Array = app.results.duplicate()
+	app.set_part("")
+	await _starter_page("vertical", "capsule", "pod", full)
+	await _starter_page("horizontal", "cockpit", "swift_cockpit", full)
+	app.reset_filters("horizontal")
+	await _cancel_drag("starter.", 3)
+	var disabled: Button = app.get_node("Part2")
+	disabled.disabled = true
+	_tap("Part2", MOUSE_BUTTON_RIGHT)
+	await _begin_drag(disabled)
+	check("starter.disabled_drag", root.gui_is_dragging(), false)
+	if root.gui_is_dragging():
+		await press(KEY_ESCAPE)
+	_mouse(Vector2(1020, 114), MOUSE_BUTTON_LEFT, false)
+	disabled.disabled = false
+	_tap("Part23")
+	_tap("Part23", MOUSE_BUTTON_RIGHT)
+	check("starter.no_hidden_actions", [choices.size(), help.size(), app.picked], [3, 3, ""])
+	app.focus_search()
+	await press(KEY_DOWN)
+	await press(KEY_ENTER)
+	check("starter.preview", [choices.back(), choices.size(), app.get_node("BrowseAll").visible],
+		["swift_cockpit", 4, true])
+	app.finish_start()
+	check("starter.install", [app.results == full, _tiles().size(), app.get_node("Part1").chosen], [true, 24, true])
+	check("starter.focus_id", app.get_node("Part1").has_focus(), true)
+	app.reset_filters("vertical")
+	_tap("GroupAll")
+	check("starter.all", [app.results == full, _tiles().size(), app.get_node("GroupAll").active], [true, 24, true])
+	_tap("Next")
+	app.finish_start()
+	check("starter.keep_page", app.start, 24)
+	app.reset_filters("horizontal")
+	_tap("GroupEngines")
+	_tap("Next")
+	app.finish_start()
+	check("starter.keep_category", [app.results == Catalog.search("", "Engines"), app.start], [true, 24])
+	app.reset_filters("vertical")
+	await text_in("Search", "swift")
+	app.finish_start()
+	check("starter.keep_query", [app.results == Catalog.search("swift"), app.get_node("Search").text,
+		app.get_node("BrowseAll").visible], [true, "swift", false])
+	app.focus_search()
+	await press(KEY_BACKSPACE)
+	check("starter.clear_query", [app.results == full, _tiles().size()], [true, 24])
+	app.reset_filters("horizontal")
+	await text_in("Search", "zznomatch")
+	await press(KEY_DOWN)
+	check("starter.empty", app.get_node("Clear").has_focus(), true)
+	await press(KEY_ENTER)
+	check("starter.clear", [app.results == full, app.get_node("Search").has_focus()], [true, true])
+
+
+func _starter_page(bay: String, shape: String, lead: String, full: Array) -> void:
+	# Only change the studio's presentation. The session must still contain Spire.
+	current_scene.panels.Workshop.studio.present({"name": "", "bay": bay, "parts": []}, 0)
+	var tag := shape + "s"
+	var expected := Catalog.all().values().filter(func(p): return p.shape == shape)
+	_move(Vector2(820, 120))
+	app.get_node("Part23").grab_focus()
+	app.reset_filters(bay)
+	var tiles := _tiles()
+	check(tag + ".opening", [app.get_node("Heading").text, tiles.size(), tiles[0].part.id],
+		[tag.capitalize(), expected.size(), lead])
+	check(tag + ".shown", tiles.map(func(tile): return tile.part) == expected, true)
+	check(tag + ".prefix", app.results.slice(0, expected.size()) == expected, true)
+	var ids: Array = app.results.map(func(p): return p.id)
+	var known := Catalog.all().keys()
+	ids.sort()
+	known.sort()
+	check(tag + ".unique", ids == known, true)
+	check(tag + ".fallback", tiles[0].has_focus(), true)
+	check(tag + ".paging", [app.get_node("Prev").disabled, app.get_node("Next").disabled,
+		app.get_node("Page").visible, app.get_node("GroupAll").active], [true, true, false, false])
+	check(tag + ".hits", _missed(), [])
+	_hover("Part0")
+	check(tag + ".hover", _description().contains(Catalog.get_part(lead).name), true)
+	await _frame(tag)
+	var actors: Array = app._models._actors
+	check(tag + ".actors", actors.filter(func(a): return a.visible or a.mesh != null).size(), expected.size())
+	_tap("Part0", MOUSE_BUTTON_WHEEL_DOWN)
+	check(tag + ".wheel", [app.start, tiles[0].part.id], [0, lead])
+	_tap("Part0", MOUSE_BUTTON_WHEEL_UP)
+	app.focus_search()
+	await press(KEY_DOWN)
+	await press(KEY_END)
+	await press(KEY_PAGEDOWN)
+	check(tag + ".end", [app.start, tiles.back().has_focus()], [0, true])
+	var browse: Button = app.get_node("BrowseAll")
+	check(tag + ".action", [browse.visible, browse.text], [true, "Browse all %d parts" % full.size()])
+	await press(KEY_TAB)
+	check(tag + ".tab", browse.has_focus(), true)
+	if bay == "vertical":
+		await press(KEY_ENTER)
+	else:
+		_tap("BrowseAll")
+	check(tag + ".expand", [app.results == full, browse.visible, _tiles().size(), tiles[0].has_focus()],
+		[true, false, 24, true])
 
 
 func _projection(tag: String) -> void:

@@ -26,6 +26,7 @@ var start := 0
 var picked := ""
 var _hint := ""
 var _category := ""
+var _starter_count := 0
 var _tiles: Array[Tile] = []
 var _groups: Array[Group] = []
 var _models := Models.new()
@@ -76,6 +77,10 @@ func _ready() -> void:
 	_models.position = Vector2(40.5, 73.5)
 	_models.size = Vector2(222, 576)
 	add_child(_models)
+	var browse := Button.new()
+	_add(browse, "BrowseAll", "Browse all %d parts" % Catalog.all().size(), Rect2(43, 0, 217, 36), Color("475565"))
+	browse.text = browse.accessibility_name
+	browse.pressed.connect(finish_start)
 	var page := _label("Page", Rect2(77, 651, 149, 34), "", 14)
 	page.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for delta in [-1, 1]:
@@ -163,9 +168,23 @@ func _first_result() -> void:
 		$Clear.grab_focus()
 
 
-func reset_filters() -> void:
+func reset_filters(starting_bay := "") -> void:
 	$Search.text = ""
+	_filter("", starting_bay)
+
+
+func finish_start() -> void:
+	if not _starter_count:
+		return
+	var owner := get_viewport().gui_get_focus_owner()
+	var id: String = owner.part.id if owner is Tile and owner.get_parent() == self else ""
 	_filter("")
+	if id:
+		for tile in _tiles:
+			if tile.visible and tile.part.id == id:
+				tile.grab_focus()
+				return
+		_first_result()
 
 
 func _clear() -> void:
@@ -173,8 +192,9 @@ func _clear() -> void:
 	focus_search()
 
 
-func _filter(category: String) -> void:
+func _filter(category: String, starting_bay := "") -> void:
 	_category = category
+	_starter_count = 0
 	start = 0
 	var query: String = $Search.text.strip_edges()
 	results = Catalog.search(query, category)
@@ -184,9 +204,18 @@ func _filter(category: String) -> void:
 			var part := Catalog.get_part(FIRST[i])
 			if part:
 				results.push_front(part)
+		# The short page is a prefix of the full list, never a restriction
+		# on search, categories or the allowed first part.
+		if starting_bay in ["vertical", "horizontal"]:
+			var shape := "capsule" if starting_bay == "vertical" else "cockpit"
+			var starters := results.filter(func(part): return part.shape == shape)
+			_starter_count = mini(PAGE, starters.size())
+			results = starters + results.filter(func(part): return part.shape != shape)
 	$Heading.text = category if category else "All parts"
+	if _starter_count:
+		$Heading.text = "Capsules" if starting_bay == "vertical" else "Cockpits"
 	for group in _groups:
-		group.active = group.category == category
+		group.active = not _starter_count and group.category == category
 		group.queue_redraw()
 	_refresh()
 
@@ -204,31 +233,49 @@ func set_part(part_id: String, hint: String = "") -> void:
 
 
 func _choose(tile: Tile) -> void:
+	if not tile.is_visible_in_tree() or tile.disabled:
+		return
 	set_part(tile.part.id)
 	choose.emit(picked)
 
 
+func _count() -> int:
+	return _starter_count if _starter_count else results.size()
+
+
 func _refresh() -> void:
+	var owner := get_viewport().gui_get_focus_owner()
+	var total := _count()
 	for i in PAGE:
-		_tiles[i].bind(results[start + i] if start + i < results.size() else {}, picked, _hint)
+		_tiles[i].bind(results[start + i] if start + i < total else {}, picked, _hint)
 	_models.present(_tiles)
 	$Empty.visible = results.is_empty()
 	$Clear.visible = results.is_empty()
+	$BrowseAll.visible = _starter_count > 0
+	if _starter_count:
+		$BrowseAll.position.y = minf(651, _tiles[_starter_count - 1].get_rect().end.y + 11)
+	$Page.visible = not _starter_count
+	$Prev.visible = not _starter_count
+	$Next.visible = not _starter_count
 	$Prev.disabled = start == 0
-	$Next.disabled = start + PAGE >= results.size()
-	$Page.text = "%d–%d of %d" % [start + 1, mini(start + PAGE, results.size()), results.size()] if results else "0 parts"
+	$Next.disabled = start + PAGE >= total
+	$Page.text = "%d–%d of %d" % [start + 1, mini(start + PAGE, total), total] if total else "0 parts"
 	if _source is Tile:
 		_describe(_source)
+	if owner and is_ancestor_of(owner) and not owner.is_visible_in_tree() and is_visible_in_tree():
+		_first_result()
 
 
 func _scroll(step: int) -> void:
-	if step > 0 and start + PAGE >= results.size():
+	if _starter_count or (step > 0 and start + PAGE >= results.size()):
 		return
 	start = maxi(0, start + step)
 	_refresh()
 
 
 func _input_tile(event: InputEvent, index: int) -> void:
+	if not _tiles[index].is_visible_in_tree() or _tiles[index].disabled:
+		return
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_RIGHT: inspect_part.emit(_tiles[index].part.id)
@@ -239,6 +286,7 @@ func _input_tile(event: InputEvent, index: int) -> void:
 	if not event is InputEventKey or not event.pressed:
 		return
 	var target := start + index
+	var last := _count() - 1
 	if event.keycode == KEY_MENU or (event.keycode == KEY_F10 and event.shift_pressed):
 		if not event.echo:
 			inspect_part.emit(_tiles[index].part.id)
@@ -252,9 +300,9 @@ func _input_tile(event: InputEvent, index: int) -> void:
 		KEY_PAGEUP: target -= PAGE
 		KEY_PAGEDOWN: target += PAGE
 		KEY_HOME: target = 0
-		KEY_END: target = results.size() - 1
+		KEY_END: target = last
 		_: return
-	target = clampi(target, 0, results.size() - 1)
+	target = clampi(target, 0, last)
 	if target < start or target >= start + PAGE:
 		start = target - target % PAGE
 		_refresh()
