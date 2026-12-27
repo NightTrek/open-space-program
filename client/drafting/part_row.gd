@@ -2,6 +2,7 @@ extends Button
 ## Compact vector profiles remain sharp at non-integer desktop scales.
 const Catalog = preload("res://core/parts/catalog.gd")
 const UI = preload("res://client/program/palette.gd")
+const Style = preload("res://client/drafting/workshop_style.gd")
 const Sites = preload("res://client/drafting/sites.gd")
 var part := {}
 var pinned := false
@@ -30,7 +31,7 @@ func bind(data: Dictionary, active: bool, favourite: bool, site := {}) -> void:
 	tooltip_text = "%s   /   %s\n%s\n%s   ·   %.2f m long\nChoose to preview or drag onto the vehicle." % [
 		part.name, part.id, subtitle, part.material.capitalize(), part.length_m]
 	accessibility_name = part.name + ", " + subtitle
-	UI.paint(self, UI.SELECTED if active else UI.ROW)
+	Style.row(self, active)
 	queue_redraw()
 
 
@@ -58,7 +59,6 @@ func _draw() -> void:
 	var hue: Color = part.accent
 	var fg := UI.LIME if chosen else UI.TEXT
 	var secondary := UI.TEXT if chosen else UI.SUB
-	draw_style_box(UI.box(UI.DARK, 4), Rect2(7, 5, 40, 40))
 	if chosen:
 		draw_rect(Rect2(1, 8, 3, 34), UI.LIME)
 	var label := str(part.name)
