@@ -336,6 +336,125 @@ func _mixed(time_first: bool) -> void:
 		and saved.nodes[0].forward_mps > 0.0 and saved.nodes[0].outward_mps == 1.25, true)
 
 
+func _stale_marker(mode: String) -> void:
+	var tag := "stale." + mode
+	await _schedule()
+	desk.pick_node("node-3")
+	enter("Horizon", "800")
+	if mode == "changed":
+		enter("Epoch", "94.750")
+	await settle()
+	var prior: Dictionary = desk.trace
+	if mode != "out":
+		enter("Epoch", "-1" if mode == "negative" else ".")
+		await settle()
+	var out := "." if mode in ["out", "both"] else "1.250"
+	enter("Outward", out)
+	await settle()
+	var fields: Dictionary = desk.ui.fields
+	var epoch := "90.0" if mode == "out" else ("-1" if mode == "negative" else ".")
+	if mode == "same":
+		# A genuine held forecast is still editable until the craft moves.
+		var held: Dictionary = desk.plot.handle("forward_mps")
+		if held:
+			drag(held.at + desk.plot.position, held.unit * 15.0)
+		await settle()
+		check(tag + ".held", is_same(prior, desk.trace) and desk.plot.tag.contains("Last valid")
+			and desk.editing.forward_mps > 12.5 and fields.Epoch.text == "." and fields.Outward.text == out, true)
+	var model: Dictionary = desk.editing.duplicate()
+	await _complete(tag)
+	var saved := burns.snapshot()
+	var body := ship.snapshot()
+	check(tag + ".owner", desk.selected_id == "node-3" and desk.ui.nodes.selected == 1
+		and desk.editing == model and fields.Epoch.text == epoch and fields.Outward.text == out, true)
+	# A new estimate of the queue is not the previous local forecast, even
+	# if its saved node happens to have the same id and epoch.
+	var handle: Dictionary = desk.plot.handle("forward_mps")
+	check(tag + ".scheduled", desk.proposed() == saved.nodes and desk.plot.tag.contains("Scheduled burns only")
+		and desk.plot.marker.is_empty() and desk.plot.handles.is_empty() and not desk.warning.is_empty(), true)
+	tap("Preview")
+	check(tag + ".blocked", not desk.working(), true)
+	if desk.working():
+		tap("Preview")
+	if handle:
+		drag(handle.at + desk.plot.position, handle.unit * 15.0)
+	await settle()
+	check(tag + ".keep", desk.editing == model and fields.Epoch.text == epoch and fields.Outward.text == out, true)
+	if mode in ["out", "changed"]:
+		drag(_tick(90.0), Vector2(60, 0))
+		await settle()
+		check(tag + ".tick", desk.editing == model and fields.Epoch.text == epoch and fields.Outward.text == out, true)
+	tap("Apply")
+	check(tag + ".unchanged_after_apply", actions.is_empty() and burns.snapshot() == saved and ship.snapshot() == body, true)
+	if mode == "changed":
+		enter("Epoch", "94.750")
+		await settle()
+		check(tag + ".repair", desk.plot.marker.get("epoch_s") == 94.75 and not desk.plot.handles.is_empty()
+			and desk.editing.outward_mps == 1.25 and desk.warning.is_empty(), true)
+		tap("Apply")
+		var rows := burns.snapshot().nodes as Array
+		check(tag + ".save", actions == ["edit"] and rows.size() == 2 and rows[0] == saved.nodes[0]
+			and rows[1].id == "node-3" and rows[1].epoch_s == 94.75 and rows[1].outward_mps == 1.25, true)
+
+
+func _late_pull() -> void:
+	await _schedule()
+	desk.pick_node("node-3")
+	await settle()
+	var handle: Dictionary = desk.plot.handle("forward_mps")
+	var at: Vector2 = handle.at + desk.plot.position
+	var delta: Vector2 = handle.unit * 15.0
+	mouse(at, MOUSE_BUTTON_LEFT, true)
+	check("stale.pull.down", not desk.plot._pull.is_empty(), true)
+	enter("Outward", ".")
+	await settle()
+	move(at + delta, delta)
+	mouse(at + delta, MOUSE_BUTTON_LEFT, false)
+	await settle()
+	check("stale.pull.keep", desk.ui.fields.Outward.text == "." and desk.editing.forward_mps == 12.5
+		and not desk.warning.is_empty(), true)
+
+
+func _tick(epoch: float) -> Vector2:
+	var bar = desk.ui.ruler
+	return bar.global_position - desk.global_position + Vector2(bar._pixel(epoch), 36)
+
+
+func _changed_capture(mode: String) -> void:
+	var tag := "capture." + mode
+	await _schedule()
+	enter("Horizon", "800")
+	await settle()
+	var handle: Dictionary = desk.plot.handle("forward_mps")
+	var tick := mode == "ruler"
+	var at: Vector2 = _tick(20.0) if tick else handle.at + desk.plot.position
+	var delta: Vector2 = Vector2(60, 0) if tick else handle.unit * 15.0
+	mouse(at, MOUSE_BUTTON_LEFT, true)
+	check(tag + ".down", desk.ui.ruler._dragging if tick else not desk.plot._pull.is_empty(), true)
+	var source := mode == "source"
+	if source:
+		var saved := burns.snapshot()
+		burns = Queue.new()
+		check(tag + ".replace", burns.restore(saved, ship), true)
+		refresh()
+	else:
+		step(30.0)
+	await settle()
+	var current := burns.snapshot()
+	actions.clear()
+	move(at + delta, delta)
+	mouse(at + delta, MOUSE_BUTTON_LEFT, false)
+	await settle()
+	check(tag + ".unchanged", desk.selected_id == ("node-1" if source else "node-2")
+		and not desk.has_burn_edit() and desk.editing == current.nodes.front()
+		and actions.is_empty() and burns.snapshot() == current, true)
+	if tick:
+		drag(_tick(90.0), Vector2(60, 0))
+		await settle()
+		check(tag + ".fresh", desk.selected_id == "node-3" and desk.editing.epoch_s > 90.0
+			and desk.dirty and actions.is_empty() and burns.snapshot() == current, true)
+
+
 func run() -> void:
 	var book := Deck.Workshop.new()
 	var line = book.line
@@ -359,6 +478,11 @@ func run() -> void:
 	await _unfinished_epoch()
 	await _mixed(true)
 	await _mixed(false)
+	for mode in ["out", "both", "changed", "negative", "same"]:
+		await _stale_marker(mode)
+	await _late_pull()
+	for mode in ["row", "source", "ruler"]:
+		await _changed_capture(mode)
 	desk.queue_free()
 	await process_frame
 	print("DONE ", checks)

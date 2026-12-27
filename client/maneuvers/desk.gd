@@ -212,6 +212,10 @@ func present(craft, burns, others: Array = [], playing := false, message := "") 
 	# A successful command can carry a launch reminder on the pad.
 	var requested := _pending in ["add","edit","remove","undo","replace","clear"]
 	if revised or (accepted and requested):
+		# A drag captured against the old queue must not steer its successor.
+		if plot._pull:
+			plot._release()
+		ui.ruler._dragging = false
 		if initial or requested or not has_burn_edit():
 			_select(_choice(previous))
 		elif selected_id and not reading.nodes.any(func(n): return n.id==selected_id):
@@ -254,6 +258,10 @@ func _revise(hold_plot := false) -> void:
 func pick_node(id: String) -> void:
 	if not reading.nodes.any(func(n): return n.id==id):
 		return
+	# A partial field may leave the numeric draft clean. Pressing its own
+	# tick to drag must not reload the saved row before the first motion.
+	if id==selected_id and ui.ruler._dragging and _invalid_burn():
+		return
 	_select(id)
 	ui.tab("Burn")
 	ui.list_nodes()
@@ -272,6 +280,10 @@ func new_burn(epoch := -1.0) -> void:
 
 func drag_component(key: String, value: float) -> void:
 	var hold := key!="epoch_s" and _hold_epoch()
+	if not hold and _invalid_burn():
+		return
+	if key!="epoch_s" and plot.marker.get("id")!=editing.id:
+		return
 	editing[key] = value
 	dirty = true
 	if hold:
@@ -383,6 +395,10 @@ func _accept(result: Dictionary, finite: bool) -> void:
 	physical = finite
 	_forecast_at = reading.now_s
 	var active := selected_id if selected_id else ("draft" if dirty else "")
+	# A fresh estimate of the saved queue cannot supply handles for
+	# unfinished fields, even when the saved epoch happens to match.
+	if _invalid_burn():
+		active = ""
 	plot.receive(ship.state,trace,active,_recenter,_refresh)
 	_refresh = false
 	_recenter = false

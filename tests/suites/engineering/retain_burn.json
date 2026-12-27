@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "retain_burn",
-      "checks": 96
+      "checks": 151
     }
   ],
   "screenshots": {
