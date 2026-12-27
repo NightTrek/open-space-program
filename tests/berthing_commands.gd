@@ -221,7 +221,7 @@ func run() -> void:
 	initial_bounds = _bounds()
 	check("pair", [flight.reading.primary_name, flight.reading.target_name, line.berth_ids(), flight.camera_name()],
 		["Plover", "Beacon House", [2,3], "Exterior"])
-	check("primary", [_ink("Play"), _ink("Guide")], [UI.SEA.to_html(false), UI.EDGE.to_html(false)])
+	check("primary", [_ink("Play"), _ink("Guide")], [UI.PRIMARY.to_html(false), UI.EDGE.to_html(false)])
 	check("groups", [initial_bounds[3].position.x - initial_bounds[2].end.x,
 		initial_bounds[9].position.x - initial_bounds[8].end.x], [22.0,22.0])
 	await _review("ready", "Manual", 0.0, "Manual steering. Set inputs or choose Guide in, then Play or Advance.")
