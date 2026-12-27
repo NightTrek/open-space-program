@@ -107,6 +107,18 @@ func run() -> void:
 	var popup: Color = category.get_popup().get_theme_stylebox("panel").bg_color
 	check("menu.popup", popup.s < 0.20, true)
 	check("menu.vertical", _marked("Vertical") and not _marked("Horizontal"), true)
+	var save_design: Button = app.get_node("Workshop/SaveDesign")
+	save_design.grab_focus()
+	var from_save := save_design.has_focus()
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_TAB
+		event.shift_pressed = true
+		event.pressed = down
+		root.push_input(event, true)
+		await process_frame
+	check("menu.library_tab", from_save and root.gui_get_focus_owner() == files, true)
+	check("menu.library_focus_text", _contrast(files.get_theme_color("font_focus_color"), steel) >= 4.5, true)
 	files.grab_focus()
 	await capture("workshop_controls")
 	await press(KEY_ENTER)
