@@ -1,0 +1,23 @@
+{
+  "suite": "approach_menu",
+  "script": "approach_menu.gd",
+  "phases": [
+    {"id": "approach_menu", "checks": 46}
+  ],
+  "rendered": [
+    "APPROACH_MENU.approach_draft.legible.0",
+    "APPROACH_MENU.approach_draft.legible.1",
+    "APPROACH_MENU.approach_draft.legible.2",
+    "APPROACH_MENU.approach_replace.legible.0",
+    "APPROACH_MENU.approach_replace.legible.1",
+    "APPROACH_MENU.approach_replace.legible.2",
+    "APPROACH_MENU.approach_armed.legible.0",
+    "APPROACH_MENU.approach_armed.legible.1",
+    "APPROACH_MENU.approach_armed.legible.2"
+  ],
+  "screenshots": {
+    "APPROACH_MENU.render.approach_draft": "approach_draft.png",
+    "APPROACH_MENU.render.approach_replace": "approach_replace.png",
+    "APPROACH_MENU.render.approach_armed": "approach_armed.png"
+  }
+}

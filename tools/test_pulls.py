@@ -3,7 +3,7 @@ import io
 import json
 import unittest
 
-from pulls import announce, read_pulls, report
+from pulls import announce, notice_lines, read_pulls, report
 from work.graph import validate
 
 
@@ -77,6 +77,69 @@ class PublicBoardTests(unittest.TestCase):
         self.assertNotIn("private-label", json.dumps(data))
         self.assertEqual(data["unrecognized"], [7])
         self.assertEqual(data["announced"], {"NAV-1": [7], "SHIP-1": [8]})
+
+    def test_hidden_markers_do_not_announce_work(self):
+        hidden = ("Review notes <!-- private-example\nOpen-Orbit-Task NAV-2\n"
+                  "Open-Orbit-Task: SHIP-1 private-label\n-->")
+        result = self.from_rows([dict(number=9, branch="topic", body=hidden)])
+        self.assertEqual(result["no_task"], [9])
+        self.assertEqual(result["announced"], {})
+        self.assertEqual(result["unrecognized"], [])
+        self.assertNotIn("private-", json.dumps(result))
+
+    def test_multiple_comments_preserve_original_column_zero(self):
+        body = ("Open-Orbit-Task NAV-1\r\n  Notes <!-- one --> more <!-- two\r\n"
+                "Open-Orbit-Task: NAV-2\r\n--> <!-- three\r\n"
+                "```\r\nOpen-Orbit-Task NAV-2\r\n-->Open-Orbit-Task NAV-2\r\n"
+                "<!-- four -->Open-Orbit-Task NAV-2\r\nOpen-Orbit-<!-- -->Task NAV-2\r\n"
+                "Open-Orbit-Task<!-- --> NAV-2\r\nOpen-Orbit-Task: SHIP-1")
+        self.assertEqual(announce(dict(body=body)), {"NAV-1", "SHIP-1"})
+
+    def test_literal_openers_cannot_hide_following_markers(self):
+        for example in ("Use `<!--` to start", "Use ``a ` <!--`` here", r"Escaped \<!--",
+                        r"Use \``<!--`", r"Use `<!--\`", r"Use `C:\`` <!-- here`",
+                        "    Example <!--", "\tExample <!--", "> Quote <!--",
+                        "````text\n<!--\n````", "  ~~~\nExample <!--\n~~~"):
+            with self.subTest(example=example):
+                body = example + "\nOpen-Orbit-Task NAV-1"
+                self.assertEqual(announce(dict(body=body)), {"NAV-1"})
+
+    def test_only_visible_notices_survive_code_and_comment_boundaries(self):
+        claim = "Open-Orbit-Task NAV-1\nOpen-Orbit-Update claim"
+        sample = "Open-Orbit-Task SHIP-1\nOpen-Orbit-Update release"
+        for example in ("    <!--\n", f"   <!--\n{sample}\n    -->\n",
+                        f"Notes\n    <!--\n{sample}\n-->\n", "Notes\n\n    <!--\n",
+                        f"Notes\n    Explain <!-- example\n{sample}\n-->\n",
+                        f"Notes\n\tExplain <!-- example\n{sample}\n-->\n",
+                        "Notes\n\n    Explain <!-- example\n",
+                        f"~~~\n    ~~~\n{sample}\n~~~", "~~~\n   ~~~",
+                        f"Use `C:\\` here. <!-- sample `draft`\n{sample}\n-->\n",
+                        f"Use ``C:\\`` here. <!-- sample ``draft``\n{sample}\n-->\n",
+                        f"Escaped \\`<!-- sample `draft`\n{sample}\n-->\n"):
+            with self.subTest(example=example):
+                body = example + "\n" + claim
+                markers = [line for line in notice_lines(body) if line.startswith("Open-Orbit-")]
+                self.assertEqual(markers, claim.splitlines())
+
+    def test_literal_and_real_openers_on_one_line(self):
+        body = ("Use `<!--` here <!-- sample\nOpen-Orbit-Task NAV-2\n-->\n"
+                "Open-Orbit-Task: NAV-1\nMore ` unmatched <!-- unfinished\nOpen-Orbit-Task SHIP-1")
+        self.assertEqual(announce(dict(body=body)), {"NAV-1"})
+
+    def test_visible_links_survive_literal_and_multiline_openers(self):
+        body = "Use `<!--` here\nPR #87 <!-- #88\n#89 -->PR #90"
+        visible = "\n".join(notice_lines(body))
+        self.assertIn("PR #87", visible)
+        self.assertIn("PR #90", visible)
+        self.assertNotIn("#88", visible)
+        self.assertNotIn("#89", visible)
+        self.assertNotIn("<!--", visible)
+
+    def test_comments_preserve_complete_task_tokens_only(self):
+        body = ("Open-Orbit-Task NAV-1 <!-- NAV-2 --> SHIP-1\n"
+                "Open-Orbit-Task NAV-2<!-- example -->0\nOpen-Orbit-Task NAV-<!-- -->2")
+        result = self.from_rows([dict(number=1, body=body)])
+        self.assertEqual(result["announced"], {"NAV-1": [1], "SHIP-1": [1]})
 
     def test_empty_and_malformed_input(self):
         self.assertEqual(self.from_rows([[]])["ready_without_notice"], ["NAV-1", "SHIP-1"])

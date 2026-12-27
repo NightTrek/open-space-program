@@ -78,6 +78,15 @@ def validate(run, bay, rendered):
             sys.exit(f"Invalid {label} timing fields at {action}.")
 
 
+def check_flask(bay, action, state):
+    # browse.gd clicks Part0 on both visits. Agreement alone can hide a wrong pick.
+    for field in ("picked", "inspector", "chosen", "preview", "ids"):
+        expected = "flask" if field in ("picked", "inspector") else ["flask"]
+        actual = state[field][:1] if field == "ids" else state[field]
+        if actual != expected:
+            sys.exit(f"Invalid {bay} at {action}. {field} expected {expected}, got {actual}.")
+
+
 def compare(paths):
     try:
         headless, drawn = (json.loads(path.read_text(encoding="utf-8")) for path in paths)
@@ -96,6 +105,10 @@ def compare(paths):
         for left, right in zip(a["trace"], b["trace"], strict=True):
             if left[:2] != right[:2] or left[2]["meshes"] != right[2]["meshes"]:
                 sys.exit(f"First mismatch in {bay} at {left[0]}\n{left}\n{right}")
+            if left[0] in ("cold.preview", "warm.preview"):
+                check_flask(bay, left[0], left[1])
+    for bay in BAYS:
+        a, b = headless[bay], drawn[bay]
         print(bay, "final", a["trace"][-1][1]["picked"], a["trace"][-1][2], b["trace"][-1][2])
     print("bay action dispatch_us(headless/drawn) next_frame_us(headless/drawn) post_draw_us calls")
     for bay in BAYS:

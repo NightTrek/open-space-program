@@ -8,6 +8,7 @@ const F = preload("res://core/rigid/frame.gd")
 const IDS := ["Epoch","Forward","Outward","Normal"]
 const FIELDS := ["epoch_s","forward_mps","outward_mps","normal_mps"]
 const TABS := ["Burn","Target","Results"]
+const TAB_HELP := ["Edit the burn schedule.", "Review a transfer.", "Inspect delivered impulse and propellant use."]
 const COLUMNS := [890,1013,1136]
 var desk
 var ruler := Ruler.new()
@@ -31,6 +32,18 @@ func _label(parent: Control, id: String, rect: Rect2, copy := "", px := 14, colo
 
 func _button(parent: Control, id: String, rect: Rect2, copy: String, action: Callable, accent := false, px := 15) -> void:
 	buttons[id] = UI.button(parent,id,rect,copy,action,accent,px)
+
+
+func _help(button: Button, detail: String) -> void:
+	button.tooltip_text = detail
+	button.accessibility_description = detail
+
+
+func _primary(button: Button, active: bool) -> void:
+	var fill := UI.PRIMARY if active else UI.EDGE
+	var normal := button.get_theme_stylebox("normal") as StyleBoxFlat
+	if normal.bg_color != fill:
+		UI.paint(button, fill, UI.DARK if active else UI.TEXT)
 
 
 func _field(parent: Control, id: String, rect: Rect2, initial := "") -> LineEdit:
@@ -60,6 +73,14 @@ func _ready() -> void:
 	for i in TABS.size():
 		var id: String = TABS[i]
 		_button(self,id,Rect2(COLUMNS[i],82,116,36),id,tab.bind(id))
+		buttons[id].toggle_mode = true
+		var mark := ColorRect.new()
+		mark.name = "Selection"
+		mark.position = Vector2(14, 30)
+		mark.size = Vector2(88, 2)
+		mark.color = UI.LIME
+		mark.mouse_filter = MOUSE_FILTER_IGNORE
+		buttons[id].add_child(mark)
 		var page := Control.new()
 		page.size = size
 		page.mouse_filter = MOUSE_FILTER_IGNORE
@@ -147,9 +168,8 @@ func _summary() -> void:
 	duration.text_changed.connect(func(_v): desk.horizon_changed())
 	duration.text_submitted.connect(func(_v): desk.horizon_changed())
 	_button(self,"Preview",Rect2(890,631,177,38),"Rehearse",func():desk.start_work("preview"))
-	buttons.Preview.tooltip_text = "Run a separate physical simulation, including steering and propellant loss."
 	_button(self,"Arm",Rect2(1075,631,177,38),"Arm schedule",desk.toggle_arm,true)
-	_label(self,"guidance",Rect2(891,674,360,24),"",13,UI.SUB)
+	_label(self,"guidance",Rect2(891,671,360,38),"",13,UI.TEXT).add_theme_constant_override("line_spacing", 0)
 
 
 func _time_controls() -> void:
@@ -182,12 +202,19 @@ func camera_changed() -> void:
 
 func tab(id: String) -> void:
 	if current==id:
+		buttons[id].set_pressed_no_signal(true)
 		return
 	current = id
-	for key in TABS:
+	for i in TABS.size():
+		var key: String = TABS[i]
 		var active: bool = key==id
 		pages[key].visible = active
-		UI.paint(buttons[key],Color("1a4b50") if active else UI.EDGE,UI.SEA if active else UI.TEXT)
+		var button: Button = buttons[key]
+		button.set_pressed_no_signal(active)
+		button.get_node("Selection").visible = active
+		button.accessibility_name = key + (", selected" if active else "")
+		_help(button, button.accessibility_name + ". " + TAB_HELP[i])
+		UI.paint(button, UI.SELECTED if active else UI.EDGE, UI.LIME if active else UI.TEXT)
 	if desk.reading:
 		refresh()
 
@@ -293,11 +320,11 @@ func _transfer() -> void:
 	buttons.UsePair.disabled = not desk.solution or desk.firing()
 	var count: int = desk.solution.get("nodes", []).size()
 	buttons.UsePair.text = "Use %d burns" % count if count > 2 else "Use both burns"
-	var detail := "Replace the saved schedule. Undo restores the previous draft."
+	var detail := "Replace the schedule with the proposed burns. Undo restores the previous schedule."
 	for i in range(1, count - 1):
 		var mid: Dictionary = desk.solution.nodes[i]
 		detail += "\nCorrection %d   T+%.2f s    /    %.2f m/s" % [i, mid.epoch_s, _magnitude(mid)]
-	buttons.UsePair.tooltip_text = detail
+	_help(buttons.UsePair, detail)
 	labels.correction.visible = count > 2
 	labels.arrival.position.y = 390 if count > 2 else 368
 	if count == 3:
@@ -327,7 +354,7 @@ func _transfer() -> void:
 	labels.near.text = "Closest approach     "+Titles.distance(meet.distance_m) if meet else "Select a companion to compare paths."
 	labels.speed.text = "Relative speed    %.3f m/s"%meet.speed_mps if meet else "Keep another vehicle in flight to plot a transfer."
 	labels.departure.text = "Choose a departure and flight duration."
-	labels.arrival.text = "Using both burns replaces the saved schedule."
+	labels.arrival.text = "Adopting both burns replaces the schedule."
 	if desk.solution:
 		var result := "Velocity match" if desk.solution.converged else "Best intercept"
 		labels.near.text = "%s   /   %s miss"%[result,Titles.distance(meet.distance_m)]
@@ -375,6 +402,57 @@ func _totals() -> void:
 	labels.power.text = "Thrust   %.1f kN     ·     Wheels   %.1f N·m"%[r.thrust_n/1000.0,r.wheel_nm]
 
 
+func _guidance(r: Dictionary, active: bool) -> void:
+	var stop := "Stop the current forecast. The flight and schedule stay unchanged."
+	_help(buttons.Preview, stop if active else "Rehearse the forecast on a copy, including steering and propellant use.")
+	_help(buttons.Solve, stop if active else "Plot a transfer to the selected companion on copies of both flights.")
+	var pending: bool = desk.dirty or not desk.solution.is_empty()
+	var firing: bool = desk.firing()
+	var protected_burn: bool = firing and desk.selected_id == r.active_id
+	var apply: String = buttons.Apply.text
+	var apply_tip := "Choose %s to put this burn on the schedule." % apply
+	if protected_burn:
+		apply_tip = "Disarm to interrupt the firing burn before changing the schedule."
+	elif r.armed and not firing:
+		apply_tip += " Applying this change disarms the schedule."
+	_help(buttons.Apply, apply_tip)
+	_primary(buttons.Apply, not protected_burn and (desk.dirty or not desk.selected_id) and not desk.solution)
+	_primary(buttons.UsePair, not desk.solution.is_empty() and not firing)
+	_primary(buttons.Solve, not active and not desk.solution)
+	_primary(buttons.Arm, r.armed or not pending)
+
+	# A forecast may put another node first. Read the actual next command.
+	var first := "No burns scheduled"
+	if r.nodes:
+		var node: Dictionary = r.nodes.front()
+		var state := "Firing" if firing else ("Armed" if r.armed else "First scheduled")
+		first = "%s   ·   T+%.2f s   ·   %.3f m/s" % [state, node.epoch_s, _magnitude(node)]
+	var arm := "Arm the scheduled burns only. Guidance takes control when time advances."
+	var next := "Arm schedule gives guidance control."
+	var page := "Target" if desk.solution else "Burn"
+	var action: String = buttons.UsePair.text if desk.solution else apply
+	if current != page:
+		action = page + " → " + action
+	if desk.solution:
+		next = "Choose %s to replace the schedule." % action
+	elif desk.dirty and desk.selected_id:
+		next = "Forecast edit only. Choose %s to apply." % action
+	elif desk.dirty:
+		next = "Draft in forecast only. Choose %s." % action
+	elif not r.nodes:
+		next = "Choose %s to schedule this draft." % action
+	if firing:
+		arm = "Interrupt this burn and record the delivered impulse in Results. Later burns stay scheduled."
+		next = "Disarm interrupts this burn and records progress."
+	elif r.armed:
+		arm = "Disarm before ignition to return control and keep the scheduled burns."
+		next = "Choose %s to apply and disarm." % action if pending else "Play or advance to fly. Disarm keeps the schedule."
+	elif not r.nodes:
+		arm = "Schedule a burn before arming."
+	labels.guidance.text = first + "\n" + next
+	_help(buttons.Arm, arm + "\n" + first + ("\n" + next if pending and not firing else ""))
+
+
 func refresh() -> void:
 	var r: Dictionary = desk.reading
 	if not r:
@@ -397,11 +475,6 @@ func refresh() -> void:
 	labels.delta.text = "Δv    %.3f m/s    ·    "%_magnitude(desk.editing)
 	labels.delta.text += "Unapplied" if desk.dirty else ("Scheduled" if desk.selected_id else "Draft")
 	labels.count.text = "%d scheduled    /    %d flown"%[r.nodes.size(),r.history.size()]
-	labels.guidance.text = "Arming follows the saved schedule only."
-	if r.armed:
-		labels.guidance.text = "Guidance has control. Play or advance to fly."
-	elif desk.dirty or desk.solution:
-		labels.guidance.text = "Save your edits before arming."
 	labels.hint.text = "Pick a point on the path or time ruler to draft a burn. Drag a tick to move a burn."
 	if desk.dirty or desk.selected_id:
 		labels.hint.text = "Drag a signed handle to change Δv. Hold Shift for finer steps or Ctrl for larger ones."
@@ -425,7 +498,8 @@ func refresh() -> void:
 	labels.hint.add_theme_color_override("font_color",UI.SUN if desk.warning else UI.SUB)
 	ruler.queue_redraw()
 	_totals()
-	if current=="Target":
+	if current=="Target" or desk.solution:
 		_transfer()
+	_guidance(r, active)
 	if current=="Results":
 		_progress()

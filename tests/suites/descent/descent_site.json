@@ -1,0 +1,16 @@
+{
+  "suite": "descent_site",
+  "script": "descent/descent_site.gd",
+  "phases": [
+    {"id": "descent_site_entry", "checks": 32},
+    {"id": "descent_site_aim", "checks": 21}
+  ],
+  "rendered": [
+    "DESCENT_DAY.descent_site.legible.0",
+    "DESCENT_DAY.descent_site.legible.1",
+    "DESCENT_DAY.descent_site.legible.2"
+  ],
+  "screenshots": {
+    "DESCENT_DAY.render.descent_site": "descent_site.png"
+  }
+}

@@ -44,6 +44,7 @@ var _buttons := {}
 var _colors := {}
 var _interval: LineEdit
 var _notice := 0
+var _invalid := ""
 
 
 func _label(key: String, rect: Rect2, initial := "", points := 15, color := UI.TEXT, right := false) -> Label:
@@ -60,22 +61,26 @@ func _button(id: String, rect: Rect2, title: String, action: Callable, accent :=
 	return button
 
 
+func _surface(rect: Rect2, color := UI.PANEL) -> void:
+	UI.panel(self, rect, color).add_theme_stylebox_override("panel", UI.box(color, 6))
+
+
 func _ready() -> void:
 	size = Vector2(1280, 724)
 	var fill := ColorRect.new()
 	fill.size = size
 	fill.color = UI.DARK
 	add_child(fill)
-	UI.panel(self, Rect2(14, 8, 1252, 50))
 	_button("Return", Rect2(26, 16, 105, 34), "‹  Flight   R", back.emit)
+	_paint("Return", false)
 	_label("", Rect2(149, 12, 118, 40), "Runway", 22)
-	_label("Vessel", Rect2(268, 12, 282, 40), "", 17, UI.SEA)
+	_label("Vessel", Rect2(268, 12, 282, 40), "", 17, UI.SUB).mouse_filter = Control.MOUSE_FILTER_PASS
 	_label("Owner", Rect2(556, 12, 350, 40), "", 16, UI.TEXT, true)
 	_label("Clock", Rect2(910, 12, 211, 40), "", 16, UI.SUB, true)
 	_label("TimeMode", Rect2(1127, 12, 120, 40), "", 15, UI.SEA, true)
 	_controls()
 	_display()
-	UI.panel(self, Rect2(900, 68, 366, 544))
+	_surface(Rect2(900, 68, 366, 544))
 	_telemetry.position = Vector2(900, 68)
 	_telemetry.size = Vector2(366, 544)
 	_telemetry.name = "Telemetry"
@@ -87,8 +92,8 @@ func _ready() -> void:
 
 
 func _controls() -> void:
-	UI.panel(self, Rect2(14, 68, 278, 544))
-	_label("", Rect2(30, 78, 136, 25), "FLIGHT DIRECTOR", 13, UI.SEA)
+	_surface(Rect2(14, 68, 278, 544))
+	_label("", Rect2(30, 77, 150, 29), "Flight director", 18)
 	_label("Draft", Rect2(164, 78, 112, 25), "", 13, UI.SUB, true)
 	for i in 3:
 		var mode: String = MODES[i]
@@ -101,11 +106,16 @@ func _controls() -> void:
 		_label("", Rect2(30, y, 108, 34), field[0], 15, UI.TEXT)
 		var edit := Fields.field(self, key, Rect2(141, y, 95, 34), field[2])
 		edit.tooltip_text = field[3]
+		edit.accessibility_name = "%s (%s)" % [field[0], field[2]]
+		edit.accessibility_description = field[3]
 		edit.text_changed.connect(_edit)
 		edit.text_submitted.connect(func(_value): _engage())
 		_inputs[key] = edit
 		_label("", Rect2(244, y, 33, 34), field[2], 14, UI.SUB)
 		row += 1
+	var mark := _label("Invalid", Rect2(15, 158, 14, 34), "!", 18, UI.SUN)
+	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mark.hide()
 	_label("Direction", Rect2(30, 410, 246, 30), "", 13, UI.SUB)
 	_button("Stage", Rect2(30, 448, 246, 37), "Stage", _send.bind("stage", {}))
 	_button("Engage", Rect2(30, 496, 246, 43), "Engage circuit", _engage, true)
@@ -113,7 +123,7 @@ func _controls() -> void:
 
 
 func _display() -> void:
-	UI.panel(self, Rect2(302, 68, 588, 544), Color("091b2b"))
+	_surface(Rect2(302, 68, 588, 544), Color("20272c"))
 	_label("Nose", Rect2(318, 79, 136, 30), "", 15, UI.TEXT)
 	_label("Track", Rect2(456, 79, 151, 30), "", 15, UI.SUB)
 	_button("Horizon", Rect2(638, 77, 114, 33), "Horizon", _chart.bind(false))
@@ -135,7 +145,7 @@ func _display() -> void:
 
 
 func _time() -> void:
-	UI.panel(self, Rect2(14, 622, 1252, 88))
+	_surface(Rect2(14, 622, 1252, 88))
 	_button("Play", Rect2(28, 634, 132, 36), "Play   Space", _play)
 	_interval = Fields.field(self, "Interval", Rect2(169, 634, 87, 36), "s", "10")
 	_interval.tooltip_text = "Advance the shared clock by this number of seconds"
@@ -145,12 +155,16 @@ func _time() -> void:
 	_label("Engines", Rect2(411, 634, 415, 36), "", 15, UI.TEXT)
 	_label("Hardware", Rect2(824, 634, 423, 36), "", 15, UI.TEXT, true)
 	_label("Hint", Rect2(28, 674, 1101, 27), "", 15, UI.TEXT)
-	_button("NextNote", Rect2(1134, 674, 115, 27), "", _next_note, false, 13)
+	var action := Rect2(1134, 674, 115, 27)
+	_button("NextNote", action, "", _next_note, false, 13)
+	_button("Repair", action, "Edit field", _repair, false, 13).hide()
 
 
 func present(craft, pilot: Pilot, playing := false, issue := "", pad := {}) -> void:
 	if not craft or craft.state.is_empty():
 		return
+	if _craft != craft and is_node_ready():
+		_telemetry.summary()
 	var current := pilot.mode if pilot else ""
 	var refresh: bool = _craft != craft or _pilot != pilot or (_sent == "engage" and not issue)
 	refresh = refresh or (current != "" and _mode != current) or _pad != pad
@@ -177,19 +191,25 @@ func _load() -> void:
 	_notice = 0
 
 
+func _number(key: String) -> Variant:
+	var text: String = _inputs[key].text.strip_edges()
+	if not text.is_valid_float() or not is_finite(text.to_float()):
+		return null
+	# Preserve the exact bearing of an untouched field, including
+	# values that were rounded for display.
+	var original: float = _live[FIELDS[key][1]]
+	return original if text == str(original).trim_suffix(".0") else text.to_float()
+
+
 func _read() -> Dictionary:
 	if not _live:
 		return {}
 	var settings := {}
 	for key in FIELDS:
-		var text: String = _inputs[key].text.strip_edges()
-		if not text.is_valid_float() or not is_finite(text.to_float()):
+		var value: Variant = _number(key)
+		if value == null:
 			return {}
-		# Preserve the exact bearing of an untouched field, including
-		# values that were rounded for display.
-		var field: String = FIELDS[key][1]
-		var original: float = _live[field]
-		settings[field] = original if text == str(original).trim_suffix(".0") else text.to_float()
+		settings[FIELDS[key][1]] = value
 	# Even the historical strip can be a deliberate target when the
 	# departure pad is elsewhere. Never silently replace it on Apply.
 	if _pad or _live.runway != Pilot.AirData.Runway.DEFAULT:
@@ -197,10 +217,67 @@ func _read() -> Dictionary:
 	return settings if Pilot.Course.settings(settings) else {}
 
 
+func _invalid_field() -> String:
+	if not _live:
+		return ""
+	# Ask the same validator about one field at a time, in display order.
+	# A malformed later value must not mask an earlier range error.
+	for key in FIELDS:
+		var option := {}
+		option[FIELDS[key][1]] = _number(key)
+		if not Pilot.Course.settings(option):
+			return key
+	return ""
+
+
+func _correction(key: String) -> String:
+	var rule := "Enter a finite angle in degrees."
+	match key:
+		"":
+			return "Check the runway position and bearing."
+		"Altitude":
+			rule = "Enter a finite height in metres."
+		"Airspeed", "ApproachSpeed":
+			rule = "Enter finite values above 0 m/s."
+		"Heading":
+			if not _inputs.Heading.editable:
+				rule = "Choose Cruise to edit. " + rule
+		"Slope":
+			rule = "Enter a finite angle above 0° and below 90°."
+	return FIELDS[key][0] + "   ·   " + rule
+
+
+func _repair() -> void:
+	if not _invalid:
+		return
+	var field: LineEdit = _inputs[_invalid]
+	if not field.editable:
+		choose("cruise")
+	field.grab_focus()
+	field.select_all()
+
+
 func _paint(id: String, on: bool) -> void:
-	if _colors.get(id) != on:
-		UI.paint(_buttons[id], Color("1f5055") if on else UI.EDGE, UI.SEA if on else UI.TEXT)
-		_colors[id] = on
+	if _colors.get(id) == on:
+		return
+	_colors[id] = on
+	var button: Button = _buttons[id]
+	button.accessibility_name = button.text + (", selected" if on else "")
+	for state in ["normal", "hover", "pressed"]:
+		var face := UI.box({"normal":Color.TRANSPARENT, "hover":UI.ROW, "pressed":UI.DARK}[state], 2)
+		if on:
+			face.border_width_bottom = 2
+			face.border_color = UI.PRIMARY
+		button.add_theme_stylebox_override(state, face)
+	for ink in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(ink, UI.LIME if on else UI.TEXT)
+
+
+func _emphasize(id: String, on: bool) -> void:
+	if _colors.get(id) == on:
+		return
+	_colors[id] = on
+	UI.paint(_buttons[id], UI.PRIMARY if on else UI.EDGE, UI.DARK if on else UI.TEXT)
 
 
 static func _degrees(value: Variant) -> String:
@@ -228,6 +305,10 @@ func _sync() -> void:
 		_paint(mode.capitalize(), selected == mode)
 	_paint("Horizon", _director.visible)
 	_paint("Pattern", _route.visible)
+	# Emphasis only. Guidance and staging remain independent explicit commands.
+	var winged: bool = _pilot != null and reading.wing.area_m2 > 0
+	_emphasize("Stage", winged and not reading.lit and stage >= 0)
+	_emphasize("Engage", winged and reading.lit)
 	_labels.Draft.text = "PREVIEW" if preview else "ACTIVE"
 	_labels.Draft.add_theme_color_override("font_color", UI.SUN if preview else UI.SEA)
 	_labels.Vessel.text = reading.name
@@ -251,6 +332,9 @@ func _unavailable() -> void:
 	_director.hide()
 	_route.hide()
 	_telemetry.hide()
+	_paint("Horizon", false)
+	_paint("Pattern", false)
+	_emphasize("Stage", false)
 	for key in ["Nose", "Track", "NoseUp", "Slip", "Along", "Across", "Guide", "Legend",
 			"Engines", "Hardware", "Clock", "Direction"]:
 		_labels[key].text = ""
@@ -313,18 +397,19 @@ func _snapshot(preview: bool) -> void:
 
 
 func _message(preview: bool) -> void:
-	_buttons.NextNote.hide()
+	# Hiding and immediately showing the button loses keyboard focus on each note.
+	_buttons.NextNote.visible = _pilot != null and not _issue and not _draft.is_empty() and reading.warnings.size() > 1
 	if not _pilot:
 		_note("Inspecting separated hardware. Select the primary vehicle to fly.", UI.SUN)
 	elif _issue:
 		_note(_issue, UI.SUN)
 	elif not _draft:
-		_note("Enter finite values, positive speeds and a descent angle between horizontal and vertical.", UI.SUN)
+		var key := _invalid_field()
+		_note(_correction(key), UI.SUN, key)
 	elif reading.warnings:
 		var total: int = reading.warnings.size()
 		_notice %= total
 		_note(reading.warnings[_notice], UI.SUN)
-		_buttons.NextNote.visible = total > 1
 		_buttons.NextNote.text = "Next   %d/%d" % [_notice + 1, total]
 	elif reading.status == "Parked":
 		_note("Rollout complete. Brakes are set and manual control is available.", UI.SEA)
@@ -334,10 +419,26 @@ func _message(preview: bool) -> void:
 		_note("Director active. The aircraft flies through installed hardware. Take manual control at any time.", UI.SEA)
 
 
-func _note(message: String, color := UI.TEXT) -> void:
+func _note(message: String, color := UI.TEXT, key := "") -> void:
 	_labels.Hint.text = message
 	_labels.Hint.add_theme_color_override("font_color", color)
 	_labels.Hint.tooltip_text = message
+	if _invalid and key != _invalid:
+		_inputs[_invalid].accessibility_description = FIELDS[_invalid][3]
+		_inputs[_invalid].tooltip_text = FIELDS[_invalid][3]
+	_invalid = key
+	var button: Button = _buttons.Repair
+	button.visible = not key.is_empty()
+	_labels.Invalid.visible = button.visible
+	if key:
+		var field: LineEdit = _inputs[key]
+		_labels.Invalid.position.y = field.position.y
+		field.accessibility_description = message
+		field.tooltip_text = message
+		button.text = "Edit field" if field.editable else "Open Cruise"
+		button.tooltip_text = ("Edit " if field.editable else "Open Cruise to edit ") + FIELDS[key][0]
+		button.accessibility_name = button.text + ", " + FIELDS[key][0]
+		button.accessibility_description = message
 
 
 func _next_note() -> void:

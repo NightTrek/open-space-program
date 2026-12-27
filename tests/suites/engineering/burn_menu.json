@@ -1,0 +1,17 @@
+{
+  "suite": "burn_menu",
+  "script": "burn_menu.gd",
+  "phases": [
+    {
+      "id": "burn_menu",
+      "checks": 58
+    }
+  ],
+  "screenshots": {
+    "BURN_DAY.menu.render.burn_menu_draft": "burn_menu_draft.png",
+    "BURN_DAY.menu.render.burn_menu_edit": "burn_menu_edit.png",
+    "BURN_DAY.menu.render.burn_menu_transfer": "burn_menu_transfer.png",
+    "BURN_DAY.menu.render.burn_menu_armed": "burn_menu_armed.png",
+    "BURN_DAY.menu.render.burn_menu_firing": "burn_menu_firing.png"
+  }
+}

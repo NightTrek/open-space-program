@@ -626,6 +626,84 @@ class Assembly(unittest.TestCase):
         self.assertNotIn("local machine string", text)
         self.assertIn("res://tests/ship.gd", text)
 
+    def test_engine_timeout_keeps_failure_and_version_flag(self):
+        for engine in ("godot", "/opt/Flight Tools/Example User/bin/godot",
+                       "/opt/Pilot's Workshop/Godot 4/godot",
+                       "//server/Flight Tools/Example User/Godot.exe",
+                       r"C:\Flight Tools\Example User\Godot.exe"):
+            stop = subprocess.TimeoutExpired([engine, "--version"], 15, output=b"local log")
+            with self.subTest(engine=engine), patch("check.subprocess.check_output", side_effect=stop), \
+                    patch("check.print"):
+                code = check.main(["--suite", "flight", "--report", str(self.first)])
+                report = json.loads(self.first.read_text())
+                public = engine if engine == "godot" else "<local>"
+                message = str(stop).replace(repr(engine)[1:-1], public)
+                self.assertEqual(code, 1)
+                self.assertIs(report["ok"], False)
+                self.assertEqual(report["errors"], [{"phase": "engine", "problems": [message]}])
+
+    def test_phase_timeout_redacts_whole_arguments_only_in_public_copy(self):
+        flags = ["-s", "res://tests/ship.gd", "--", "leave"]
+        command = ["godot", "--path", "/opt/Flight Tools/Pilot's \"Test\" Workshop",
+                   r"--log-file=D:\Flight Logs\Example User\run.log", "filename=/srv/Flight Plans/a.gd", *flags]
+        error = check.timeout_failure("leave", subprocess.TimeoutExpired(command, 45, output=b"local log"))
+        report = self.ship | {"ok": False, "errors": [error]}
+        original = json.dumps(report)
+        save_report(self.first, report, private_paths=(Path("/opt/Flight Tools"),))
+        self.assertEqual(json.dumps(report), original)
+        public = ["godot", "--path", "<local>", "--log-file=<local>", "filename=<local>", *flags]
+        message = str(subprocess.TimeoutExpired(public, 45))
+        self.assertEqual(json.loads(self.first.read_text()), self.ship | {
+            "ok": False, "errors": [{"phase": "leave", "problems": [message]}]})
+
+    def test_nested_file_diagnostics_keep_context_and_resources(self):
+        self.assertEqual(json.loads(self.first.read_text()), self.ship)
+        paths = ["res://tests/ship.gd", "user://Flight Plans/ship.json", "https://example.org/tests/ship"]
+        message = r"""copy '/srv/First Pilot/a.gd' to --path="C:\Test Bay\Pilot's Ship\b.gd" failed"""
+        expected = """copy '<local>' to --path="<local>" failed"""
+        rows = [{"file": message, "sources": paths}, r'filename=\"\\server\Flight Plans\ship.gd\"']
+        first, *others = self.ship["cases"]
+        report = self.ship | {"cases": [first | {"actual": rows}, *others]}
+        save_report(self.first, report)
+        self.assertEqual(json.loads(self.first.read_text())["cases"][0]["actual"],
+                         [{"file": expected, "sources": paths}, r'filename=\"<local>\"'])
+
+    def test_quoted_forward_unc_keeps_flags_and_qualified_urls(self):
+        flags = ["-s", "res://tests/ship.gd", "user://Flight Plans/ship.json",
+                 "--url=https://example.org/logs", "http://example.org/ship", "//", "//server", "--version"]
+        for path in ("//server/Flight Logs/Example User/run.log", r"//server\Flight Logs/Example User/run.log",
+                     "//server/'Pilot Docs/Example User/run.log", "//server/ Flight Logs/Example User/run.log"):
+            with self.subTest(path=path):
+                stop = subprocess.TimeoutExpired(["godot", "--log-file=" + path, *flags], 45)
+                error = check.timeout_failure("leave", stop)
+                save_report(self.first, self.ship | {"ok": False, "errors": [error]})
+                expected = str(stop).replace(repr(path)[1:-1], "<local>")
+                self.assertEqual(json.loads(self.first.read_text())["errors"],
+                                 [{"phase": "leave", "problems": [expected]}])
+
+    def test_redacted_keys_preserve_all_values_and_literal_labels(self):
+        private = {"/private/one": 1, "/private/two": 2, "/private/three": 3}
+        literal = {"<local>": "first label", "<local> (2)": "second label"}
+        items = [private, private | literal, literal | private]
+        original = json.dumps(items)
+        first, *others = self.ship["cases"]
+        report = self.ship | {"cases": [first | {"actual": items}, *others]}
+        save_report(self.first, report)
+        self.assertEqual(json.dumps(items), original)
+        renamed = literal | {"<local> (3)": 1, "<local> (4)": 2, "<local> (5)": 3}
+        self.assertEqual(json.loads(self.first.read_text())["cases"][0]["actual"],
+                         [{"<local>": 1, "<local> (2)": 2, "<local> (3)": 3}, renamed, renamed])
+
+    def test_windows_directory_separator_keeps_the_next_argument(self):
+        errors = [r'file "C:\Flight Tools\Example User\" was missing',
+                  r"dir 'D:\Test Lab\Sample User\' was missing",
+                  r"dir 'D:\Pilot\'s Workshop\Sample User\' was missing",
+                  r'copy "C:\Flight Tools\Example User\" to "D:\Test Lab\Sample User\" --version']
+        save_report(self.first, self.ship | {"ok": False, "errors": errors})
+        self.assertEqual(json.loads(self.first.read_text())["errors"], [
+            'file "<local>" was missing', "dir '<local>' was missing", "dir '<local>' was missing",
+            'copy "<local>" to "<local>" --version'])
+
 
 if __name__ == "__main__":
     unittest.main()

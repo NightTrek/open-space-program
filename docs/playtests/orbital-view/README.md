@@ -38,4 +38,6 @@ The original 736 × 341 plot occupies 24.51% of the 1280 × 800 screen. Uniforml
 
 The local inspector predicts a two-body coast for the selected flight's pieces around this primary. It does not simulate a planned thrust schedule or all other flights. Use Atlas to inspect other worlds or target another flight, and Burns to rehearse engine operation.
 
-Event captions and the scale label look softer than the instrument text at 1280 × 800. The shared plot draws them at size 12 before enlargement. A follow-up in `client/projection/plot.gd` could oversample those three text draws at the plot's display scale. Check the expanded and detailed maps together if the shared layers or pointer handler change.
+## Check the enlarged labels
+
+The shared plot now samples the event names, event details and scale label at the enlarged plot's local scale. The detailed chart keeps automatic font sampling. Open the same orbit in both views and check that each caption fits its panel, the scale label is readable and the markers still coincide with the plotted events. Repeat with `python3 tools/check.py --suite plot_captions --rendered` after changing the shared plot.

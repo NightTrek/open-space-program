@@ -32,8 +32,11 @@ mesh cache size. The monitor misses short-lived allocations. `restyled` counts
 rows whose normal style changed while part ID, pin, selection and subtitle
 stayed the same. Comparison first checks that both modes have the full
 route with matching labels, ordered actions and required fields. It compares
-step identities and mesh counts in both bays before printing times. Browsing
-must leave the design intact.
+step identities and mesh counts in both bays. At `cold.preview` and
+`warm.preview`, the first visible row, selected row, shelf, inspector and
+preview must all identify Flask, even if both files agree on a different
+part. Selection errors name the bay and step. No summary or timing table
+appears until both bays pass. Browsing must leave the design intact.
 
 All times are elapsed microseconds from sending input. `filter_us` ends at
 the search signal after the shelf binds its rows. `dispatch_us` includes the
