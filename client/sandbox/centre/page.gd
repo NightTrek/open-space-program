@@ -21,7 +21,8 @@ func _ready() -> void:
 func present(workshop: Workshop) -> void:
 	_workshop = workshop
 	var book := workshop.library
-	$Site.text = "Next site    /    " + Caption.single_line(workshop.launch_site().label)
+	$Site.text = "Launch from " + Caption.single_line(workshop.launch_site().label) + "…"
+	$Site.accessibility_name = $Site.text
 	$Vertical.show_design("Vertical bay", book.preview_bay("vertical"), book.bench.bay == "vertical")
 	$Horizontal.show_design("Aircraft bay", book.preview_bay("horizontal"), book.bench.bay == "horizontal")
 	_list()
@@ -127,7 +128,7 @@ func _navigate(bay: String) -> void:
 	_order.append_array(_choices)
 	if _selected >= 0:
 		_order.append_array([$Resume, $Bearing])
-	_order.append($Back)
+	_order.append_array([$Back, $Site])
 	Fields.focus_order(_order)
 	$Horizontal.focus_neighbor_left = $Horizontal.get_path_to($Vertical)
 	$Vertical.focus_neighbor_right = $Vertical.get_path_to($Horizontal)
