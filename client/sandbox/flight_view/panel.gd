@@ -155,8 +155,12 @@ func _controls() -> void:
 
 # A long frame can outlast the navigation message's wall timer.
 # Capture it synchronously and keep it through the next complete refresh.
-func _notice_shown(message: Label) -> void:
-	if not is_visible_in_tree() or not message.visible:
+func _mirror_notice(message: Label) -> void:
+	if not is_visible_in_tree():
+		return
+	# Replacing a visible message emits no show signal. On expiry
+	# take its last text only if we missed that replacement.
+	if not message.visible and (not $Notice.visible or $Notice.text == message.text):
 		return
 	_notice_started = Engine.get_process_frames()
 	$Notice.text = message.text
@@ -199,7 +203,7 @@ func present(message: Label) -> void:
 	$Top/Climb.text = "%+.1f m/s" % s.vertical_mps
 	if message.visible:
 		if not $Notice.visible or $Notice.text != message.text:
-			_notice_shown(message)
+			_mirror_notice(message)
 	elif Engine.get_process_frames() > _notice_started + 1:
 		$Notice.hide()
 	$Watch.visible = _deck._oriel != null and _deck._oriel.watching

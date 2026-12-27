@@ -52,7 +52,7 @@ func _bind(deck: Control) -> void:
 	deck.get_node("Report").visibility_changed.connect(_report_focus)
 	_power.guide.connect(_guided)
 	var message: Label = _host.nav._message
-	message.visibility_changed.connect(_notice_shown.bind(message))
+	message.visibility_changed.connect(_mirror_notice.bind(message))
 
 
 # Power emits after validation of the target field. The deck connects
@@ -168,6 +168,13 @@ func _input(event: InputEvent) -> void:
 			and (event.ctrl_pressed or event.meta_pressed or event.alt_pressed or event.shift_pressed):
 		get_viewport().set_input_as_handled()
 		return
+	# Modified steering presses can cancel a guided flight. Let Nav
+	# keep its save shortcut, and always pass releases for held axes.
+	if event is InputEventKey and event.pressed and not focus is LineEdit and _deck.AXES.has(event.keycode):
+		var saving: bool = event.keycode == KEY_S and event.is_command_or_control_pressed()
+		if not saving and (event.ctrl_pressed or event.meta_pressed or event.alt_pressed):
+			get_viewport().set_input_as_handled()
+			return
 	if _controller_start(event, focus):
 		get_viewport().set_input_as_handled()
 		return

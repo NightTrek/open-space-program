@@ -133,6 +133,7 @@ func _notice_lifetime() -> void:
 	await press(KEY_ESCAPE)
 	app.nav.notify("Workshop saved")
 	await press(KEY_F3)
+	check("view.notice.details", not hud.visible and not notice.visible and deck.get_node("Power").is_visible_in_tree(), true)
 	_expire_toast()
 	await press(KEY_F3)
 	check("view.notice.hidden", [hud.visible, notice.visible], [true, false])
@@ -494,30 +495,60 @@ func _chords() -> void:
 	await press(KEY_F3)
 
 
-# Desktop shortcuts delivered to the game must not hand a guided
-# rocket to the manual pilot, even in the map or detailed view.
-func _guided_chords() -> void:
+func _paused_ascent():
+	await _restore_pad()
 	await click(OUT + "Guide")
 	await click(TOP + "Pause")
-	var line = app.session.line
+	return app.session.line
+
+
+# Test each shortcut on its own flight. A takeover on one axis
+# must not change the initial pilot of the next case.
+func _guided_chords() -> void:
+	var line = await _paused_ascent()
 	var before: Dictionary = app.session.snapshot()
 	check("view.chord.start", [line.control_owner(), deck.rate], ["ascent", 0.0])
 	await _chord(KEY_W, &"ctrl_pressed")
 	check("view.chord.pitch", [line.control_owner(), deck._held.is_empty()], ["ascent", true])
+	check("view.chord.pitch_same", [app.session.snapshot() == before, deck.rate], [true, 0.0])
+
+	line = await _paused_ascent()
+	before = app.session.snapshot()
+	check("view.chord.start_roll", [line.control_owner(), deck.rate], ["ascent", 0.0])
 	await press(KEY_M)
 	await _chord(KEY_A, &"alt_pressed")
 	check("view.chord.roll", [line.control_owner(), deck.chart.visible], ["ascent", true])
 	await press(KEY_M)
+	check("view.chord.roll_same", [app.session.snapshot() == before, deck.rate], [true, 0.0])
+
+	line = await _paused_ascent()
+	before = app.session.snapshot()
+	check("view.chord.start_yaw", [line.control_owner(), deck.rate], ["ascent", 0.0])
 	await press(KEY_F3)
 	await _chord(KEY_E, &"meta_pressed")
 	check("view.chord.yaw", [line.control_owner(), hud.visible], ["ascent", false])
 	await press(KEY_F3)
 	check("view.chord.observe", [app.session.snapshot() == before, deck.rate], [true, 0.0])
+
+	line = await _paused_ascent()
+	check("view.chord.start_manual", [line.control_owner(), deck.rate], ["ascent", 0.0])
 	await _key(KEY_W, true)
 	check("view.chord.manual", [line.control_owner(), line.active().state.controls.pitch], ["manual", 1.0])
+	await press(KEY_F3)
+	var target: LineEdit = deck.get_node("Power/Target")
+	for down in [true, false]:
+		await _mouse(target.get_global_rect().get_center(), down)
+	check("view.chord.editing", target.has_focus() and target.editable and not target.text.is_empty(), true)
 	await _chord(KEY_W, &"alt_pressed", false)
 	check("view.chord.neutral", [line.active().state.controls.pitch, deck._held.is_empty()], [0.0, true])
+	target.deselect()
+	await _chord(KEY_A, &"ctrl_pressed")
+	check("view.chord.select", [target.has_focus(), target.get_selected_text()], [true, target.text])
+	check("view.chord.field", [line.active().state.controls.roll, deck._held.is_empty()], [0.0, true])
+	await press(KEY_ESCAPE)
+	await press(KEY_F3)
 	await _restore_pad()
+	check("view.chord.return", hud.visible and deck.sky.is_visible_in_tree() and not deck.chart.visible and not target.has_focus(), true)
 
 
 func _stage_keys_fit(stage: Button) -> bool:
