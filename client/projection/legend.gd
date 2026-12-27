@@ -94,18 +94,26 @@ func _draw() -> void:
 	_text(Vector2(766,470),"GROUND POSITION",12,UI.SUB)
 	_text(Vector2(766,494),coordinate(value.lat_rad,"NS")+"   "+coordinate(value.lon_rad,"EW"),15,UI.TEXT)
 	_slider(value)
-	var hint := "Drag to pan    /    Wheel to zoom    /    Click to pin    /    Double-click to fit"
+	var can_sample: bool = chart.end_s>0.0
+	var gestures := PackedStringArray(["Drag to pan"])
 	if not chart.tracking:
-		hint = "Drag to pan   /   Right-drag to rotate   /   Wheel to zoom   /   Click to pin   /   Double-click to fit"
-	_text(Vector2(282,553),hint,13,UI.SUB,723)
-	_text(Vector2(282,570),"Shift + wheel adjusts the forecast",12,UI.SUB)
+		gestures.append("Right-drag to rotate")
+	gestures.append("Wheel to zoom")
+	if can_sample:
+		gestures.append("Click to pin")
+	gestures.append("Double-click to fit")
+	var gap := "    /    " if chart.tracking else "   /   "
+	_text(Vector2(282,553),gap.join(gestures),13,UI.SUB,723)
+	if can_sample:
+		_text(Vector2(282,570),"Shift + wheel adjusts the forecast",12,UI.SUB)
 	var x := 992.0
 	if chart.traces.size()>1:
 		x = _swatch(x,"Other paths",Color("b593e8"))
 	if orbit.atmosphere:
 		x = _swatch(x,"In air",UI.SUN)
 	x = _swatch(x,"Coast",UI.SEA)
-	_swatch(x,"Drag time ruler",UI.TEXT)
+	if can_sample:
+		_swatch(x,"Drag time ruler",UI.TEXT)
 
 
 func _swatch(x: float, title: String, tint: Color) -> float:
