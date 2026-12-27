@@ -105,6 +105,20 @@ func _visible(open: bool) -> bool:
 	return page.get_node(DETAILS).button_pressed == open
 
 
+func _hint_visible() -> bool:
+	var hint: Label = page.get_node_or_null("Telemetry/ScaleHint")
+	return hint != null and hint.is_visible_in_tree()
+
+
+func _hint_fits(hint: Label) -> bool:
+	if not hint or hint.text != "Hover for full values":
+		return false
+	for heading in page.telemetry.get_children():
+		if heading is Label and heading.text == "Rotation":
+			return heading.position.y == hint.position.y and heading.get_rect().end.x <= hint.position.x and _fits()
+	return false
+
+
 func _toggle(tag: String, keyboard: bool) -> void:
 	var details: Button = page.get_node(DETAILS)
 	var box := details.get_global_rect()
@@ -123,7 +137,9 @@ func _spire() -> void:
 	var details: Button = page.get_node(DETAILS)
 	check("spire.summary", _visible(false) and details.text.contains("Torque") and details.text.contains("actuators"), true)
 	check("summary.fit", _fits(), true)
+	check("scale.spire_closed", _hint_visible(), false)
 	await _toggle("open", false)
+	check("scale.spire_open", _hint_visible(), false)
 	await press(KEY_TAB)
 	check("next.control", page.get_node("Play").has_focus(), true)
 	for down in [true, false]:
@@ -214,8 +230,16 @@ func _plover() -> void:
 	check("jets.supply", telemetry.get_node("Supply").text, "%d / %.3f kg" % [r.jet_count, r.jet_fuel_kg])
 	check("jets.cost", telemetry.get_node("Used").text, "%.4f kg" % line.active().state.burned_kg)
 	check("details.fit", _fits(), true)
+	var hint: Label = telemetry.get_node_or_null("ScaleHint")
+	var request: Label = telemetry.get_node("YawRequest")
+	check("scale.live", _hint_visible() and request.tooltip_text == "%+.2f N·m" % r.request_nm[2] and
+		request.accessibility_description == request.tooltip_text, true)
+	check("scale.fit", _hint_fits(hint), true)
+	check("scale.passive", hint != null and hint.mouse_filter == Control.MOUSE_FILTER_IGNORE and
+		hint.focus_mode == Control.FOCUS_NONE and page.get_node("Advance").has_focus(), true)
 	await capture("attitude_menu_torque")
 	await _toggle("limited", false)
+	check("scale.collapsed", _hint_visible(), false)
 	check("summary.limited", page.get_node("Status").text == "Torque limited" and
 		page.get_node("Status").is_visible_in_tree(), true)
 	await click(DIAL + "Target")
@@ -271,5 +295,13 @@ func _long_arm() -> void:
 			var full := "%+.2f N·m" % value
 			check(side + "." + key, [label.text, label.tooltip_text, label.accessibility_description],
 				["%+.2f G" % (value / 1e9), full, full])
+		check(side + ".scale", _hint_visible() and details.has_focus(), true)
+		if side == "port":
+			# Keep the disclosure open while the readings change scale twice.
+			var stock := Line.new()
+			var launched := stock.launch(store.bench.snapshot())
+			if launched:
+				page.present(stock.active(), stock.attitude())
+			check("scale.ordinary", launched and _visible(true) and not _hint_visible() and details.has_focus(), true)
 	page.queue_free()
 	await process_frame

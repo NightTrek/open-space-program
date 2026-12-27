@@ -9,6 +9,7 @@ var _values := {}
 var _reading := {}
 var _details: Button
 var _toggle: Label
+var _scaled := false
 var _limits: Array[Label] = []
 var _summary: Array[Label] = []
 var _cost := []
@@ -24,7 +25,8 @@ func _label(key: String, rect: Rect2, initial := "", points := 15, color := UI.T
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label("", Rect2(16, 9, 348, 29), "Rotation", 17, UI.TEXT, false)
+	_label("", Rect2(16, 9, 135, 29), "Rotation", 17, UI.TEXT, false)
+	_label("ScaleHint", Rect2(158, 9, 206, 29), "Hover for full values", 13, UI.SUB)
 	_label("", Rect2(16, 40, 70, 24), "Axis", 13, UI.SUB, false)
 	_label("", Rect2(89, 40, 85, 24), "Error  °", 13, UI.SUB)
 	_label("", Rect2(185, 40, 83, 24), "Rate  °/s", 13, UI.SUB)
@@ -86,6 +88,7 @@ func _disclose() -> void:
 	# Shift only labels. Focus and click targets stay put, even at a running clock.
 	var expanded := _details.button_pressed
 	_toggle.text = "Hide" if expanded else "Show"
+	_values.ScaleHint.visible = expanded and _scaled
 	_details.accessibility_name = _toggle.text + " torque and actuator limits"
 	for item in _limits:
 		item.visible = expanded
@@ -113,6 +116,7 @@ func _signed(key: String, number: float, unit: String, fallback := "") -> void:
 			i += 1
 		label.text = "%+.2f%s" % [x / scale, PREFIX[i]]
 		if i:
+			_scaled = true
 			full = "%+.2f %s" % [x, unit]
 	if label.tooltip_text != full:
 		label.tooltip_text = full
@@ -122,6 +126,7 @@ func _signed(key: String, number: float, unit: String, fallback := "") -> void:
 
 func present(r: Dictionary, used: float) -> void:
 	_reading = r
+	_scaled = false
 	var missing := "—" if r.goal_q.is_empty() else ""
 	for i in 3:
 		var axis: String = AXES[i]
@@ -133,6 +138,7 @@ func present(r: Dictionary, used: float) -> void:
 		_signed(axis + "Command", r.command_nm[i], "N·m", missing)
 		_signed(axis + "Min", r.bias_nm[i] + r.negative_nm[i], "N·m")
 		_signed(axis + "Max", r.bias_nm[i] + r.positive_nm[i], "N·m")
+	_values.ScaleHint.visible = _details.button_pressed and _scaled
 	_values.Storage.text = "%.1f / %.1f N·m·s" % [F.norm(r.wheel_nms), r.wheel_capacity_nms]
 	_values.Storage.add_theme_color_override("font_color", UI.SUN if r.saturated else UI.TEXT)
 	_values.Authority.text = "%.1f / %.1f N·m" % [r.wheel_nm, r.gimbal_nm]
