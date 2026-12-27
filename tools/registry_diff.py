@@ -1,4 +1,10 @@
-"""Compare two trusted test-registry snapshots without running the game."""
+"""Compare trusted test registries without running the game.
+
+Use tests directories for full capture details. With --list-suites exports,
+unresolved lists equal counts whose underlying IDs or files cannot be compared.
+An identical result requires matching trusted revisions and visible declarations.
+Without a revision, the export cannot establish the omitted phase ranks.
+"""
 from __future__ import annotations
 
 import argparse
@@ -7,7 +13,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from suites import Registry
+from suites import Registry, read_json
 
 
 def _registry_record(registry: Registry) -> dict[str, Any]:
@@ -16,7 +22,7 @@ def _registry_record(registry: Registry) -> dict[str, Any]:
         evidence = sorted(suite.evidence)
         screenshots = [
             {"case": image.case, "filename": image.filename, "preview": image.preview}
-            for image in suite.images
+            for image in sorted(suite.images, key=lambda image: image.case)
         ]
         suites[name] = {
             "manifest": suite.manifest,
@@ -30,14 +36,11 @@ def _registry_record(registry: Registry) -> dict[str, Any]:
             "screenshots": screenshots,
             "screenshots_count": len(screenshots),
         }
-    return {"revision": registry.revision, "suites": suites}
+    return {"revision": registry.revision, "suites": suites, "has_phase_order": True}
 
 
 def _export_record(path: Path) -> dict[str, Any]:
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise ValueError(f"{path}: cannot read registry export: {exc}") from exc
+    raw = read_json(path)
     if not isinstance(raw, dict) or not isinstance(raw.get("suites"), dict):
         raise ValueError(f"{path}: expected an object with a suites mapping")
     suites = {}
@@ -85,7 +88,7 @@ def _export_record(path: Path) -> dict[str, Any]:
                 raise ValueError(f"{path}: suite {name!r} screenshots must map strings to filenames")
             screenshot_rows = [
                 {"case": case, "filename": filename, "preview": False}
-                for case, filename in screenshots.items()
+                for case, filename in sorted(screenshots.items())
             ]
             screenshot_count = len(screenshot_rows)
         else:
@@ -114,9 +117,10 @@ def load_snapshot(source: str | Path) -> dict[str, Any]:
     raise ValueError(f"{path}: expected a tests directory or JSON export")
 
 
-def _phase_signature(phases: list[dict[str, Any]]) -> list[tuple[Any, Any]]:
-    """Compare phase sequence and minimum checks while ignoring missing order metadata."""
-    return [(phase.get("id"), phase.get("checks")) for phase in phases]
+def _phase_signature(phases: list[dict[str, Any]], compare_order: bool) -> list[tuple[Any, ...]]:
+    """Keep sequence and check counts. Only directory pairs expose both declared ranks."""
+    keys = ("id", "checks", "order") if compare_order else ("id", "checks")
+    return [tuple(phase[key] for key in keys) for phase in phases]
 
 
 def _collection_changed(before: dict[str, Any], after: dict[str, Any], name: str) -> bool:
@@ -127,13 +131,13 @@ def _collection_changed(before: dict[str, Any], after: dict[str, Any], name: str
     return before.get(f"{name}_count") != after.get(f"{name}_count")
 
 
-def _differences(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+def _differences(before: dict[str, Any], after: dict[str, Any], *, compare_order: bool) -> list[str]:
     differences = []
     if before.get("manifest") != after.get("manifest"):
         differences.append("manifest")
     if before.get("script") != after.get("script"):
         differences.append("script")
-    if _phase_signature(before.get("phases", [])) != _phase_signature(after.get("phases", [])):
+    if _phase_signature(before["phases"], compare_order) != _phase_signature(after["phases"], compare_order):
         differences.append("phases")
     if _collection_changed(before, after, "evidence"):
         differences.append("evidence")
@@ -147,9 +151,15 @@ def compare(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
     new = after["suites"]
     added = sorted(set(new) - set(old))
     removed = sorted(set(old) - set(new))
+    revisions = before.get("revision"), after.get("revision")
+    known = all(isinstance(value, str) and value.strip() for value in revisions)
+    revision_changed = revisions[0] != revisions[1] if known else None
+    compare_order = bool(before.get("has_phase_order") and after.get("has_phase_order"))
     changed = []
+    unresolved = []
     for name in sorted(set(old) & set(new)):
-        differences = _differences(old[name], new[name])
+        left, right = old[name], new[name]
+        differences = _differences(left, right, compare_order=compare_order)
         if differences:
             changed.append({
                 "suite": name,
@@ -157,10 +167,21 @@ def compare(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
                 "before": old[name],
                 "after": new[name],
             })
+        # A matching trusted registry digest covers the declarations omitted
+        # by --list-suites. Otherwise only unequal counts or two detailed
+        # records establish a change. Zero counts leave no hidden names.
+        if revision_changed is not False:
+            missing = [key for key in ("evidence", "screenshots")
+                       if key not in differences and left[f"{key}_count"] > 0
+                       and (left[key] is None or right[key] is None)]
+            if missing:
+                unresolved.append({"suite": name, "fields": missing})
     return {
         "before_revision": before.get("revision"),
         "after_revision": after.get("revision"),
-        "identical": not added and not removed and not changed,
+        "revision_changed": revision_changed,
+        "identical": revision_changed is False and not (added or removed or changed),
+        "unresolved": unresolved,
         "added": added,
         "removed": removed,
         "changed": changed,
