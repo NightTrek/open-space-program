@@ -15,6 +15,8 @@ static func field(host: Control, id: String, rect: Rect2, hint: String, initial 
 	box.add_theme_font_size_override("font_size", points)
 	box.add_theme_color_override("font_color", UI.TEXT)
 	box.add_theme_color_override("font_placeholder_color", UI.SUB)
+	box.add_theme_color_override("selection_color", UI.PRIMARY)
+	box.add_theme_color_override("font_selected_color", UI.DARK)
 	for key in ["focus", "normal", "read_only"]:
 		var shape := UI.focus_ring(UI.DARK) if key == "focus" else UI.box(UI.DARK, 4, UI.RIM)
 		shape.content_margin_left = 9
