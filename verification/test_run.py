@@ -83,6 +83,41 @@ class EvidenceTests(unittest.TestCase):
                     self.assertNotIn("private-input", errors.getvalue())
                     invoke.assert_not_called()
 
+    def test_api_parse_errors_cannot_exit_or_pass_as_proof(self):
+        for code, output in [(4, b"sat"), (0, None), (0, b"sat")]:
+            with self.subTest(code=code, output=output), patch.object(solver.ctypes, "CDLL") as open_api:
+                api = open_api.return_value
+                api.Z3_get_full_version.return_value = b"4.13.3.0"
+                api.Z3_get_error_code.return_value = code
+                context = api.Z3_mk_context.return_value
+
+                def evaluate(active, source):
+                    self.assertIs(active, context)
+                    api.Z3_set_error_handler.assert_called_once_with(context, None)
+                    return output
+
+                api.Z3_eval_smtlib2_string.side_effect = evaluate
+                if code or output is None:
+                    with self.assertRaises(solver.SolverError):
+                        solver.library("example", solver.ROOT / solver.REVIEW)
+                else:
+                    self.assertEqual(solver.library("example", solver.ROOT / solver.REVIEW),
+                                     (Z3_BANNER, "sat"))
+                api.Z3_del_context.assert_called_once_with(context)
+
+    def test_embedded_nul_cannot_hide_a_later_obligation(self):
+        for option in ("--z3", "--library"):
+            with self.subTest(option=option):
+                with (patch.object(solver.Path, "read_bytes", return_value=b"(check-sat)\0(check-sat)"),
+                      patch.object(solver.ctypes, "CDLL") as api, patch.object(subprocess, "check_output") as cli,
+                      patch("sys.argv", ["solver.py", option, "private-input"]), redirect_stderr(io.StringIO()) as err,
+                      self.assertRaises(SystemExit) as caught):
+                    solver.main([solver.REVIEW])
+                self.assertEqual(caught.exception.code, 1)
+                self.assertNotIn("private-input", err.getvalue())
+                api.assert_not_called()
+                cli.assert_not_called()
+
     def test_explicit_library_keeps_its_identity_and_errors_private(self):
         model = solver.REVIEW
         expected = solver.MODELS[model]

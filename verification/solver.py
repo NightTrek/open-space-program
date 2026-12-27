@@ -64,13 +64,22 @@ def check(output, expected):
     return {row[0]: list(row[1:]) for row in expected}
 
 
+def model_bytes(model):
+    source = model.read_bytes()
+    if b"\0" in source:
+        raise SolverError("Embedded NUL would truncate the solver input.")
+    return source
+
+
 def library(name, model):
     # The Z3 C API is also available on installations without a CLI or z3py.
+    source = model_bytes(model)
     z3 = ctypes.CDLL(name)
     ptr, text = ctypes.c_void_p, ctypes.c_char_p
     for func, result, args in (
         (z3.Z3_get_full_version, text, []), (z3.Z3_mk_config, ptr, []),
         (z3.Z3_del_config, None, [ptr]), (z3.Z3_mk_context, ptr, [ptr]),
+        (z3.Z3_set_error_handler, None, [ptr, ptr]), (z3.Z3_get_error_code, ctypes.c_int, [ptr]),
         (z3.Z3_del_context, None, [ptr]), (z3.Z3_eval_smtlib2_string, text, [ptr, text])
     ):
         func.restype, func.argtypes = result, args
@@ -79,7 +88,13 @@ def library(name, model):
     context = z3.Z3_mk_context(config)
     z3.Z3_del_config(config)
     try:
-        return version, z3.Z3_eval_smtlib2_string(context, model.read_bytes()).decode()
+        # The default C error handler can terminate Python with exit 1. That
+        # exit is reserved for a specific counterexample in the review model.
+        z3.Z3_set_error_handler(context, None)
+        output = z3.Z3_eval_smtlib2_string(context, source)
+        if z3.Z3_get_error_code(context) or not output:
+            raise SolverError("Z3 could not evaluate the model. Check its declarations and queries.")
+        return version, output.decode()
     finally:
         z3.Z3_del_context(context)
 
@@ -87,6 +102,7 @@ def library(name, model):
 def solve(args, model):
     tool = None if args.library else (args.z3 or shutil.which("z3"))
     if tool:
+        model_bytes(model)  # Apply the same input check to the file-based CLI.
         version = subprocess.check_output([tool, "-version"], text=True, stderr=subprocess.STDOUT).strip()
         output = subprocess.check_output([tool, "-smt2", str(model)], text=True, stderr=subprocess.STDOUT)
     else:
