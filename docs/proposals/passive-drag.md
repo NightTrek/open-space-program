@@ -14,10 +14,10 @@ The table uses inertial axes for each vector, gas-relative velocity for energy, 
 | --- | --- | ---: | ---: | ---: |
 | Base, still | (538.780, 1297.101, 0) | −1376.661 | 6,324,378 | +3,324,378 |
 | Base, −750 X | (−211.220, 1297.101, 0) | −1376.661 | 6,324,378 | +3,324,378 |
-| Revised, still | (512.453, 94.882, 0) | −292.593 | 833,178 | −2,166,822 |
-| Revised, −750 X | (−237.547, 94.882, 0) | −292.593 | 833,178 | −2,166,822 |
+| Revised, still | (512.540, 94.808, 0) | −292.549 | 833,398 | −2,166,602 |
+| Revised, −750 X | (−237.460, 94.808, 0) | −292.549 | 833,398 | −2,166,602 |
 
-In still air the old X velocity exceeded 46,500 m/s by tick four. The new result was 381.5 m/s along X and −70.1 m/s along Y. Independent evidence comes from one 2 kg cube with no moment. Its side force alone reversed it to −1064.991 m/s on the base. In uniform gas the scalar equation is `dv/dt = −k v²`, with `k = ρ × 0.82 × 1 m² / (2m)`. Its positive solution at one tick is 326.265 m/s. The new result is 324.549 m/s, about 0.53% low. The production atmosphere varies with radius. The single cube drifts radially by less than 22 μm during this horizontal step.
+In still air the old X velocity exceeded 46,500 m/s by tick four. The new result was 381.6 m/s along X and −70.2 m/s along Y. Independent evidence comes from one 2 kg cube with no moment. Its side force alone reversed it to −1064.991 m/s on the base. In uniform gas the scalar equation is `dv/dt = −k v²`, with `k = ρ × 0.82 × 1 m² / (2m)`. Its positive solution at one tick is 326.265 m/s. The new result is 324.584 m/s, about 0.52% low. The production atmosphere varies with radius. The single cube drifts radially by less than 22 μm during this horizontal step.
 
 ## Choosing when to resample
 
@@ -33,6 +33,12 @@ For a constant load with frozen mass, inertia and frame, expanding the two squar
 When P and Q are positive the held impulse adds energy above `h = 2P/Q`. Refreshing by `h ≤ P/(128Q)` limits the quadratic term to 1/256 of the sampled dissipative work. The remaining negative term is at least 255/256 of that work. This is a bound on the frozen impulse only.
 
 [Airframe.interval](../../core/rigid/airframe.gd) also estimates the rate of turn as `S = |ω_body| + √|I⁻¹τ|` and limits the trial to `1/(32 S)`. For grazing flow, a tiny change in angle can still reverse the sign of the work. When `h S |v| |F| ≥ P`, [Craft](../../core/rigid/craft.gd) applies the aerodynamic impulse in the sampled orientation. Thrust keeps its usual midpoint orientation. Elsewhere the original combined calculation remains in place. This direction test is an estimate.
+
+### Sharing a tick with the wheel solver
+
+When the estimated limit `h` is shorter than the time remaining `t`, take `t / ceil(t / h)` and cap the result at `h` for rounding. Recompute the limit at the new state. The first implementation took the whole limit then left a short final contact solve. Even the single cube at 4 m/s split a 1/120 s tick into 7.882 ms and 0.451 ms. The revised partition gives 4.167 ms twice in that case.
+
+In Swift’s westbound circuit, the earlier partition produced liftoff at 8.356193 s, contact again at 8.358333 s and a second liftoff at 8.364276 s. This failed the existing `strip_west` history check. Sharing the interval restored a single liftoff at 8.358333 s and a single touchdown at 318.25 s. The contact rules and event recording are unchanged.
 
 ### Why a second estimate can be necessary
 
@@ -53,6 +59,7 @@ Use a trusted checkout, Python 3 and Godot 4.7.2 stable. Run from the repository
 
 ```sh
 python3 tools/verify.py --suite passive_drag --phase-timeout 0
+python3 tools/check.py --suite runway_bearing --phase-timeout 0
 godot --headless --quit --script verification/passive_drag/observe.gd
 tmp=$(mktemp -d)
 git worktree add --detach "$tmp/base" 9aa3feb10e1ea415ec7c9c5346fd6e2d4d065bda
@@ -70,24 +77,28 @@ git worktree remove "$tmp/base"
 
 | Steps per second | Single cube speed after 1/120 s (m/s) | Pair energy after 4/120 s in still air (J) |
 | ---: | ---: | ---: |
-| 120 | 324.548541 | 451,714.056 |
-| 480 | 324.554764 | 451,793.592 |
-| 1,920 | 324.581061 | 452,062.608 |
-| 7,680 | 324.703189 | 453,375.295 |
-| 30,720 | 325.302546 | 458,453.978 |
+| 120 | 324.583511 | 452,050.933 |
+| 480 | 324.613453 | 452,375.725 |
+| 1,920 | 324.692774 | 452,904.023 |
+| 7,680 | 324.857818 | 454,202.320 |
+| 30,720 | 325.318576 | 458,453.978 |
 
 The public-clock rate alone does not describe the number of evaluations. At coarse rates the adaptive refresh already subdivides the tick. The single-body test also compares the uniform-density solution at 61,440 Hz.
 
 ## Nominal flight and cost
 
-The comparison runs the base, candidate, candidate and base in that order. Each process launches Spire and Swift three times at full throttle. Each flight covers ten simulated seconds at 120 Hz. Every one-second checkpoint matched the corresponding encoded save on the base, including all repeats (120 per build).
+I ran the comparison twice on Linux with Godot 4.7.2. Each run starts four processes in order, base, candidate, candidate and base. Each process launches Spire and Swift three times at full throttle. Each flight covers ten simulated seconds at 120 Hz. Every one-second checkpoint matched the corresponding encoded save on the base, including all repeats (120 per build per run).
 
-| Vehicle | Base median wall time (range) | Candidate median wall time (range) |
-| --- | ---: | ---: |
-| Spire | 3.668 s (2.790–5.153) | 3.834 s (2.484–5.614) |
-| Swift | 10.365 s (7.499–14.104) | 7.424 s (5.681–16.533) |
+| Run | Vehicle | Base median wall time (range) | Candidate median wall time (range) |
+| ---: | --- | ---: | ---: |
+| 1 | Spire | 4.220 s (1.308–5.403) | 6.806 s (5.868–8.969) |
+| 1 | Swift | 11.288 s (5.182–13.488) | 17.171 s (13.908–26.270) |
+| 2 | Spire | 3.057 s (2.206–4.646) | 7.592 s (3.895–11.204) |
+| 2 | Swift | 7.497 s (5.400–13.103) | 12.913 s (9.617–25.617) |
 
-These times cover only advances. Godot user CPU time for each entire process, including startup and snapshots, was 31.173, 33.235, 28.045 and 32.566 seconds in run order on Linux with Godot 4.7.2. Other tests shared the machine. The ranges overlap heavily. Repeat on the target machine before drawing performance conclusions, especially for vehicles that subdivide frequently.
+The table measures advances only. Godot user CPU seconds for the entire processes, including startup and snapshots, were 24.155, 35.364, 31.259 and 25.626 in run 1 and 19.523, 37.091, 31.634 and 27.882 in run 2. Other tests and native rendering shared the machine throughout. Both runs were slower with the candidate. The ranges vary enough to warrant repeating the comparison on an idle target machine.
+
+In a separate diagnostic copy I counted calls to `Craft._step`, `Airframe.forces` and `Airframe._estimate`. Both builds took 1,200 steps and made 1,210 force calls per ten-second flight, including the ten snapshot boundaries. The candidate evaluated the interval on all 1,200 steps. None needed a shorter step, a canopy refresh or a fixed direction in these flights. This rules out extra subdivisions as the source of the difference on these two routes. It leaves the extra arithmetic and data handling on each ordinary step to profile. The pair and chute cases that actually subdivide can be more costly.
 
 ## Other checks
 

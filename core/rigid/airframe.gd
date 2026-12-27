@@ -106,8 +106,11 @@ static func _estimate(members: Array[Layout.Member], mass: Dictionary, s: Dictio
 	var rate: float = (F.dot(force, force) / mass.kg + F.dot(moment, acceleration)) / loss
 	var sweep := F.norm(s.angular_rps) + sqrt(F.norm(acceleration))
 	var step := 1.0 / maxf(128.0 * rate, 32.0 * sweep)
-	if step > 0.0 and dt - step < dt:
-		load.dt = minf(dt, step)
+	if step > 0.0 and step < dt and dt - step < dt:
+		# Share the remaining time between enough samples to respect the
+		# bound. Taking the full limit first can leave a short last solve
+		# and make a wheel leave and regain contact during rotation.
+		load.dt = minf(step, dt / ceilf(dt / step))
 	# For grazing flow even a small turn can point a passive load along
 	# the motion. Retain the sampled direction when the estimated change
 	# of work rate on turning through half a step exceeds half the loss.

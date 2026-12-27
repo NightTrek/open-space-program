@@ -77,6 +77,21 @@ func _single(id: String, wind: Array, speed: float) -> void:
 	check(id + ".transverse", [v[1], v[2], c.state.angular_rps], [0.0, 0.0, STILL])
 
 
+func _balanced() -> void:
+	# The frozen load needs just over one sample per tick. Taking the
+	# entire limit at once would leave a very short final contact solve.
+	var c := cubes(false, 120, STILL, 4.0)
+	var start := reading(c)
+	var quantum := 1.0 / 120.0
+	var rate: float = Frame.dot(start.force_n, start.force_n) / c.state.mass_kg / -start.power_w
+	check("passive.partition.split", 1.0 < 128.0 * quantum * rate and 128.0 * quantum * rate < 2.0, true)
+	var first := c._step(quantum, Callable(), 0.0, Callable(), null, Callable())
+	check("passive.partition.first", first, 0.5 * quantum)
+	var second := c._step(quantum - first, Callable(), first, Callable(), null, Callable())
+	check("passive.partition.second", second, first)
+	check("passive.partition.work", first + second == quantum and reading(c).energy_j < start.energy_j, true)
+
+
 func _glancing() -> void:
 	# The drag sample is nearly perpendicular to travel. Even a small turn
 	# can carry a held force across the direction of zero work.
@@ -239,6 +254,7 @@ func _initialize() -> void:
 	_pair("passive.wind", WIND)
 	_single("passive.single", STILL, 1000.0)
 	_single("passive.reverse", WIND, -1000.0)
+	_balanced()
 	_glancing()
 	_replay()
 	_refinement()
