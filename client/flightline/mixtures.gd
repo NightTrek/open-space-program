@@ -4,6 +4,8 @@ extends Control
 const UI := preload("res://client/program/palette.gd")
 const Catalog := preload("res://core/parts/catalog.gd")
 const BudgetCard := preload("res://client/drafting/budget_card.gd")
+const Controls = preload("res://client/flightline/report_controls.gd")
+signal view_changed
 const FeedCard := preload("res://client/drafting/feed_card.gd")
 var _data := {}
 var _total := 0.0
@@ -12,7 +14,7 @@ var _total := 0.0
 func choices(craft) -> Array:
 	_data = craft.propellants()
 	_total = craft.state.fuel_kg
-	var result := [{"label": "All stores     /     %.2f kg" % _total, "id": 0}]
+	var result := [{"label": "On board     /     %.2f kg" % _total, "id": 0}]
 	for id in _data.engines:
 		var info: Dictionary = _data.engines[id]
 		var status := "In use" if info.thrust_n > 0 else ("Idle" if info.lit else "Ready")
@@ -47,15 +49,19 @@ func _budget() -> void:
 	add_child(card)
 	card.present(_data.vacuum)
 	var stores := UI.button(self, "Stores", Rect2(147, 1, 140, 34), "‹  All stores", _stores, false, 14)
+	Controls.navigation(stores)
+	Controls.quiet(stores)
 	var details := card.add_details()
 	_edges(stores, ^"../../Propellants", ^"../StageFuels" if details else ^"../../Close")
 	if details:
 		_edges(details, ^"../Stores", ^"../../Close")
+	view_changed.emit()
 	stores.grab_focus()
 
 
 func _stores() -> void:
 	present(0)
+	view_changed.emit()
 	$Vacuum.grab_focus()
 
 
@@ -86,7 +92,9 @@ func _inventory() -> void:
 	var title := "Vacuum Δv    ·    %.0f m/s    ›    Stages and trapped mass" % _data.vacuum.dv_mps
 	var button := UI.button(self, "Vacuum", Rect2(0, 362, 504, 39), title, _budget, false, 15)
 	_edges(button, ^"../../Propellants", ^"../../Close")
-	UI.paint(button, Color("194842"), UI.SEA)
+	Controls.navigation(button)
+	Controls.quiet(button)
+	button.add_theme_color_override("font_color", Controls.ACTIVE)
 	UI.text(self, Rect2(0, 36, 237, 30), label, 15, UI.SUB)
 	UI.text(self, Rect2(240, 36, 264, 30), sub, 15, UI.SUN if _data.missing else UI.TEXT, true).name = "Usable"
 	if not _data.contents_kg:

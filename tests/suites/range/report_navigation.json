@@ -1,0 +1,15 @@
+{
+  "suite": "report_navigation",
+  "script": "flightline/report_navigation.gd",
+  "phases": [
+    {
+      "id": "report_navigation",
+      "checks": 64
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.report_stage": "report_stage.png",
+    "PROGRAM.render.report_last": "report_last.png",
+    "PROGRAM.render.report_history": "report_history.png"
+  }
+}
