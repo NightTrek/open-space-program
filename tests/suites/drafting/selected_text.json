@@ -1,0 +1,17 @@
+{
+  "suite": "selected_text",
+  "script": "drafting/selected_text.gd",
+  "phases": [
+    {"id": "selected_text", "checks": 26}
+  ],
+  "rendered": [
+    "PROGRAM.name.pixels_text", "PROGRAM.name.pixels_mark",
+    "PROGRAM.search.pixels_text", "PROGRAM.search.pixels_mark",
+    "PROGRAM.height.pixels_text", "PROGRAM.height.pixels_mark"
+  ],
+  "screenshots": {
+    "PROGRAM.name.png": "selected_name.png",
+    "PROGRAM.search.png": "selected_search.png",
+    "PROGRAM.height.png": "selected_height.png"
+  }
+}
