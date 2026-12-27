@@ -1,0 +1,13 @@
+{
+  "suite": "transfer_status",
+  "script": "transfer_status.gd",
+  "phases": [
+    {"id": "transfer_status", "checks": 26}
+  ],
+  "rendered": [
+    "BURNUI.detail.transfer_status"
+  ],
+  "screenshots": {
+    "BURNUI.png.transfer_status": "maneuver_transfer_status.png"
+  }
+}
