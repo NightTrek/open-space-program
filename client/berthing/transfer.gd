@@ -9,9 +9,28 @@ signal tapped(code: String)
 var eye := Observer.new()
 
 
-func _button(id: String, rect: Rect2, label: String, help: String) -> void:
-	var button := UI.button(self, id, rect, label, tapped.emit.bind(id), false, 15)
+func describe(button: Button, help: String) -> void:
 	button.tooltip_text = help
+	button.accessibility_description = help
+
+
+func _button(id: String, rect: Rect2, label: String, help := "") -> Button:
+	var button := UI.button(self, id, rect, label, tapped.emit.bind(id), false, 15)
+	describe(button, help)
+	return button
+
+
+func _view_button(group: ButtonGroup, id: String, rect: Rect2, label: String, help := "") -> void:
+	var button := _button(id, rect, label, help)
+	button.toggle_mode = true
+	button.button_group = group
+	var bar := ColorRect.new()
+	bar.name = "Selection"
+	bar.color = UI.SEA
+	bar.position = Vector2(15, rect.size.y - 5)
+	bar.size = Vector2(rect.size.x - 30, 2)
+	bar.mouse_filter = MOUSE_FILTER_IGNORE
+	button.add_child(bar)
 
 
 func _label(id: String, rect: Rect2, points := 15, shade := UI.TEXT, right := false) -> Label:
@@ -26,8 +45,9 @@ func _ready() -> void:
 	_button("Back", Rect2(24, 15, 107, 32), "‹  Pairing", "Return to the collar selector")
 	UI.text(self, Rect2(150, 9, 235, 44), "Approach planner", 21)
 	_label("Crew", Rect2(384, 10, 527, 42), 16, UI.SEA)
-	_button("Live", Rect2(945, 15, 138, 32), "Live", "Show the two actual vehicles")
-	_button("Arrival", Rect2(1092, 15, 158, 32), "Rehearsal", "Inspect the predicted handoff")
+	var views := ButtonGroup.new()
+	_view_button(views, "Live", Rect2(945, 15, 138, 32), "Live", "Show the two live vehicles.")
+	_view_button(views, "Arrival", Rect2(1092, 15, 158, 32), "Rehearsal")
 	UI.panel(self, Rect2(14, 66, 756, 442), UI.PANEL)
 	eye.name = "Preview"
 	eye.position = Vector2(15, 67)
@@ -59,6 +79,7 @@ func _timing() -> void:
 		var field := Inputs.field(self, row[0], Rect2(x, 135, 141, 35), "", row[2])
 		field.tooltip_text = row[3]
 	_label("Supply", Rect2(800, 178, 448, 43), 15)
+	_label("Comparison", Rect2(800, 201, 448, 23), 14, UI.SEA).hide()
 
 
 func _cost() -> void:
@@ -84,15 +105,22 @@ func _cost() -> void:
 func _actions() -> void:
 	UI.panel(self, Rect2(14, 609, 1252, 102))
 	_label("Notice", Rect2(32, 616, 1216, 32), 15, UI.SEA)
-	_button("Solve", Rect2(30, 657, 224, 40), "Rehearse", "Test the two burns on independent copies")
-	_button("Use", Rect2(266, 657, 230, 40), "Load both burns", "Replace the chaser schedule with this unarmed draft")
+	_button("Solve", Rect2(30, 657, 224, 40), "Rehearse")
+	_button("Use", Rect2(266, 657, 230, 40), "Load both burns")
 	_button("Arm", Rect2(508, 657, 140, 40), "Arm", "Hand the chaser to its burn controller")
-	_button("Fly", Rect2(660, 657, 283, 40), "Advance to handoff", "Fly both ships on the range clock until after cutoff")
+	_button("Fly", Rect2(660, 657, 283, 40), "Advance to handoff")
 	_button("Handoff", Rect2(955, 657, 292, 40), "Take control of both", "End both pilots, cut controllable thrust and enter docking")
 
 
 func emphasize(id: String, bright: bool) -> void:
 	UI.paint(get_node(id), UI.SEA if bright else UI.EDGE, UI.DARK if bright else UI.TEXT)
+
+
+func _show_view(button: Button, selected: bool) -> void:
+	button.set_pressed_no_signal(selected)
+	button.get_node("Selection").visible = selected
+	button.accessibility_name = button.text + (", selected" if selected else "")
+	UI.paint(button, Color("194842") if selected else UI.EDGE, UI.SEA if selected else UI.TEXT)
 
 
 func sample(pair, prediction: bool) -> void:
@@ -104,8 +132,8 @@ func sample(pair, prediction: bool) -> void:
 	$Measure2.text = "%+.4f m/s" % view.closure_mps
 	$Measure3.text = "%.2f°" % view.alignment_deg
 	$Measure4.text = "%.4f m/s" % view.speed_mps
-	emphasize("Live", not prediction)
-	emphasize("Arrival", prediction)
+	_show_view($Live, not prediction)
+	_show_view($Arrival, prediction)
 
 
 func costs(shot: Dictionary, spent_kg: float, live: bool) -> void:
