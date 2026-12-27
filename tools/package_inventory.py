@@ -70,12 +70,13 @@ def members(platform, archive):
 
 
 def bundle_executable(archive, info):
-    # plistlib can raise AttributeError for a malformed date or IndexError for an orphan key.
+    # plistlib can raise AttributeError for a malformed date, IndexError for an
+    # orphan key, or LookupError for an unknown XML encoding.
     try:
         with archive.open(info) as stream:
             plist = plistlib.load(stream)
     except (plistlib.InvalidFileException, ExpatError, ValueError, TypeError,
-            AttributeError, IndexError, OverflowError, RecursionError, struct.error) as error:
+            AttributeError, LookupError, OverflowError, RecursionError, struct.error) as error:
         raise InvalidPackage("invalid_plist") from error
     name = plist.get("CFBundleExecutable") if isinstance(plist, dict) else None
     if not component(name):

@@ -185,7 +185,10 @@ class Inventory(unittest.TestCase):
         expected = compare(self.home)
         expected["status"] = "incomplete"
         expected["packages"]["macos"] = dict(status="invalid_plist")
-        for value in (b"<plist><date>bad</date></plist>", b"<plist><key>private</key></plist>"):
+        unknown_encoding = files("macos")[CONTENTS + "Info.plist"].replace(
+            b'encoding="UTF-8"', b'encoding="x-private-unknown"')
+        for value in (b"<plist><date>bad</date></plist>", b"<plist><key>private</key></plist>",
+                      unknown_encoding):
             with self.subTest(value=value):
                 self.write("macos", {**files("macos"), CONTENTS + "Info.plist": value})
                 self.assertEqual(self.cli(2), expected)
