@@ -30,5 +30,11 @@
     "verification/solver.py",
     "verification/test_run.py"
   ],
-  "accept": "Keep public issue activity separate from eligibility. Compare the integrated staging model, inertial coasts, crew clock replay and optional work planner with their individual runs. Missing obligations, incomplete evidence and the expected deliberate mismatches have separate outcomes. Document costs, reproducible examples and scope for review. Keep CI, gameplay and default test settings intact."
+  "accept": "Keep public issue activity separate from eligibility. Compare the integrated staging model, inertial coasts, crew clock replay and optional work planner with their individual runs. Missing obligations, incomplete evidence and the expected deliberate mismatches have separate outcomes. Document costs, reproducible examples and scope for review. Keep CI, gameplay and default test settings intact.",
+  "status": "done",
+  "evidence": {
+    "revision": "31fbe8deaede2909fbb1164af679b711dfb54188",
+    "command": "python3 -B verification/run.py --prove && python3 -B tools/test_parallel.py && python3 -B tools/test_check.py",
+    "result": "The verified #84 revision passed the model replays, solver controls, board and runner regressions. Hosted runs 51959057892 and 51959053857 covered all 406 phases in both modes."
+  }
 }

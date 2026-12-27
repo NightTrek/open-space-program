@@ -8,5 +8,11 @@
     "tools/schedule.py",
     "tools/test_schedule.py"
   ],
-  "accept": "Verify every selected phase appears exactly once, stays with its journey and runs in declared order. Handle interrupted reports, missing samples, ties, different worker counts and outliers. Compare predicted and measured makespan on the same fixtures, document regressions and keep the output advisory. Leave CI unchanged."
+  "accept": "Verify every selected phase appears exactly once, stays with its journey and runs in declared order. Handle interrupted reports, missing samples, ties, different worker counts and outliers. Compare predicted and measured makespan on the same fixtures, document regressions and keep the output advisory. Leave CI unchanged.",
+  "status": "done",
+  "evidence": {
+    "revision": "31fbe8deaede2909fbb1164af679b711dfb54188",
+    "command": "python3 -B tools/test_schedule.py",
+    "result": "23 tests checked whole-journey allocation, timing inputs and preservation of the existing order when a proposed schedule costs more."
+  }
 }

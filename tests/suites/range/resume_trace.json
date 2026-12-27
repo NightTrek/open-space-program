@@ -1,0 +1,7 @@
+{
+  "suite": "resume_trace",
+  "script": "flightline/resume_trace.gd",
+  "phases": [
+    {"id": "resume_trace", "checks": 51}
+  ]
+}

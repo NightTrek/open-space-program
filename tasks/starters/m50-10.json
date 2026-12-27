@@ -7,5 +7,11 @@
   "paths": [
     "verification/coast"
   ],
-  "accept": "Include an eccentric case, an inclined retrograde case and a near-escape case. Separate intervals containing burns, drag, contact or a primary change from the model. Report absolute errors when a reference approaches zero. Show the first counterexample for a damaged propagator, solver assumptions, precision and tested times. Do not infer a floating-point proof from sampled runs."
+  "accept": "Include an eccentric case, an inclined retrograde case and a near-escape case. Separate intervals containing burns, drag, contact or a primary change from the model. Report absolute errors when a reference approaches zero. Show the first counterexample for a damaged propagator, solver assumptions, precision and tested times. Do not infer a floating-point proof from sampled runs.",
+  "status": "done",
+  "evidence": {
+    "revision": "31fbe8deaede2909fbb1164af679b711dfb54188",
+    "command": "python3 -B verification/coast/check.py --json",
+    "result": "Nominal flight comparison and deliberate discrepancy reproduced. The separate edge study records near-escape cases for issue #54."
+  }
 }

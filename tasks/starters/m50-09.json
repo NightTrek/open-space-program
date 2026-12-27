@@ -7,5 +7,11 @@
   "paths": [
     "verification/staging"
   ],
-  "accept": "State and check the partition invariant, disjoint ownership, onboard tank totals at the instant of separation and persistence after restore. Supply a counterexample for dropping an inner child or copying a boundary part. Distinguish the proof for arbitrary trees, any finite enumeration and the real Godot traces. Provide reproducible offline commands."
+  "accept": "State and check the partition invariant, disjoint ownership, onboard tank totals at the instant of separation and persistence after restore. Supply a counterexample for dropping an inner child or copying a boundary part. Distinguish the proof for arbitrary trees, any finite enumeration and the real Godot traces. Provide reproducible offline commands.",
+  "status": "done",
+  "evidence": {
+    "revision": "31fbe8deaede2909fbb1164af679b711dfb54188",
+    "command": "python3 -B verification/staging/check.py --json",
+    "result": "8,477 rooted trees, 259,385 cut sets and 642,886 releases. Both duplicated and dropped parts produced counterexamples."
+  }
 }

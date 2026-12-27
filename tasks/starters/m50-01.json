@@ -8,5 +8,11 @@
     "tests/rigid/clock_partitions.gd",
     "tests/suites/dynamics/clock_partitions.json"
   ],
-  "accept": "Cover ignition, cutoff, stage separation and a checkpoint with a pending fraction. Compare actual tick numbers, poses, velocities, mass by tank, stage IDs and pending time at common boundaries. Show the first divergence when one command is delayed by one tick. Explain roundoff separately from any changed physics."
+  "accept": "Cover ignition, cutoff, stage separation and a checkpoint with a pending fraction. Compare actual tick numbers, poses, velocities, mass by tank, stage IDs and pending time at common boundaries. Show the first divergence when one command is delayed by one tick. Explain roundoff separately from any changed physics.",
+  "status": "done",
+  "evidence": {
+    "revision": "31fbe8deaede2909fbb1164af679b711dfb54188",
+    "command": "python3 tools/check.py --suite clock_partitions --phase-timeout 0",
+    "result": "557 assertions over six clock partitions. The delayed cutoff control diverged on tank mass and impulse."
+  }
 }
