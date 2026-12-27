@@ -89,6 +89,9 @@ static func stages(desk, y: float, card: Control, count: int) -> void:
 	var inspect: Button = desk._button("Feeds", Rect2(LEFT + WIDTH - 226, y, 226, 40),
 		"Inspect motors and feeds   ›", desk._change.bind("Feeds"))
 	Sheet._paint(inspect, Color.TRANSPARENT, Sheet.LIME)
+	var details: Button = card.add_details()
+	if details:
+		desk._items.append(details)
 	var scroll: ScrollContainer = card.get_node("Stages")
 	var rows: Control = scroll.get_node("Rows")
 	if rows.custom_minimum_size.y <= scroll.size.y:

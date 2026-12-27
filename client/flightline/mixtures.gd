@@ -30,13 +30,33 @@ func _clear() -> void:
 		child.queue_free()
 
 
+# These are the last controls on the Propellants tab. Automatic navigation
+# from here also finds the flight deck beneath the paused report.
+func _edges(button: Button, above: NodePath, below: NodePath) -> void:
+	button.focus_neighbor_left = ^"../../Focus0"
+	button.focus_neighbor_right = ^"../../Close"
+	button.focus_neighbor_top = above
+	button.focus_neighbor_bottom = below
+	button.focus_next = below
+
+
 func _budget() -> void:
 	_clear()
 	var card := BudgetCard.new()
 	card.name = "Budget"
 	add_child(card)
 	card.present(_data.vacuum)
-	UI.button(self, "Stores", Rect2(147, 1, 140, 34), "‹  All stores", present.bind(0), false, 14)
+	var stores := UI.button(self, "Stores", Rect2(147, 1, 140, 34), "‹  All stores", _stores, false, 14)
+	var details := card.add_details()
+	_edges(stores, ^"../../Propellants", ^"../StageFuels" if details else ^"../../Close")
+	if details:
+		_edges(details, ^"../Stores", ^"../../Close")
+	stores.grab_focus()
+
+
+func _stores() -> void:
+	present(0)
+	$Vacuum.grab_focus()
 
 
 func present(id: int) -> void:
@@ -65,6 +85,7 @@ func _inventory() -> void:
 		sub = "%.2f kg" % _data.vacuum.usable_kg
 	var title := "Vacuum Δv    ·    %.0f m/s    ›    Stages and trapped mass" % _data.vacuum.dv_mps
 	var button := UI.button(self, "Vacuum", Rect2(0, 362, 504, 39), title, _budget, false, 15)
+	_edges(button, ^"../../Propellants", ^"../../Close")
 	UI.paint(button, Color("194842"), UI.SEA)
 	UI.text(self, Rect2(0, 36, 237, 30), label, 15, UI.SUB)
 	UI.text(self, Rect2(240, 36, 264, 30), sub, 15, UI.SUN if _data.missing else UI.TEXT, true).name = "Usable"
