@@ -1,6 +1,7 @@
 extends "res://tests/orbital_view.gd"
 ## Use the real expanded chart, the flight planner and the same range clock.
 const ACTION := "res://client/sandbox/orbit_plan/action.gd"
+const Deck = preload("res://client/flightline/deck.gd")
 # The isolated host leaves the top strip free. Keep the stock forecast intact.
 const AREA := Rect2(664, 9, 169, 38)
 var line
@@ -49,6 +50,8 @@ func run() -> void:
 	check("map_burn.no_save", not FileAccess.file_exists(app.slot + ".workshop"), true)
 	app.queue_free()
 	await process_frame
+	if ResourceLoader.exists(ACTION):
+		await _transfer_fields()
 	print("DONE ", count)
 	quit(1 if failed else 0)
 
@@ -252,6 +255,11 @@ func _return_and_edit() -> void:
 	_tap(wide.ruler_rect.get_center())
 	await _refresh_help()
 	_blocked("peer_draft")
+	# The original switch and pin ran in one frame. Let the action see
+	# this craft's own forecast before testing the pending edit guidance.
+	_tap(wide.ruler_rect.get_center())
+	await _refresh_help()
+	check("map_burn.peer_advice", _return_hint(), true)
 	check("map_burn.peer_kept", planner.ship != line.active() and planner.editing.forward_mps == 13.75, true)
 	check("map_burn.own", line.select(0), true)
 	deck.refresh()
@@ -268,6 +276,117 @@ func _type_number(value: String) -> void:
 			event.unicode = event.keycode
 			event.pressed = down
 			root.push_input(event, true)
+	await process_frame
+
+
+func _return_hint() -> bool:
+	var advice: String = action.tooltip_text
+	return action.accessibility_description == advice and advice.contains("%02d" % line.flights[0].id) \
+		and advice.contains("Plover") and advice.find("Plover") < advice.find("Burns (N)") and advice.contains("before")
+
+
+func _switch_flight(index: int) -> void:
+	deck.get_node("Flights").pressed.emit()
+	_tap(deck.get_node("Report/Focus%d" % index).get_global_rect().get_center())
+	await _refresh_help()
+	_tap(Vector2(900, 721))
+	await _refresh_help()
+
+
+func _replace_text(field: LineEdit, value: String) -> void:
+	field.grab_focus()
+	field.select_all()
+	await _type_number(value)
+	_key(KEY_ESCAPE)
+
+
+func _transfer_fields() -> void:
+	# Fresh desk. No pending burn, submitted transfer or scheduled node can
+	# account for the guard on any one of these unsubmitted fields.
+	var workshop := Deck.Workshop.new()
+	line = workshop.line
+	check("map_burn.transfer.pair", line.advance(137.25) and line.rehearse()
+		and line.berth("end") and line.advance(12.03125), true)
+	deck = Deck.new()
+	root.add_child(deck)
+	deck.present(workshop)
+	chart = deck.chart
+	await process_frame
+	_key(KEY_M)
+	wide = load(VIEW).new()
+	wide.mount(deck)
+	wide.activate()
+	for node in deck.get_children():
+		if node is Control and node.visible and node != chart:
+			node.hide()
+	action = load(ACTION).new()
+	action.mount(wide, deck, AREA)
+	_tap(Vector2(900, 721))
+	await _refresh_help()
+	var original: Dictionary = workshop.snapshot()
+	var target := {"Depart":["345.250", ".", "72.031250"], "Duration":["765.010", "."], "Horizon":["4321.000", "."]}
+	for id in target:
+		for i in target[id].size():
+			var value: String = target[id][i]
+			var tag: String = "map_burn.transfer." + id + [".number", ".partial", ".spelling"][i]
+			_key(KEY_N)
+			await _refresh_help()
+			planner = deck.pages.current
+			_tap(planner.ui.buttons.Target.get_global_rect().get_center())
+			var field: LineEdit = planner.ui.fields[id]
+			var initial := field.text
+			await _replace_text(field, value)
+			check(tag + ".input", field.text == value and not planner.dirty and not planner.solution, true)
+			_key(KEY_ESCAPE)
+			await _refresh_help()
+			check(tag + ".same", not action.disabled and planner.ship == line.active(), true)
+			await _switch_flight(1)
+			var peer: Dictionary = workshop.snapshot()
+			check(tag + ".guard", line.active().state.name == "Beacon House" and chart.pinned
+				and action.disabled and _return_hint(), true)
+			_tap(action.get_global_rect().get_center())
+			action.pressed.emit()
+			check(tag + ".blocked", deck.pages.current == null and planner.ship != line.active()
+				and peer == workshop.snapshot() and deck.rate == 0.0, true)
+			if deck.pages.current:
+				_key(KEY_ESCAPE)
+			# Follow the advice and confirm that returning first makes N safe.
+			await _switch_flight(0)
+			_key(KEY_N)
+			await _refresh_help()
+			check(tag + ".kept", field.text, value)
+			check(tag + ".source", planner.ship == line.active() and line.active().state.name == "Plover"
+				and original == workshop.snapshot(), true)
+			_tap(planner.ui.buttons.Target.get_global_rect().get_center())
+			await _replace_text(field, initial)
+			_key(KEY_ESCAPE)
+			await _refresh_help()
+	# Step survives a desk reset. This edit alone must not lock another flight.
+	_key(KEY_N)
+	await _replace_text(planner.ui.fields.Interval, "12.340")
+	# Time can pass with a clean planner. The old Departure default remains
+	# unchanged even when it is no longer 60 seconds ahead of the clock.
+	check("map_burn.transfer.tick", line.advance(0.125), true)
+	deck.refresh()
+	await _refresh_help()
+	_key(KEY_ESCAPE)
+	await _switch_flight(1)
+	var flight: Dictionary = workshop.snapshot()
+	var epoch: float = chart.coast.epoch_s + chart.probe.time_s
+	check("map_burn.transfer.clean", not action.disabled and not planner.dirty, true)
+	_tap(action.get_global_rect().get_center())
+	check("map_burn.transfer.open", deck.pages.current == planner and planner.ship == line.active()
+		and planner.dirty and planner.editing.epoch_s == epoch and planner.ui.fields.Interval.text == "12.340", true)
+	check("map_burn.transfer.unchanged", workshop.snapshot() == flight and deck.rate == 0.0, true)
+	_key(KEY_ESCAPE)
+	check("map_burn.transfer.retire", line.retire(1), true)
+	deck.refresh()
+	await _refresh_help()
+	_tap(Vector2(900, 721))
+	await _refresh_help()
+	check("map_burn.transfer.unavailable", action.disabled and action.tooltip_text.contains("unavailable")
+		and action.tooltip_text.contains("discard") and action.tooltip_text == action.accessibility_description, true)
+	deck.queue_free()
 	await process_frame
 
 

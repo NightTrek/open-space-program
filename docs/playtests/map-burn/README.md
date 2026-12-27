@@ -18,7 +18,8 @@ The pin in these pictures is 1847.938593018050824 s after that solved position. 
 
 - A hover, a point at or behind the clock and a missing trajectory cannot supply a burn. Pin again after the forecast advances. The chart can retain the old delay as the craft moves.
 - Finish a held steering command or an active pilot order before using this action. A detached stage cannot own a schedule. An unarmed schedule stays intact while a new draft is reviewed.
-- Returning to the same unchanged proposal shows **Burn** again and keeps the existing edit, forecast and Target fields. To finish a different pending edit, return to its vehicle and open **Burns** with **N**. The range has one shared planner.
+- Returning to the same unchanged proposal shows **Burn** again and keeps the existing edit, forecast and Target fields. The range has one shared planner. When another flight has an unfinished edit, return to the flight named in the hint **before** opening **Burns** with **N**. Opening the planner for a different vehicle directly can discard the edit.
+- To check this, open Target on Plover and type `345.250` in Departure. Press Esc twice, select Beacon House in Flights and pin a future time. **Plan burn** should stay disabled. Return to Plover, open **Burns** and check the original spelling. Try the same with Flight time or Forecast duration. Step carries across vehicles and can be edited without blocking a new draft.
 - The map forecasts an unpowered coast. Existing maneuvers, thrust, drag and changes of gravity can put the vehicle elsewhere. Inspect the planner’s forecast and rehearse before arming.
 
 ## Host and verification

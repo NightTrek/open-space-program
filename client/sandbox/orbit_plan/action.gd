@@ -2,6 +2,7 @@ extends Button
 ## Optional handoff from the expanded coast plot to the range's existing desk.
 ## Chart owns the pin, the planner owns unapplied edits and the queue owns burns.
 const UI = preload("res://client/program/palette.gd")
+const Caption = preload("res://client/controls/caption.gd")
 const Schedule = preload("res://core/maneuvers/schedule.gd")
 var _view
 var _deck
@@ -9,6 +10,8 @@ var _coast
 var _sample: Dictionary
 var _expired := false
 var _mouse_pin: Dictionary
+var _desk_source := []
+var _reset_text := []
 
 
 func mount(orbital_view: Control, deck: Control, area: Rect2) -> void:
@@ -36,7 +39,9 @@ func mount(orbital_view: Control, deck: Control, area: Rect2) -> void:
 
 
 func _process(_delta: float) -> void:
-	if is_visible_in_tree():
+	if _deck.pages.current and _deck.pages.current.name == "Planner":
+		_remember_reset(_deck.pages.current)
+	elif is_visible_in_tree():
 		refresh()
 
 
@@ -70,11 +75,27 @@ func _observe(chart) -> void:
 	_sample = chart.probe
 
 
+func _remember_reset(planner) -> void:
+	# Controls.reset runs only on a new desk source. Keep its initial strings
+	# even when the clock advances or Horizon edits change the live span.
+	var source := [planner.ship, planner.queue]
+	if _desk_source == source or planner.reading.is_empty():
+		return
+	_desk_source = source
+	_reset_text = [String.num(planner.reading.now_s + 60.0, 12),
+		String.num(planner.span_s * 0.5, 12), String.num(planner.span_s, 12)]
+
+
 func _pending(planner, ship, queue, row: Dictionary) -> bool:
 	if not planner:
 		return false
 	if planner.solution or planner.working() or planner.ui.read_edit().is_empty():
 		return true
+	if planner.ship != ship or planner.queue != queue:
+		_remember_reset(planner)
+		var fields: Dictionary = planner.ui.fields
+		if [fields.Depart.text, fields.Duration.text, fields.Horizon.text] != _reset_text:
+			return true
 	# Opening the same untouched draft twice must not reset the editor.
 	if planner.dirty:
 		return planner.ship != ship or planner.queue != queue or planner.editing != row \
@@ -86,6 +107,16 @@ func _pending(planner, ship, queue, row: Dictionary) -> bool:
 		if field.text != String.num(planner.editing[planner.ui.FIELDS[i]], 12):
 			return true
 	return false
+
+
+func _edit_hint(planner, line) -> String:
+	if planner.ship == line.active() and planner.queue == line.burns():
+		return "An edit is pending. Open Burns (N) to review it."
+	for flight in line.flights:
+		if flight.burns == planner.queue and flight.bodies[0] == planner.ship:
+			return "Return to flight %02d (%s) before opening Burns (N) to review the edit." % \
+				[flight.id, Caption.single_line(planner.ship.state.name)]
+	return "The original flight is unavailable. Opening Burns (N) here will discard the pending edit."
 
 
 func _reason() -> String:
@@ -113,8 +144,9 @@ func _reason() -> String:
 	var row := {"id":"draft", "epoch_s":epoch, "forward_mps":0.0, "outward_mps":0.0, "normal_mps":0.0}
 	if not Schedule.valid(row, state.hz, true):
 		return "This pin is outside the flight clock."
-	if _pending(_deck.get_node_or_null("Planner"), ship, queue, row):
-		return "An edit is pending. Open Burns (N) to review it."
+	var planner = _deck.get_node_or_null("Planner")
+	if _pending(planner, ship, queue, row):
+		return _edit_hint(planner, line)
 	return ""
 
 
