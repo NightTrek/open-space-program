@@ -429,6 +429,7 @@ func _starter_page(bay: String, shape: String, lead: String, full: Array) -> voi
 	app.focus_search()
 	await press(KEY_DOWN)
 	await press(KEY_END)
+	check(tag + ".direct_end", tiles.back().has_focus(), true)
 	await press(KEY_PAGEDOWN)
 	check(tag + ".end", [app.start, tiles.back().has_focus()], [0, true])
 	var browse: Button = app.get_node("BrowseAll")
