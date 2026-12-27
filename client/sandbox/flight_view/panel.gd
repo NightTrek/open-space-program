@@ -22,6 +22,7 @@ var _idle_ring: StyleBoxFlat
 var _active := false
 var _guide_stamp := []
 var _notice_started := -2
+var _last_view := -1
 
 
 func build(deck: Control, toggle: Callable) -> void:
@@ -100,6 +101,9 @@ func _clock() -> void:
 		var button := _button($Top, ["Pause", "Play", "Five", "Fast"][i],
 			Rect2(10 + i * 55, 24, 51, 27), title, title + "   ·   Mission clock",
 			_deck.set_speed.bind(float(rate)), KEY, 13)
+		if rate == 1:
+			button.tooltip_text = "Run at 1×. Esc clears button focus. Space then pauses or resumes at 1×."
+			button.accessibility_description = button.tooltip_text
 		button.toggle_mode = true
 		var bright := UI.box(MINT, 7)
 		button.add_theme_stylebox_override("pressed", bright)
@@ -122,11 +126,13 @@ func _top(toggle: Callable) -> void:
 	_text($Top, "Height", Rect2(473, 15, 182, 34), 24, MINT)
 	_text($Top, "Vertical", Rect2(655, 0, 150, 20), 12, SUB, "CLIMB")
 	_text($Top, "Climb", Rect2(655, 15, 150, 33), 19, PAPER)
-	_button($Top, "Map", Rect2(851, 1, 88, 36), "Map   M", "Toggle orbital map   M", _deck._map, CASE)
-	_button($Top, "Camera", Rect2(945, 1, 110, 36), "", "Change camera   C", _deck._camera, CASE)
-	_button($Top, "Cut", Rect2(945, 1, 110, 36), "Cut   X", "Set throttle to zero   X\nLit solid motors keep burning.", _power.activate.bind("Cut"), CASE)
-	_button($Top, "Details", Rect2(1061, 1, 99, 36), "Panel   F3",
-		"Detailed controls, burns, steering, saves and telemetry   F3", toggle, CASE)
+	# Reserve a separate cutoff target to the left of Map. A pointer
+	# left over the camera must never change thrust when M is pressed.
+	_button($Top, "Map", Rect2(885, 1, 70, 36), "Map  M", "Toggle orbital map   M", _deck._map, CASE, 14)
+	_button($Top, "Camera", Rect2(960, 1, 97, 36), "", "Change camera   C", _deck._camera, CASE, 14)
+	_button($Top, "Cut", Rect2(824, 1, 56, 36), "Cut  X", "Set throttle to zero   X\nLit solid motors keep burning.", _power.activate.bind("Cut"), CASE, 14)
+	_button($Top, "Details", Rect2(1062, 1, 64, 36), "Panel F3",
+		"Detailed controls, burns, steering, saves and telemetry   F3", toggle, CASE, 14)
 	var cue := _text($Top, "Propulsion", Rect2(851, 38, 309, 18), 13, PAPER)
 	cue.size.y = 18
 
@@ -168,6 +174,26 @@ func _mirror_notice(message: Label) -> void:
 	$Notice.show()
 
 
+# Keep the chart's single frame switch. Its caption names the current
+# view. Describe the destination and the effects of switching.
+func _map_help(map: bool) -> void:
+	var mode := 0
+	if map:
+		mode = 2 if _deck.chart.tracking else 1
+	if mode == _last_view:
+		return
+	_last_view = mode
+	var toggle: Button = $Top/Map
+	toggle.text = "Flight M" if map else "Map  M"
+	toggle.tooltip_text = ("Return to flight" if map else "Open orbital map") + "   M. The clock keeps its current rate."
+	toggle.accessibility_description = toggle.tooltip_text
+	if map:
+		var frame: Button = _deck.chart.get_node("OrbitalView/Frame")
+		var destination := "Inertial" if mode == 2 else "Ground track"
+		frame.tooltip_text = "Switch to " + destination + "   C. Clears the pin and resets zoom."
+		frame.accessibility_description = frame.tooltip_text
+
+
 func present(message: Label) -> void:
 	var line = _deck.session.line
 	var craft = line.active()
@@ -179,8 +205,8 @@ func present(message: Label) -> void:
 	$Top/Camera.visible = not map
 	$Top/Cut.visible = map
 	$Top/Cut.disabled = locked
-	$Top/Map.text = "View   M" if map else "Map   M"
-	$Top/Camera.text = _deck.sky.camera_name() + "   C"
+	_map_help(map)
+	$Top/Camera.text = _deck.sky.camera_name() + " C"
 	$Top/Clock.text = "T+ " + UI.clock(s.elapsed_s)
 	$Top/Rate.text = "Advance" if _deck.busy() else ("%d×" % _deck.rate if _deck.rate else "Paused")
 	for i in RATES.size():
@@ -215,9 +241,16 @@ func present(message: Label) -> void:
 	if map:
 		# The map keeps the flight keys live. Use the same next group
 		# as the stowed rail and leave the trajectory clear.
-		$Top/Propulsion.text = "Throttle %d%%   ·   %s" % [
+		var cue: Label = $Top/Propulsion
+		var copy := "Throttle %d%%   ·   %s" % [
 			roundi(s.controls.throttle * 100.0), $Exterior/Rail.next_action]
-		$Top/Propulsion.accessibility_name = $Top/Propulsion.text
+		if copy != cue.text:
+			var face := cue.get_theme_font("font")
+			var wide := face.get_string_size(copy, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > 309.0
+			cue.position.x = 825 if wide else 851
+			cue.size.x = 449 if wide else 309
+			cue.text = copy
+			cue.accessibility_name = copy
 		return
 	$Exterior/Dial.present(craft)
 	$Exterior/Full.disabled = locked

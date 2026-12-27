@@ -12,10 +12,12 @@ var _stage_speech := ""
 var _stage_points := 0
 var _sky_rect: Rect2
 var _tab_rect: Rect2
+var _tab_points := 0
 var _chrome: Array[Control] = []
 var _compact := true
 var _wide := false
 var _covered := {}
+var _label_filters := {}
 
 
 func _ready() -> void:
@@ -37,12 +39,18 @@ func _watch(node: Node) -> void:
 
 func _bind(deck: Control) -> void:
 	build(deck, _toggle)
+	var centre := _button($Top, "Centre", Rect2(1131, 1, 68, 36), "Centre F1",
+		"Pause and open Flight centre   F1", _host.nav.action.emit.bind("Centre"), CASE, 14)
+	centre.accessibility_name = "Flight centre"
 	_panel_stage = _power.get_node("Stage")
+	_panel_stage.clip_text = true
+	_stage_points = _panel_stage.get_theme_font_size("font_size")
 	_panel_stage.add_theme_stylebox_override("focus", _selected_ring)
 	_panel_stage.focus_entered.connect(_stage_focus)
 	_panel_stage.focus_exited.connect(_end_stage_focus)
 	_sky_rect = _deck.sky.get_rect()
 	_tab_rect = _host.nav.get_node("Workshop").get_rect()
+	_tab_points = _host.nav.get_node("Workshop").get_theme_font_size("font_size")
 	for item in deck.get_children():
 		if item is Control and item.visible and item not in [_deck.sky, _deck.chart]:
 			_chrome.append(item)
@@ -113,6 +121,9 @@ func _layout() -> void:
 		_deck.sky.position = rect.position
 		_deck.sky.size = rect.size
 		if wide:
+			# A drag in the detailed chart cannot continue through a
+			# change of scale. The old handler will miss the release.
+			_orbit._cancel_drag()
 			_orbit.activate()
 		else:
 			_orbit.deactivate()
@@ -135,10 +146,18 @@ func _layout() -> void:
 	for child in nav.get_children():
 		if child is Label:
 			child.self_modulate = nav.self_modulate
-	nav._message.mouse_filter = MOUSE_FILTER_IGNORE if visible else MOUSE_FILTER_PASS
+			# Transparent labels can still own a tooltip over the altimeter.
+			if visible:
+				_label_filters[child] = child.mouse_filter
+				child.mouse_filter = MOUSE_FILTER_IGNORE
+			elif _label_filters.has(child):
+				child.mouse_filter = _label_filters[child]
+	if not visible:
+		_label_filters.clear()
 	var tab: Button = nav.get_node("Workshop")
-	tab.position = Vector2(1166, 1) if visible else _tab_rect.position
-	tab.size = Vector2(108, 36) if visible else _tab_rect.size
+	tab.add_theme_font_size_override("font_size", 14 if visible else _tab_points)
+	tab.position = Vector2(1204, 1) if visible else _tab_rect.position
+	tab.size = Vector2(72, 36) if visible else _tab_rect.size
 
 
 # The detailed desk updates its caption whenever the flight changes.
@@ -153,22 +172,23 @@ func _stage_focus() -> void:
 		return
 	if _stage_hint.is_empty():
 		_stage_speech = _panel_stage.accessibility_description
-		_stage_points = _panel_stage.get_theme_font_size("font_size")
 		_panel_stage.accessibility_description = _panel_stage.tooltip_text + ". Enter or Space stages. Esc clears focus."
-		_panel_stage.add_theme_font_size_override("font_size", 14)
 	_stage_plain = _panel_stage.text
-	_stage_hint = "Stage %d   ·   Enter or Space" % _deck.session.line.active().state.stage
-	_panel_stage.text = _stage_hint
+	Rail.command(_panel_stage, _deck.session.line.active().state.stage, true, true)
+	_stage_hint = _panel_stage.text
 
 
 func _end_stage_focus() -> void:
-	if _stage_hint.is_empty():
+	if _stage_hint.is_empty() and _panel_stage.text == _stage_plain:
 		return
-	if _panel_stage.text == _stage_hint:
-		_panel_stage.text = _stage_plain
-	_panel_stage.add_theme_font_size_override("font_size", _stage_points)
-	_panel_stage.accessibility_description = _stage_speech
-	_stage_hint = ""
+	if not _stage_hint.is_empty():
+		if _panel_stage.text == _stage_hint:
+			_panel_stage.text = _stage_plain
+		_panel_stage.accessibility_description = _stage_speech
+		_stage_hint = ""
+	_stage_plain = _panel_stage.text
+	var face := _panel_stage.get_theme_font("font")
+	_panel_stage.add_theme_font_size_override("font_size", Rail.fit_points(face, _stage_plain, 201, _stage_points))
 
 
 func _process(_delta: float) -> void:
@@ -179,7 +199,7 @@ func _process(_delta: float) -> void:
 		return
 	if visible:
 		present(_host.nav._message)
-	elif _panel_stage.has_focus() or not _stage_hint.is_empty():
+	elif _panel_stage.has_focus() or not _stage_hint.is_empty() or _panel_stage.text != _stage_plain:
 		_stage_focus()
 
 
@@ -194,10 +214,26 @@ func _controller_start(event: InputEvent, focus: Control) -> bool:
 	return true
 
 
+func _shortcut(event: InputEventKey) -> bool:
+	return event.ctrl_pressed or event.meta_pressed or event.alt_pressed
+
+
+func _modified_command(event: InputEventKey) -> bool:
+	# Save belongs to Nav. Releases must reach the original steering
+	# owner even when a modifier went down after a bare key.
+	if not _shortcut(event) or not event.pressed:
+		return false
+	var code := event.keycode
+	if code == KEY_S and event.is_command_or_control_pressed():
+		return false
+	return _deck.AXES.has(code) or _deck.SHORTCUTS.has(code) or code in [
+		KEY_C, KEY_M, KEY_N, KEY_L, KEY_R, KEY_H, KEY_T, KEY_I]
+
+
 func _input(event: InputEvent) -> void:
 	if not _free_view():
 		return
-	if event is InputEventKey and event.keycode == KEY_F3 and not event.is_command_or_control_pressed() and not event.alt_pressed:
+	if event is InputEventKey and event.keycode == KEY_F3 and not _shortcut(event):
 		if event.pressed and not event.echo:
 			_toggle()
 		get_viewport().set_input_as_handled()
@@ -208,16 +244,12 @@ func _input(event: InputEvent) -> void:
 	# A modified key belongs to a shortcut, never a bare pilot command.
 	# Keep editing, saved-flight shortcuts and steering releases intact.
 	if event is InputEventKey and not focus is LineEdit and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z, KEY_X] \
-			and (event.ctrl_pressed or event.meta_pressed or event.alt_pressed or event.shift_pressed):
+			and (_shortcut(event) or event.shift_pressed):
 		get_viewport().set_input_as_handled()
 		return
-	# Modified steering presses can cancel a guided flight. Let Nav
-	# keep its save shortcut, and always pass releases for held axes.
-	if event is InputEventKey and event.pressed and not focus is LineEdit and _deck.AXES.has(event.keycode):
-		var saving: bool = event.keycode == KEY_S and event.is_command_or_control_pressed()
-		if not saving and (event.ctrl_pressed or event.meta_pressed or event.alt_pressed):
-			get_viewport().set_input_as_handled()
-			return
+	if event is InputEventKey and not focus is LineEdit and _modified_command(event):
+		get_viewport().set_input_as_handled()
+		return
 	if _controller_start(event, focus):
 		get_viewport().set_input_as_handled()
 		return

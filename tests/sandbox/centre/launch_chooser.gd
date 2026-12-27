@@ -90,8 +90,40 @@ func run() -> void:
 		await _example()
 	app.queue_free()
 	await process_frame
+	await _real_launch()
 	print("DONE ", count)
 	quit(1 if failed else 0)
+
+
+func _selected_marker(row: Button) -> bool:
+	var mark := row.get_node_or_null("Selected") as Control
+	var source: Label = row.get_node("Source")
+	var parts: Label = row.get_node("Parts")
+	if not mark or not mark.visible or mark.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		return false
+	var bounds := mark.get_rect()
+	return bounds.size.x >= 14 and bounds.size.y >= 14 and Rect2(Vector2.ZERO, row.size).encloses(bounds) \
+		and not source.get_rect().intersects(bounds) and not parts.get_rect().intersects(bounds)
+
+
+# The preview tick leaves less room for the row heading. Check the
+# actual font and each button state, including the unselected row.
+func _row_readable(row: Button) -> bool:
+	for key in ["Source", "Parts"]:
+		var label: Label = row.get_node(key)
+		var face := label.get_theme_font("font")
+		var points := label.get_theme_font_size("font_size")
+		if face.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > label.size.x:
+			return false
+		var ink := label.get_theme_color("font_color").srgb_to_linear().get_luminance()
+		for state in ["normal", "hover", "pressed"]:
+			var plate := row.get_theme_stylebox(state) as StyleBoxFlat
+			if not plate:
+				return false
+			var fill := plate.bg_color.srgb_to_linear().get_luminance()
+			if (maxf(ink, fill) + 0.05) / (minf(ink, fill) + 0.05) < 4.5:
+				return false
+	return true
 
 
 func _browse() -> void:
@@ -105,6 +137,7 @@ func _browse() -> void:
 	var sheet = app.get_node("LaunchChooser")
 	var bench: Button = app.get_node(ROW + "Bench")
 	check("modal.focus", bench.has_focus(), true)
+	check("modal.marked", _selected_marker(bench), true)
 	check("modal.none_filed", sheet.get_node("Count").text.contains("No filed"), true)
 	check("modal.examples", sheet.get_node("List/Rows").get_child_count(), 1 + Library.EXAMPLES.size())
 	check("modal.bench", bench.accessibility_name.contains("Current bench") and bench.accessibility_name.contains("7 parts"), true)
@@ -113,6 +146,7 @@ func _browse() -> void:
 	check("modal.reading", sheet.get_node("Stats").text.contains("Thrust") and sheet.get_node("World").text.contains("Vela"), true)
 	_key(KEY_TAB, true)
 	check("modal.wrap", sheet.get_node("Rollout").has_focus(), true)
+	check("modal.distinct", _selected_marker(bench) and not bench.has_focus(), true)
 	_key(KEY_TAB)
 	check("modal.reverse", bench.has_focus(), true)
 	_joy(JOY_BUTTON_DPAD_DOWN)
@@ -121,6 +155,8 @@ func _browse() -> void:
 	_key(KEY_TAB)
 	_key(KEY_SPACE)
 	check("modal.keyboard", app.get_node(ROW + "Example_spire").has_focus() and sheet.get_node("Preview").rig.actors.size() == 7, true)
+	check("modal.switched", _selected_marker(app.get_node(ROW + "Example_spire")) and not _selected_marker(bench), true)
+	check("modal.spoken", bench.accessibility_description, "Select for preview.")
 	_tap("Nav/Save")
 	_tap("Centre/Back")
 	_key(KEY_S, false, true)
@@ -216,6 +252,7 @@ func _draft() -> void:
 	var sheet = app.get_node("LaunchChooser")
 	var current: Button = app.get_node(ROW + "Bench")
 	check("draft.edited", current.accessibility_name.contains("Edited") and current.has_focus(), true)
+	check("draft.edited_readable", _row_readable(current) and _selected_marker(current), true)
 	check("draft.single_line", current.accessibility_name.contains(NAME.replace("\u2028", " ")), true)
 	check("draft.only_installed", sheet.get_node("Preview").rig.actors.size() == design.parts.size(), true)
 	check("draft.same_name", app.get_node(ROW + "Filed1").accessibility_name != app.get_node(ROW + "Filed7").accessibility_name, true)
@@ -223,6 +260,8 @@ func _draft() -> void:
 	await capture("launch_chooser")
 	var first_request = sheet.ticket
 	_tap(ROW + "Filed7")
+	check("draft.filed_readable", _row_readable(app.get_node(ROW + "Filed7")), true)
+	check("draft.deselected_readable", _row_readable(current) and not _selected_marker(current), true)
 	check("draft.select_only", _freeze() == before and app.page == "Centre", true)
 	sheet.rollout_requested.emit(first_request)
 	check("draft.late_selection", _freeze() == before and sheet.get_node("Status").text.contains("selection"), true)
@@ -307,7 +346,16 @@ func _filed() -> void:
 	_reject("file.removed", "changed")
 	store.files[1] = store.files[7].duplicate(true)
 	_reject("file.replaced", "changed")
+	# Invalidate identity and contents independently. An equal copy at the
+	# same ID is a new revision. An edit can also preserve the dictionary.
+	store.files[1] = chosen.duplicate(true)
+	_reject("file.identical_replacement", "changed")
 	store.files[1] = chosen
+	var saved_stage: int = chosen.parts[3].stage
+	chosen.parts[3].stage = store.files[7].parts[3].stage
+	check("file.fixture", chosen.parts[3].stage != saved_stage, true)
+	_reject("file.in_place", "changed")
+	chosen.parts[3].stage = saved_stage
 	# The same file can move in the recency list without changing identity.
 	check("file.reordered", store.files.keys().back(), 1)
 	var original = app.session
@@ -397,12 +445,19 @@ func _example() -> void:
 	var rollout: Button = sheet.get_node("Rollout")
 	check("example.blank_selected", app.get_node(ROW + "Bench").has_focus() and rollout.disabled, true)
 	check("example.blank_reason", not sheet.get_node("Preview").visible and sheet.get_node("Status").text.contains("hardware"), true)
+	var row: Button = app.get_node(ROW + "Bench")
+	check("example.blank_spoken", row.accessibility_description.contains("unavailable") and
+		row.accessibility_description.contains(sheet.get_node("Status").text), true)
 	_key(KEY_ENTER)
 	_key(KEY_TAB, true)
 	check("example.skip_disabled", sheet.get_node("Cancel").has_focus() and _freeze() == state, true)
 	app.get_node(ROW + "Filed7").grab_focus()
 	_key(KEY_ENTER)
 	check("example.damaged", rollout.disabled and not sheet.get_node("Preview").visible and _freeze() == state, true)
+	var broken: Button = app.get_node(ROW + "Filed7")
+	var reason: String = sheet.get_node("Status").text
+	check("example.broken_spoken", not reason.is_empty() and broken.accessibility_description.contains(reason), true)
+	var old_ticket = sheet.ticket
 	var example: Button = app.get_node(ROW + "Example_swift")
 	example.grab_focus()
 	_joy(JOY_BUTTON_A)
@@ -417,7 +472,13 @@ func _example() -> void:
 	check("example.assistive", rollout.accessibility_description.contains(warning)
 		and rollout.accessibility_description.contains("Pressure 0 Pa"), true)
 	check("example.unchanged", _freeze() == state, true)
+	check("example.warn_row", example.accessibility_description.contains(warning) and _selected_marker(example), true)
 	await capture("launch_aircraft")
+	var current = sheet.ticket
+	sheet.rollout_requested.emit(old_ticket)
+	check("example.outdated", sheet.visible and sheet.ticket == current and _freeze() == state, true)
+	check("example.warn_still", sheet.get_node("Status").text.contains("selection") and
+		sheet.get_node("Status").text.contains(warning) and rollout.accessibility_description.contains(warning), true)
 	store.files[7] = old_file
 	var chosen := Library.new()
 	chosen.example("swift")
@@ -446,3 +507,119 @@ func _example() -> void:
 	await _open()
 	_key(KEY_ESCAPE)
 	check("return.focus", _closed(), true)
+
+
+# Start exactly as a player does. The optional standalone layouts check
+# current_scene while mounting, before the earlier embedded fixture sets it.
+func _real_launch() -> void:
+	var path: String = ProjectSettings.get_setting("application/run/main_scene")
+	check("boot.result", change_scene_to_file(path), OK)
+	await scene_changed
+	await process_frame
+	app = current_scene
+	app.slot = SLOT
+	store = app.session.library
+	line = app.session.line
+	var saved := _disk()
+	check("boot.fresh", [app.page, line.flights.size(), store.files.size()], ["Workshop", 0, 0])
+	_key(KEY_F1)
+	_key(KEY_TAB, true)
+	check("boot.launch", app.get_node(SITE).has_focus(), true)
+	_key(KEY_ENTER)
+	await process_frame
+	check("boot.preview", app.get_node(ROW + "Bench").has_focus() and line.flights.is_empty(), true)
+	_key(KEY_TAB, true)
+	check("boot.ready", app.get_node(SHEET + "Rollout").has_focus(), true)
+	_key(KEY_SPACE)
+	await process_frame
+	await process_frame
+	check("boot.first", app.page == "Range" and line.flights.size() == 1, true)
+	var deck = app.panels.Range
+	var sky = deck.sky
+	check("boot.pad", [sky.is_visible_in_tree(), sky.camera_name(), deck.rate, line.active().state.stage,
+		line.active().state.tick, line.current().events.size()], [true, "Chase", 0.0, 0, 0, 1])
+	check("boot.no_owner", root.gui_get_focus_owner() == null, true)
+	var recorded: Dictionary = line.snapshot().flights[0].duplicate(true)
+	_key(KEY_C)
+	_key(KEY_C)
+	_key(KEY_M)
+	await process_frame
+	check("boot.pilot_map", deck.chart.is_visible_in_tree() and sky.camera_name() == "Pilot", true)
+	_key(KEY_F1)
+	await _open()
+	_key(KEY_ESCAPE)
+	check("boot.cancel", _closed(), true)
+	_key(KEY_F1)
+	await process_frame
+	await process_frame
+	check("boot.return", deck.chart.is_visible_in_tree() and sky.camera_name() == "Pilot" and deck.rate == 0.0, true)
+	await capture("launch_map_return")
+	_key(KEY_M)
+	await process_frame
+	check("boot.visor", sky.visor.is_visible_in_tree(), true)
+	_key(KEY_M)
+	_key(KEY_F1)
+	for i in 3:
+		_key(KEY_TAB)
+	check("boot.second", app.get_node(SITE).has_focus(), true)
+	_key(KEY_ENTER)
+	await process_frame
+	for i in 3:
+		_key(KEY_TAB)
+	check("boot.swift", app.get_node(ROW + "Example_swift").has_focus(), true)
+	_key(KEY_ENTER)
+	for i in 3:
+		_key(KEY_TAB)
+	check("boot.confirm", app.get_node(SHEET + "Rollout").has_focus() and line.flights.size() == 1, true)
+	_key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	check("boot.runway", [app.page, line.flights.size(), line.active().state.phase, line.active().state.tick,
+		line.current().events.size(), line.current().events[0].kind], ["Range", 2, "runway", 0, 1, "On runway"])
+	check("boot.exterior", [sky.is_visible_in_tree(), sky.camera_name(), sky.visor.visible, deck.chart.visible],
+		[true, "Chase", false, false])
+	await capture("launch_runway")
+	_key(KEY_Z)
+	await process_frame
+	# Use the visible camera control in both the original desk and the
+	# standalone layout, where the map previously placed its Cut command.
+	var camera := "FlightView/Top/Camera" if app.has_node("FlightView") else "Range/Camera"
+	check("boot.visible", app.get_node(camera).is_visible_in_tree(), true)
+	var stage: int = line.active().state.stage
+	_tap(camera)
+	await process_frame
+	check("boot.broadside", [sky.camera_name(), line.active().state.controls.throttle], ["Broadside", 1.0])
+	check("boot.still", [deck.rate, line.clock_s, line.active().state.stage, line.current().events.size()], [0.0, 0.0, stage, 1])
+	check("boot.fleet", recorded == line.snapshot().flights[0] and saved == _disk(), true)
+	_key(KEY_F1)
+	await _modified_accept("ctrl", KEY_SPACE, &"ctrl_pressed")
+	await _modified_accept("alt", KEY_ENTER, &"alt_pressed")
+	await _modified_accept("meta", KEY_KP_ENTER, &"meta_pressed")
+	await _modified_accept("shift", KEY_SPACE, &"shift_pressed")
+	app.queue_free()
+	await process_frame
+
+
+func _modified_accept(id: String, key: Key, modifier: StringName) -> void:
+	await _open()
+	_key(KEY_TAB, true)
+	var sheet = app.get_node("LaunchChooser")
+	var act: Button = sheet.get_node("Rollout")
+	var ticket = sheet.ticket
+	var before := _freeze()
+	check("guard.ready." + id, act.has_focus() and not act.disabled and ticket != null, true)
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.set(modifier, true)
+		event.pressed = down
+		root.push_input(event, true)
+	await process_frame
+	check("guard.modal." + id, app.page == "Centre" and sheet.visible and act.has_focus() and sheet.ticket == ticket, true)
+	check("guard.same." + id, _freeze() == before, true)
+	# Return to Centre between cases even on the original failing build.
+	if app.page == "Range":
+		_key(KEY_F1)
+	else:
+		_key(KEY_ESCAPE)
+	await process_frame

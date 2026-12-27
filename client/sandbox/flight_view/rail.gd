@@ -23,6 +23,35 @@ func _ready() -> void:
 	add_child(_rows)
 
 
+# Player-assigned orders can be much wider than the stock two digits.
+# Prefer a second line before reducing the size of the number.
+static func fit_points(face: Font, copy: String, span: float, points: int) -> int:
+	while points > 1 and face.get_string_size(copy, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > span:
+		points -= 1
+	return points
+
+
+static func command(button: Button, order: int, focused: bool, detail := false) -> void:
+	var face := button.get_theme_font("font")
+	var span := 201.0 if detail else 158.0
+	var digits := str(order) if detail else "%02d" % order
+	var title := "Stage " + digits if order >= 0 else "Stages complete"
+	var points := 14 if focused else 18
+	var copy := title
+	if focused:
+		var single := title + "   ·   Enter or Space"
+		if detail and fit_points(face, single, span, points) == points:
+			copy = single
+		else:
+			copy = title + "\nEnter or Space"
+	points = fit_points(face, title, span, points)
+	if points < 13:
+		copy = digits + "\nStage · Enter or Space" if focused else "Stage\n" + digits
+		points = fit_points(face, digits, span, 13)
+	button.add_theme_font_size_override("font_size", points)
+	button.text = copy
+
+
 func present(craft, stage: Button, locked: bool) -> void:
 	var s: Dictionary = craft.state
 	stage.disabled = locked or s.stage < 0
@@ -35,9 +64,7 @@ func present(craft, stage: Button, locked: bool) -> void:
 	var changed := stamp != _stamp
 	if changed or focused != _show_keys:
 		_show_keys = focused
-		var command := "Stage %02d" % s.stage if s.stage >= 0 else "Stages complete"
-		stage.add_theme_font_size_override("font_size", 14 if focused else 18)
-		stage.text = command + "\nEnter or Space" if focused else command
+		command(stage, s.stage, focused)
 	if not changed:
 		return
 	_stamp = stamp
@@ -89,8 +116,13 @@ func ignition_first() -> bool:
 	return not _pending.is_empty() and not _pending[0].events.any(func(event): return event.release)
 
 
+func _separate_number(group: Dictionary) -> bool:
+	var face := get_theme_default_font()
+	return face.get_string_size("%02d" % group.stage, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 30.0
+
+
 func _height(group: Dictionary) -> float:
-	return 16.0 + group.events.size() * 25.0
+	return 16.0 + group.events.size() * 25.0 + (24.0 if _separate_number(group) else 0.0)
 
 
 func _paint() -> void:
@@ -102,12 +134,21 @@ func _paint() -> void:
 		y -= h
 		var metal := ACCENT if i == 0 else METAL
 		_rows.draw_style_box(UI.box(GLASS, 9, metal if i == 0 else Color("52616b")), Rect2(0, y, 166, h - 5))
-		_rows.draw_string(font, Vector2(8, y + 24), "%02d" % group.stage, HORIZONTAL_ALIGNMENT_CENTER, 30, 16, metal)
-		_rows.draw_line(Vector2(42, y + 6), Vector2(42, y + h - 11), Color("4c5b68"))
+		var digits := "%02d" % group.stage
 		var at := y + 18
+		var x := 59.0
+		if _separate_number(group):
+			var points := fit_points(font, digits, 150, 16)
+			_rows.draw_string(font, Vector2(8, y + 22), digits, HORIZONTAL_ALIGNMENT_CENTER, 150, points, metal)
+			_rows.draw_line(Vector2(8, y + 29), Vector2(158, y + 29), Color("4c5b68"))
+			at += 24
+			x = 22
+		else:
+			_rows.draw_string(font, Vector2(8, y + 24), digits, HORIZONTAL_ALIGNMENT_CENTER, 30, 16, metal)
+			_rows.draw_line(Vector2(42, y + 6), Vector2(42, y + h - 11), Color("4c5b68"))
 		for event in group.events:
-			_glyph(Vector2(59, at), event.release, metal)
-			_rows.draw_string(font, Vector2(74, at + 5), event.name, HORIZONTAL_ALIGNMENT_LEFT, 88, 14, Color("f5f6f8"))
+			_glyph(Vector2(x, at), event.release, metal)
+			_rows.draw_string(font, Vector2(x + 15, at + 5), event.name, HORIZONTAL_ALIGNMENT_LEFT, 147 - x, 14, Color("f5f6f8"))
 			at += 25
 
 

@@ -44,6 +44,8 @@ func _map_gestures() -> void:
 	check("view.map.first_row", root.gui_get_hovered_control() == plot, true)
 	check("view.map.live_path", chart.visible and chart.end_s > 0.0, true)
 	var ruler_point := Vector2(420, 719)
+	await _hover_map(ruler_point)
+	check("view.map.hover", [chart.pinned, not chart.probe.is_empty()], [false, true])
 	await _mouse(ruler_point, true)
 	await _mouse(ruler_point, false)
 	var pinned: Dictionary = chart.probe.duplicate(true)
@@ -53,6 +55,12 @@ func _map_gestures() -> void:
 	check("view.map.copy", [chart.tracking, chart.pinned, chart.probe == pinned], [tracking, true, true])
 	if chart.tracking != tracking:
 		await press(KEY_C)
+	# A pause at Flight centre must not clear an inspected sample.
+	await click(TOP + "Centre")
+	check("view.map.centre", app.page, "Centre")
+	await press(KEY_F1)
+	check("view.map.resume", [app.page, hud.visible, chart.visible, chart.pinned, chart.probe == pinned],
+		["Range", true, true, true, true])
 	# At T+2 both the plot and the ruler have data. Start in one
 	# layout and release outside either hit surface in the other.
 	for compact in [false, true]:
@@ -72,10 +80,18 @@ func _map_gestures() -> void:
 			var pan: Vector2 = chart._pan
 			var sample: Dictionary = chart.probe.duplicate(true)
 			check(tag + ".moved", chart.pinned and not sample.is_empty() if ruler else pan != Vector2.ZERO, true)
+			if ruler:
+				var span := 1232.0 if compact else 712.0
+				var expected: float = chart.end_s * (0.5 + step.x / span)
+				check(tag + ".scaled", is_equal_approx(sample.get("time_s", -1.0), expected), true)
+			else:
+				var shift := step * (736.0 / 1280.0) if compact else step
+				check(tag + ".scaled", pan.is_equal_approx(shift), true)
 			await press(KEY_F3)
 			check(tag + ".switched", [hud.visible, chart._drag, chart._scrubbing], [not compact, MOUSE_BUTTON_NONE, false])
 			var outside := Vector2(420, 675)
 			await _mouse(outside, false)
+			check(tag + ".release", [chart._pan == pan, chart.pinned, not ruler or chart.probe == sample], [true, ruler, true])
 			var at := Vector2(560, 340)
 			await _hover_map(at, at - outside)
 			check(tag + ".still", [chart._pan == pan, chart.pinned, not ruler or chart.probe == sample], [true, ruler, true])
@@ -296,10 +312,16 @@ func _restore_pad() -> void:
 # Staging and throttle remain live under the map, including at zero
 # simulation rate. Show what Enter would do before and after ignition.
 func _header_fits() -> bool:
+	if not app.get_node(TOP + "Details").is_visible_in_tree() or not app.get_node(TOP + "Map").is_visible_in_tree() \
+			or not app.get_node("Nav/Workshop").is_visible_in_tree():
+		return false
+	if app.get_node(TOP + "Camera").is_visible_in_tree() != deck.sky.visible \
+			or app.get_node(TOP + "Cut").is_visible_in_tree() != deck.chart.visible:
+		return false
 	var previous := 818.0
 	for control in [app.get_node(TOP + "Cut"), app.get_node(TOP + "Map"), app.get_node(TOP + "Camera"),
 			app.get_node(TOP + "Details"), app.get_node_or_null(TOP + "Centre"), app.get_node("Nav/Workshop")]:
-		if not control:
+		if not control or (control.name == "Centre" and not control.is_visible_in_tree()):
 			return false
 		if not control.is_visible_in_tree():
 			continue
@@ -314,15 +336,14 @@ func _header_fits() -> bool:
 	return true
 
 
-func _map_header() -> void:
-	var camera: Button = app.get_node(TOP + "Camera")
+func _map_header(camera_rect: Rect2) -> void:
 	var cut: Button = app.get_node(TOP + "Cut")
 	var centre := app.get_node_or_null(TOP + "Centre") as Button
 	var before: Dictionary = app.session.snapshot()
-	var point := camera.get_global_rect().get_center()
+	var point := camera_rect.get_center()
 	check("view.header.map", _header_fits(), true)
 	check("view.header.flight", "Flight" in app.get_node(TOP + "Map").text, true)
-	check("view.header.separate", camera.get_global_rect().intersects(cut.get_global_rect()), false)
+	check("view.header.separate", camera_rect.intersects(cut.get_global_rect()), false)
 	await _mouse(point, true)
 	await _mouse(point, false)
 	check("view.header.safe", [app.session.snapshot() == before, deck.chart.visible, deck.rate], [true, true, 0.0])
@@ -336,12 +357,24 @@ func _map_header() -> void:
 	check("view.header.return", [app.page, deck.chart.visible, hud.is_visible_in_tree(), deck.rate], ["Range", true, true, 0.0])
 	check("view.header.power", app.session.line.active().state.controls.throttle, 1.0)
 	check("view.header.snapshot", app.session.snapshot() == before, true)
+	app.get_node(TOP + "Details").grab_focus()
+	await _gamepad(JOY_BUTTON_DPAD_RIGHT)
+	check("view.header.right", centre != null and root.gui_get_focus_owner() == centre, true)
+	await _gamepad(JOY_BUTTON_A)
+	check("view.header.accept", app.page, "Centre")
+	await _gamepad(JOY_BUTTON_B)
+	check("view.header.cancel", [app.page, deck.chart.visible, hud.visible, deck.rate], ["Range", true, true, 0.0])
+	await _gamepad(JOY_BUTTON_DPAD_LEFT)
+	check("view.header.reset", root.gui_get_focus_owner() == app.get_node(TOP + "Pause"), true)
+	await _gamepad(JOY_BUTTON_B)
+	check("view.header.no_command", app.session.snapshot() == before, true)
 	if app.session.line.active().state.controls.throttle != 1.0:
 		await press(KEY_Z)
 
 
 func _map_commands() -> void:
 	var line = app.session.line
+	var camera_rect: Rect2 = app.get_node(TOP + "Camera").get_global_rect()
 	await press(KEY_M)
 	var cue: Label = app.get_node_or_null(TOP + "Propulsion")
 	check("view.chart.cue", cue != null and cue.is_visible_in_tree(), true)
@@ -354,7 +387,7 @@ func _map_commands() -> void:
 	check("view.chart.next", cue.text if cue else "", "Throttle 100%   ·   Next 01   Ignite + release")
 	check("view.chart.readout", cue != null and cue.accessibility_name == cue.text, true)
 	check("view.chart.fit", cue != null and _cue_fits(cue), true)
-	await _map_header()
+	await _map_header(camera_rect)
 	await click(TOP + "Cut")
 	check("view.chart.zero", line.active().state.controls.throttle, 0.0)
 	check("view.chart.cut", cue.text if cue else "", "Throttle 0%   ·   Next 01   Ignite + release")
@@ -463,6 +496,44 @@ func _pointer_shortcuts() -> void:
 	check("view.pointer.fit", [deck.chart.camera_name(), deck.rate], ["Ground track", 0.0])
 	await press(KEY_C)
 	await press(KEY_M)
+	await _restore_pad()
+
+
+# Returning to the sky is a view change. Starting the clock is separate.
+func _map_resume() -> void:
+	var toggle: Button = app.get_node(TOP + "Map")
+	var play: Button = app.get_node(TOP + "Play")
+	var frame: Button = deck.chart.get_node("OrbitalView/Frame")
+	var before: Dictionary = app.session.snapshot()
+	check("view.resume.play_help", "1×" in play.accessibility_description and "Space" in play.accessibility_description
+		and "Esc" in play.accessibility_description, true)
+	check("view.resume.map_help", "map" in toggle.accessibility_description and
+		"clock" in toggle.accessibility_description, true)
+	await press(KEY_M)
+	check("view.resume.flight_help", "flight" in toggle.accessibility_description and
+		"clock" in toggle.accessibility_description and toggle.tooltip_text == toggle.accessibility_description, true)
+	check("view.resume.ground_help", "Ground track" in frame.accessibility_description and
+		"pin" in frame.accessibility_description and "zoom" in frame.accessibility_description, true)
+	await press(KEY_C)
+	check("view.resume.inertial_help", deck.chart.tracking and "Inertial" in frame.accessibility_description, true)
+	await press(KEY_M)
+	check("view.resume.keys", [deck.sky.is_visible_in_tree(), deck.rate, app.session.snapshot() == before], [true, 0.0, true])
+	play.grab_focus()
+	await press(KEY_ENTER)
+	check("view.resume.clock", [deck.rate, app.session.line.active().state.stage], [1.0, 0])
+	await press(KEY_ESCAPE)
+	await press(KEY_SPACE)
+	check("view.resume.space", [deck.rate, root.gui_get_focus_owner() == null], [0.0, true])
+	before = app.session.snapshot()
+	await click(TOP + "Map")
+	check("view.resume.keep_track", frame.is_visible_in_tree() and deck.chart.tracking, true)
+	await click("Range/Chart/OrbitalView/Frame")
+	await click(TOP + "Map")
+	check("view.resume.pointer", [deck.sky.is_visible_in_tree(), deck.chart.tracking, deck.rate,
+		app.session.snapshot() == before], [true, false, 0.0, true])
+	await click(TOP + "Play")
+	check("view.resume.play", [deck.rate, app.session.line.active().state.stage], [1.0, 0])
+	await click(TOP + "Pause")
 	await _restore_pad()
 
 
@@ -681,7 +752,12 @@ func _power_shortcut(id: String, code: Key, modifier: StringName, panel: bool, o
 	check(id + ".same", [line.control_owner(), app.session.snapshot() == before, deck.rate], ["ascent", true, 0.0])
 	check(id + ".controls", line.active().state.controls == controls, true)
 	# The corresponding bare key remains live even with the map open.
+	# A transfer of ownership can change thrust and trim on its own.
+	var field: String = {KEY_G: "gear", KEY_F: "flap", KEY_B: "brake", KEY_P: "parachute"}[code]
+	var previous = line.active().state.controls[field]
+	var expected = not previous if code == KEY_P else (0.0 if previous else 1.0)
 	await press(code)
+	check(id + ".switch", line.active().state.controls[field], expected)
 	check(id + ".bare", [line.control_owner(), line.active().state.controls != controls, deck.rate], ["manual", true, 0.0])
 	if overhead:
 		await press(KEY_M)
@@ -701,6 +777,10 @@ func _vehicle_chords() -> void:
 	var before: Dictionary = app.session.snapshot()
 	await _chord(KEY_P, &"ctrl_pressed")
 	check("view.shortcut.keep", app.session.snapshot() == before, true)
+	await _restore_pad()
+	line = app.session.line
+	await press(KEY_P)
+	check("view.shortcut.ready_cut", line.active().state.controls.parachute, true)
 	await press(KEY_P)
 	check("view.shortcut.cut", line.active().state.controls.parachute, false)
 	await _restore_pad()
@@ -714,7 +794,9 @@ func _vehicle_chords() -> void:
 		await press(KEY_M)
 	# Dispatch both edges before physics can advance. Opening a page
 	# cancels the active interval and releases any held steering.
-	for key in [KEY_N, KEY_L, KEY_R, KEY_H, KEY_T, KEY_I]:
+	var pages := {KEY_N: "Planner", KEY_L: "Descent", KEY_R: "Aircraft",
+		KEY_H: "Departure", KEY_T: "Pointing", KEY_I: "Oriel"}
+	for key in pages:
 		await _key(KEY_W, true)
 		deck.advance(2.0)
 		var goal: float = deck._goal
@@ -731,6 +813,15 @@ func _vehicle_chords() -> void:
 		if deck.pages.current:
 			await press(KEY_ESCAPE)
 		await _key(KEY_W, false)
+		if key == KEY_I:
+			await _chord(KEY_I, &"meta_pressed")
+			check("view.shortcut.meta_survey", deck.pages.current == null, true)
+			if deck.pages.current:
+				await press(KEY_ESCAPE)
+		await press(key)
+		check("view.shortcut.open." + pages[key], deck.pages.current != null and deck.pages.current.name == pages[key], true)
+		await press(KEY_ESCAPE)
+		check("view.shortcut.close." + pages[key], deck.pages.current == null and hud.visible, true)
 	await _restore_pad()
 
 
@@ -797,6 +888,7 @@ func _long_stage() -> void:
 	await press(KEY_ENTER)
 	check("view.long.group", [line.active().state.stage, line.current().bodies.size()], [ORDER, 1])
 	var before: Dictionary = app.session.snapshot()
+	check("view.long.visible", rail.is_visible_in_tree(), true)
 	check("view.long.strip", str(ORDER) in rail.tooltip_text and "Kite" in rail.tooltip_text and "Fallow" in rail.tooltip_text, true)
 	check("view.long.row", rail.size.y >= 16 + 2 * 25 + 20 and rail.get_rect().end.y < stage.position.y, true)
 	check("view.long.command", str(ORDER) in stage.text and _stage_keys_fit(stage), true)
@@ -807,6 +899,7 @@ func _long_stage() -> void:
 	await press(KEY_ESCAPE)
 	await press(KEY_M)
 	var cue: Label = app.get_node(TOP + "Propulsion")
+	check("view.long.active", cue.is_visible_in_tree(), true)
 	check("view.long.cue", cue.text, "Throttle 100%%   ·   Next %d   Ignite + release" % ORDER)
 	check("view.long.map", _cue_fits(cue) and cue.get_global_rect().end.x <= 1280 and cue.get_global_rect().position.x >= 818, true)
 	await press(KEY_M)
@@ -1102,6 +1195,7 @@ func run() -> void:
 	await _edit_target("Range/Power/Target", "150")
 	await press(KEY_F3)
 	await _pointer_shortcuts()
+	await _map_resume()
 	await _focus_exit()
 	await _sliders()
 	await _chords()
