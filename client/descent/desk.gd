@@ -95,6 +95,11 @@ func _mode(selected: bool) -> void:
 		sync_flight()
 
 
+func _degrees(angle: float) -> String:
+	var value := "%.7f" % rad_to_deg(angle)
+	return "0.0000000" if value == "-0.0000000" else value
+
+
 func _mark(place: Dictionary) -> void:
 	var note := ""
 	if aiming and place != _target:
@@ -102,19 +107,33 @@ func _mark(place: Dictionary) -> void:
 			note = "The mark changed. Scheduled burns keep their original commands."
 		_drop()
 	_target = place
-	$Latitude.text = "%.7f" % rad_to_deg(place.lat_rad) if place else ""
-	$Longitude.text = "%.7f" % rad_to_deg(place.lon_rad) if place else ""
+	$Latitude.text = _degrees(place.lat_rad) if place else ""
+	$Longitude.text = _degrees(place.lon_rad) if place else ""
 	sync_flight(note)
 
 
 func _choose() -> void:
-	if not $Latitude.text.is_valid_float() or not $Longitude.text.is_valid_float():
+	var north: String = $Latitude.text
+	var east: String = $Longitude.text
+	if not north.is_valid_float() or not east.is_valid_float():
 		sync_flight("Enter numeric latitude and longitude in degrees.")
 		return
-	var site := Monitor.Ground.site(deg_to_rad($Latitude.text.to_float()), deg_to_rad($Longitude.text.to_float()))
+	# Compare the submitted strings with the mark's own display. Editing
+	# and restoring a field must keep the same full-precision coordinate.
+	var keep_lat := not _target.is_empty() and north == _degrees(_target.lat_rad)
+	var keep_lon := not _target.is_empty() and east == _degrees(_target.lon_rad)
+	if keep_lat and keep_lon:
+		sync_flight()
+		return
+	var latitude: float = _target.lat_rad if keep_lat else deg_to_rad(north.to_float())
+	var longitude: float = _target.lon_rad if keep_lon else deg_to_rad(east.to_float())
+	var site := Monitor.Ground.site(latitude, longitude)
 	if not site:
 		sync_flight("Check latitude (−90° to 90°) and longitude.")
 		return
+	if keep_lon:
+		# Ground.site wraps longitude, which can round an already wrapped angle.
+		site.lon_rad = longitude
 	_mark(site)
 
 
