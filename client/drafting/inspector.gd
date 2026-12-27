@@ -48,7 +48,7 @@ var _fill_label: Label
 func _ready() -> void:
 	UI.panel(self, Rect2(0, 0, 325, 638))
 	UI.text(self, Rect2(15, 9, 127, 29), "Assembly", 19).name = "Heading"
-	_count = UI.text(self, Rect2(141, 9, 167, 28), "", 14, UI.SEA, true)
+	_count = UI.text(self, Rect2(141, 9, 167, 28), "", 14, UI.LIME, true)
 	UI.button(self, "Prev", Rect2(14, 45, 37, 39), "‹", _cycle.bind(-1), false, 21)
 	Fields.picker(self, "Installed", Rect2(57, 45, 211, 39), [], _choose_host)
 	UI.button(self, "Next", Rect2(274, 45, 37, 39), "›", _cycle.bind(1), false, 21)
@@ -68,7 +68,7 @@ func _ready() -> void:
 
 func _attachments() -> Array:
 	var first := get_child_count()
-	_label = UI.text(self, Rect2(15, 174, 295, 29), "", 16, UI.SEA)
+	_label = UI.text(self, Rect2(15, 174, 295, 29), "", 16, UI.LIME)
 	_label.name = "Candidate"
 	Fields.picker(self, "Socket", Rect2(14, 212, 145, 36), [], _socket)
 	Fields.picker(self, "Mate", Rect2(166, 212, 145, 36), [], _mate)
@@ -104,11 +104,9 @@ func _stage_menu() -> void:
 	menu.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	menu.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	menu.add_theme_font_size_override("font_size", 14)
-	UI.paint(menu, UI.EDGE, UI.SEA)
+	UI.paint(menu, UI.EDGE, UI.LIME)
 	add_child(menu)
-	var popup := menu.get_popup()
-	popup.add_theme_font_size_override("font_size", 15)
-	popup.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 8, UI.EDGE))
+	Fields.style_popup(menu.get_popup())
 
 
 func _input_box(key: String, rect: Rect2, initial: String, update := true) -> void:
@@ -404,7 +402,7 @@ func open_tab(tab: String) -> void:
 		cancel_assembly(false)
 	mode = tab
 	for key in _tabs:
-		UI.paint(_tabs[key], Color("1f5352") if tab == key else UI.EDGE, UI.SEA if tab == key else UI.SUB)
+		UI.paint(_tabs[key], UI.SELECTED if tab == key else UI.EDGE, UI.LIME if tab == key else UI.SUB)
 		for child in _visible[key]:
 			child.visible = key == tab
 	if mode == "Attach":
@@ -494,13 +492,13 @@ func preview() -> void:
 	if mode == "Attach":
 		var id := _candidate_part()
 		for key in ["single", "mirror", "radial"]:
-			UI.paint(get_node(key.capitalize()), Color("215150") if symmetry == key else UI.EDGE, UI.SEA if symmetry == key else UI.SUB)
+			UI.paint(get_node(key.capitalize()), UI.SELECTED if symmetry == key else UI.EDGE, UI.LIME if symmetry == key else UI.SUB)
 		var single: bool = _moving or (_fit != null and not bench.selected)
 		$Count.editable = symmetry == "radial" and not single
 		$Mirror.disabled = single
 		$Radial.disabled = single
 		$Surface.disabled = not bench.selected
-		UI.paint($Surface, Color("215150") if pick_surface else UI.EDGE, UI.SEA if pick_surface else UI.SUB)
+		UI.paint($Surface, UI.SELECTED if pick_surface else UI.EDGE, UI.LIME if pick_surface else UI.SUB)
 		if _fit:
 			_preview_assembly()
 			preview_changed.emit()
@@ -698,7 +696,7 @@ func _events() -> void:
 		var verb := "Drop" if part.specs.has("release_ns") else "Fire"
 		b.text = "%02d   ·   %s   ·   %s  #%d" % [p.stage, verb if p.enabled else "Off", part.name, p.id]
 		b.tooltip_text = b.text
-		UI.paint(b, Color("24504d") if bench.selected == p.id else UI.EDGE, UI.SEA if bench.selected == p.id else UI.TEXT)
+		UI.paint(b, UI.SELECTED if bench.selected == p.id else UI.EDGE, UI.LIME if bench.selected == p.id else UI.TEXT)
 	_help.text = "Motors and releases with the same number fire together. Use a collar to separate a whole branch."
 
 

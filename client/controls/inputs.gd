@@ -16,12 +16,20 @@ static func field(host: Control, id: String, rect: Rect2, hint: String, initial 
 	box.add_theme_color_override("font_color", UI.TEXT)
 	box.add_theme_color_override("font_placeholder_color", UI.SUB)
 	for key in ["focus", "normal", "read_only"]:
-		var shape := UI.box(UI.DARK, 7, UI.SEA if key == "focus" else UI.EDGE)
+		var shape := UI.focus_ring(UI.DARK) if key == "focus" else UI.box(UI.DARK, 4, UI.RIM)
 		shape.content_margin_left = 9
 		shape.content_margin_right = 7
 		box.add_theme_stylebox_override(key, shape)
 	host.add_child(box)
 	return box
+
+
+static func style_popup(popup: PopupMenu) -> void:
+	popup.add_theme_font_size_override("font_size", 15)
+	popup.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 4, UI.RIM))
+	popup.add_theme_stylebox_override("hover", UI.box(UI.ACTION, 3))
+	popup.add_theme_color_override("font_color", UI.TEXT)
+	popup.add_theme_color_override("font_hover_color", UI.TEXT)
 
 
 static func picker(host: Control, id: String, rect: Rect2, labels: Array, target: Callable) -> OptionButton:
@@ -35,8 +43,7 @@ static func picker(host: Control, id: String, rect: Rect2, labels: Array, target
 	box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	box.add_theme_font_size_override("font_size", 14)
 	var popup := box.get_popup()
-	popup.add_theme_font_size_override("font_size", 15)
-	popup.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 8, UI.EDGE))
+	style_popup(popup)
 	for label in labels:
 		box.add_item(label)
 	UI.paint(box, UI.EDGE, UI.TEXT)
