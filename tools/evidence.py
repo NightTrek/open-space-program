@@ -35,6 +35,19 @@ def _public_copy(report: dict, private_paths=()) -> dict:
     """Keep local paths, raw process logs and hardware identifiers out of artifacts."""
     roots = {str(path) for path in (*private_paths, Path.home(), Path.cwd()) if path != path.parent}
     roots = sorted(roots, key=len, reverse=True)
+    # Keep a name= or --flag= prefix and match the path before replacing its root.
+    quoted = re.compile(r"""
+        (?P<quote>\\?['"])(?P<prefix>[\w.-]+=)?
+        (?:
+            # Raw Windows paths can end in a single separator. Keep an
+            # escaped quote inside a word as part of the filename.
+            (?:[a-zA-Z]:\\|\\\\)(?!\\)
+            (?:\\(?P=quote)(?=\w)|(?!(?P=quote))[^\r\n])*
+          | # TimeoutExpired uses repr, escaping quotes and backslashes.
+            (?=[a-zA-Z]:[\\/]|\\\\|/(?!/))
+            (?:(?!(?P=quote))(?:\\.|[^\\\r\n]))*
+        )(?P=quote)
+    """, re.VERBOSE)
     private = re.compile(r"(?<![\w./:])(?:[a-zA-Z]:[\\/]|/(?!/))[^\s'\"]+")
 
     def redact(value):
@@ -43,6 +56,7 @@ def _public_copy(report: dict, private_paths=()) -> dict:
         if isinstance(value, list):
             return [redact(item) for item in value]
         if isinstance(value, str) and ("/" in value or "\\" in value):
+            value = quoted.sub(r"\g<quote>\g<prefix><local>\g<quote>", value)
             for root in roots:
                 value = value.replace(root, "<local>")
             return private.sub("<local>", value)
