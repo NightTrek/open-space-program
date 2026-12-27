@@ -339,10 +339,14 @@ func _stage_order() -> void:
 	await process_frame
 	check("order.moved", [_first_stages(), _marked()], [["37"],[4]])
 	check("order.after", root.gui_get_focus_owner() == _tile(5) and _order_hint(5, "After 37"), true)
+	bounds = strip.get_node("Scroll").get_global_rect()
+	check("order.edit_visible", bounds.encloses(_tile(5).get_global_rect()), true)
 	check("order.undo", plan.undo(), true)
 	strip.present(plan)
 	await process_frame
 	check("order.restored", before == plan.snapshot() and _first_stages() == [str(LAST)] and _order_hint(5, "First"), true)
+	bounds = strip.get_node("Scroll").get_global_rect()
+	check("order.undo_visible", bounds.encloses(_tile(5).get_global_rect()), true)
 	check("order.disable", plan.edit(5,{"enabled":false}), true)
 	strip.present(plan)
 	await process_frame
