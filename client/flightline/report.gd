@@ -3,6 +3,7 @@ const UI = preload("res://client/program/palette.gd")
 const Catalog = preload("res://core/parts/catalog.gd")
 const Mixtures := preload("res://client/flightline/mixtures.gd")
 const Readings = preload("res://core/flightline/readings.gd")
+const Controls = preload("res://client/flightline/report_controls.gd")
 signal choose(index: int, piece: int)
 signal analyze(enabled: bool)
 signal edit
@@ -23,6 +24,7 @@ var _info: Label
 var _label: Label
 var _page_label: Label
 var _confirmation := false
+var _opener: Button
 
 
 func _ready() -> void:
@@ -61,6 +63,9 @@ func _ready() -> void:
 	_history.add_theme_font_size_override("normal_font_size", 15)
 	_history.add_theme_constant_override("line_separation", 6)
 	_history.selection_enabled = true
+	_history.focus_mode = FOCUS_ALL
+	_history.accessibility_name = "Flight events"
+	_history.add_theme_stylebox_override("focus", Controls.ring())
 	add_child(_history)
 	for i in 10:
 		var y := 250 + i * 36
@@ -77,7 +82,46 @@ func _ready() -> void:
 	$Live.tooltip_text = "Choose two existing launches at their actual positions."
 	$End.tooltip_text = "Hand both vehicles back to independent flight. Both stay on the range."
 	$Activate.tooltip_text = "Open the chaser's enabled attitude jets for manual docking."
+	for button in [$Loads, $Propellants, $Close, $PageUp, $PageDown] + _rows:
+		Controls.quiet(button)
+		Controls.navigation(button)
+	for button in [$Structure, $Rehearse, $Live]:
+		Controls.quiet(button)
+	_mixtures.view_changed.connect(_routes)
+	visibility_changed.connect(_on_visibility)
 	hide()
+
+
+func _on_visibility() -> void:
+	if is_visible_in_tree():
+		return
+	if is_instance_valid(_opener) and _opener.is_visible_in_tree() and not _opener.disabled:
+		_opener.grab_focus()
+	_opener = null
+
+
+func _routes() -> void:
+	if not is_visible_in_tree():
+		return
+	var items := [$Loads, $Propellants, $Structure, $Rehearse, $Live, $Resume] + _rows
+	items.append_array([$PageUp, $PageDown, _history])
+	for id in ["Vacuum", "Stores", "StageFuels"]:
+		var action := _mixtures.get_node_or_null(id)
+		if action:
+			items.append(action)
+	items.append_array([$Analyze, $End, $Activate, $Duplicate, $Retire, $Close])
+	var stops := items.filter(func(node): return node.is_visible_in_tree() and not (
+		node is BaseButton and node.disabled))
+	for i in stops.size():
+		var item: Control = stops[i]
+		item.focus_previous = item.get_path_to(stops[i-1])
+		item.focus_next = item.get_path_to(stops[(i+1) % stops.size()])
+		# The stage card already has explicit directions across the two columns.
+		if item.get_parent() != _mixtures:
+			item.focus_neighbor_left = item.focus_previous
+			item.focus_neighbor_top = item.focus_previous
+			item.focus_neighbor_right = item.focus_next
+			item.focus_neighbor_bottom = item.focus_next
 
 
 func _tab(id: String) -> void:
@@ -85,6 +129,8 @@ func _tab(id: String) -> void:
 
 
 func present(line, tab: String) -> void:
+	if not visible:
+		_opener = get_parent().get_node_or_null("Flights" if tab == "flights" else "Measure") as Button
 	_line = line
 	_tabs = tab
 	_confirmation = false
@@ -113,6 +159,11 @@ func present(line, tab: String) -> void:
 	_page = floori(_focus / float(_rows.size())) * _rows.size()
 	refresh()
 	show()
+	_routes()
+	if tab == "flights":
+		_rows[_focus - _page].grab_focus()
+	else:
+		($Propellants if tab == "propellants" else $Loads).grab_focus()
 
 
 func _pick(slot: int) -> void:
@@ -128,6 +179,7 @@ func _pick(slot: int) -> void:
 func _move(signum: int) -> void:
 	_page += signum * _rows.size()
 	refresh()
+	_rows[0].grab_focus()
 
 
 func _pair(page: String) -> void:
@@ -158,6 +210,7 @@ func _retire() -> void:
 		$Retire.text = "Confirm retirement"
 		UI.paint($Retire, UI.RED, UI.DARK)
 		_info.text = "This removes the launch and all its stages from the range. Named designs remain in the library."
+		_routes()
 
 
 func refresh() -> void:
@@ -176,8 +229,8 @@ func refresh() -> void:
 	var feeds := _tabs == "propellants"
 	$Loads.visible = not history
 	$Propellants.visible = not history
-	UI.paint($Loads, UI.EDGE if feeds else UI.SEA, UI.TEXT if feeds else UI.DARK)
-	UI.paint($Propellants, UI.SEA if feeds else UI.EDGE, UI.DARK if feeds else UI.TEXT)
+	Controls.select($Loads, not feeds and not history)
+	Controls.select($Propellants, feeds)
 	_mixtures.visible = feeds
 	_label.visible = not feeds
 	_history.visible = history
@@ -196,10 +249,13 @@ func refresh() -> void:
 			button.text = _choices[n].label
 			button.tooltip_text = button.text
 			button.clip_text = true
-			UI.paint(button, UI.SEA if _focus == n else UI.EDGE, UI.DARK if _focus == n else UI.TEXT)
+			Controls.select(button, _focus == n, true)
 	for pair in _cells:
 		for label in pair:
 			label.visible = not history and not feeds
+	_page_label.visible = _choices.size() > _rows.size()
+	$PageUp.visible = _page_label.visible
+	$PageDown.visible = _page_label.visible
 	$PageUp.disabled = _page == 0
 	$PageDown.disabled = _page + _rows.size() >= _choices.size()
 	_page_label.text = "%d – %d   /   %d" % [_page + 1, mini(_page + _rows.size(), _choices.size()),_choices.size()]
@@ -211,6 +267,7 @@ func refresh() -> void:
 		_info.text = "Select a motor to inspect connected tanks. The total includes isolated tanks and sealed packs."
 	else:
 		_sensors()
+	_routes()
 
 
 func _log() -> void:
