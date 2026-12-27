@@ -71,6 +71,7 @@ func _card(side: int, id: String, y: int) -> void:
 	UI.text(self, Rect2(800, y + 9, 182, 29), id.to_upper(), 14, UI.SEA)
 	var metric := UI.text(self, Rect2(944, y + 9, 302, 29), "", 14, UI.SUB, true)
 	var box := Inputs.picker(self, id, Rect2(851, y + 45, 344, 38), [], _choose.bind(side))
+	box.accessibility_name = id + " vehicle"
 	UI.text(self, Rect2(801, y + 91, 372, 23), "Exposed collar", 14, UI.SUB)
 	var collar := UI.text(self, Rect2(852, y + 120, 342, 34), "", 17)
 	collar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -79,9 +80,14 @@ func _card(side: int, id: String, y: int) -> void:
 		var x := 800 if delta < 0 else 1204
 		var text := "‹" if delta < 0 else "›"
 		var suffix := "Prev" if delta < 0 else "Next"
-		UI.button(self, id + suffix, Rect2(x, y + 45, 43, 38), text, _move.bind(side, delta), false, 22)
-		arrows.append(UI.button(self, id + "Port" + suffix, Rect2(x, y + 120, 43, 34),
-			text, _port.bind(side, delta), false, 22))
+		var vehicle := UI.button(self, id + suffix, Rect2(x, y + 45, 43, 38),
+			text, _move.bind(side, delta), false, 22)
+		var port := UI.button(self, id + "Port" + suffix, Rect2(x, y + 120, 43, 34),
+			text, _port.bind(side, delta), false, 22)
+		var action := ("Previous " if delta < 0 else "Next ") + id.to_lower()
+		vehicle.accessibility_name = action + " vehicle"
+		port.accessibility_name = action + " collar"
+		arrows.append({"step": delta, "vehicle": vehicle, "port": port})
 	var detail := UI.text(self, Rect2(800, y + 166, 448, 42), "", 14, UI.SUB)
 	_cards.append({"picker": box, "metric": metric, "collar": collar, "detail": detail, "arrows": arrows})
 
@@ -112,6 +118,7 @@ func _load(practice: bool) -> void:
 		picker.clear()
 		for row in _sources.rows:
 			picker.add_item(row.label)
+			picker.set_item_tooltip(picker.item_count - 1, row.label)
 		_select(i, _sources.selected[i])
 	_eye.select(0)
 	_refresh()
@@ -145,10 +152,29 @@ func _port(side: int, step: int) -> void:
 	_refresh()
 
 
+func _face_help(ports: Array, index: int) -> String:
+	if ports.is_empty():
+		return "No exposed collar."
+	var cursor := posmod(index, ports.size())
+	var face: Dictionary = ports[cursor]
+	var count := "Only exposed collar" if ports.size() == 1 else "%d of %d" % [cursor + 1, ports.size()]
+	return "%s #%d, %s face. %s." % [face.name, face.id, face.side, count]
+
+
+func _arrow(button: Button, choices: int, detail: String) -> void:
+	button.disabled = choices < 2
+	button.accessibility_description = detail
+	button.tooltip_text = button.accessibility_name + "\n" + detail
+
+
 func _collar(side: int) -> void:
 	var card: Dictionary = _cards[side]
-	for button in card.arrows:
-		button.disabled = card.ports.size() < 2
+	card.picker.accessibility_description = card.picker.text + "\n" + _face_help(card.ports, card.cursor)
+	var rows := _sources.rows
+	for arrow in card.arrows:
+		var index := posmod(_sources.selected[side] + arrow.step, rows.size())
+		_arrow(arrow.vehicle, rows.size(), rows[index].label if rows.size() > 1 else "Only one flight is available.")
+		_arrow(arrow.port, card.ports.size(), _face_help(card.ports, card.cursor + arrow.step))
 	var report: Dictionary = card.report
 	card.metric.text = "%d jets    ·    %.2f kg mono" % [report.installed_jets, report.loaded_kg] if report.ok else ""
 	if not card.ports:

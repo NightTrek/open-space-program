@@ -1,0 +1,12 @@
+{
+  "suite": "pairing_names",
+  "script": "pairing_names.gd",
+  "phases": [
+    { "id": "pairing_names", "checks": 111 }
+  ],
+  "screenshots": {
+    "DOCK_DAY.names.render.pairing_names_practice": "pairing_names_practice.png",
+    "DOCK_DAY.names.render.pairing_names_single": "pairing_names_single.png",
+    "DOCK_DAY.names.render.pairing_names_live": "pairing_names_live.png"
+  }
+}
