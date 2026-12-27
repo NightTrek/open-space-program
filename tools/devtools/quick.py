@@ -1,11 +1,13 @@
 """Run offline Python checks in a trusted checkout. No Godot or solver required."""
-import argparse
 import json
 import re
 from pathlib import Path
 import shlex
 import subprocess
 import sys
+
+from devtools.fixtures import isolated_environment
+from devtools.options import Parser, UsageError
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -41,7 +43,8 @@ def check(args, listing):
             raise OSError
         # The two test_check.py scripts need different local imports. Give every
         # script its own interpreter and keep all diagnostic text in direct reruns.
-        process = subprocess.run([sys.executable, "-B", *args], cwd=ROOT, stdin=subprocess.DEVNULL,
+        process = subprocess.run([sys.executable, "-B", *args], cwd=ROOT, env=isolated_environment(),
+                                 stdin=subprocess.DEVNULL,
                                  stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         # Standard unittest writes its summary to stderr. This is supplementary
         # information only. Other scripts and formats keep their exit-code result.
@@ -57,13 +60,14 @@ def check(args, listing):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="python3 tools/dev.py quick", description=__doc__, allow_abbrev=False)
+    parser = Parser(prog="python3 tools/dev.py quick", description=__doc__, allow_abbrev=False)
     parser.add_argument("--list", action="store_true", help="List commands without running them")
     parser.add_argument("--json", action="store_true", help="Print command status and exit codes")
     try:
         args = parser.parse_args(argv)
-    except SystemExit as error:
-        return error.code
+    except UsageError as error:
+        print(error, file=sys.stderr)
+        return 2
     try:
         commands = list(discover())
     except OSError:

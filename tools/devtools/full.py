@@ -89,6 +89,8 @@ def run(args, commands):
             git("merge-base", "--is-ancestor", ref, commit)
         intake = Intake(base, head, resolve(commit, "tree"), uuid4().hex)
         stage = "create a new output directory. Choose an unused --out path"
+        if args.out is None and (ROOT / "reports").is_symlink():
+            raise ValueError("Implicit reports directory is a symbolic link")
         out = args.out or ROOT / "reports" / intake.attempt
         out.mkdir(mode=0o700, parents=True, exist_ok=False)
         identity = json.dumps(asdict(intake), indent=2)

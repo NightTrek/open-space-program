@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import review
+from devtools.fixtures import isolated_environment
 from review.planning import supporting_checks
 
 ENGINE = "core/rigid/propulsion.gd"
@@ -196,12 +197,10 @@ class GitTests(ReviewCase):
         tree = tempfile.TemporaryDirectory()
         self.addCleanup(tree.cleanup)
         self.root = Path(tree.name)
-        env = patch.dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        env = patch.dict(os.environ, isolated_environment(), clear=True)
         root = patch.object(review, "ROOT", self.root)
         env.start()
         self.addCleanup(env.stop)
-        for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"):
-            os.environ.pop(key, None)
         root.start()
         self.addCleanup(root.stop)
         self.git("init", "-q")

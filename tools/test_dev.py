@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -11,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from devtools import full, production
+from devtools.fixtures import isolated_environment
 from review_evidence import Intake, inspect_bundle
 from test_review_evidence import REGISTRY, reports
 
@@ -59,6 +61,22 @@ class Entrypoints(unittest.TestCase):
             self.assertIn("--jobs 2", result.stdout)
             self.assertIn("No checks run", result.stdout)
             self.assertNotEqual(self.run_cli("full", "--jobs", "0").returncode, 0)
+
+
+    @unittest.skipUnless(shutil.which("git"), "fixture check needs Git")
+    def test_fixture_git_writes_stay_in_the_disposable_project(self):
+        # Simulate the alternate index exported by a parent Git process.
+        with tempfile.TemporaryDirectory() as work:
+            index = Path(work) / "external-index"
+            with patch.dict(os.environ, GIT_INDEX_FILE=str(index)):
+                fixture = FullRun("test_new_attempts_have_separate_evidence_even_on_an_unchanged_tree")
+                try:
+                    fixture.setUp()
+                    self.assertFalse(index.exists())
+                    self.assertEqual(fixture.run_full()[0], 0)
+                finally:
+                    fixture.doCleanups()
+                self.assertEqual(os.environ["GIT_INDEX_FILE"], str(index))
 
 
 class ProductionTests(unittest.TestCase):
@@ -122,6 +140,9 @@ class FullRun(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
+        env = patch.dict(os.environ, isolated_environment(), clear=True)
+        env.start()
+        self.addCleanup(env.stop)
         self.base = Path(temp.name)
         self.project = self.base / "project"
         self.project.mkdir()
@@ -240,6 +261,24 @@ class FullRun(unittest.TestCase):
         (self.project / "start").write_bytes(b"dirty")
         self.assertEqual(self.run_full(), (1, []))
         self.assertFalse(self.destination.exists())
+
+    def test_implicit_output_cannot_follow_a_link_to_another_checkout(self):
+        alternate = self.base / "alternate"
+        alternate.mkdir()
+        (self.project / ".git/info").mkdir(exist_ok=True)
+        (self.project / ".git/info/exclude").write_text("reports\n")
+        try:
+            (self.project / "reports").symlink_to(alternate, target_is_directory=True)
+        except OSError:
+            self.skipTest("Symbolic links unavailable")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        with patch.object(full, "ROOT", self.project), \
+                patch.object(full, "snapshot", side_effect=ValueError) as snapshot, \
+                contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(full.main([]), 1)
+        self.assertEqual(list(alternate.iterdir()), [])
+        snapshot.assert_not_called()
+        self.assertEqual(self.run_full()[0], 0)  # Explicit fresh output remains usable.
 
     def test_ambiguous_intake_never_runs_or_creates_output(self):
         for args in (("--head", "missing", "--head=HEAD"), ("--base=HEAD",),

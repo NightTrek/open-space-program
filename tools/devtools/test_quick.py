@@ -3,11 +3,13 @@ from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-import quick
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from devtools import quick
 
 
 class QuickTests(unittest.TestCase):
@@ -93,6 +95,12 @@ class QuickTests(unittest.TestCase):
             with redirect_stderr(io.StringIO()):
                 self.invoke("../outside.py", expected=2)
             run.assert_not_called()
+
+    def test_parse_errors_do_not_echo_input_paths(self):
+        with redirect_stderr(io.StringIO()) as err:
+            self.invoke("--json", "--unexpected=/private/example", expected=2)
+        self.assertNotIn("private", err.getvalue())
+        self.assertIn("--help", err.getvalue())
 
     def test_real_discovery_includes_both_check_modules_and_this_script(self):
         with redirect_stdout(io.StringIO()) as out:
