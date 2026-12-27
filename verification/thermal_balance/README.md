@@ -1,9 +1,14 @@
 # Heat across a single joint
 
-**Draft for [#71](https://github.com/NightTrek/open-space-program/issues/71).**
-The insulated pair, staged split, resumed flight and axial heating case agree
-with their checks. The default comparison still exits 1 on a broadside
-flight. See [the first discrepancy](#first-discrepancy) below.
+The [#71](https://github.com/NightTrek/open-space-program/issues/71)
+comparison passes with the [passive aerodynamic load update](../../docs/proposals/passive-drag.md)
+from [#153](https://github.com/NightTrek/open-space-program/pull/153).
+On the integrated core at `5c3eb9a`, all 4,941 controlled pairs and 13
+broadside pairs passed at the original tolerances. The broadside speed
+peaked at the initial 1,000 m/s and fell to 521.235 m/s at tick 1.
+The largest broadside energy residual was 2.1419e−10 J. These are
+observations of this fixture. The [first discrepancy](#first-discrepancy)
+below records the earlier behavior for comparison.
 
 From the repository root, use Python 3.10+ and Godot 4.7.2 stable. Set
 `GODOT` to a trusted editor executable if it is outside PATH.
@@ -13,13 +18,16 @@ python3 -B verification/thermal_balance/test_balance.py
 python3 -B verification/thermal_balance/check.py
 python3 -B verification/thermal_balance/check.py --crossflow
 python3 -B verification/thermal_balance/check.py --mutant
+python3 -B verification/run.py --only thermal_balance
 ```
 
 The five Python tests exercise the independent reference, energy signs and
 rejection of invalid readings. The default command runs every production
-case. The third command isolates the unresolved broadside failure. The last
-one deliberately omits one transfer in a temporary copy. Check the first
-failing part and tick to distinguish those results.
+case. The third command isolates the broadside comparison. Both production
+commands should exit 0. The fourth command deliberately omits one transfer
+in a temporary copy and should exit 1. The final command runs both the
+complete comparison and its failure control, checking the engine banner,
+observations and exact first failure. This replay is also in `--all`.
 
 ## Reference and sign
 
@@ -80,6 +88,10 @@ roundoff guarantee.
 
 ## First discrepancy
 
+The observations in this section use the earlier rigid-body core, before
+the aerodynamic update. Replaying the same broadside comparison with
+`core/` from `68e92119` still reproduces all five failing ticks.
+
 ### Mechanical growth at tick 1
 
 The broadside fixture starts at 100 m altitude, moving at 1,000 m/s along
@@ -122,14 +134,18 @@ crossflow tick 6 part 1 energy balance 3.43679857906e-08 J exceeds 2.235e-08 J
 ```
 
 Five ticks failed. The default run retains this case and its original
-threshold. The large speed change needs separate examination. The residual
-alone cannot establish that the internal joint created energy.
+threshold. The residual alone cannot establish that the internal joint
+created energy.
 
 ### Reproduce the separate mechanical observations
 
-`check.py --crossflow` reproduces the peak speed and first failed heat
-comparison. The following observations came from a disposable diagnostic
-using Godot 4.7.2. To repeat it, copy `core/` and [observe.gd](observe.gd)
+To reproduce the earlier failure without changing the working tree, copy
+`verification/thermal_balance/` into the same relative location under a
+temporary root. Extract `git archive 68e92119 core` there and run the copied
+`check.py --crossflow`. With the updated core this command instead passes.
+
+The following observations came from a disposable diagnostic using Godot
+4.7.2. To repeat it, copy the earlier `core/` and [observe.gd](observe.gd)
 to a temporary project with `config_version=5` in `project.godot`. In that
 copy, replace the two `_record` calls inside `_run` with prints of
 `body.state.speed_mps`, `velocity_mps`, `angular_rps` and `contact_count`.

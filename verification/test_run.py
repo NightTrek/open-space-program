@@ -416,7 +416,7 @@ class CommandTests(unittest.TestCase):
     def test_default_checks_optional_replays_and_solver_stay_separate(self):
         defaults = ["claims", "coast", "staging", "propellant", "meter_mutation",
                     "authority", "inertia", "wheels"]
-        extra = ["berthing", "editor_history", "review"]
+        extra = ["berthing", "editor_history", "review", "thermal_balance"]
         for flags, groups in (([], defaults), (["--all"], defaults + extra)):
             for prove in (False, True):
                 args = flags + (["--prove"] if prove else [])

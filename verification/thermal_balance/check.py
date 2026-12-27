@@ -100,21 +100,28 @@ def compare(rows):
 
 
 def check_crossflow(rows):
-    """Keep the original broadside run and its failure visible at the same thresholds."""
+    """Apply the original energy thresholds to all broadside ticks."""
     if [row["tick"] for row in rows] != list(range(13)):
         raise ValueError("Missing or repeated crossflow tick")
     failures = []
+    max_balance = 0.0
     for row in rows:
         tick = row["tick"]
         if type(tick) is not int or row["hz"] != HZ or row["phase"] != 0:
             raise ValueError(f"Crossflow tick {tick} wrong clock")
+        speed = row["speed_mps"]
+        if type(speed) not in (int, float) or not math.isfinite(speed) or speed < 0 or (tick == 0 and speed != 1000):
+            raise ValueError(f"Crossflow tick {tick} invalid speed")
         try:
-            measure(HOT, tick, row["walls"], mixed=True)
+            balance, _, _ = measure(HOT, tick, row["walls"], mixed=True)
+            max_balance = max(max_balance, balance)
         except ValueError as exc:
             spacing = math.ulp(row["walls"][0]["radiated_j"])
             failures.append(f"crossflow tick {tick} {exc}. Part 1 radiation spacing {spacing:.5g} J")
     check_channels(rows[-1]["walls"])
     peak = max(rows, key=lambda row: row["speed_mps"])
+    if not failures:
+        print(f"{len(rows)} crossflow wall pairs checked at {HZ} Hz. Maximum balance error {max_balance:.5g} J")
     print(f"Crossflow peak speed {peak['speed_mps']:.6g} m/s at tick {peak['tick']}", flush=True)
     if failures:
         raise ValueError(f"{failures[0]}. {len(failures)} ticks failed.")
@@ -124,7 +131,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--mutant", action="store_true", help="Omit the parent update in a copy. Expect exit 1.")
-    modes.add_argument("--crossflow", action="store_true", help="Reproduce just the broadside discrepancy.")
+    modes.add_argument("--crossflow", action="store_true", help="Run just the broadside comparison.")
     args = parser.parse_args()
     try:
         rows = observe(args.mutant, args.crossflow)
