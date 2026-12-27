@@ -273,6 +273,17 @@ func _pilot() -> void:
 	camera.transform = Transform3D(axis*head,active.transform*local)
 
 
+# The deck's buttons share the top edge of CLEAR. Input arrives before
+# the GUI updates hover, so test the press against their current bounds.
+func _over_button(p: Vector2) -> bool:
+	var point := get_transform() * p
+	for sibling in get_parent().get_children():
+		if sibling is BaseButton and sibling.visible and sibling.mouse_filter != MOUSE_FILTER_IGNORE:
+			if sibling.get_rect().has_point(point):
+				return true
+	return false
+
+
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not active or not event is InputEventMouse:
 		return
@@ -283,7 +294,7 @@ func _input(event: InputEvent) -> void:
 			if event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 				_drag = false
 			return
-		if not inside:
+		if not inside or _over_button(p):
 			return
 		match event.button_index:
 			MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT:

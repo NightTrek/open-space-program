@@ -1,0 +1,14 @@
+{
+  "suite": "header_input",
+  "script": "sky/header_input.gd",
+  "phases": [
+    {
+      "id": "header_input",
+      "checks": 112
+    }
+  ],
+  "screenshots": {
+    "HEADER_INPUT.Spire.render.header_spire": "header_spire.png",
+    "HEADER_INPUT.Swift.render.header_swift": "header_swift.png"
+  }
+}
