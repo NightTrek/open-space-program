@@ -15,6 +15,7 @@ var page := ""
 var nav := Navigation.new()
 var _previous := "Workshop"
 var _return_focus: Control
+var _chooser
 
 
 func _ready() -> void:
@@ -34,6 +35,7 @@ func _ready() -> void:
 	bay.resume_range.connect(show_page.bind("Range"))
 	bay.backup.connect(read_save.bind(true))
 	_mount("Workshop", bay)
+	bay.sheet_changed.connect(_overlay_focus)
 	show_page("Workshop")
 	if "--self-test" in OS.get_cmdline_user_args():
 		preload("res://client/sandbox/checkride.gd").run(self)
@@ -52,12 +54,59 @@ func _launch(design: Dictionary) -> void:
 	if design != session.library.bench.snapshot():
 		nav.notify("The assembly changed. Check the current design.")
 	elif session.rollout():
-		show_page("Range")
-		# Every rollout starts with a clear view of its pad or runway.
-		if panels.Range.chart.visible:
-			panels.Range._map()
+		_show_rollout()
 	else:
 		nav.notify(session.reason)
+
+
+func _show_rollout() -> void:
+	show_page("Range")
+	# Every rollout starts with a clear view of its pad or runway.
+	if panels.Range.chart.visible:
+		panels.Range._map()
+
+
+func _choosing() -> bool:
+	return _chooser != null and _chooser.visible
+
+
+func _choose_launch() -> void:
+	if page != "Centre" or _choosing():
+		return
+	if not _chooser:
+		_chooser = load("res://client/sandbox/centre/launch_chooser.gd").new()
+		_chooser.name = "LaunchChooser"
+		_chooser.hide()
+		_chooser.cancelled.connect(_cancel_launch)
+		_chooser.rollout_requested.connect(_rollout)
+		add_child(_chooser)
+	# Cover the global strip as well as the centre. A newly mounted range
+	# can have moved the strip back to the front since the previous visit.
+	move_child(_chooser, -1)
+	_chooser.present(session)
+	_overlay_focus()
+
+
+func _cancel_launch() -> void:
+	if _choosing():
+		_chooser.dismiss()
+		_overlay_focus()
+		panels.Centre.get_node("Site").grab_focus()
+
+
+func _rollout(selection: RefCounted) -> void:
+	if page != "Centre" or not _choosing():
+		return
+	var design: Dictionary = _chooser.resolve(session, selection)
+	if design.is_empty():
+		return
+	if session.line.launch(design):
+		# Leave either exterior camera in place. Pilot belongs to the previous craft.
+		if panels.has("Range") and panels.Range.sky.camera_name() == "Pilot":
+			panels.Range.sky.cycle_camera()
+		_show_rollout()
+	else:
+		_chooser.reject(session.line.reason)
 
 
 func _select_site(key: Dictionary) -> void:
@@ -85,6 +134,7 @@ func _centre(focus: Control) -> void:
 		centre.return_requested.connect(_back)
 		centre.bay_requested.connect(_enter_bay)
 		centre.resume_requested.connect(_resume)
+		centre.launch_requested.connect(_choose_launch)
 		_mount("Centre", centre)
 	# Hiding the deck pauses time and settles any held controls before
 	# collecting the fleet. Hiding the bay keeps its edit history alive.
@@ -97,6 +147,9 @@ func _centre(focus: Control) -> void:
 
 func _back() -> void:
 	if page != "Centre":
+		return
+	if _choosing():
+		_cancel_launch()
 		return
 	if _previous == "Workshop" and panels.Workshop.library == session.library:
 		# Browsing and returning to the same bench preserves search and zoom.
@@ -112,7 +165,7 @@ func _back() -> void:
 
 
 func _enter_bay(kind: String) -> void:
-	if page != "Centre":
+	if page != "Centre" or _choosing():
 		return
 	if not session.library.visit_bay(kind):
 		nav.notify(session.library.reason)
@@ -121,7 +174,7 @@ func _enter_bay(kind: String) -> void:
 
 
 func _resume(scope: Dictionary, instrument: bool) -> void:
-	if page != "Centre":
+	if page != "Centre" or _choosing():
 		return
 	var index: int = panels.Centre.resolve(session, scope)
 	if index < 0 or not session.line.select(index, scope.piece):
@@ -146,6 +199,7 @@ func show_page(id: String) -> void:
 			_mount(id, deck)
 	elif id != "Workshop":
 		return
+	_cancel_launch()
 	_return_focus = null
 	page = id
 	for key in panels:
@@ -160,6 +214,13 @@ func show_page(id: String) -> void:
 
 func _update_bar() -> void:
 	nav.present(page, session.library.bench.bay, session.line)
+
+
+func _overlay_focus() -> void:
+	# The open sheet opts back into focus. Keep both the header and the
+	# obscured bench out of keyboard navigation without blocking clicks.
+	var modal := panels.Workshop.active_sheet != null or _choosing()
+	focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED if modal else FOCUS_BEHAVIOR_INHERITED
 
 
 func _process(_delta: float) -> void:
@@ -189,9 +250,15 @@ func read_save(backup := false) -> void:
 
 
 func _action(id: String) -> void:
+	if _choosing():
+		if id == "Centre":
+			_cancel_launch()
+		return
 	# Title edits commit on focus release, including a keyboard save.
+	# An open dialog owns its draft until the player applies it.
 	var focus := get_viewport().gui_get_focus_owner()
-	if focus is LineEdit:
+	var sheet: Control = panels.Workshop.active_sheet
+	if focus is LineEdit and not (sheet and sheet.is_ancestor_of(focus)):
 		focus.release_focus()
 	match id:
 		"Centre": _centre(focus)

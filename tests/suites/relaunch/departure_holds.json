@@ -1,0 +1,10 @@
+{
+  "suite": "departure_holds",
+  "script": "relaunch/departure_holds.gd",
+  "phases": [
+    {
+      "id": "departure_holds",
+      "checks": 53
+    }
+  ]
+}

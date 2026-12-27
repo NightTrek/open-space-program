@@ -1,0 +1,272 @@
+extends Control
+## Shared readouts remain live in map view. Actions go through the existing
+## flight desk, including its guide target, command checks and clock.
+const UI = preload("res://client/program/palette.gd")
+const Caption = preload("res://client/controls/caption.gd")
+const Guidance = preload("res://client/controls/guidance.gd")
+const Dial = preload("res://client/sandbox/pilot_dial/dial.gd")
+const Rail = preload("res://client/sandbox/flight_view/rail.gd")
+const CASE := Color("202b33f7")
+const KEY := Color("35434d")
+const MINT := Color("8cf1c7")
+const AMBER := Color("ffca60")
+const PAPER := Color("fff4d6")
+const SUB := Color("bccad2")
+const INK := Color("0d1c20")
+const RATES := [0, 1, 5, 25]
+var _deck
+var _power
+var _buttons: Array[Button] = []
+var _selected_ring: StyleBoxFlat
+var _idle_ring: StyleBoxFlat
+var _active := false
+var _guide_stamp := []
+var _notice_started := -2
+
+
+func build(deck: Control, toggle: Callable) -> void:
+	_deck = deck
+	_power = deck.get_node("Power")
+	_layer("Top")
+	_layer("Exterior")
+	_clock()
+	_top(toggle)
+	_controls()
+	var note := _text(self, "Notice", Rect2(340, 65, 600, 36), 15, AMBER)
+	note.add_theme_stylebox_override("normal", UI.box(INK))
+	note.mouse_filter = MOUSE_FILTER_PASS
+	note.hide()
+	var watch := _text(self, "Watch", Rect2(419, 63, 442, 32), 15, MINT)
+	watch.add_theme_stylebox_override("normal", UI.box(CASE))
+	watch.hide()
+
+
+func _layer(id: String) -> void:
+	var group := Control.new()
+	group.name = id
+	group.mouse_filter = MOUSE_FILTER_IGNORE
+	group.size = size
+	add_child(group)
+
+
+func _case(parent: Control, rect: Rect2, fill := CASE, line := Color("61737f")) -> void:
+	var panel := UI.panel(parent, rect)
+	var face := UI.box(fill, 10, line)
+	face.shadow_color = Color("08131966")
+	face.shadow_offset = Vector2(0, 2)
+	face.shadow_size = 2
+	panel.add_theme_stylebox_override("panel", face)
+
+
+func _text(parent: Control, id: String, rect: Rect2, points: int, tint: Color,
+		copy := "", align := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
+	var label := UI.text(parent, rect, copy, points, tint)
+	label.name = id
+	label.horizontal_alignment = align
+	return label
+
+
+func _button(parent: Control, id: String, rect: Rect2, title: String, tip: String,
+		action: Callable, fill := KEY, points := 15) -> Button:
+	var b := UI.button(parent, id, rect, title, action, false, points)
+	var bright := fill.get_luminance() > 0.45
+	UI.paint(b, fill, INK if bright else PAPER)
+	b.add_theme_stylebox_override("focus", _selected_ring if bright else _idle_ring)
+	b.tooltip_text = tip
+	b.accessibility_description = tip
+	b.gui_input.connect(_release_pointer.bind(b))
+	return b
+
+
+func _release_pointer(event: InputEvent, button: Button) -> void:
+	# Keep Space and Enter available after a mouse click. Keyboard and
+	# controller navigation retain focus for repeated activation.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		button.release_focus()
+
+
+func _clock() -> void:
+	# Keep keyboard focus distinct from both the selected rate and idle keys.
+	_selected_ring = UI.box(Color.TRANSPARENT, 7, INK)
+	_idle_ring = UI.box(Color.TRANSPARENT, 7, MINT)
+	_selected_ring.set_border_width_all(2)
+	_idle_ring.set_border_width_all(2)
+	_case($Top, Rect2(5, -7, 228, 62))
+	_text($Top, "Clock", Rect2(14, 0, 133, 23), 16, MINT, "", HORIZONTAL_ALIGNMENT_LEFT)
+	_text($Top, "Rate", Rect2(150, 0, 70, 23), 14, PAPER, "", HORIZONTAL_ALIGNMENT_RIGHT)
+	for i in RATES.size():
+		var rate: int = RATES[i]
+		var title := "%d×" % rate if rate else "Pause"
+		var button := _button($Top, ["Pause", "Play", "Five", "Fast"][i],
+			Rect2(10 + i * 55, 24, 51, 27), title, title + "   ·   Mission clock",
+			_deck.set_speed.bind(float(rate)), KEY, 13)
+		button.toggle_mode = true
+		var bright := UI.box(MINT, 7)
+		button.add_theme_stylebox_override("pressed", bright)
+		button.add_theme_stylebox_override("hover_pressed", bright)
+		button.add_theme_color_override("font_pressed_color", INK)
+		button.add_theme_color_override("font_hover_pressed_color", INK)
+		_buttons.append(button)
+
+
+func _top(toggle: Callable) -> void:
+	var fleet := _button($Top, "Fleet", Rect2(240, 1, 208, 39), "",
+		"Pause to select a flight, inspect parts or dock", _deck._open.bind("flights"), CASE)
+	fleet.accessibility_name = "Flights"
+	_text($Top, "Vehicle", Rect2(250, 0, 167, 21), 15, PAPER, "", HORIZONTAL_ALIGNMENT_LEFT)
+	_text($Top, "Phase", Rect2(250, 19, 188, 20), 13, SUB, "", HORIZONTAL_ALIGNMENT_LEFT)
+	_text($Top, "Open", Rect2(419, 3, 23, 31), 14, SUB, "▾")
+	_case($Top, Rect2(462, -9, 356, 64))
+	_case($Top, Rect2(469, 1, 342, 48), INK, Color("455463"))
+	_text($Top, "Datum", Rect2(473, 0, 182, 20), 12, SUB, "CENTRE ALTITUDE")
+	_text($Top, "Height", Rect2(473, 15, 182, 34), 24, MINT)
+	_text($Top, "Vertical", Rect2(655, 0, 150, 20), 12, SUB, "CLIMB")
+	_text($Top, "Climb", Rect2(655, 15, 150, 33), 19, PAPER)
+	_button($Top, "Map", Rect2(851, 1, 88, 36), "Map   M", "Toggle orbital map   M", _deck._map, CASE)
+	_button($Top, "Camera", Rect2(945, 1, 110, 36), "", "Change camera   C", _deck._camera, CASE)
+	_button($Top, "Cut", Rect2(945, 1, 110, 36), "Cut   X", "Set throttle to zero   X\nLit solid motors keep burning.", _power.activate.bind("Cut"), CASE)
+	_button($Top, "Details", Rect2(1061, 1, 99, 36), "Panel   F3",
+		"Detailed controls, burns, steering, saves and telemetry   F3", toggle, CASE)
+	var cue := _text($Top, "Propulsion", Rect2(851, 38, 309, 18), 13, PAPER)
+	cue.size.y = 18
+
+
+func _controls() -> void:
+	var rail := Rail.new()
+	rail.name = "Rail"
+	$Exterior.add_child(rail)
+	_button($Exterior, "Stage", Rect2(10, 692, 166, 48), "", "Activate next stage   Enter",
+		_power.activate.bind("Stage"), AMBER, 18)
+	_button($Exterior, "Full", Rect2(10, 747, 80, 43), "Full   Z", "Full throttle   Z", _power.activate.bind("Full"), CASE)
+	_button($Exterior, "Cut", Rect2(96, 747, 80, 43), "Cut   X", "Set throttle to zero   X\nLit solid motors keep burning.", _power.activate.bind("Cut"), CASE)
+	var dial := Dial.new()
+	dial.name = "Dial"
+	dial.position = Vector2(520, 614)
+	$Exterior.add_child(dial)
+	_case($Exterior, Rect2(1038, 661, 232, 129))
+	_text($Exterior, "Status", Rect2(1049, 664, 210, 26), 15, PAPER)
+	_button($Exterior, "Guide", Rect2(1045, 694, 218, 42), "", "", _power.activate.bind("Guide"), MINT)
+	_button($Exterior, "Departure", Rect2(1045, 743, 218, 40), "Plan departure   H",
+		"Pause to choose a separate launch bearing and orbital altitude   H", _deck._depart)
+	_button($Exterior, "Runway", Rect2(1045, 743, 218, 40), "Runway   R",
+		"Flight pattern, cruise or approach   R", _deck._aircraft)
+	_text($Exterior, "Fuel", Rect2(1048, 628, 212, 28), 14, PAPER).add_theme_stylebox_override("normal", UI.box(CASE))
+
+
+# A long frame can outlast the navigation message's wall timer.
+# Capture it synchronously and keep it through the next complete refresh.
+func _mirror_notice(message: Label) -> void:
+	if not is_visible_in_tree():
+		return
+	# Replacing a visible message emits no show signal. On expiry
+	# take its last text only if we missed that replacement.
+	if not message.visible and (not $Notice.visible or $Notice.text == message.text):
+		return
+	_notice_started = Engine.get_process_frames()
+	$Notice.text = message.text
+	$Notice.tooltip_text = message.text
+	$Notice.show()
+
+
+func present(message: Label) -> void:
+	var line = _deck.session.line
+	var craft = line.active()
+	var s: Dictionary = craft.state
+	var map: bool = _deck.chart.visible
+	var station := Guidance.read(line)
+	var locked: bool = station.id == "locked"
+	$Exterior.visible = not map
+	$Top/Camera.visible = not map
+	$Top/Cut.visible = map
+	$Top/Cut.disabled = locked
+	$Top/Map.text = "View   M" if map else "Map   M"
+	$Top/Camera.text = _deck.sky.camera_name() + "   C"
+	$Top/Clock.text = "T+ " + UI.clock(s.elapsed_s)
+	$Top/Rate.text = "Advance" if _deck.busy() else ("%d×" % _deck.rate if _deck.rate else "Paused")
+	for i in RATES.size():
+		var button := _buttons[i]
+		var selected: bool = not _deck.busy() and _deck.rate == RATES[i]
+		button.set_pressed_no_signal(selected)
+		var ring := _selected_ring if selected else _idle_ring
+		if button.get_theme_stylebox("focus") != ring:
+			button.add_theme_stylebox_override("focus", ring)
+	var vehicle := "%02d   %s" % [line.current().id, Caption.single_line(s.name)]
+	$Top/Vehicle.text = vehicle
+	var body := "Stage %d" % line.focus if line.focus else String(line.primary_id()).capitalize()
+	var pilot: String = _power._flight.text
+	var owner: String = station.label if pilot == "Manual" else pilot
+	$Top/Phase.text = owner if map else s.phase.capitalize() + "   ·   " + body
+	$Top/Phase.tooltip_text = $Top/Phase.text
+	$Top/Fleet.accessibility_name = "Flights, %s, %s, %s" % [vehicle, body, pilot]
+	$Top/Fleet.tooltip_text = vehicle + "   ·   " + body + "   ·   " + pilot + "\nPause to select a flight, inspect parts or dock."
+	$Top/Height.text = "%.2f km" % (s.altitude_m / 1000.0) if absf(s.altitude_m) >= 10000 else "%.1f m" % s.altitude_m
+	$Top/Climb.text = "%+.1f m/s" % s.vertical_mps
+	if message.visible:
+		if not $Notice.visible or $Notice.text != message.text:
+			_mirror_notice(message)
+	elif Engine.get_process_frames() > _notice_started + 1:
+		$Notice.hide()
+	$Watch.visible = _deck._oriel != null and _deck._oriel.watching
+	if $Watch.visible:
+		$Watch.text = _deck.get_node("Time/Hint").text
+		$Watch.position.y = 106 if $Notice.visible else 63
+	$Exterior/Rail.present(craft, $Exterior/Stage, locked)
+	$Top/Propulsion.visible = map
+	if map:
+		# The map keeps the flight keys live. Use the same next group
+		# as the stowed rail and leave the trajectory clear.
+		$Top/Propulsion.text = "Throttle %d%%   ·   %s" % [
+			roundi(s.controls.throttle * 100.0), $Exterior/Rail.next_action]
+		$Top/Propulsion.accessibility_name = $Top/Propulsion.text
+		return
+	$Exterior/Dial.present(craft)
+	$Exterior/Full.disabled = locked
+	$Exterior/Cut.disabled = locked
+	_guide_button(station)
+	$Exterior/Status.text = pilot
+	if station.id == "manual" and s.phase == "pad" and s.bay == "vertical" and s.fuel_kg > 0.0 \
+			and not s.secured and not _deck.rate and not _deck.busy() \
+			and not s.parts.any(func(p): return p.lit) and $Exterior/Rail.ignition_first():
+		if get_viewport().gui_get_focus_owner() is Button:
+			$Exterior/Status.text = "Esc   ·   Flight keys"
+		elif s.controls.throttle == 0.0:
+			$Exterior/Status.text = "Manual    Z  →  Enter  →  1×"
+		elif s.controls.throttle == 1.0:
+			$Exterior/Status.text = "Manual    Enter  →  1×"
+	$Exterior/Status.tooltip_text = pilot
+	$Exterior/Fuel.text = "%.1f kg propellant" % s.fuel_kg
+	$Exterior/Departure.visible = s.bay == "vertical"
+	$Exterior/Runway.visible = not $Exterior/Departure.visible
+
+
+func _guide_button(station: Dictionary) -> void:
+	var original: Button = _power.get_node("Guide")
+	var guide: Button = $Exterior/Guide
+	var target: String = _power.get_node("Target").text
+	var stamp := [station.assisted, original.disabled, original.text, original.tooltip_text, target]
+	if stamp == _guide_stamp:
+		return
+	_guide_stamp = stamp
+	if _active != station.assisted:
+		_active = station.assisted
+		UI.paint(guide, AMBER if _active else MINT, INK)
+		guide.add_theme_stylebox_override("focus", _selected_ring)
+	guide.disabled = original.disabled
+	guide.text = original.text
+	guide.tooltip_text = original.tooltip_text
+	# The immediate command uses Panel's altitude. Departure has a
+	# separate draft for its bearing and height, even for the same craft.
+	if not _active and not original.disabled:
+		var title := "Guide to orbit   1×"
+		if target.is_valid_float() and is_finite(target.to_float() * 1000.0) and target.to_float() > 0.0:
+			var intent := "Guide to %s km   1×" % target
+			var font := guide.get_theme_font("font")
+			var points := guide.get_theme_font_size("font_size")
+			if font.get_string_size(intent, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x <= guide.size.x - 20.0:
+				title = intent
+			guide.tooltip_text = "Guide to orbit at %s km and start at 1×. Set the target in Panel   F3." % target
+		else:
+			title = "Check target in F3"
+			guide.tooltip_text = "Enter a positive target altitude in Panel   F3."
+		guide.text = title
+	guide.accessibility_description = guide.tooltip_text

@@ -1,0 +1,868 @@
+extends "res://tests/mount_input.gd"
+## Use the published startup scene and real flight command routes. A display
+## change is an observation, even with the solver paused halfway through a turn.
+const TOP := "FlightView/Top/"
+const OUT := "FlightView/Exterior/"
+var deck
+var hud
+
+
+func _key(code: Key, down: bool, echo := false) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = down
+	event.echo = echo
+	root.push_input(event, true)
+	await process_frame
+
+
+func _pad_inputs() -> void:
+	var craft = app.session.line.active()
+	check("view.spoken.stage", "Towline" in app.get_node(OUT + "Stage").accessibility_description, true)
+	check("view.spoken.flight", "Spire" in app.get_node(TOP + "Fleet").accessibility_name, true)
+	await _key(KEY_W, true)
+	check("view.held", craft.state.controls.pitch, 1.0)
+	await press(KEY_F3)
+	check("view.held.panel", craft.state.controls.pitch, 1.0)
+	await press(KEY_F3)
+	await press(KEY_M)
+	check("view.held.map", craft.state.controls.pitch, 1.0)
+	await _key(KEY_W, false)
+	check("view.held.release", craft.state.controls.pitch, 0.0)
+	await press(KEY_M)
+	var initial: Dictionary = app.session.snapshot()
+	var fleet: Button = app.get_node(TOP + "Fleet")
+	var corner := fleet.get_global_rect().get_center()
+	corner.y = fleet.get_global_rect().end.y - 2
+	await _mouse(corner, true)
+	await _mouse(corner, false)
+	var report: Control = deck.get_node("Report")
+	check("view.report.edge", report.is_visible_in_tree(), true)
+	if not report.visible:
+		await click(TOP + "Fleet")
+	check("view.report.visible", report.visible and not hud.is_visible_in_tree(), true)
+	var focus := root.gui_get_focus_owner()
+	check("view.report.focus", focus != null and report.is_ancestor_of(focus), true)
+	await press(KEY_F3)
+	check("view.report.modal", report.visible and not hud.is_visible_in_tree(), true)
+	await press(KEY_ESCAPE)
+	check("view.report.return", not report.visible and hud.is_visible_in_tree(), true)
+	check("view.report.same", initial == app.session.snapshot(), true)
+	await press(KEY_H)
+	check("view.heading", deck.pages.current == deck.get_node_or_null("Departure") and not hud.visible, true)
+	await capture("flight_view_departure")
+	await click("Range/Departure/Back")
+	check("view.heading.return", hud.visible and deck.sky.is_visible_in_tree(), true)
+	check("view.heading.paused", [deck.rate, craft.state.stage], [0.0, 0])
+	await _target_sources()
+	await _target_repair()
+	await press(KEY_I)
+	await click("Range/Oriel/Mark")
+	await click("Range/Oriel/Watch")
+	var watch: Label = hud.get_node_or_null("Watch")
+	check("view.watch", watch != null and watch.is_visible_in_tree() and "Mark" in watch.text, true)
+	await press(KEY_M)
+	check("view.watch.map", watch != null and watch.is_visible_in_tree() and "Track" in watch.text, true)
+	await press(KEY_M)
+	await press(KEY_I)
+	await click("Range/Oriel/Stop")
+	await click("Range/Oriel/Back")
+	check("view.watch.off", watch != null and not watch.is_visible_in_tree(), true)
+	await press(KEY_F1)
+	check("view.centre", app.page == "Centre" and not hud.visible and not app.get_node("Nav/Flight").visible, true)
+	await press(KEY_F1)
+	check("view.centre.return", app.page == "Range" and hud.is_visible_in_tree(), true)
+	check("view.centre.same", initial == app.session.snapshot(), true)
+	await _history(KEY_S)
+	check("view.save", FileAccess.file_exists(app.slot + ".workshop"), true)
+	check("view.save.message", hud.get_node("Notice").visible, true)
+	await _notice_lifetime()
+
+
+# The navigation toast uses wall time. Model a graphics stall long
+# enough for its deadline to pass before the next compact redraw.
+func _expire_toast() -> void:
+	app.nav._expires = Time.get_ticks_msec()
+	app.nav._process(0.0)
+
+
+func _notice_lifetime() -> void:
+	var notice: Label = hud.get_node("Notice")
+	var source: Label = app.nav._message
+	var before: Dictionary = app.session.snapshot()
+	_expire_toast()
+	for i in 3:
+		await process_frame
+	check("view.notice.clear", notice.visible, false)
+	var event := InputEventKey.new()
+	event.keycode = KEY_S
+	event.ctrl_pressed = true
+	event.pressed = true
+	root.push_input(event, true)
+	check("view.notice.source", [source.visible, source.text], [true, "Workshop saved"])
+	_expire_toast()
+	check("view.notice.expired", source.visible, false)
+	await process_frame
+	event.pressed = false
+	root.push_input(event, true)
+	await process_frame
+	check("view.notice.save", [notice.is_visible_in_tree(), notice.text], [true, "Workshop saved"])
+	app.nav.notify("Save failed. Previous file kept.")
+	_expire_toast()
+	await process_frame
+	check("view.notice.replaced", [notice.is_visible_in_tree(), notice.text], [true, "Save failed. Previous file kept."])
+	for i in 3:
+		await process_frame
+	check("view.notice.dismiss", notice.visible, false)
+	check("view.notice.paused", [deck.rate, app.session.snapshot() == before], [0.0, true])
+	# A second notify changes the label without a second show signal.
+	# Neither message reaches the ordinary polling path before expiry.
+	var stage: Button = app.get_node(OUT + "Stage")
+	stage.grab_focus()
+	app.nav.notify("Workshop saved")
+	var failure := "Save failed. Previous file kept."
+	app.nav.notify(failure)
+	check("view.notice.pending", [source.visible, source.text], [true, failure])
+	_expire_toast()
+	for i in 2:
+		await process_frame
+	check("view.notice.latest", [notice.is_visible_in_tree(), notice.text, notice.tooltip_text], [true, failure, failure])
+	check("view.notice.focus", root.gui_get_focus_owner() == stage, true)
+	await process_frame
+	check("view.notice.dismiss_latest", notice.visible, false)
+	await press(KEY_ESCAPE)
+	app.nav.notify("Workshop saved")
+	await press(KEY_F3)
+	check("view.notice.details", not hud.visible and not notice.visible and deck.get_node("Power").is_visible_in_tree(), true)
+	_expire_toast()
+	await press(KEY_F3)
+	check("view.notice.hidden", [hud.visible, notice.visible], [true, false])
+	check("view.notice.same", [deck.rate, app.session.snapshot() == before], [0.0, true])
+
+
+func _edit_target(path: String, value: String) -> void:
+	var field: LineEdit = app.get_node(path)
+	field.clear()
+	await type_digits(path, value)
+	await press(KEY_ENTER)
+
+
+func _rate_ring(id: String) -> bool:
+	return _button_ring(app.get_node(TOP + id))
+
+
+func _button_ring(button: Button) -> bool:
+	var ring := button.get_theme_stylebox("focus") as StyleBoxFlat
+	if not ring:
+		return false
+	for side in [SIDE_TOP, SIDE_LEFT, SIDE_RIGHT, SIDE_BOTTOM]:
+		if ring.get_border_width(side) < 2:
+			return false
+	var faces := ["pressed", "hover_pressed"] if button.button_pressed else ["normal", "hover"]
+	var edge := ring.border_color.srgb_to_linear().get_luminance()
+	for face in faces:
+		var style := button.get_theme_stylebox(face) as StyleBoxFlat
+		if not style:
+			return false
+		var fill := style.bg_color.srgb_to_linear().get_luminance()
+		if (maxf(edge, fill) + 0.05) / (minf(edge, fill) + 0.05) < 3.0:
+			return false
+	return true
+
+
+func _target_repair() -> void:
+	var quick: Button = app.get_node(OUT + "Guide")
+	await press(KEY_F3)
+	await _edit_target("Range/Power/Target", "0")
+	await press(KEY_F3)
+	check("view.repair.zero", quick.text, "Check target in F3")
+	check("view.repair.detail", "positive" in quick.accessibility_description, true)
+	await press(KEY_F3)
+	await _edit_target("Range/Power/Target", "")
+	await press(KEY_F3)
+	check("view.repair.empty", quick.text, "Check target in F3")
+	check("view.repair.paused", [app.session.line.control_owner(), deck.rate], ["manual", 0.0])
+	await press(KEY_F3)
+	await _edit_target("Range/Power/Target", "150")
+	await press(KEY_F3)
+	check("view.repair.restored", quick.text, "Guide to 150 km   1×")
+
+
+func _target_sources() -> void:
+	var initial: Dictionary = app.session.snapshot()
+	var quick: Button = app.get_node(OUT + "Guide")
+	var plan: Button = app.get_node(OUT + "Departure")
+	await press(KEY_F3)
+	await _edit_target("Range/Power/Target", "220")
+	await press(KEY_F3)
+	check("view.target.quick", "220 km" in quick.text and "1×" in quick.text, true)
+	check("view.target.quick_source", "220 km" in quick.accessibility_description and "F3" in quick.tooltip_text, true)
+	check("view.target.separate", not "220" in plan.text and not "220" in plan.tooltip_text, true)
+	await click(OUT + "Departure")
+	check("view.target.first", deck.get_node("Departure/Height").text, "150")
+	await _edit_target("Range/Departure/Height", "185")
+	await click("Range/Departure/Back")
+	check("view.target.return", "220 km" in quick.text and "185" not in quick.text, true)
+	await press(KEY_H)
+	check("view.target.planned", deck.get_node("Departure/Height").text, "185")
+	await _edit_target("Range/Departure/Height", "150")
+	await click("Range/Departure/Back")
+	await press(KEY_F3)
+	check("view.target.unchanged", deck.get_node("Power/Target").text, "220")
+	await _edit_target("Range/Power/Target", "150")
+	await press(KEY_F3)
+	check("view.target.default", "150 km" in quick.text and "1×" in quick.text, true)
+	check("view.target.passive", app.session.snapshot() == initial and deck.rate == 0.0, true)
+	check("view.cut.solid", "solid" in app.get_node(OUT + "Cut").accessibility_description, true)
+	check("view.cut.shared", app.get_node(TOP + "Cut").tooltip_text, app.get_node(OUT + "Cut").tooltip_text)
+
+
+func _restore_pad() -> void:
+	await _history(KEY_O)
+	await process_frame
+
+
+# Staging and throttle remain live under the map, including at zero
+# simulation rate. Show what Enter would do before and after ignition.
+func _map_commands() -> void:
+	var line = app.session.line
+	await press(KEY_M)
+	var cue: Label = app.get_node_or_null(TOP + "Propulsion")
+	check("view.chart.cue", cue != null and cue.is_visible_in_tree(), true)
+	check("view.chart.pad", cue.text if cue else "", "Throttle 0%   ·   Next 00   Ignite")
+	await press(KEY_Z)
+	check("view.chart.request", line.active().state.controls.throttle, 1.0)
+	check("view.chart.full", cue.text if cue else "", "Throttle 100%   ·   Next 00   Ignite")
+	await press(KEY_ENTER)
+	check("view.chart.ignition", [line.active().state.stage, line.current().bodies.size()], [1, 1])
+	check("view.chart.next", cue.text if cue else "", "Throttle 100%   ·   Next 01   Ignite + release")
+	check("view.chart.readout", cue != null and cue.accessibility_name == cue.text, true)
+	check("view.chart.fit", cue != null and _cue_fits(cue), true)
+	await click(TOP + "Cut")
+	check("view.chart.zero", line.active().state.controls.throttle, 0.0)
+	check("view.chart.cut", cue.text if cue else "", "Throttle 0%   ·   Next 01   Ignite + release")
+	await press(KEY_ENTER)
+	check("view.chart.release", [line.active().state.stage, line.current().bodies.size()], [-1, 2])
+	check("view.chart.done", cue.text if cue else "", "Throttle 0%   ·   Stages complete")
+	check("view.chart.paused", [deck.chart.visible, deck.rate, line.clock_s], [true, 0.0, 0.0])
+	await press(KEY_M)
+	check("view.chart.hidden", cue != null and not cue.is_visible_in_tree(), true)
+	check("view.chart.return", app.get_node(OUT + "Stage").disabled, true)
+	await _restore_pad()
+
+
+func _cue_fits(cue: Label) -> bool:
+	var font := cue.get_theme_font("font")
+	var points := cue.get_theme_font_size("font_size")
+	var text_size := font.get_string_size(cue.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points)
+	var rect := cue.get_global_rect()
+	return text_size.x <= rect.size.x and text_size.y <= rect.size.y \
+		and rect.end.y <= deck.chart.get_node("OrbitalView").plot_rect.position.y \
+		and not rect.intersects(app.get_node(TOP + "Cut").get_global_rect())
+
+
+func _ownership() -> void:
+	var spent: Dictionary = app.session.snapshot()
+	var message: String = app.nav._message.text
+	await press(KEY_ENTER)
+	check("view.spent.same", spent == app.session.snapshot(), true)
+	check("view.spent.ignored", app.nav._message.text, message)
+	await _restore_pad()
+	check("view.restore.pad", app.session.line.active().state.stage, 0)
+	check("view.restore.clock", [app.session.line.clock_s, deck.rate], [0.0, 0.0])
+	check("view.restore.paused", hud.visible and app.get_node(TOP + "Pause").button_pressed, true)
+	check("view.restore.rail", "Towline" in app.get_node(OUT + "Stage").tooltip_text, true)
+	await press(KEY_F3)
+	var camera: Button = deck.get_node("Camera")
+	camera.grab_focus()
+	await _key(KEY_ENTER, true)
+	await _key(KEY_ENTER, true, true)
+	await _key(KEY_ENTER, false)
+	check("view.panel.camera", deck.sky.camera_name(), "Broadside")
+	check("view.panel.unstaged", app.session.line.active().state.stage, 0)
+	await press(KEY_SPACE)
+	check("view.panel.pilot", deck.sky.camera_name(), "Pilot")
+	check("view.panel.paused", deck.rate, 0.0)
+	await press(KEY_KP_ENTER)
+	check("view.panel.chase", deck.sky.camera_name(), "Chase")
+	await press(KEY_F3)
+	await _restore_pad()
+	var target: LineEdit = deck.get_node("Power/Target")
+	var height := target.text
+	target.text = "invalid"
+	await _key(KEY_W, true)
+	await click(OUT + "Guide")
+	check("view.guide.message", hud.get_node("Notice").visible and "altitude" in hud.get_node("Notice").text, true)
+	check("view.guide.invalid", [app.session.line.control_owner(), deck.rate], ["manual", 0.0])
+	check("view.guide.held", app.session.line.active().state.controls.pitch, 1.0)
+	await _key(KEY_W, false)
+	check("view.guide.cancelled", app.session.line.active().state.controls.pitch, 0.0)
+	target.text = height
+	await _key(KEY_W, true)
+	await click(OUT + "Guide")
+	check("view.guide.active", app.session.line.control_owner(), "ascent")
+	check("view.guide.rate", deck.rate, 1.0)
+	await _key(KEY_W, false)
+	check("view.guide.released", app.session.line.control_owner(), "ascent")
+	await click(TOP + "Pause")
+	check("view.guide.freeze", [deck.rate, app.session.line.control_owner()], [0.0, "ascent"])
+	check("view.guide.manual", app.get_node(OUT + "Guide").text, "Take manual control")
+	await _key(KEY_W, true)
+	check("view.guide.new_press", app.session.line.control_owner(), "manual")
+	await _key(KEY_W, false)
+	check("view.guide.neutral", app.session.line.active().state.controls.pitch, 0.0)
+	await _restore_pad()
+	await click(TOP + "Five")
+	check("view.clock.five", deck.rate, 5.0)
+	check("view.focus.warp_ring", _rate_ring("Five"), true)
+	check("view.focus.idle_ring", _rate_ring("Pause"), true)
+	await press(KEY_SPACE)
+	check("view.clock.bare_space", deck.rate, 0.0)
+	await _restore_pad()
+
+
+func _pointer_shortcuts() -> void:
+	# Explicit keyboard selection still activates the focused button. A
+	# click must leave the advertised pilot shortcuts available instead.
+	await press(KEY_F3)
+	await click("Range/Time/Speed25")
+	check("view.pointer.warp", deck.rate, 25.0)
+	await press(KEY_SPACE)
+	check("view.pointer.pause", deck.rate, 0.0)
+	await _restore_pad()
+	await click("Range/Power/Guide")
+	check("view.pointer.pilot", app.session.line.control_owner(), "ascent")
+	await press(KEY_SPACE)
+	check("view.pointer.guided", [app.session.line.control_owner(), deck.rate], ["ascent", 0.0])
+	await _restore_pad()
+	await press(KEY_F3)
+	await press(KEY_M)
+	await click("Range/Chart/OrbitalView/Frame")
+	check("view.pointer.track", deck.chart.camera_name(), "Ground track")
+	await press(KEY_SPACE)
+	check("view.pointer.chart", [deck.chart.camera_name(), deck.rate], ["Ground track", 1.0])
+	await click("Range/Chart/OrbitalView/Fit")
+	await press(KEY_SPACE)
+	check("view.pointer.fit", [deck.chart.camera_name(), deck.rate], ["Ground track", 0.0])
+	await press(KEY_C)
+	await press(KEY_M)
+	await _restore_pad()
+
+
+func _gamepad(index: JoyButton) -> void:
+	for down in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = index
+		event.pressed = down
+		root.push_input(event, true)
+		await process_frame
+
+
+func _focus_exit() -> void:
+	var camera: Button = app.get_node(TOP + "Camera")
+	var label: Label = app.get_node(OUT + "Status")
+	await _gamepad(JOY_BUTTON_DPAD_DOWN)
+	check("view.focus.pad_entry", root.gui_get_focus_owner() == app.get_node(TOP + "Pause"), true)
+	check("view.focus.active_ring", _rate_ring("Pause"), true)
+	check("view.focus.inactive_ring", _rate_ring("Five"), true)
+	await _gamepad(JOY_BUTTON_B)
+	await press(KEY_F3)
+	await _gamepad(JOY_BUTTON_DPAD_RIGHT)
+	check("view.focus.desk_entry", root.gui_get_focus_owner() == deck.get_node("Time/Speed0"), true)
+	await _gamepad(JOY_BUTTON_B)
+	await press(KEY_F3)
+	check("view.focus.entry_held", [app.session.line.active().state.stage, deck.rate], [0, 0.0])
+	camera.grab_focus()
+	await _gamepad(JOY_BUTTON_A)
+	check("view.focus.gamepad", [deck.sky.camera_name(), deck.rate], ["Broadside", 0.0])
+	await _gamepad(JOY_BUTTON_B)
+	check("view.focus.gamepad_back", root.gui_get_focus_owner() == null, true)
+	await press(KEY_C)
+	await press(KEY_C)
+	app.get_node(OUT + "Guide").grab_focus()
+	await process_frame
+	check("view.focus.escape_hint", "Esc" in label.text and not "Enter" in label.text, true)
+	await press(KEY_Z)
+	check("view.focus.full", app.session.line.active().state.controls.throttle, 1.0)
+	await press(KEY_ESCAPE)
+	check("view.focus.bare", root.gui_get_focus_owner() == null, true)
+	check("view.focus.ready", "Enter" in label.text and not "Z" in label.text, true)
+	await press(KEY_ENTER)
+	check("view.focus.stage", app.session.line.active().state.stage, 1)
+	check("view.focus.manual", [app.session.line.control_owner(), deck.rate], ["manual", 0.0])
+	await _restore_pad()
+
+
+# A keyboard adjustment ends on the slider. Only a subsequent free
+# Enter can command a stage. Space remains the time control.
+func _sliders() -> void:
+	await press(KEY_F3)
+	var throttle: HSlider = deck.get_node("Power/Throttle")
+	deck.get_node("Power/Guide").grab_focus()
+	await press(KEY_TAB)
+	check("view.slider.tab", root.gui_get_focus_owner() == throttle, true)
+	await press(KEY_RIGHT)
+	check("view.slider.power", [throttle.value, app.session.line.active().state.controls.throttle], [0.001, throttle.value])
+	var before: Dictionary = app.session.snapshot()
+	await press(KEY_ENTER)
+	check("view.slider.enter", [app.session.snapshot() == before, deck.rate, app.session.line.active().state.stage], [true, 0.0, 0])
+	check("view.slider.done", root.gui_get_focus_owner() == null, true)
+	await _restore_pad()
+	for axis in ["Pitch", "Roll", "Yaw"]:
+		var slider: HSlider = deck.get_node("Time/" + axis)
+		var tag: String = "view.slider." + axis.to_lower()
+		slider.grab_focus()
+		await press(KEY_LEFT)
+		check(tag + ".trim", [slider.value < 0.0, app.session.line.active().state.controls[axis.to_lower()]], [true, slider.value])
+		before = app.session.snapshot()
+		await press(KEY_ENTER)
+		check(tag + ".enter", [app.session.snapshot() == before, deck.rate, app.session.line.active().state.stage], [true, 0.0, 0])
+		check(tag + ".done", root.gui_get_focus_owner() == null, true)
+		await _restore_pad()
+	var point := throttle.get_global_rect().get_center()
+	await _mouse(point, true)
+	await _move(point + Vector2(24, 0), Vector2(24, 0))
+	await _mouse(point + Vector2(24, 0), false)
+	check("view.slider.drag", app.session.line.active().state.controls.throttle > 0.5, true)
+	check("view.slider.pointer", root.gui_get_focus_owner() == throttle, true)
+	await press(KEY_ESCAPE)
+	check("view.slider.escape", root.gui_get_focus_owner() == null, true)
+	throttle.grab_focus()
+	await _gamepad(JOY_BUTTON_B)
+	check("view.slider.back", root.gui_get_focus_owner() == null, true)
+	throttle.grab_focus()
+	await press(KEY_KP_ENTER)
+	check("view.slider.keypad", [root.gui_get_focus_owner() == null, app.session.line.active().state.stage], [true, 0])
+	throttle.grab_focus()
+	await _gamepad(JOY_BUTTON_A)
+	check("view.slider.pad", [root.gui_get_focus_owner() == null, app.session.line.active().state.stage], [true, 0])
+	await press(KEY_ENTER)
+	check("view.slider.bare", [app.session.line.active().state.stage, deck.rate], [1, 0.0])
+	await _restore_pad()
+	throttle.grab_focus()
+	await press(KEY_SPACE)
+	check("view.slider.clock", deck.rate, 1.0)
+	await press(KEY_SPACE)
+	check("view.slider.pause", deck.rate, 0.0)
+	await _restore_pad()
+	await press(KEY_F3)
+
+
+func _chord(code: Key, modifier: StringName, down := true) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.set(modifier, true)
+	if down:
+		event.pressed = true
+		root.push_input(event, true)
+		await process_frame
+	event.pressed = false
+	root.push_input(event, true)
+	await process_frame
+
+
+func _chords() -> void:
+	# A chord delivered by the window manager must not also command a
+	# stage, throttle or time change. Existing axis releases must pass.
+	var before: Dictionary = app.session.snapshot()
+	await _chord(KEY_ENTER, &"ctrl_pressed")
+	check("view.chord.stage", [app.session.snapshot() == before, deck.rate, app.session.line.active().state.stage], [true, 0.0, 0])
+	await _restore_pad()
+	await _chord(KEY_Z, &"ctrl_pressed")
+	check("view.chord.full", app.session.line.active().state.controls.throttle, 0.0)
+	await press(KEY_Z)
+	await _chord(KEY_X, &"alt_pressed")
+	check("view.chord.cut", app.session.line.active().state.controls.throttle, 1.0)
+	await press(KEY_X)
+	await _key(KEY_W, true)
+	check("view.chord.held", app.session.line.active().state.controls.pitch, 1.0)
+	await _chord(KEY_W, &"ctrl_pressed", false)
+	check("view.chord.released", app.session.line.active().state.controls.pitch, 0.0)
+	app.get_node(OUT + "Stage").grab_focus()
+	await _chord(KEY_SPACE, &"meta_pressed")
+	check("view.chord.focus", [app.session.line.active().state.stage, deck.rate], [0, 0.0])
+	await press(KEY_ESCAPE)
+	await _restore_pad()
+	await press(KEY_F3)
+	await _chord(KEY_ENTER, &"shift_pressed")
+	check("view.chord.desk", [app.session.line.active().state.stage, deck.rate], [0, 0.0])
+	await _restore_pad()
+	deck.get_node("Time/Speed5").grab_focus()
+	await _chord(KEY_KP_ENTER, &"alt_pressed")
+	check("view.chord.speed", deck.rate, 0.0)
+	await press(KEY_ESCAPE)
+	await _restore_pad()
+	await press(KEY_F3)
+
+
+func _paused_ascent():
+	await _restore_pad()
+	await click(OUT + "Guide")
+	await click(TOP + "Pause")
+	return app.session.line
+
+
+# Test each shortcut on its own flight. A takeover on one axis
+# must not change the initial pilot of the next case.
+func _guided_chords() -> void:
+	var line = await _paused_ascent()
+	var before: Dictionary = app.session.snapshot()
+	check("view.chord.start", [line.control_owner(), deck.rate], ["ascent", 0.0])
+	await _chord(KEY_W, &"ctrl_pressed")
+	check("view.chord.pitch", [line.control_owner(), deck._held.is_empty()], ["ascent", true])
+	check("view.chord.pitch_same", [app.session.snapshot() == before, deck.rate], [true, 0.0])
+
+	line = await _paused_ascent()
+	before = app.session.snapshot()
+	check("view.chord.start_roll", [line.control_owner(), deck.rate], ["ascent", 0.0])
+	await press(KEY_M)
+	await _chord(KEY_A, &"alt_pressed")
+	check("view.chord.roll", [line.control_owner(), deck.chart.visible], ["ascent", true])
+	await press(KEY_M)
+	check("view.chord.roll_same", [app.session.snapshot() == before, deck.rate], [true, 0.0])
+
+	line = await _paused_ascent()
+	before = app.session.snapshot()
+	check("view.chord.start_yaw", [line.control_owner(), deck.rate], ["ascent", 0.0])
+	await press(KEY_F3)
+	await _chord(KEY_E, &"meta_pressed")
+	check("view.chord.yaw", [line.control_owner(), hud.visible], ["ascent", false])
+	await press(KEY_F3)
+	check("view.chord.observe", [app.session.snapshot() == before, deck.rate], [true, 0.0])
+
+	line = await _paused_ascent()
+	check("view.chord.start_manual", [line.control_owner(), deck.rate], ["ascent", 0.0])
+	await _key(KEY_W, true)
+	check("view.chord.manual", [line.control_owner(), line.active().state.controls.pitch], ["manual", 1.0])
+	await press(KEY_F3)
+	var target: LineEdit = deck.get_node("Power/Target")
+	for down in [true, false]:
+		await _mouse(target.get_global_rect().get_center(), down)
+	check("view.chord.editing", target.has_focus() and target.editable and not target.text.is_empty(), true)
+	await _chord(KEY_W, &"alt_pressed", false)
+	check("view.chord.neutral", [line.active().state.controls.pitch, deck._held.is_empty()], [0.0, true])
+	target.deselect()
+	await _chord(KEY_A, &"ctrl_pressed")
+	check("view.chord.select", [target.has_focus(), target.get_selected_text()], [true, target.text])
+	check("view.chord.field", [line.active().state.controls.roll, deck._held.is_empty()], [0.0, true])
+	await press(KEY_ESCAPE)
+	await press(KEY_F3)
+	await _restore_pad()
+	check("view.chord.return", hud.visible and deck.sky.is_visible_in_tree() and not deck.chart.visible and not target.has_focus(), true)
+
+
+func _panel_stage_keys() -> void:
+	await press(KEY_F3)
+	var stage: Button = deck.get_node("Power/Stage")
+	var initial: Dictionary = app.session.snapshot()
+	var plain := stage.text
+	var tip := stage.tooltip_text
+	var spoken := stage.accessibility_description
+	var points := stage.get_theme_font_size("font_size")
+	var rect := stage.get_global_rect()
+	deck.get_node("Power/Cut").grab_focus()
+	await press(KEY_TAB)
+	check("view.stage_panel.tab", root.gui_get_focus_owner() == stage, true)
+	check("view.stage_panel.ring", _button_ring(stage), true)
+	check("view.stage_panel.hint", stage.text, "Stage 0   ·   Enter or Space")
+	check("view.stage_panel.describe", "Space" in stage.accessibility_description and "Esc" in stage.accessibility_description, true)
+	var face := stage.get_theme_font("font")
+	var px := stage.get_theme_font_size("font_size")
+	var bounds := face.get_string_size(stage.text, HORIZONTAL_ALIGNMENT_CENTER, -1, px)
+	check("view.stage_panel.fit", stage.get_global_rect() == rect and bounds.x <= rect.size.x - 8 and bounds.y <= rect.size.y - 4, true)
+	check("view.stage_panel.peek", [stage.tooltip_text, app.session.snapshot() == initial], [tip, true])
+	await capture("flight_view_panel")
+	await press(KEY_F3)
+	check("view.stage_panel.leave", [stage.text, stage.accessibility_description, stage.get_theme_font_size("font_size")], [plain, spoken, points])
+	await press(KEY_F3)
+	stage.grab_focus()
+	await process_frame
+	await press(KEY_Z)
+	check("view.stage_panel.refresh", stage.text, "Stage 0   ·   Enter or Space")
+	await press(KEY_SPACE)
+	var line = app.session.line
+	check("view.stage_panel.once", [line.active().state.stage, line.clock_s, deck.rate], [1, 0.0, 0.0])
+	check("view.stage_panel.next", stage.text, "Stage 1   ·   Enter or Space")
+	await _gamepad(JOY_BUTTON_B)
+	check("view.stage_panel.clear", [root.gui_get_focus_owner() == null, stage.text], [true, "Stage 1     ↵"])
+	check("view.stage_panel.restored", [stage.tooltip_text, stage.accessibility_description, stage.get_theme_font_size("font_size")], [tip, spoken, points])
+	stage.grab_focus()
+	await process_frame
+	await press(KEY_ENTER)
+	check("view.stage_panel.spent", [stage.disabled, stage.text, line.active().state.stage, line.clock_s], [true, "Staging complete", -1, 0.0])
+	check("view.stage_panel.end", [stage.get_global_rect(), stage.accessibility_description], [rect, spoken])
+	await press(KEY_F3)
+	await _restore_pad()
+
+
+func _stage_keys_fit(stage: Button) -> bool:
+	var face := stage.get_theme_font("font")
+	var size_px := stage.get_theme_font_size("font_size")
+	var bounds := face.get_multiline_string_size(stage.text, HORIZONTAL_ALIGNMENT_CENTER, -1, size_px)
+	return stage.get_rect() == Rect2(10, 692, 166, 48) and bounds.x <= 158 and bounds.y <= 44
+
+
+func _stage_keys() -> void:
+	var stage: Button = app.get_node(OUT + "Stage")
+	var line = app.session.line
+	var initial: Dictionary = app.session.snapshot()
+	stage.grab_focus()
+	await process_frame
+	check("view.stage_keys.ring", _button_ring(stage), true)
+	check("view.stage_keys.flight", _button_ring(app.get_node(TOP + "Camera")), true)
+	check("view.stage_keys.guide", _button_ring(app.get_node(OUT + "Guide")), true)
+	check("view.stage_keys.title", stage.text, "Stage 00\nEnter or Space")
+	check("view.stage_keys.fit", _stage_keys_fit(stage), true)
+	check("view.stage_keys.access", "Space" in stage.accessibility_description and "Towline" in stage.accessibility_description, true)
+	await capture("flight_view_keys")
+	await press(KEY_ESCAPE)
+	check("view.stage_keys.clear", stage.text, "Stage 00")
+	check("view.stage_keys.observe", app.session.snapshot() == initial, true)
+	await press(KEY_Z)
+	stage.grab_focus()
+	await process_frame
+	await press(KEY_SPACE)
+	check("view.stage_keys.fire", [line.active().state.stage, line.clock_s, deck.rate], [1, 0.0, 0.0])
+	check("view.stage_keys.next", stage.text, "Stage 01\nEnter or Space")
+	check("view.stage_keys.follow", _stage_keys_fit(stage), true)
+	await _gamepad(JOY_BUTTON_B)
+	check("view.stage_keys.exit", [root.gui_get_focus_owner() == null, stage.text], [true, "Stage 01"])
+	await _restore_pad()
+
+
+func _detached() -> void:
+	var bench = app.session.library.bench
+	check("view.delay", bench.edit(7, {"stage": 9}), true)
+	app._launch(bench.snapshot())
+	await process_frame
+	var line = app.session.line
+	check("view.two", line.flights.size(), 2)
+	check("view.delay.no_hint", "Enter" in app.get_node(OUT + "Status").text, false)
+	check("view.delay.next", app.get_node(OUT + "Stage").text, "Stage 01")
+	await click(OUT + "Stage")
+	check("view.cut", line.pieces().size(), 2)
+	await click(TOP + "Fleet")
+	await click("Range/Report/Focus2")
+	check("view.detached", [line.focus, line.control_owner()], [1, "detached"])
+	check("view.detached.stage", app.get_node(OUT + "Stage").text, "Stage 09")
+	check("view.detached.manual", not app.get_node(OUT + "Stage").disabled and not app.get_node(OUT + "Full").disabled, true)
+	check("view.detached.pilot", app.get_node(OUT + "Guide").disabled, true)
+	if not app.get_node(OUT + "Stage").disabled:
+		await click(OUT + "Full")
+		await click(OUT + "Stage")
+	check("view.detached.throttle", line.active().state.controls.throttle, 1.0)
+	check("view.detached.spent", line.active().state.stage, -1)
+	check("view.detached.primary", line.pieces()[0].state.controls.throttle, 0.0)
+	await _restore_pad()
+
+
+func _flight_epoch(epoch: float) -> bool:
+	var reached: bool = app.session.line.advance_to(epoch)
+	deck.refresh()
+	await process_frame
+	await process_frame
+	return reached
+
+
+func _journey_orbit() -> void:
+	var line = app.session.line
+	await click(OUT + "Guide")
+	check("view.journey.flying", [line.control_owner(), deck.rate], ["ascent", 1.0])
+	await click(TOP + "Pause")
+	check("view.journey.banked", await _flight_epoch(55.0), true)
+	check("view.journey.climbing", line.active().state.vertical_mps > 0.0, true)
+	check("view.journey.first", [line.pieces().size(), line.active().state.stage], [1, 1])
+	await capture("flight_view_flight")
+	check("view.journey.separation", await _flight_epoch(142.0), true)
+	check("view.journey.bodies", line.pieces().size(), 2)
+	check("view.journey.upper", line.active().state.altitude_m > 60000.0, true)
+	check("view.journey.rail", not app.get_node(OUT + "Rail").visible, true)
+	check("view.journey.insert", await _flight_epoch(366.0), true)
+	var s: Dictionary = line.active().state
+	check("view.journey.complete", line.computer().status, "Orbit established")
+	check("view.journey.phase", s.phase, "orbit")
+	check("view.journey.periapsis", absf(s.periapsis_m - 150000.0) < 100.0, true)
+	check("view.journey.apoapsis", absf(s.apoapsis_m - 150000.0) < 100.0, true)
+	check("view.journey.cutoff", s.thrust_n, 0.0)
+	var before: Dictionary = app.session.snapshot()
+	await press(KEY_M)
+	await process_frame
+	check("view.orbit.live", deck.chart.get_node("OrbitalView").is_visible_in_tree(), true)
+	check("view.orbit.inertial", deck.chart.camera_name(), "Inertial")
+	check("view.orbit.marker", not deck.chart.markers.is_empty(), true)
+	check("view.orbit.unpinned", deck.chart.probe.is_empty(), true)
+	check("view.orbit.pilot", app.get_node(TOP + "Phase").text, "Orbit established")
+	await capture("flight_view_orbit")
+	await press(KEY_C)
+	check("view.orbit.track", deck.chart.camera_name(), "Ground track")
+	await capture("flight_view_track")
+	await press(KEY_C)
+	await click("Range/Chart/System")
+	check("view.orbit.atlas", not hud.visible and deck.get_node("Atlas").is_visible_in_tree(), true)
+	await click("Range/Atlas/Console/Back")
+	check("view.orbit.back", hud.visible and deck.chart.is_visible_in_tree(), true)
+	await press(KEY_F3)
+	check("view.orbit.panel", not hud.visible and deck.get_node("Power").is_visible_in_tree(), true)
+	await press(KEY_F3)
+	check("view.orbit.resume", hud.visible and deck.chart.camera_name() == "Inertial", true)
+	await press(KEY_M)
+	check("view.orbit.sky", deck.sky.is_visible_in_tree(), true)
+	check("view.orbit.unchanged", before == app.session.snapshot(), true)
+	check("view.orbit.paused", deck.rate, 0.0)
+
+
+func _orders() -> void:
+	var line = app.session.line
+	var node := {"epoch_s": line.clock_s + 120.0, "forward_mps": 5.0, "outward_mps": 0.0, "normal_mps": 0.0}
+	check("view.orders.add", line.burn("add", node), true)
+	check("view.orders.arm", line.burn("arm"), true)
+	deck.refresh()
+	await process_frame
+	await process_frame
+	check("view.orders.owner", line.control_owner(), "burn")
+	check("view.orders.armed", "Armed" in app.get_node(OUT + "Status").text, true)
+	check("view.orders.takeover", app.get_node(OUT + "Guide").text, "Take manual control")
+	var queued: Dictionary = app.session.snapshot()
+	await press(KEY_M)
+	check("view.orders.map", "Armed" in app.get_node(TOP + "Phase").text, true)
+	await press(KEY_F3)
+	check("view.orders.full", "Armed" in deck.get_node("Burns").text, true)
+	await press(KEY_F3)
+	await press(KEY_M)
+	check("view.orders.unchanged", app.session.snapshot() == queued, true)
+	await click(OUT + "Guide")
+	check("view.orders.manual", [line.control_owner(), line.burns().active(), deck.rate], ["manual", false, 0.0])
+
+
+func _runway() -> void:
+	await click("Nav/Workshop")
+	check("view.runway.build", app.page, "Workshop")
+	await click("AssemblyFloor/Toolbar/Horizontal")
+	await click("AssemblyFloor/Toolbar/Fly")
+	check("view.runway.launch", app.session.line.active().state.bay, "horizontal")
+	check("view.runway.live", app.get_node(OUT + "Runway").is_visible_in_tree(), true)
+	check("view.runway.departure", app.get_node(OUT + "Departure").is_visible_in_tree(), false)
+	check("view.runway.no_hint", "Enter" in app.get_node(OUT + "Status").text, false)
+	check("view.runway.paused", deck.rate, 0.0)
+
+
+func run() -> void:
+	var scene: String = ProjectSettings.get_setting("application/run/main_scene")
+	check("view.boot", change_scene_to_file(scene), OK)
+	await scene_changed
+	await process_frame
+	app = current_scene
+	app.slot = "user://flight-view-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	DirAccess.make_dir_recursive_absolute("res://reports")
+	var floor_ui := app.get_node_or_null("AssemblyFloor") as Control
+	check("view.floor.ready", floor_ui != null and floor_ui.is_visible_in_tree(), true)
+	if failed:
+		quit(1)
+		return
+	await click("AssemblyFloor/Toolbar/Fly")
+	check("view.rollout", app.page, "Range")
+	deck = app.panels.Range
+	var state: Dictionary = app.session.line.active().state
+	check("view.start", [state.name, state.stage, state.tick, deck.rate], ["Spire", 0, 0, 0.0])
+	hud = app.get_node_or_null("FlightView")
+	check("view.pad.area", deck.sky.get_global_rect() == Rect2(0, 0, 1280, 800), true)
+	check("view.pad.clear", deck.get_node("Power").is_visible_in_tree() or deck.get_node("Attitude").is_visible_in_tree(), false)
+	check("view.pad.compact", hud != null and hud.is_visible_in_tree(), true)
+	if not hud or not app.has_node(TOP + "Vehicle"):
+		print("DONE ", count)
+		quit(1)
+		return
+	check("view.pad.name", "Spire" in app.get_node(TOP + "Vehicle").text, true)
+	check("view.pad.altitude", app.get_node(TOP + "Height").text, "6.0 m")
+	check("view.pad.rate", app.get_node(TOP + "Pause").button_pressed, true)
+	check("view.pad.dial", app.get_node(OUT + "Dial").get_global_rect() == Rect2(520, 614, 240, 180), true)
+	check("view.pad.stage", app.get_node(OUT + "Stage").text, "Stage 00")
+	check("view.pad.motor", "Towline" in app.get_node(OUT + "Stage").tooltip_text, true)
+	check("view.pad.starts_clock", "1×" in app.get_node(OUT + "Guide").text, true)
+	check("view.pad.next_visible", app.get_node(OUT + "Rail").is_visible_in_tree(), true)
+	check("view.pad.keys", "Z" in app.get_node(OUT + "Status").text and "Enter" in app.get_node(OUT + "Status").text, true)
+	await capture("flight_view_pad")
+	var initial: Dictionary = app.session.snapshot()
+	await press(KEY_F3)
+	check("view.full", not hud.visible and deck.get_node("Power").is_visible_in_tree(), true)
+	check("view.original", deck.sky.get_global_rect() == Rect2(0, 76, 1280, 724), true)
+	await click("Nav/Flight")
+	check("view.back", hud.visible and not deck.get_node("Time").visible, true)
+	check("view.unchanged", initial == app.session.snapshot(), true)
+	var camera: Button = app.get_node(TOP + "Camera")
+	camera.grab_focus()
+	await press(KEY_ENTER)
+	check("view.focus.action", deck.sky.camera_name(), "Broadside")
+	check("view.focus.unstaged", app.session.line.active().state.stage, 0)
+	await press(KEY_SPACE)
+	check("view.focus.next", deck.sky.camera_name(), "Pilot")
+	check("view.focus.paused", deck.rate, 0.0)
+	await press(KEY_KP_ENTER)
+	check("view.focus.chase", deck.sky.camera_name(), "Chase")
+	check("view.focus.same", app.session.snapshot() == initial, true)
+	await click(TOP + "Map")
+	check("view.map.caption", app.get_node(TOP + "Phase").text, "Manual control")
+	check("view.map.live", deck.chart.visible and not deck.sky.visible, true)
+	await capture("flight_view_overhead")
+	check("view.map.stowed", app.get_node(OUT + "Rail").is_visible_in_tree(), false)
+	check("view.map.room", deck.chart.get_node("OrbitalView").plot_rect.get_area() > 1280 * 800 * 0.70, true)
+	await press(KEY_M)
+	check("view.map.returned", not deck.chart.visible and deck.sky.visible, true)
+	check("view.map.safe", app.session.snapshot() == initial, true)
+	await _pad_inputs()
+	await click(OUT + "Full")
+	check("view.full_throttle", state.controls.throttle, 1.0)
+	await click(OUT + "Stage")
+	check("view.primary", app.session.line.active().state.stage, 1)
+	check("view.ignition", app.get_node(OUT + "Stage").text, "Stage 01")
+	check("view.group.ignition", "Kite" in app.get_node(OUT + "Stage").tooltip_text, true)
+	check("view.group.joint", "Fallow" in app.get_node(OUT + "Stage").tooltip_text, true)
+	check("view.not_running", app.session.line.clock_s, 0.0)
+	deck.advance(2.0)
+	while deck.busy():
+		await process_frame
+	await process_frame
+	check("view.ascent", app.session.line.active().state.phase, "ascent")
+	check("view.time", app.session.line.clock_s, 2.0)
+	await capture("flight_view_ascent")
+	var ascent: Dictionary = app.session.snapshot()
+	await press(KEY_M)
+	check("view.coast.caveat", "If cut now" in deck.chart.get_node("OrbitalView/Model").text, true)
+	await capture("flight_view_coast")
+	await press(KEY_M)
+	await press(KEY_C)
+	await capture("flight_view_side")
+	await press(KEY_C)
+	await capture("flight_view_pilot")
+	await press(KEY_C)
+	check("view.coast.unchanged", ascent == app.session.snapshot(), true)
+	await click(OUT + "Stage")
+	check("view.separation", app.session.line.current().bodies.size(), 2)
+	check("view.complete", app.get_node(OUT + "Stage").disabled, true)
+	check("view.exhausted", app.session.line.active().state.stage, -1)
+	await _ownership()
+	await _map_commands()
+	await press(KEY_F3)
+	await _edit_target("Range/Power/Target", "220")
+	await press(KEY_F3)
+	await click(OUT + "Guide")
+	check("view.target.command", app.session.line.computer().state.get("target_m"), 220000.0)
+	check("view.target.rate", [deck.rate, app.session.line.control_owner()], [1.0, "ascent"])
+	await click(TOP + "Pause")
+	await _restore_pad()
+	await press(KEY_F3)
+	await _edit_target("Range/Power/Target", "150")
+	await press(KEY_F3)
+	await _pointer_shortcuts()
+	await _focus_exit()
+	await _sliders()
+	await _chords()
+	await _guided_chords()
+	await _stage_keys()
+	await _panel_stage_keys()
+	await _detached()
+	await _journey_orbit()
+	await _orders()
+	await _runway()
+	print("DONE ", count)
+	quit(1 if failed else 0)

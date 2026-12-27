@@ -1,0 +1,10 @@
+{
+  "suite": "marker_labels",
+  "script": "projection/marker_labels.gd",
+  "phases": [
+    {
+      "id": "marker_labels",
+      "checks": 46
+    }
+  ]
+}
