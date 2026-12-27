@@ -89,7 +89,7 @@ func _draw() -> void:
 	draw_style_box(UI.box(Color("091a2bec"),7,UI.EDGE),Rect2(272,450,736,83))
 	var first := "Now" if chart.probe.is_empty() else ("Pinned" if chart.pinned else "Preview")
 	_reading(286,first.to_upper(),delay(value.time_s),UI.SUN if chart.pinned else UI.SEA)
-	_reading(426,"ALTITUDE",distance(value.altitude_m),UI.TEXT)
+	_reading(426,"CENTRE ALTITUDE",distance(value.altitude_m),UI.TEXT)
 	_reading(583,"INERTIAL SPEED","%.1f m/s"%value.speed_mps,UI.TEXT)
 	_text(Vector2(766,470),"GROUND POSITION",12,UI.SUB)
 	_text(Vector2(766,494),coordinate(value.lat_rad,"NS")+"   "+coordinate(value.lon_rad,"EW"),15,UI.TEXT)
