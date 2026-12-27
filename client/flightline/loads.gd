@@ -8,6 +8,8 @@ var _deck
 var _source_body
 var _readings: Label
 var _watching := false
+var _step_issue: Label
+var _notice_width: float
 
 
 func connect_range(host: Control) -> void:
@@ -24,8 +26,13 @@ func connect_range(host: Control) -> void:
 	UI.button(self, "Play", Rect2(777, 656, 116, 39), "Play   1×", _play, false, 15)
 	UI.text(self, Rect2(913, 656, 81, 39), "Step  ·  s", 14, UI.SUB)
 	var entry := Fields.field(self, "Interval", Rect2(987, 656, 111, 39), "seconds", "1")
+	entry.accessibility_name = "Step in seconds"
 	entry.text_submitted.connect(func(_value): entry.release_focus())
 	UI.button(self, "Advance", Rect2(1106, 656, 142, 39), "Advance", _step, true, 15)
+	_notice_width = _notice.size.x
+	_step_issue = UI.text(self, Rect2(1028, 617, 220, 31), "Enter 0 or more seconds", 14, UI.SUN, true)
+	_step_issue.hide()
+	entry.text_changed.connect(_edit_step)
 	visibility_changed.connect(_close)
 
 
@@ -43,10 +50,30 @@ func _play() -> void:
 	play_requested.emit(_deck.rate == 0.0 and not _deck.busy())
 
 
+func _invalid_step(text: String) -> bool:
+	return not text.is_valid_float() or not is_finite(text.to_float()) or text.to_float() < 0
+
+
+func _edit_step(value: String) -> void:
+	if _step_issue.visible and not _invalid_step(value.strip_edges()):
+		_step_feedback(false)
+
+
+# Instrument refreshes own the general note. Keep a rejection with its field.
+func _step_feedback(rejected: bool) -> void:
+	_step_issue.visible = rejected
+	_notice.size.x = _step_issue.position.x - _notice.position.x - 12 if rejected else _notice_width
+	var detail := "Enter a finite number of seconds, 0 or more." if rejected else ""
+	$Interval.tooltip_text = detail
+	$Interval.accessibility_description = detail
+	$Advance.accessibility_description = detail
+
+
 func _step() -> void:
 	var text: String = $Interval.text.strip_edges()
-	if not text.is_valid_float() or not is_finite(text.to_float()) or text.to_float() < 0:
-		sync_flight("Enter a finite forward interval in seconds.")
+	var rejected := _invalid_step(text)
+	_step_feedback(rejected)
+	if rejected:
 		return
 	advance.emit(text.to_float())
 
