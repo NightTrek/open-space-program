@@ -1,11 +1,13 @@
 {
   "suite": "launch_chooser",
   "script": "sandbox/centre/launch_chooser.gd",
-  "phases": [{"id": "launch_chooser", "checks": 121}],
+  "phases": [{"id": "launch_chooser", "checks": 163}],
   "screenshots": {
     "PROGRAM.launch_chooser.render.launch_entry": "launch_entry.png",
     "PROGRAM.launch_chooser.render.launch_same_title": "launch_same_title.png",
     "PROGRAM.launch_chooser.render.launch_chooser": "launch_chooser.png",
-    "PROGRAM.launch_chooser.render.launch_aircraft": "launch_aircraft.png"
+    "PROGRAM.launch_chooser.render.launch_aircraft": "launch_aircraft.png",
+    "PROGRAM.launch_chooser.render.launch_map_return": "launch_map_return.png",
+    "PROGRAM.launch_chooser.render.launch_runway": "launch_runway.png"
   }
 }
