@@ -53,6 +53,8 @@ func run() -> void:
 	if ResourceLoader.exists(ACTION):
 		await _transfer_fields()
 		await _changed_queue()
+		await _schedule_changes()
+		await _proposal_after_flight()
 	print("DONE ", count)
 	quit(1 if failed else 0)
 
@@ -498,11 +500,158 @@ func _changed_queue() -> void:
 	check("map_burn.queue.guard", action.disabled and deck.pages.current == null
 		and planner.ui.fields.Forward.text == "12.750" and workshop.snapshot() == before, true)
 	var hint: String = action.tooltip_text
-	check("map_burn.queue.warning", hint.contains("queue changed") and hint.contains("discard")
+	check("map_burn.queue.warning", hint.contains("queue changed") and hint.contains("review") and not hint.contains("discard")
 		and action.accessibility_description == hint, true)
 	# Exercise the exact shortcut the hint describes on this disposable draft.
 	_key(KEY_N)
 	check("map_burn.queue.reload", [deck.pages.current == planner, planner.dirty, planner.ui.number("Forward"),
-		planner.ui.number("Epoch"), workshop.snapshot() == before], [true, false, 0.0, 536.0, true])
+		planner.ui.number("Epoch"), workshop.snapshot() == before], [true, true, 12.75, 580.0, true])
+	check("map_burn.queue.literal", [planner.ui.fields.Forward.text, planner.ui.fields.Epoch.text], ["12.750", "580"])
+	check("map_burn.queue.consumed", planner.selected_id.is_empty() and line.burns().snapshot().nodes.is_empty(), true)
+	deck.queue_free()
+	await process_frame
+
+
+func _burn_button(id: String) -> void:
+	_tap(planner.ui.buttons[id].get_global_rect().get_center())
+	await _refresh_help()
+
+
+func _schedule_changes() -> void:
+	# Arm a real maneuver. After completion the closed desk still shows
+	# the old schedule until the player goes back to it.
+	var seed := Deck.Workshop.new()
+	var range_line = seed.line
+	check("map_burn.changed.orbit", seed.rollout() and range_line.guide(150000.0)
+		and range_line.advance_to(366.0) and range_line.rehearse()
+		and range_line.berth("end") and range_line.select(0), true)
+	var saved: Dictionary = seed.snapshot()
+	for mode in ["draft", "blank", "spelling", "target", "clean", "cancel"]:
+		var tag: String = "map_burn.changed." + mode
+		var workshop := Deck.Workshop.new()
+		check(tag + ".seed", workshop.restore(saved.duplicate(true)), true)
+		line = workshop.line
+		await _mount_map(workshop)
+		_tap(wide.ruler_rect.get_center())
+		await _refresh_help()
+		_key(KEY_N)
+		await _refresh_help()
+		planner = deck.pages.current
+		await _replace_text(planner.ui.fields.Epoch, "455")
+		await _replace_text(planner.ui.fields.Forward, "30.0")
+		await _burn_button("Apply")
+		await _burn_button("Arm")
+		var queue = planner.queue
+		var fields: Dictionary = planner.ui.fields
+		check(tag + ".armed", queue.active() and planner.reading.nodes.size() == 1, true)
+		match mode:
+			"draft", "cancel":
+				await _burn_button("NewBurn")
+				await _replace_text(fields.Epoch, "580")
+				await _replace_text(fields.Forward, "12.750")
+			"blank":
+				fields.Forward.grab_focus()
+				fields.Forward.select_all()
+				_key(KEY_BACKSPACE)
+				_key(KEY_ESCAPE)
+			"spelling":
+				fields.Forward.grab_focus()
+				_key(KEY_END)
+				await _type_number("0")
+				_key(KEY_ESCAPE)
+			"target":
+				await _burn_button("Target")
+				await _replace_text(fields.Depart, "987.500")
+		_key(KEY_ESCAPE)
+		await _refresh_help()
+		var literals := [fields.Epoch.text, fields.Forward.text, fields.Depart.text]
+		if mode == "cancel":
+			check(tag + ".cancel", line.burn("cancel"), true)
+			deck.refresh()
+		await _switch_flight(line.flights[0].bodies.size())
+		deck.advance(1.0 if mode == "cancel" else 110.0)
+		while deck.busy():
+			await process_frame
+		deck.pause()
+		await _refresh_help()
+		_tap(Vector2(900, 721))
+		await _refresh_help()
+		var state: Dictionary = queue.snapshot()
+		check(tag + ".node", state.nodes.is_empty() and state.history.size() == 1
+			and state.history[0].outcome == "Maneuver complete", mode != "cancel")
+		var peer: String = action.tooltip_text
+		check(tag + ".peer", action.disabled == (mode != "clean") and chart.pinned
+			and peer == action.accessibility_description, true)
+		if mode != "clean":
+			check(tag + ".owner", peer.contains("Spire") and peer.contains("Burns (N)"), true)
+		await _switch_flight(0)
+		var before: Dictionary = workshop.snapshot()
+		var hint: String = action.tooltip_text
+		check(tag + ".home", action.disabled == (mode not in ["target", "clean"]) and chart.pinned
+			and hint == action.accessibility_description, true)
+		if action.disabled:
+			action.pressed.emit()
+		check(tag + ".intact", not deck.pages.current and workshop.snapshot() == before
+			and [fields.Epoch.text, fields.Forward.text, fields.Depart.text] == literals, true)
+		# Compare both messages to what opening the original desk actually
+		# does. A clean selection can change without losing an edit.
+		_key(KEY_N)
+		await _refresh_help()
+		var lost: bool = mode in ["draft", "blank", "spelling", "cancel"] and \
+			[fields.Epoch.text, fields.Forward.text] != literals.slice(0, 2)
+		check(tag + ".reopen", deck.pages.current == planner and workshop.snapshot() == before, true)
+		check(tag + ".peer_warning", peer.contains("discard"), lost)
+		check(tag + ".home_warning", hint.contains("discard"), lost)
+		if mode == "target":
+			check(tag + ".retained", fields.Depart.text, "987.500")
+		if mode in ["draft", "blank", "spelling", "cancel"]:
+			check(tag + ".retained", [fields.Epoch.text, fields.Forward.text], literals.slice(0, 2))
+		if mode == "clean":
+			check(tag + ".reset", [planner.dirty, planner.ui.number("Forward"), planner.ui.number("Epoch")], [false, 0.0, 536.0])
+		deck.queue_free()
+		await process_frame
+
+
+func _proposal_after_flight() -> void:
+	# Coast past a scheduled maneuver with a transfer open instead of an
+	# edited burn. The estimate expires, while its inputs survive the trip.
+	var workshop := Deck.Workshop.new()
+	line = workshop.line
+	check("map_burn.offer.pair", line.rehearse() and line.berth("end") and line.advance(12.03125), true)
+	var burn := {"epoch_s":45.0, "forward_mps":2.0, "outward_mps":0.0, "normal_mps":0.0}
+	check("map_burn.offer.arm", line.burn("add", burn) and line.burn("arm"), true)
+	await _mount_map(workshop)
+	await _refresh_help()
+	_key(KEY_N)
+	await _refresh_help()
+	planner = deck.pages.current
+	await _burn_button("Target")
+	await _replace_text(planner.ui.fields.Depart, "75.500")
+	await _replace_text(planner.ui.fields.Duration, "120.000")
+	await _burn_button("Solve")
+	while planner.busy():
+		await process_frame
+	check("map_burn.offer.solved", planner.solution.get("ok", false) and not planner.has_burn_edit(), true)
+	_key(KEY_ESCAPE)
+	await _refresh_help()
+	check("map_burn.offer.flown", line.advance_to(70.0) and line.control_owner() == "manual"
+		and line.burns().snapshot().nodes.is_empty(), true)
+	deck.refresh()
+	await _refresh_help()
+	_tap(wide.ruler_rect.get_center())
+	await _refresh_help()
+	var hint: String = action.tooltip_text
+	check("map_burn.offer.hint", action.disabled and hint == action.accessibility_description
+		and hint.contains("queue changed") and hint.contains("Burns (N)") and hint.contains("entries")
+		and not hint.contains("retained draft"), true)
+	var before: Dictionary = workshop.snapshot()
+	_key(KEY_N)
+	await _refresh_help()
+	while planner.busy():
+		await process_frame
+	check("map_burn.offer.expired", planner.solution.is_empty() and not planner.has_burn_edit()
+		and planner.ui.number("Epoch") == 130.0, true)
+	check("map_burn.offer.inputs", [planner.ui.fields.Depart.text, planner.ui.fields.Duration.text], ["75.500", "120.000"])
+	check("map_burn.offer.same", workshop.snapshot() == before and not line.burns().active(), true)
 	deck.queue_free()
 	await process_frame

@@ -1,0 +1,13 @@
+{
+  "suite": "retain_burn",
+  "script": "maneuvers/retain_burn.gd",
+  "phases": [
+    {
+      "id": "retain_burn",
+      "checks": 151
+    }
+  ],
+  "screenshots": {
+    "BURNUI.retain.png": "retain_burn_return.png"
+  }
+}

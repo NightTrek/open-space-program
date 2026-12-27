@@ -100,19 +100,13 @@ func _pending(planner, ship, queue, row: Dictionary) -> bool:
 	if planner.dirty:
 		return planner.ship != ship or planner.queue != queue or planner.editing != row \
 			or planner.reading.nodes != queue.snapshot().nodes
-	# A trailing decimal or zero can leave the parsed value unchanged
-	# and dirty false. Keep the spelling entered since Controls.load_edit.
-	for i in planner.ui.IDS.size():
-		var field: LineEdit = planner.ui.fields[planner.ui.IDS[i]]
-		if field.text != String.num(planner.editing[planner.ui.FIELDS[i]], 12):
-			return true
-	return false
+	return planner.has_burn_edit()
 
 
 func _edit_hint(planner, line) -> String:
 	if planner.ship == line.active() and planner.queue == line.burns():
 		if planner.reading.nodes != planner.queue.snapshot().nodes:
-			return "The burn queue changed. Opening Burns (N) can discard unsaved edits."
+			return "The burn queue changed. Open Burns (N) to review your entries."
 		return "An edit is pending. Open Burns (N) to review it."
 	for flight in line.flights:
 		if flight.burns == planner.queue and flight.bodies[0] == planner.ship:

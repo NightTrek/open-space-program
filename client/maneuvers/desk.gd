@@ -10,6 +10,7 @@ const Plot = preload("res://client/maneuvers/plot.gd")
 const Controls = preload("res://client/maneuvers/controls.gd")
 const Queue = preload("res://core/maneuvers/queue.gd")
 const Worker = preload("res://client/maneuvers/worker.gd")
+const INVALID_BURN := "Use finite components and a nonnegative burn epoch."
 var plot := Plot.new()
 var ui := Controls.new()
 var ship
@@ -35,6 +36,7 @@ var _forecast_at := 0.0
 var _source_stamp := []
 var _target_stamp := []
 var _last_transfer := []
+var _loaded_text := []
 
 
 func _ready() -> void:
@@ -97,6 +99,10 @@ func _visibility_tag() -> String:
 		return "Rehearsed transfer    /    measured burns" if trace.get("measured", false) else "Transfer proposal    /    impulsive estimate"
 	if on_deck():
 		return "On deck    /    no free trajectory"
+	if _invalid_burn():
+		if _hold_epoch():
+			return "Last valid forecast    /    finish the epoch"
+		return "Scheduled burns only    /    check the burn fields"
 	if firing() and not dirty:
 		return "Remaining impulse    /    gravity only between burns"
 	if dirty:
@@ -105,6 +111,8 @@ func _visibility_tag() -> String:
 
 
 func _show() -> void:
+	if not warning and _invalid_burn():
+		warning = INVALID_BURN
 	plot.observe(ship.state,target,_visibility_tag())
 	ui.refresh()
 
@@ -123,6 +131,28 @@ func _select(id: String) -> void:
 			editing = node.duplicate()
 			break
 	ui.load_edit()
+	_loaded_text = _burn_text()
+
+
+func _burn_text() -> Array:
+	return Controls.IDS.map(func(id): return ui.fields[id].text)
+
+
+func has_burn_edit() -> bool:
+	# A blank field or an extra zero can leave the numeric draft unchanged.
+	return dirty or (not _loaded_text.is_empty() and _burn_text()!=_loaded_text)
+
+
+func _invalid_burn() -> bool:
+	return not solution and (ui.read_edit().is_empty() or not Queue.Schedule.valid(editing,ship.state.hz,true))
+
+
+func _hold_epoch() -> bool:
+	# While typing a time, the last marker can still steer the local edit.
+	# Never hold a different row or suppress a pending flight refresh.
+	return not running and not _forecast and not _refresh and plot.marker.get("id")==editing.id \
+		and plot.marker.get("epoch_s")==editing.epoch_s and not is_finite(ui.number("Epoch")) \
+		and ["Forward","Outward","Normal"].all(func(id): return is_finite(ui.number(id)))
 
 
 func _choice(previous: Array) -> String:
@@ -179,8 +209,20 @@ func present(craft, burns, others: Array = [], playing := false, message := "") 
 		span_s = ceilf(orbit.span_s*10.0)/10.0 if orbit.span_s>0.0 and is_finite(orbit.span_s) else 600.0
 		ui.reset(span_s)
 	var accepted: bool = _pending!="" and message.is_empty()
-	if revised or (accepted and _pending in ["add","edit","remove","undo","replace","clear"]):
-		_select(_choice(previous))
+	# A successful command can carry a launch reminder on the pad.
+	var requested := _pending in ["add","edit","remove","undo","replace","clear"]
+	if revised or (accepted and requested):
+		# A drag captured against the old queue must not steer its successor.
+		if plot._pull:
+			plot._release()
+		ui.ruler._dragging = false
+		if initial or requested or not has_burn_edit():
+			_select(_choice(previous))
+		elif selected_id and not reading.nodes.any(func(n): return n.id==selected_id):
+			# The selected burn flew. Keep its edit local with no live target.
+			selected_id = ""
+			editing.id = "draft"
+			dirty = true
 		ui.list_nodes()
 	if revised or moved or was_armed!=reading.armed or was_running!=running or accepted:
 		_cancel()
@@ -204,17 +246,21 @@ func camera_changed() -> void:
 	ui.camera_changed()
 
 
-func _revise() -> void:
+func _revise(hold_plot := false) -> void:
 	_cancel()
 	solution = {}
 	physical = false
 	warning = ""
-	_forecast = not running
+	_forecast = not running and not hold_plot
 	_show()
 
 
 func pick_node(id: String) -> void:
 	if not reading.nodes.any(func(n): return n.id==id):
+		return
+	# A partial field may leave the numeric draft clean. Pressing its own
+	# tick to drag must not reload the saved row before the first motion.
+	if id==selected_id and ui.ruler._dragging and _invalid_burn():
 		return
 	_select(id)
 	ui.tab("Burn")
@@ -233,10 +279,21 @@ func new_burn(epoch := -1.0) -> void:
 
 
 func drag_component(key: String, value: float) -> void:
+	var hold := key!="epoch_s" and _hold_epoch()
+	if not hold and _invalid_burn():
+		return
+	if key!="epoch_s" and plot.marker.get("id")!=editing.id:
+		return
 	editing[key] = value
 	dirty = true
-	ui.load_edit()
-	_revise()
+	if hold:
+		# Other components can contain new text the incomplete time kept
+		# out of the numeric draft. Update only the handle being dragged.
+		var id: String = Controls.IDS[Controls.FIELDS.find(key)]
+		ui.fields[id].text = String.num(value,12)
+	else:
+		ui.load_edit()
+	_revise(hold)
 
 
 func set_epoch(epoch: float) -> void:
@@ -246,10 +303,11 @@ func set_epoch(epoch: float) -> void:
 func field_changed() -> void:
 	var parsed: Dictionary = ui.read_edit()
 	if parsed.is_empty():
-		warning = "Enter finite numbers for the burn epoch and all three components."
-		ui.refresh()
+		_revise(_hold_epoch())
 		return
 	if parsed==editing:
+		if warning==INVALID_BURN:
+			_revise()
 		return
 	editing = parsed
 	dirty = true
@@ -289,7 +347,7 @@ func proposed() -> Array:
 			transfer[i].id = "offer-%d"%i
 		return transfer
 	var rows: Array = reading.nodes.duplicate()
-	if not dirty:
+	if not dirty or _invalid_burn():
 		return rows
 	var index := rows.find_custom(func(n):return n.id==selected_id)
 	if index<0:
@@ -312,12 +370,8 @@ func proposed() -> Array:
 
 func _predict() -> void:
 	var out: Dictionary
-	if dirty or solution:
+	if solution or (dirty and not _invalid_burn()):
 		var rows := proposed()
-		if dirty and not solution and not Queue.Schedule.valid(editing,ship.state.hz,true):
-			warning = "Check epoch and components before plotting this burn."
-			ui.refresh()
-			return
 		if not solution and firing() and selected_id==reading.active_id:
 			warning = "The engine is firing. Add a later burn or disarm to interrupt this one."
 			out = queue.estimate(ship,span_s,160,target)
@@ -341,6 +395,10 @@ func _accept(result: Dictionary, finite: bool) -> void:
 	physical = finite
 	_forecast_at = reading.now_s
 	var active := selected_id if selected_id else ("draft" if dirty else "")
+	# A fresh estimate of the saved queue cannot supply handles for
+	# unfinished fields, even when the saved epoch happens to match.
+	if _invalid_burn():
+		active = ""
 	plot.receive(ship.state,trace,active,_recenter,_refresh)
 	_refresh = false
 	_recenter = false
@@ -356,7 +414,7 @@ func send(action: String, args: Dictionary = {}) -> void:
 func apply() -> void:
 	var row: Dictionary = ui.read_edit()
 	if row.is_empty() or not Queue.Schedule.valid(row,ship.state.hz,true):
-		warning = "Use finite components and a nonnegative burn epoch."
+		warning = INVALID_BURN
 		ui.refresh()
 		return
 	if selected_id:
@@ -394,6 +452,9 @@ func transfer_changed() -> void:
 
 
 func _rehearsal():
+	if _invalid_burn():
+		warning = INVALID_BURN
+		return null
 	if not (dirty or solution):
 		return queue
 	var source := Queue.new()
