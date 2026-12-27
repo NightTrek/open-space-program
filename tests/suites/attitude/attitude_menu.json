@@ -1,0 +1,9 @@
+{
+  "suite": "attitude_menu",
+  "script": "attitude/attitude_menu.gd",
+  "phases": [{"id": "attitude_menu", "checks": 95}],
+  "screenshots": {
+    "ATTITUDE_MENU.render.attitude_menu_spire": "attitude_menu_spire.png",
+    "ATTITUDE_MENU.render.attitude_menu_torque": "attitude_menu_torque.png"
+  }
+}

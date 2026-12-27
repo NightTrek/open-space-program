@@ -4,8 +4,14 @@ extends Control
 const UI = preload("res://client/program/palette.gd")
 const F = preload("res://core/rigid/frame.gd")
 const AXES := ["Pitch", "Roll", "Yaw"]
+const PREFIX := ["", " k", " M", " G", " T", " P", " E", " Z", " Y", " R", " Q"]
 var _values := {}
 var _reading := {}
+var _details: Button
+var _toggle: Label
+var _limits: Array[Label] = []
+var _summary: Array[Label] = []
+var _cost := []
 
 
 func _label(key: String, rect: Rect2, initial := "", points := 15, color := UI.TEXT, right := true) -> Label:
@@ -18,84 +24,135 @@ func _label(key: String, rect: Rect2, initial := "", points := 15, color := UI.T
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label("", Rect2(16, 11, 124, 25), "ROTATION", 13, UI.SEA, false)
-	_label("Status", Rect2(136, 9, 228, 28), "", 15)
-	_label("", Rect2(16, 46, 70, 24), "Axis", 13, UI.SUB, false)
-	_label("", Rect2(89, 46, 85, 24), "Error  °", 13, UI.SUB)
-	_label("", Rect2(185, 46, 83, 24), "Rate  °/s", 13, UI.SUB)
-	var slip := _label("", Rect2(277, 46, 87, 24), "Slip  °/s", 13, UI.SUB)
+	_label("", Rect2(16, 9, 348, 29), "Rotation", 17, UI.TEXT, false)
+	_label("", Rect2(16, 40, 70, 24), "Axis", 13, UI.SUB, false)
+	_label("", Rect2(89, 40, 85, 24), "Error  °", 13, UI.SUB)
+	_label("", Rect2(185, 40, 83, 24), "Rate  °/s", 13, UI.SUB)
+	var slip := _label("", Rect2(277, 40, 87, 24), "Slip  °/s", 13, UI.SUB)
 	slip.mouse_filter = Control.MOUSE_FILTER_PASS
 	slip.tooltip_text = "Desired angular velocity minus current rotation"
-	_label("", Rect2(16, 183, 142, 25), "TORQUE   /   N·m", 13, UI.SEA, false)
-	_label("", Rect2(170, 183, 96, 25), "Request", 13, UI.SUN)
-	_label("", Rect2(270, 183, 94, 25), "Command", 13, UI.SEA)
 	for i in 3:
 		var axis: String = AXES[i]
-		var y := 72 + 31 * i
+		var y := 65 + 30 * i
 		_label("", Rect2(16, y, 80, 29), axis, 16, UI.TEXT, false)
 		_label(axis + "Error", Rect2(83, y, 91, 29), "", 16)
 		_label(axis + "Rate", Rect2(178, y, 90, 29), "", 16)
 		_label(axis + "Slip", Rect2(273, y, 91, 29), "", 16, UI.SUB)
-		y = 211 + 61 * i
-		_label("", Rect2(16, y, 80, 25), axis, 15, UI.TEXT, false)
-		_label(axis + "Request", Rect2(158, y, 108, 25), "", 15, UI.SUN)
-		_label(axis + "Command", Rect2(270, y, 94, 25), "", 15, UI.SEA)
-		_label(axis + "Min", Rect2(16, y + 23, 73, 24), "", 13, UI.SUB, false)
-		_label(axis + "Max", Rect2(292, y + 23, 72, 24), "", 13, UI.SUB)
+	_summary = [
+		_label("", Rect2(16, 172, 348, 26), "Slip is desired rate minus actual rate.", 14, UI.SUB, false),
+		_label("", Rect2(16, 260, 348, 29), "Propellant", 17, UI.TEXT, false),
+		_label("", Rect2(16, 400, 348, 24), "Fuel used includes main thrust during", 14, UI.SUB, false),
+		_label("", Rect2(16, 422, 348, 24), "the active steering session.", 14, UI.SUB, false)]
+	_torque()
+	_details = UI.button(self, "Details", Rect2(16, 490, 348, 40), "Torque & actuators", _disclose, false, 15)
+	_details.toggle_mode = true
+	_details.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for key in ["normal", "hover", "pressed", "hover_pressed"]:
+		var fill := UI.EDGE if key in ["hover", "hover_pressed"] else UI.ROW
+		var face := UI.box(fill, 5)
+		face.content_margin_left = 12
+		_details.add_theme_stylebox_override(key, face)
+	_toggle = _label("", Rect2(282, 490, 70, 40), "", 14, UI.LIME)
+	_disclose()
+
+
+func _torque() -> void:
+	_limits.append(_label("", Rect2(16, 166, 142, 25), "TORQUE   /   N·m", 13, UI.SEA, false))
+	_limits.append(_label("", Rect2(170, 166, 96, 25), "Request", 13, UI.SUN))
+	_limits.append(_label("", Rect2(270, 166, 94, 25), "Command", 13, UI.SEA))
+	for i in 3:
+		var axis: String = AXES[i]
+		var y := 192 + 54 * i
+		_limits.append(_label("", Rect2(16, y, 80, 25), axis, 15, UI.TEXT, false))
+		_limits.append(_label(axis + "Request", Rect2(158, y, 108, 25), "", 15, UI.SUN))
+		_limits.append(_label(axis + "Command", Rect2(270, y, 94, 25), "", 15, UI.SEA))
+		_limits.append(_label(axis + "Min", Rect2(16, y + 23, 73, 24), "", 13, UI.SUB, false))
+		_limits.append(_label(axis + "Max", Rect2(292, y + 23, 72, 24), "", 13, UI.SUB))
 	for i in 4:
-		var y := 405 + 32 * i
+		var y := 357 + 30 * i
 		var name_text: String = ["Wheel storage", "Wheel  /  gimbal", "Lit jets  /  supply", "Fuel used"][i]
-		_label("", Rect2(16, y, 138, 28), name_text, 14, UI.SUB, false)
-		_label(["Storage", "Authority", "Supply", "Used"][i], Rect2(155, y, 209, 28))
+		var title := _label("", Rect2(16, y, 138, 28), name_text, 14, UI.SUB, false)
+		var value := _label(["Storage", "Authority", "Supply", "Used"][i], Rect2(155, y, 209, 28))
+		if i < 2:
+			_limits.append(title)
+			_limits.append(value)
+		else:
+			_cost.append([title, value])
+	_values.Used.mouse_filter = Control.MOUSE_FILTER_PASS
+	_values.Used.tooltip_text = "All propellant spent during this active steering session, including main thrust"
 
 
-static func _signed(number: float) -> String:
-	var x := 0.0 if absf(number) < 0.005 else number
-	if absf(x) >= 1e6:
-		return "%+.2f M" % (x / 1e6)
-	if absf(x) >= 1e3:
-		return "%+.2f k" % (x / 1e3)
-	return "%+.2f" % x
+func _disclose() -> void:
+	# Shift only labels. Focus and click targets stay put, even at a running clock.
+	var expanded := _details.button_pressed
+	_toggle.text = "Hide" if expanded else "Show"
+	_details.accessibility_name = _toggle.text + " torque and actuator limits"
+	for item in _limits:
+		item.visible = expanded
+	for item in _summary:
+		item.visible = not expanded
+	for i in _cost.size():
+		for item in _cost[i]:
+			item.position.y = 417 + 30 * i if expanded else 304 + 40 * i
+	queue_redraw()
+
+
+# Long lever arms can push the signed endpoints into GN·m. Keep the
+# same two decimals at each scale and expose the reading in base units.
+func _signed(key: String, number: float, unit: String, fallback := "") -> void:
+	var label: Label = _values[key]
+	var full := ""
+	if fallback:
+		label.text = fallback
+	else:
+		var x := 0.0 if absf(number) < 0.005 else number
+		var scale := 1.0
+		var i := 0
+		while absf(x) >= 1000.0 * scale and i + 1 < PREFIX.size():
+			scale *= 1000.0
+			i += 1
+		label.text = "%+.2f%s" % [x / scale, PREFIX[i]]
+		if i:
+			full = "%+.2f %s" % [x, unit]
+	if label.tooltip_text != full:
+		label.tooltip_text = full
+		label.accessibility_description = full
+		label.mouse_filter = Control.MOUSE_FILTER_PASS if full else Control.MOUSE_FILTER_IGNORE
 
 
 func present(r: Dictionary, used: float) -> void:
 	_reading = r
-	_values.Status.text = r.status
-	var warning: bool = r.saturated or r.limited or r.status in ["No steering authority", "Heading unavailable"]
-	_values.Status.add_theme_color_override("font_color", UI.SUN if warning else UI.TEXT)
+	var missing := "—" if r.goal_q.is_empty() else ""
 	for i in 3:
 		var axis: String = AXES[i]
 		var unlocked: bool = i == 1 and not r.roll_lock
-		var invalid: bool = unlocked or r.goal_q.is_empty()
-		_values[axis + "Error"].text = "Free" if unlocked else ("—" if invalid else _signed(r[axis.to_lower() + "_deg"]))
-		_values[axis + "Rate"].text = _signed(r.rate_dps[i])
-		_values[axis + "Slip"].text = "—" if invalid else _signed(r.error_dps[i])
-		_values[axis + "Request"].text = _signed(r.request_nm[i]) if r.goal_q else "—"
-		_values[axis + "Command"].text = _signed(r.command_nm[i]) if r.goal_q else "—"
-		_values[axis + "Min"].text = _signed(r.bias_nm[i] + r.negative_nm[i])
-		_values[axis + "Max"].text = _signed(r.bias_nm[i] + r.positive_nm[i])
+		_signed(axis + "Error", r[axis.to_lower() + "_deg"], "°", "Free" if unlocked else missing)
+		_signed(axis + "Rate", r.rate_dps[i], "°/s")
+		_signed(axis + "Slip", r.error_dps[i], "°/s", "—" if unlocked else missing)
+		_signed(axis + "Request", r.request_nm[i], "N·m", missing)
+		_signed(axis + "Command", r.command_nm[i], "N·m", missing)
+		_signed(axis + "Min", r.bias_nm[i] + r.negative_nm[i], "N·m")
+		_signed(axis + "Max", r.bias_nm[i] + r.positive_nm[i], "N·m")
 	_values.Storage.text = "%.1f / %.1f N·m·s" % [F.norm(r.wheel_nms), r.wheel_capacity_nms]
 	_values.Storage.add_theme_color_override("font_color", UI.SUN if r.saturated else UI.TEXT)
 	_values.Authority.text = "%.1f / %.1f N·m" % [r.wheel_nm, r.gimbal_nm]
 	_values.Supply.text = "%d / %.3f kg" % [r.jet_count, r.jet_fuel_kg]
 	_values.Used.text = "%.4f kg" % used
-	_values.Used.mouse_filter = Control.MOUSE_FILTER_PASS
-	_values.Used.tooltip_text = "All propellant spent during this active steering session, including main thrust"
 	queue_redraw()
 
 
 func _draw() -> void:
-	for level in [173, 399]:
-		draw_line(Vector2(16, level), Vector2(364, level), UI.EDGE)
-	if not _reading:
+	draw_line(Vector2(16, 160), Vector2(364, 160), UI.EDGE)
+	if not _details.button_pressed or not _reading:
 		return
+	draw_line(Vector2(16, 352), Vector2(364, 352), UI.EDGE)
 	for i in 3:
-		var mid := Vector2(190, 246 + 61 * i)
+		var mid := Vector2(190, 227 + 54 * i)
 		var left: float = _reading.bias_nm[i] + _reading.negative_nm[i]
 		var right: float = _reading.bias_nm[i] + _reading.positive_nm[i]
 		var limit := maxf(-left, right)
 		var width := 99.0 / limit if limit > 0 else 0.0
-		draw_line(mid - Vector2(99, 0), mid + Vector2(99, 0), UI.DARK, 8)
+		draw_line(mid - Vector2(99, 0), mid + Vector2(99, 0), UI.ROW, 8)
 		draw_line(mid + Vector2(left * width, 0), mid + Vector2(right * width, 0), Color("3c566d"), 8)
 		var drive: float = _reading.command_nm[i]
 		draw_line(mid, mid + Vector2(clampf(drive, left, right) * width, 0), UI.SEA, 6)
