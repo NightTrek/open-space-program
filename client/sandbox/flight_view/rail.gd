@@ -48,6 +48,10 @@ static func command(button: Button, order: int, focused: bool, detail := false) 
 	if points < 13:
 		copy = digits + "\nStage · Enter or Space" if focused else "Stage\n" + digits
 		points = fit_points(face, digits, span, 13)
+	# The detailed panel has less headroom than the exterior button.
+	# Keep both lines inside the focus ring with the active font.
+	while points > 1 and face.get_multiline_string_size(copy, HORIZONTAL_ALIGNMENT_CENTER, -1, points).y > button.size.y - 4:
+		points -= 1
 	button.add_theme_font_size_override("font_size", points)
 	button.text = copy
 
