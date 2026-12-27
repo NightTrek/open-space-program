@@ -10,6 +10,7 @@ const Piece = preload("res://client/sandbox/centre/piece.gd")
 signal return_requested
 signal bay_requested(bay: String)
 signal destination_requested(instrument: bool)
+signal launch_requested
 
 var _portrait := Portrait.new()
 var _empty: Panel
@@ -46,7 +47,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_label("", Rect2(32, 92, 300, 44), "Flight centre", 27, Nav.TEXT)
 	_label("", Rect2(384, 92, 235, 44), "Assembly bays", 23, Nav.TEXT)
-	_label("Site", Rect2(630, 94, 490, 40), "", 15, Nav.MUTED, true)
+	var site := _button("Site", Rect2(860, 94, 274, 40), "Launch",
+		"Choose a vehicle to roll out at the current launch point.", launch_requested.emit)
+	Nav.style(site, Nav.STEEL, Nav.LIME)
 	_button("Back", Rect2(1154, 94, 94, 40), "Back", "Close the centre. F1 or Escape.", return_requested.emit)
 	_hall("Vertical", 384, "vertical")
 	_hall("Horizontal", 828, "horizontal")
@@ -81,7 +84,7 @@ func _fleet_area() -> void:
 	_empty = UI.panel(self, Rect2(384, 662, 650, 56))
 	_empty.add_theme_stylebox_override("panel", UI.box(Color.TRANSPARENT))
 	_empty.name = "FirstFlight"
-	UI.text(_empty, Rect2(0, 0, 650, 56), "Choose a bay, then select Roll out to start your first flight.", 17, Nav.TEXT)
+	UI.text(_empty, Rect2(0, 0, 650, 56), "Choose Launch above or open a bay and select Roll out.", 17, Nav.TEXT)
 	var fleet := ScrollContainer.new()
 	fleet.name = "Fleet"
 	fleet.position = Vector2(384, 438)
