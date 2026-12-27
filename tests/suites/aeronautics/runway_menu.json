@@ -1,0 +1,13 @@
+{
+  "suite": "runway_menu",
+  "script": "aeronautics/runway_menu.gd",
+  "phases": [{"id": "runway_menu", "checks": 63}],
+  "screenshots": {
+    "PROGRAM.render.runway_swift": "runway_swift.png",
+    "PROGRAM.render.runway_spire": "runway_spire.png",
+    "PROGRAM.render.runway_draft": "runway_draft.png",
+    "PROGRAM.render.runway_details": "runway_details.png",
+    "PROGRAM.render.runway_climb": "runway_climb.png",
+    "PROGRAM.render.runway_fast": "runway_fast.png"
+  }
+}
