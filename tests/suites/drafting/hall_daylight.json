@@ -1,0 +1,17 @@
+{
+  "suite": "hall_daylight",
+  "script": "hall_daylight.gd",
+  "phases": [
+    {
+      "id": "hall_daylight",
+      "checks": 39
+    }
+  ],
+  "screenshots": {
+    "HALL.render.hall_spire": "hall_spire.png",
+    "HALL.render.hall_thumbnail": "hall_thumbnail.png",
+    "HALL.render.hall_angle": "hall_angle.png",
+    "HALL.render.hall_aircraft": "hall_aircraft.png",
+    "HALL.render.hall_empty": "hall_empty.png"
+  }
+}
