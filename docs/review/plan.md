@@ -50,6 +50,27 @@ Check phase order and capture filenames even when totals stay unchanged. Compare
 
 Changes to the contributor commands suggest `python3 -B tools/test_dev.py` and `python3 tools/dev.py quick`. For edits to onboarding guides, agent prompts or the pull request template, start with `python3 -B tools/devtools/test_guide.py`. Read the resulting instructions as a new contributor would. A valid link can still point to the wrong example.
 
+## Find a small Python regression first
+
+Try a change that touches the live test viewer and the propellant observation checker.
+
+```sh
+python3 tools/dev.py review --path tools/live_check.py verification/propellant/check.py
+```
+
+The two focused suggestions are independent. In a reviewed checkout, try each one.
+
+```sh
+python3 -B tools/test_live_check.py
+python3 -B verification/propellant/test_check.py
+```
+
+The [viewer test](../../tools/test_live_check.py) checks that a disconnected reader cannot change a failed run into a different result. The [observation test](../../verification/propellant/test_check.py) replaces a part ID with a Boolean whose value compares equal to the integer. Both run without Godot. For a mixed change, the planner lists individual offline tests before focused game journeys and puts the broader Python sweep last when relevant. A full model run still needs the actual game observations. Follow the [live example](../early-feedback.md) for a focused game rerun and the [verification guide](../10-verification.md) for integration.
+
+These suggestions use script names in the trusted planner. A path in the proposed change can select an existing check. It cannot register a new command. Keep directory names when comparing similarly named scripts such as `tools/test_check.py`, `verification/coast/test_check.py` and `verification/propellant/test_check.py`.
+
+To look for gaps, compare `python3 tools/dev.py quick --list` with `python3 tools/dev.py review --path tools/devtools/packet.py` or another path you know. The quick list discovers scripts in its own checkout. Inspect new, renamed and removed tests separately. Only run `quick` after reviewing the checkout. The planner can suggest a trusted test that the proposed change has removed.
+
 ## Reproduce a model failure
 
 The [Runway](../../core/flightline/runway.gd) handles both staging and docking. After the focused flightline test, check that releasing a locked pair changes both control owners from `locked` to `berthing` and keeps both reservations. The [docking replay](../../verification/berthing/README.md) also checks an intentionally one-sided release.

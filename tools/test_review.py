@@ -122,7 +122,80 @@ class PlanTests(ReviewCase):
             for path in (f"tools/{name}.py", f"tools/test_{name}.py"):
                 with self.subTest(path=path):
                     focused, _ = supporting_checks([path])
-                    self.assertEqual(focused, [f"python3 -B tools/test_{name}.py"])
+                    self.assertEqual(focused.count(f"python3 -B tools/test_{name}.py"), 1)
+                    self.assertNotIn("python3 tools/dev.py quick", focused)
+                    self.assertFalse(any("tools/check.py --suite" in cmd for cmd in focused))
+
+    def test_live_rerun_checks_the_shared_command_and_execution_hooks(self):
+        hint = "python3 -B tools/test_live_check.py"
+        for path in ("tools/live_check.py", "tools/test_live_check.py", "tools/check.py",
+                     "tools/suites.py", "tools/first_failure.py"):
+            with self.subTest(path=path):
+                self.assertIn(hint, supporting_checks([path])[0])
+        result = self.plan("--path", "tools/live_check.py", "tools/check.py", "tools/first_failure.py",
+                           "docs/early-feedback.md", "tools/test_live_check.py")
+        commands = result["commands"]
+        self.assertFalse(result["checks_run"])
+        self.assertEqual(commands["focused"].count(hint), 1)
+        self.assertIn("python3 -B tools/test_check.py", commands["focused"])
+        self.assertIn("python3 -B tools/test_first_failure.py", commands["focused"])
+        self.assertIn("python3 -B tools/devtools/test_guide.py", commands["focused"])
+        self.assertTrue(commands["integration"])
+
+    def test_nested_tests_and_the_tools_they_cover(self):
+        examples = {
+            "exercise": "tools/devtools/exercise.py",
+            "packet": "tools/devtools/packet.py",
+            "quick": "tools/devtools/quick.py",
+            "processes": "tools/work/ledger.py",
+        }
+        for name, source in examples.items():
+            script = f"tools/devtools/test_{name}.py"
+            direct = f"python3 -B {script}"
+            for path in (script, source):
+                with self.subTest(path=path):
+                    checks, _ = supporting_checks([path])
+                    self.assertIn(direct, checks)
+                    if path.startswith("tools/devtools/"):
+                        self.assertLess(checks.index(direct), checks.index("python3 tools/dev.py quick"))
+        self.assertIn("python3 -B tools/devtools/test_processes.py", supporting_checks(["tools/work/claims.py"])[0])
+
+    def test_offline_model_checks_are_distinct_and_keep_the_proof(self):
+        for name, filename in (("claims", "test_claims.py"), ("coast", "test_check.py"),
+                               ("propellant", "test_check.py")):
+            folder = f"verification/{name}"
+            test = f"{folder}/{filename}"
+            for path in (test, f"{folder}/check.py"):
+                with self.subTest(path=path):
+                    checks, formal = supporting_checks([path])
+                    matching = [cmd for cmd in checks if cmd.endswith("/" + filename)]
+                    self.assertEqual(matching, [f"python3 -B {test}"])
+                    self.assertIn(f"python3 -B {folder}/check.py", formal)
+                    self.assertIn("python3 tools/dev.py proof --all --prove", formal)
+        self.assertNotIn("python3 -B verification/staging/test_check.py",
+                         supporting_checks(["verification/staging/check.py"])[0])
+        guide, _ = supporting_checks(["verification/propellant/README.md"])
+        self.assertIn("python3 -B tools/devtools/test_guide.py", guide)
+
+    def test_mixed_change_starts_offline_before_journeys_and_sweep(self):
+        plan = self.plan("--path", ENGINE, "tools/devtools/quick.py")
+        focused = plan["commands"]["focused"]
+        journey = focused.index("python3 tools/check.py --suite propulsion")
+        self.assertLess(focused.index("python3 -B verification/propellant/test_check.py"), journey)
+        self.assertLess(focused.index("python3 -B tools/devtools/test_quick.py"), journey)
+        self.assertEqual(focused[-1], "python3 tools/dev.py quick")
+
+    def test_candidate_only_test_names_do_not_supply_rerun_commands(self):
+        names = ["tools/devtools/test_new $(candidate).py", "verification/coast/test_new draft.py",
+                 "tools/test_new.py", "tools/test_live_check.py.bak"]
+        plan = self.plan("--path", *names)
+        self.assertEqual(plan["paths"], sorted(names))
+        self.assertFalse(plan["checks_run"])
+        commands = plan["commands"]
+        self.assertNotIn("test_new", json.dumps(commands))
+        self.assertNotIn("test_live_check", json.dumps(commands))
+        self.assertIn("python3 -B verification/coast/test_check.py", commands["focused"])
+        self.assertIn("python3 tools/dev.py quick", commands["focused"])
 
     def test_shared_replay_driver_keeps_all_controls_and_avoids_duplicate_commands(self):
         for driver in ("verification/replays.py", "verification/run.py"):
