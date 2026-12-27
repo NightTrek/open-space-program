@@ -4,7 +4,8 @@ extends Button
 const Catalog = preload("res://core/parts/catalog.gd")
 const GOLD := Color("ffce59")
 const PALE := Color("f1f4fa")
-const ACTIONS := "Click or Enter to choose. Drag to attach. Right-click, Menu or Shift+F10 for details."
+const ACTIONS := "Click or Enter to choose. Drag to attach"
+const DETAILS := "Right-click, Menu or Shift+F10 for details"
 var part := {}
 var chosen := false
 var mass := ""
@@ -62,7 +63,7 @@ static func rating(p: Dictionary) -> String:
 	return "%s  ·  %d K limit" % [p.material.capitalize(), p.temperature_k]
 
 
-func bind(value: Dictionary, picked: String) -> void:
+func bind(value: Dictionary, picked: String, hint: String = "") -> void:
 	part = value
 	visible = not part.is_empty()
 	chosen = visible and part.id == picked
@@ -73,8 +74,9 @@ func bind(value: Dictionary, picked: String) -> void:
 	mass = "%s kg dry   ·   %s m long" % [String.num(part.dry_kg, 3), String.num(part.length_m, 3)]
 	capability = rating(part)
 	accessibility_name = part.name + (" (selected)" if chosen else "")
-	accessibility_description = "%s, %s, %s. %s. %s. %s" % [
-		part.id, part.category, part.family, mass, capability, ACTIONS]
+	var action := hint if chosen and hint else ACTIONS
+	accessibility_description = "%s, %s, %s. %s. %s. %s. %s." % [
+		part.id, part.category, part.family, mass, capability, action, DETAILS]
 	queue_redraw()
 
 

@@ -115,6 +115,8 @@ func _exercise() -> void:
 	await _browse()
 	await _search()
 	await _later()
+	_placement()
+	await _reset_filters()
 	check("no_other_commands", [choices.size(), help.size()], [3, 3])
 	check("unchanged", store.snapshot() == original, true)
 	check("session", current_scene.session.snapshot() == workshop, true)
@@ -271,6 +273,7 @@ func _search() -> void:
 	check("empty_hits", _missed(), [])
 	_tap("Clear")
 	check("recovery", [app.get_node("Search").text, app.results.size()], ["", Catalog.all().size()])
+	check("clear_focus", app.get_node("Search").has_focus(), true)
 
 
 func _later() -> void:
@@ -281,6 +284,57 @@ func _later() -> void:
 	_hover("Part%d" % i)
 	check("solar_rating", _description().contains("Daybreak") and _description().contains("W"), true)
 	await _frame("power")
+
+
+func _placement() -> void:
+	var first := "Place first part   ·   Esc to cancel"
+	var attach := "Choose a connector   ·   Esc to cancel"
+	var choose := "Enter to choose   ·   Drag to attach"
+	_tap("GroupAll")
+	_hover("Part0")
+	var pod: Button = app.get_node("Part0")
+	var browse := _description()
+	var spoken := pod.accessibility_description
+	app.set_part("pod", first)
+	check("hint.hover", _description(), browse.replace(choose, first))
+	check("hint.spoken", pod.accessibility_description,
+		spoken.replace("Click or Enter to choose. Drag to attach", first))
+	_hover("Part1")
+	check("hint.other", _description().contains(choose) and not _description().contains(first), true)
+	_move(Vector2(1040, 130))
+	pod.grab_focus()
+	app.set_part("pod", attach)
+	check("hint.focus", _description(), browse.replace(choose, attach))
+	var card: RichTextLabel = app.get_node("Details")
+	var room := card.size - card.get_theme_stylebox("normal").get_minimum_size()
+	check("hint.fit", card.get_content_width() <= room.x and card.get_content_height() <= room.y, true)
+	var literal := "[b]Place[/b]   ·   Esc to cancel"
+	app.set_part("pod", literal)
+	check("hint.plain", _description(), browse.replace(choose, literal))
+	app.set_part("pod")
+	check("hint.restore", [_description(), pod.accessibility_description], [browse, spoken])
+	app.set_part("pod", first)
+	app.set_part("drum", attach)
+	check("hint.switch", [_description(), pod.accessibility_description], [browse, spoken])
+	app.set_part("pod", first)
+	app.set_part("")
+	check("hint.clear", [_description(), pod.accessibility_description], [browse, spoken])
+
+
+func _reset_filters() -> void:
+	_tap("GroupEngines")
+	await text_in("Search", "engine")
+	_tap("Next")
+	check("reset.setup", app.start > 0 and app.get_node("Heading").text == "Engines", true)
+	var owner: Button = app.get_node("GroupEngines")
+	owner.grab_focus()
+	app.set_part("pod", "Place first part")
+	app.reset_filters()
+	check("reset.all", [app.get_node("Search").text, app.get_node("Heading").text, app.results.size(), app.start],
+		["", "All parts", Catalog.all().size(), 0])
+	check("reset.focus", root.gui_get_focus_owner() == owner, true)
+	_hover("Part0")
+	check("reset.selection", [_tiles()[0].chosen, _description().contains("Place first part")], [true, true])
 
 
 func _projection(tag: String) -> void:

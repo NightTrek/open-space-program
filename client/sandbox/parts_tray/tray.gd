@@ -24,6 +24,7 @@ const FIRST := [
 var results: Array[Dictionary] = []
 var start := 0
 var picked := ""
+var _hint := ""
 var _category := ""
 var _tiles: Array[Tile] = []
 var _groups: Array[Group] = []
@@ -162,9 +163,13 @@ func _first_result() -> void:
 		$Clear.grab_focus()
 
 
-func _clear() -> void:
+func reset_filters() -> void:
 	$Search.text = ""
 	_filter("")
+
+
+func _clear() -> void:
+	reset_filters()
 	focus_search()
 
 
@@ -186,10 +191,16 @@ func _filter(category: String) -> void:
 	_refresh()
 
 
-func set_part(part_id: String) -> void:
+func set_part(part_id: String, hint: String = "") -> void:
+	if picked == part_id and _hint == hint:
+		return
 	picked = part_id
+	_hint = hint
 	for tile in _tiles:
-		tile.bind(tile.part, picked)
+		if tile.chosen or (tile.visible and tile.part.id == picked):
+			tile.bind(tile.part, picked, _hint)
+			if _source == tile:
+				_describe(tile)
 
 
 func _choose(tile: Tile) -> void:
@@ -199,7 +210,7 @@ func _choose(tile: Tile) -> void:
 
 func _refresh() -> void:
 	for i in PAGE:
-		_tiles[i].bind(results[start + i] if start + i < results.size() else {}, picked)
+		_tiles[i].bind(results[start + i] if start + i < results.size() else {}, picked, _hint)
 	_models.present(_tiles)
 	$Empty.visible = results.is_empty()
 	$Clear.visible = results.is_empty()
@@ -273,10 +284,13 @@ func _describe(button: Button) -> void:
 		_details.size = Vector2(186, 42)
 	elif button is Tile:
 		var part: Dictionary = button.part
-		_details.text = heading % part.name + "\n%s   ·   %s\n%s\n%s" % [
-			part.category, part.family, button.mass, button.capability]
-		_details.text += "\n\n[color=#cbd6e2]Enter to choose   ·   Drag to attach\nRight-click, Menu or Shift+F10 for details[/color]"
+		var action := _hint if button.chosen and _hint else "Enter to choose   ·   Drag to attach"
+		_details.text = heading % part.name + "\n%s   ·   %s\n%s\n%s\n\n[color=#cbd6e2]%s\n%s[/color]" % [
+			part.category, part.family, button.mass, button.capability, action.replace("[", "[lb]"), Tile.DETAILS]
 		_details.size = Vector2(322, 187)
+		if button.chosen and _hint:
+			var padding := _details.get_theme_stylebox("normal").get_minimum_size()
+			_details.size.y = maxf(_details.size.y, _details.get_content_height() + padding.y)
 	else:
 		return
 	_details.position = Vector2(276, clampf(button.position.y, 0, size.y - _details.size.y))
