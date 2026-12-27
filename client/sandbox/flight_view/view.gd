@@ -5,6 +5,11 @@ const OrbitalView = preload("res://client/sandbox/orbital_view/view.gd")
 var _host
 var _orbit
 var _back: Button
+var _panel_stage: Button
+var _stage_hint := ""
+var _stage_plain := ""
+var _stage_speech := ""
+var _stage_points := 0
 var _sky_rect: Rect2
 var _tab_rect: Rect2
 var _chrome: Array[Control] = []
@@ -32,6 +37,10 @@ func _watch(node: Node) -> void:
 
 func _bind(deck: Control) -> void:
 	build(deck, _toggle)
+	_panel_stage = _power.get_node("Stage")
+	_panel_stage.add_theme_stylebox_override("focus", _selected_ring)
+	_panel_stage.focus_entered.connect(_stage_focus)
+	_panel_stage.focus_exited.connect(_end_stage_focus)
 	_sky_rect = _deck.sky.get_rect()
 	_tab_rect = _host.nav.get_node("Workshop").get_rect()
 	for item in deck.get_children():
@@ -132,12 +141,46 @@ func _layout() -> void:
 	tab.size = Vector2(108, 36) if visible else _tab_rect.size
 
 
+# The detailed desk updates its caption whenever the flight changes.
+# Remember the latest normal caption so leaving focus cannot undo an
+# ignition or replace the exhausted-stage message.
+func _stage_focus() -> void:
+	if not _panel_stage.has_focus() or _panel_stage.disabled or not _panel_stage.is_visible_in_tree() \
+			or not _deck.session or not _deck.session.line.active() or _deck.session.line.control_owner() == "locked":
+		_end_stage_focus()
+		return
+	if _panel_stage.text == _stage_hint and not _stage_hint.is_empty():
+		return
+	if _stage_hint.is_empty():
+		_stage_speech = _panel_stage.accessibility_description
+		_stage_points = _panel_stage.get_theme_font_size("font_size")
+		_panel_stage.accessibility_description = _panel_stage.tooltip_text + ". Enter or Space stages. Esc clears focus."
+		_panel_stage.add_theme_font_size_override("font_size", 14)
+	_stage_plain = _panel_stage.text
+	_stage_hint = "Stage %d   ·   Enter or Space" % _deck.session.line.active().state.stage
+	_panel_stage.text = _stage_hint
+
+
+func _end_stage_focus() -> void:
+	if _stage_hint.is_empty():
+		return
+	if _panel_stage.text == _stage_hint:
+		_panel_stage.text = _stage_plain
+	_panel_stage.add_theme_font_size_override("font_size", _stage_points)
+	_panel_stage.accessibility_description = _stage_speech
+	_stage_hint = ""
+
+
 func _process(_delta: float) -> void:
 	if not _deck or not _deck.is_visible_in_tree():
 		return
 	_layout()
-	if visible and _deck.session and _deck.session.line.active():
+	if not _deck.session or not _deck.session.line.active():
+		return
+	if visible:
 		present(_host.nav._message)
+	elif _panel_stage.has_focus() or not _stage_hint.is_empty():
+		_stage_focus()
 
 
 func _controller_start(event: InputEvent, focus: Control) -> bool:
