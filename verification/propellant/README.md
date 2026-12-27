@@ -22,6 +22,12 @@ A missing tool, script error or other failure does not demonstrate detection. No
 
 The **third command is separate**. It uses a locally installed Z3 executable or the Z3 C API through Python's standard `ctypes`. Choose a trusted installation with `--z3 EXECUTABLE` or `--library LIBZ3`. It prints the solver version and checks the full ordered response. A missing solver, missing result, unsatisfiable assumptions, unknown result or unexpected counterexample fails this command. No solver, package installation, network access or change to the normal build is required for the first two commands.
 
+## Check the observations without Godot
+
+Run `python3 -B verification/propellant/test_check.py` from the repository root. This optional M59-06 regression replays the first recorded 30 Hz split-collar example. Each observer row is a triple of integer part ID, hardware name and residual mass in kg. Python considers `True`, `1.0` and `1` equal inside a list. The checker compares each ID and name separately at the start, just before separation, at the cut and at the finish. Errors name the phase and the expected part.
+
+A residual can be an integer or a floating-point measurement. The numerical tolerance applies to the comparison with the independent reference. The same residual must carry across separation exactly. A one-step floating-point change at the cut exercises this distinction. These tests cover the observation format used by [the observer](observe.gd). They add no gameplay rules, solver assumptions or required checks.
+
 ## What the solver proves
 
 [ledger.smt2](ledger.smt2) is a hand-written model over exact real numbers. For each of five claims, Z3 finds satisfiable assumptions and then finds the assumptions together with a violation unsatisfiable. Free constants stand for arbitrary values satisfying the stated hypotheses. A final satisfiable violation exercises the same meter overwrite as the Godot mutation.

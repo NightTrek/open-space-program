@@ -103,6 +103,17 @@ def _inspect(report, registry, phases, issues):
     return failed, missing
 
 
+def rerun(registry: Registry, phase: str, rendered: bool | None) -> dict:
+    """Derive a diagnostic command from a trusted assignment. Mixed modes need review."""
+    suite = registry.owner[phase]
+    command = f"python3 tools/check.py --suite {suite}"
+    if rendered is None:
+        command = None
+    elif rendered:
+        command += " --rendered"
+    return {"suite": suite, "phase": phase, "command": command}
+
+
 def summarize(paths: Iterable[Path], registry: Registry) -> dict:
     """Return shareable identifiers and fixed diagnostics, excluding report text."""
     issues, scopes, modes, engines = set(), set(), set(), set()
@@ -162,13 +173,8 @@ def summarize(paths: Iterable[Path], registry: Registry) -> dict:
     first = None
     if failed:
         phase = next(name for name in registry.phases if name in failed)
-        suite = registry.owner[phase]
-        command = f"python3 tools/check.py --suite {suite}"
-        if len(failed[phase]) > 1:
-            command = None
-        elif True in failed[phase]:
-            command += " --rendered"
-        first = {"suite": suite, "phase": phase, "command": command}
+        phase_modes = failed[phase]
+        first = rerun(registry, phase, next(iter(phase_modes)) if len(phase_modes) == 1 else None)
 
     return {
         "status": "failure" if failed or reported_failure else "incomplete" if issues else "no_failure_reported",

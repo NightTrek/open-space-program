@@ -12,13 +12,20 @@ from . import declarations
 from .changes import ReviewError, collect
 
 
+CLAIM_STORE = ["tools/work/claims.py", "tools/work/ledger.py"]
+
+# Some model checks have separate offline tests of the observation or model itself.
 FORMAL = {
-    "claims": ["tools/work/claims.py", "tools/work/scopes.py", "tools/work/ledger.py", "tools/tasks.py"],
-    "propellant": ["core/propellants", "core/rigid/propulsion.gd", "core/rigid/craft.gd"],
-    "staging": ["core/rigid/assembly.gd", "core/rigid/structure.gd", "core/rigid/craft.gd",
-                "core/flightline/runway.gd", "core/flightline/flight.gd"],
-    "coast": ["core/rigid/orbit.gd", "core/rigid/craft.gd", "core/projection", "core/flight/conic.gd",
-              "core/flight/escape.gd"],
+    "claims": ("test_claims.py", [*CLAIM_STORE, "tools/work/scopes.py", "tools/tasks.py"]),
+    "propellant": ("test_check.py", ["core/propellants", "core/rigid/propulsion.gd", "core/rigid/craft.gd"]),
+    "staging": (None, [
+        "core/rigid/assembly.gd", "core/rigid/structure.gd", "core/rigid/craft.gd",
+        "core/flightline/runway.gd", "core/flightline/flight.gd",
+    ]),
+    "coast": ("test_check.py", [
+        "core/rigid/orbit.gd", "core/rigid/craft.gd", "core/projection", "core/flight/conic.gd",
+        "core/flight/escape.gd",
+    ]),
 }
 
 # The replay runner checks both production observations and expected failures.
@@ -35,21 +42,31 @@ GUIDES = [
     "AGENTS.md", "CONTRIBUTING.md", "README.md", "docs/developer-experience.md",
     "docs/10-verification.md", "docs/11-contributors.md", "docs/agent-coordination.md",
     "docs/proposals/review-practice.md", "docs/review/plan.md", ".agents/skills",
-    ".codex/agents", ".github/pull_request_template.md", "tools/devtools/test_guide.py",
+    ".codex/agents", ".github/pull_request_template.md", "docs/early-feedback.md",
+    "verification/propellant/README.md",
 ]
+
+# The trusted checkout supplies script names. A proposed path only selects a match.
+DEVTOOLS = {
+    "guide": GUIDES,
+    "exercise": ["tools/devtools/exercise.py", *CLAIM_STORE],
+    "packet": ["tools/devtools/packet.py"],
+    "processes": CLAIM_STORE,
+    "quick": ["tools/devtools/quick.py"],
+}
 
 # Tool-level checks live outside the Godot suite registry.
 TOOLS = {
     "check": ["tools/evidence.py", "tools/suites.py", "tests/suites"],
     "contexts": ["contexts"],
     "tasks": ["tasks", "tools/work"],
-    "claim_generations": ["tools/work/claims.py", "tools/work/ledger.py"],
+    "claim_generations": CLAIM_STORE,
     "desktop": ["tools/desktop", "export_presets.cfg"],
     "parallel": ["tools/work/batches.py"],
     "review": ["tools/review", "tools/devtools/options.py"],
-    "dev": ["tools/devtools"],
     "review_evidence": ["tools/review_evidence", "verification/review", "tools/devtools/options.py"],
-    "doctor": [], "first_failure": [], "journey_card": [],
+    "doctor": [], "first_failure": ["tools/suites.py"], "journey_card": [],
+    "live_check": ["tools/check.py", "tools/first_failure.py", "tools/suites.py"],
     "board": [], "pulls": [], "schedule": [],
 }
 
@@ -154,19 +171,23 @@ def focused(root, project, registry, paths, impact, removed, risks, gaps):
     return details, commands
 
 
-def supporting_checks(paths):
-    """Match contributor checks and optional models independently of the Godot registry."""
+def supporting_checks(paths, *, journeys=()):
+    """Offer individual offline checks, selected game journeys and then the wider sweep."""
     commands = []
-    if overlap(paths, GUIDES):
-        commands.append("python3 -B tools/devtools/test_guide.py")
+    for name, scopes in DEVTOOLS.items():
+        script = f"tools/devtools/test_{name}.py"
+        if overlap(paths, [script, *scopes]):
+            commands.append(f"python3 -B {script}")
     for name, extras in TOOLS.items():
         if overlap(paths, [f"tools/{name}.py", f"tools/test_{name}.py", *extras]):
             commands.append(f"python3 -B tools/test_{name}.py")
-            if name == "dev":
-                commands.append("python3 tools/dev.py quick")
 
-    formal = [f"python3 -B verification/{name}/check.py" for name, scopes in FORMAL.items()
-              if overlap(paths, [f"verification/{name}", *scopes])]
+    formal = []
+    for name, (test, scopes) in FORMAL.items():
+        if overlap(paths, [f"verification/{name}", *scopes]):
+            if test:
+                commands.append(f"python3 -B verification/{name}/{test}")
+            formal.append(f"python3 -B verification/{name}/check.py")
     for name, (test, scopes) in REPLAYS.items():
         if overlap(paths, [f"verification/{name}", *scopes]):
             commands.append(f"python3 -B verification/{name}/{test}")
@@ -180,6 +201,12 @@ def supporting_checks(paths):
         commands.append("python3 -B verification/test_replays.py")
     if formal or runner or replays or "verification/README.md" in paths:
         formal.append("python3 tools/dev.py proof --all --prove")
+    contributor_tools = overlap(paths, ["tools/dev.py", "tools/test_dev.py", "tools/devtools"])
+    if contributor_tools:
+        commands.append("python3 -B tools/test_dev.py")
+    commands.extend(journeys)
+    if contributor_tools:
+        commands.append("python3 tools/dev.py quick")
     return commands, formal
 
 
@@ -218,11 +245,10 @@ def plan(root, args):
         gaps.append("Metadata changed. Compare the candidate with the trusted map.")
     if impact["unassigned"]:
         gaps.append("Review paths outside the context map separately.")
-    focus, commands = {}, []
+    focus, journeys = {}, []
     if registry:
-        focus, commands = focused(root, project, registry, related, impact, removed, risks, gaps)
-    supporting, formal = supporting_checks(related)
-    commands.extend(supporting)
+        focus, journeys = focused(root, project, registry, related, impact, removed, risks, gaps)
+    commands, formal = supporting_checks(related, journeys=journeys)
     if paths and not commands and not formal:
         gaps.append("No focused check identified. Choose a manual example.")
     return dict(checks_run=False, comparison=comparison, changes=changes, paths=paths, impact=impact,

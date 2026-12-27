@@ -1,0 +1,23 @@
+{
+  "id": "M59-08",
+  "title": "Connect early diagnostics and verification examples to the contributor guide",
+  "goal": "QA-02",
+  "needs": [
+    "M59-04",
+    "M59-06",
+    "M59-07"
+  ],
+  "paths": [
+    "docs/developer-experience.md",
+    "docs/proposals/review-practice.md",
+    "tools/devtools/test_guide.py"
+  ],
+  "accept": "Show how to find the live viewer, distinguish saved order from observation order and try a real observation regression offline. Catch stale suite names and broken local references without running commands from the guides. Document the observed tradeoffs in the optional pilot and leave all CI settings and requirements unchanged.",
+  "issue": 219,
+  "status": "done",
+  "evidence": {
+    "revision": "0a25923d6113cbcf762511fd93cf3bdd15aa2d49",
+    "command": "python3 -B tools/devtools/test_guide.py",
+    "result": "All nine guide checks passed on Python 3.12 and 3.13. On 3.10 the eight applicable checks passed and the TOML test was skipped. The guide now exercises live, saved and quoted commands as text, detects a stale suite on a continuation, and links both the failure observer and part identity regression."
+  }
+}

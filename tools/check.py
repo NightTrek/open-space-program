@@ -21,6 +21,7 @@ from suites import Registry, Shard, decode_json, source_file
 
 ROOT = Path(__file__).resolve().parents[1]
 GODOT = os.environ.get("GODOT", "godot")
+DEFAULT_PHASE_TIMEOUT = 45
 try:
     # Each selected script is checked on use. A focused run in a partial
     # checkout can still diagnose the domain currently being assembled.
@@ -192,7 +193,8 @@ def timing_hints(path, phases, engine, rendered):
         return {}
 
 
-def execute(phases, renderer, home, jobs, timeout, project=ROOT, image_dir=None, *, timings=None):
+def execute(phases, renderer, home, jobs, timeout, project=ROOT, image_dir=None, *, timings=None,
+            on_failure=None):
     """Run independent scripts in parallel, maintaining the order of every save chain."""
     groups = REGISTRY.journeys(phases).items()
     if jobs > 1 and timings:
@@ -221,7 +223,12 @@ def execute(phases, renderer, home, jobs, timeout, project=ROOT, image_dir=None,
             if rendered:
                 root = view()
                 env["MESA_SHADER_CACHE_DIR"] = str(cache)
-            records = {name: run_phase(name, phases[name], renderer, env, timeout, root) for name in names}
+            records = {}
+            for name in names:
+                records[name] = run_phase(name, phases[name], renderer, env, timeout, root)
+                if on_failure is not None and records[name]["errors"]:
+                    # Observe here, before pool.map puts completed journeys back in order.
+                    on_failure(name, rendered, timeout)
             if image_dir is not None:
                 last = records[names[-1]]
                 try:
@@ -229,6 +236,8 @@ def execute(phases, renderer, home, jobs, timeout, project=ROOT, image_dir=None,
                 except (OSError, ValueError) as exc:
                     print(f"{owner}: capture FAILED, {exc}", file=sys.stderr)
                     last["errors"].append({"phase": names[-1], "problems": [str(exc)]})
+                    if on_failure is not None:
+                        on_failure(names[-1], rendered, timeout, capture=True)
             if rendered:
                 # Discard unregistered files as well as published captures.
                 captures = root / "reports"
@@ -281,7 +290,8 @@ def workload(renderer, project, env, timeout, rendered):
     return record
 
 
-def run(rendered=False, suite=None, jobs=1, timeout=45, *, shard=None, path=None, timings=None):
+def run(rendered=False, suite=None, jobs=1, timeout=DEFAULT_PHASE_TIMEOUT, *, shard=None, path=None, timings=None,
+        on_failure=None):
     phases = selected_phases(suite, shard)
     output_path = path or report_file(rendered, suite, shard)
     images = output_path.with_suffix(".images") if path or shard or suite else output_path.parent
@@ -302,7 +312,7 @@ def run(rendered=False, suite=None, jobs=1, timeout=45, *, shard=None, path=None
             renderer = ["--audio-driver", "Dummy"] if rendered else ["--headless"]
             hints = timing_hints(timings, phases, report["engine"], rendered) if jobs > 1 else {}
             records = execute(phases, renderer, home, jobs, timeout, ROOT, images if rendered else None,
-                              timings=hints)
+                              timings=hints, on_failure=on_failure)
             for phase, record in records.items():
                 report["cases"].extend(record["cases"])
                 report["errors"].extend(record["errors"])
@@ -346,8 +356,8 @@ def combine_reports(inputs, rendered=False, path=None):
     return 0
 
 
-def main(args=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def parse_options(args=None, description=__doc__):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--rendered", action="store_true", help="Run with a display and verify rendered evidence")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--suite", metavar="NAME",
@@ -362,7 +372,7 @@ def main(args=None):
                         help="Parallel game processes. Phases of a saved journey always run in order.")
     parser.add_argument("--timings", type=Path, metavar="REPORT",
                         help="Use previous durations with --jobs to start long journeys first. Reruns every phase.")
-    parser.add_argument("--phase-timeout", type=float, default=45,
+    parser.add_argument("--phase-timeout", type=float, default=DEFAULT_PHASE_TIMEOUT,
                         help="Seconds per game process. Set 0 to disable the existing 45 s watchdog.")
     options = parser.parse_args(args)
     if options.jobs <= 0 or options.phase_timeout < 0 or not math.isfinite(options.phase_timeout):
@@ -371,6 +381,10 @@ def main(args=None):
         parser.error("Use a .json report path.")
     if options.list_suites and (options.combine or options.report):
         parser.error("--list-suites prints to stdout and does not create reports.")
+    return options
+
+
+def invoke(options, *, on_failure=None):
     try:
         if options.combine:
             return combine_reports(options.combine, options.rendered, options.report)
@@ -386,10 +400,14 @@ def main(args=None):
             print(json.dumps({"registry": REGISTRY.revision, "suites": rows}, indent=2))
             return 0
         return run(options.rendered, options.suite, options.jobs, options.phase_timeout or None,
-                   shard=options.shard, path=options.report, timings=options.timings)
+                   shard=options.shard, path=options.report, timings=options.timings, on_failure=on_failure)
     except (OSError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 1
+
+
+def main(args=None):
+    return invoke(parse_options(args))
 
 
 if __name__ == "__main__":

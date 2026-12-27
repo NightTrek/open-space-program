@@ -1,0 +1,25 @@
+{
+  "id": "M59-09",
+  "title": "Suggest the focused Python checks that exercise a changed tool",
+  "goal": "QA-02",
+  "needs": [
+    "M59-01",
+    "M59-03",
+    "M59-06",
+    "M59-07",
+    "M59-08"
+  ],
+  "paths": [
+    "tools/review/planning.py",
+    "tools/test_review.py",
+    "docs/review/plan.md"
+  ],
+  "accept": "Offer the matching offline Python tests for the two verification follow-ups and the existing developer tools. Check the trusted quick inventory against the planner. Keep similarly named scripts separate and show that a proposed path cannot supply executable text. Preserve optional model and full integration advice. Add a worked example without adding a required check.",
+  "issue": 221,
+  "status": "done",
+  "evidence": {
+    "revision": "a423531a27fdcbf09d0242dfe07e40ed13b2ccad",
+    "command": "python3 -B tools/test_review.py -q && python3 -B tools/devtools/test_guide.py -q",
+    "result": "All 35 planner and nine guide tests passed on Python 3.12. The matching direct test was suggested for all 29 offline test files and 29 representative inputs, up from 21 in each set. Candidate-only names did not supply executable text. The focused checks and order remain advisory."
+  }
+}

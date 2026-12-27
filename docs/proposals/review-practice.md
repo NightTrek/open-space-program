@@ -53,6 +53,22 @@ Elapsed runner-minutes measure capacity. Billing depends on the runner, allowanc
 3. **Measure repeated work without cancelling anything.** The CI owner can log a hypothetical decision only after verifying the exact paired trees and the PR job is running. On the recent sample, waiting until the PR headless step starts plus one illustrative minute leaves about 2,342.4 branch minutes potentially avoidable. For each identical pair, subtract the later of push start and that decision time from push completion, with a floor of zero. Include time spent before the decision. Workflows, event-specific inputs, check requirements and trust boundaries also matter. This is a historical calculation, with no promise of equal savings on the next batch.
 4. **Try scheduling in a separate checkout.** [The #104 PR run](https://github.com/NightTrek/open-space-program/actions/runs/51973033114) completed 407 phases per mode across 253 journeys. Use `python3 tools/schedule.py -j 2 --summary reports/checks.json` and repeat with `--rendered reports/rendered.json` on those matching reports. Hold each recorded phase time fixed. The two mode queues together model 69.3 minutes with one worker, 34.6 with two and 17.3 with four. Setup, evidence collection, the separate workload and contention are excluded. Compare real repeated runs on the same machine before choosing any default. Preserve ordered save and restore phases, unique reports, images, workload and production self-test. Revert to the current single worker if results diverge or total cost outweighs latency gains.
 
+### What the first measurements changed
+
+**Measure the cost of lost feedback.** Using the same 97 completed jobs above, consider the 46 matching pairs. For each pair, count the remaining branch seconds one minute after each event below. A missing event contributes zero. Keep the PR run and count an earlier verdict as lost if a shortened branch job actually finished before the PR job.
+
+| Start the minute when | Modeled minutes avoided | Earlier branch verdicts lost |
+| --- | ---: | ---: |
+| PR headless verification starts | 2,342.4 | 28 |
+| Both headless checks pass | 1,255.9 | 26 |
+| Full PR verification passes | 215.1 | 0 |
+
+Only the first scenario also loses the [early failure on #153](../early-feedback.md#why-this-example-matters). Begin a read-only comparison with the last scenario. The figures assume every matching pair is eligible, ignore changes in contention and say nothing about invoices or equivalence on another system. No job was cancelled in this experiment.
+
+**Keep image evidence tied to its run.** The [PR](https://github.com/NightTrek/open-space-program/actions/runs/52133178210) and [push](https://github.com/NightTrek/open-space-program/actions/runs/52133168114) for #208 tested the same source tree outside that sample. The ordered check IDs matched for all 407 phases per mode. Both passed, with 25,883 headless and 26,894 rendered checks and 439 verified images. Yet 35 captures differed in at least one pixel. A matching digest authenticates bytes against a trusted index. Compare the captured state and user action before classifying a visual change.
+
+**Challenge the task description.** In a small blind exercise, a single reviewer and a split team found the same four expected faults across eight cases. One reviewer also identified a mistake in an exercise. The phrase “normalized POSIX paths” allowed a literal backslash, while [the project’s task paths](../../tools/work/scopes.py) exclude it. State the input domain and ask for a counterexample to the brief itself. A single exercise cannot settle staffing or cost.
+
 ### Decision and rollback
 
 A future CI pilot needs a human decision identifying the exact branch protections, maintained triggers, protected status names and rollback. Preserve full headless and rendered journeys and the fresh production self-test for the current candidate. Treat a changed head, base, tree, workflow or retry as a fresh attempt. Leave unmatched branches, forks, protected pushes, manual/native builds, any required branch checks and uncertain cases alone. Read-only permissions and no secrets for untrusted code remain important. Never substitute a branch result for a PR result. A cancelled check can affect branch protection or mask an earlier failure. Compare the earlier signal as well as the final verdict. Restore both triggers and repeat full verification on any candidate missing evidence.
