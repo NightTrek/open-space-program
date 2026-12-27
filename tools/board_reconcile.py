@@ -1,7 +1,8 @@
 """List coordination questions from local GitHub REST exports. Never posts or writes.
 
 python3 tools/board_reconcile.py --comments comments.json --issues issues.json --pulls pulls.json
-Each file can contain rows, arrays or pages of JSON. Use - for one stream.
+Each file can contain rows, arrays or pages of JSON. Repeat a flag to combine
+files of the same kind. Use - for one stream.
 Include comment user.id or user.login, issue labels and state, pull state, draft,
 body and updated_at. Review times use comment created_at. Numeric comment IDs
 order notices as in board.py. Edits and gaps may be invisible in these snapshots.
@@ -52,6 +53,12 @@ def pages(path):
                 pending.extend(reversed(row))
             else:
                 yield row
+
+
+def exports(paths):
+    """Keep duplicates and conflicting copies visible to the same index."""
+    for path in paths:
+        yield from pages(path)
 
 
 def local_urls(row, kind, number):
@@ -253,9 +260,12 @@ def reconcile(tasks, comments=None, issues=None, pulls=None):
         refs_to_issues = links(row.get("body") or "", "issue")
         if not keys & tasks.keys():
             report(kind + "_without_task", pull=number)
-            # Reciprocal plain links suggest activity without identifying a task or claimant.
-            for issue in threads.values():
-                if str(issue) in refs_to_issues and (board.API + str(issue), str(number)) in untagged:
+            # A board marker cannot supply the missing PR marker. Either kind of
+            # reciprocal link leaves the issue's activity uncertain.
+            for key, issue in threads.items():
+                if str(issue) in refs_to_issues and (
+                        str(number) in board_links.get(key, ())
+                        or (board.API + str(issue), str(number)) in untagged):
                     uncertain.add(issue)
         for key in sorted(keys & tasks.keys()):
             issue = threads[key]
@@ -297,16 +307,23 @@ def reconcile(tasks, comments=None, issues=None, pulls=None):
     return dict(counts=counts, review=review)
 
 
+class ExportParser(argparse.ArgumentParser):
+    def error(self, message):
+        # Default argparse diagnostics can expose unrecognized arguments and local paths.
+        self.exit(2, "Check export arguments with python3 tools/board_reconcile.py --help.\n")
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = ExportParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ("comments", "issues", "pulls"):
-        parser.add_argument("--" + name, metavar="FILE")
+        parser.add_argument("--" + name, metavar="FILE", action="append", default=[])
     args = vars(parser.parse_args())
-    if list(args.values()).count("-") > 1:
-        parser.error("Use stdin for only one export.")
+    if sum(paths.count("-") for paths in args.values()) > 1:
+        parser.exit(2, "Use stdin for only one export.\n")
     try:
         tasks, _ = load_graph(Path(__file__).resolve().parents[1])
-        result = reconcile(tasks, **{k: pages(v) for k, v in args.items() if v is not None})
+        feeds = {kind: exports(paths) for kind, paths in args.items() if paths}
+        result = reconcile(tasks, **feeds)
         print(json.dumps(result, sort_keys=True, indent=2))
     except (OSError, ValueError, TypeError, KeyError, RecursionError):
         parser.exit(1, "Cannot read the trusted task index or JSON exports.\n")

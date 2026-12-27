@@ -67,6 +67,44 @@ class Reconciliation(unittest.TestCase):
         rows.append(notice(14, "release", 2))
         self.assertNotIn("multiple_claimants", reasons(reconcile(TASKS, rows, [ISSUE], [])))
 
+    def test_repeated_exports_combine_and_quarantine_conflicts_across_files(self):
+        with tempfile.TemporaryDirectory() as home:
+            def export(name, rows):
+                path = Path(home) / f"private-{name}.json"
+                path.write_text(json.dumps(rows))
+                return path
+
+            empty = export("empty", [])
+            comments = export("claim", [notice(3, "claim")])
+            issues = export("issues", [ISSUE])
+            pulls = export("pulls", [DRAFT])
+            for flag in ("--comments", "--co"):
+                with self.subTest(flag=flag):
+                    run = subprocess.run([sys.executable, "-B", SCRIPT, "--comments", comments,
+                                          flag, empty, "--issues", issues, "--pulls", empty],
+                                         text=True, capture_output=True, check=True)
+                    result = json.loads(run.stdout)
+                    self.assertEqual(result["counts"], dict(comments=1, issues=1, pulls=0))
+                    self.assertNotIn("in_progress_without_activity", reasons(result))
+            conflict = notice(3, "release")
+            run = subprocess.run([sys.executable, "-B", SCRIPT, "--comments", comments, "--comments", "-",
+                                  "--issues", issues, "--issues", empty, "--pulls", pulls, "--pulls", empty],
+                                 input=json.dumps([conflict]), text=True, capture_output=True, check=True)
+            result = json.loads(run.stdout)
+            self.assertEqual(result["counts"], dict(comments=0, issues=1, pulls=1))
+            self.assertIn("conflicting_comment", reasons(result))
+
+    def test_invalid_export_usage_does_not_repeat_arguments(self):
+        for args in (["--typo", "private-empty.json"], ["--private-flag"],
+                     ["--comments", "-", "--comments", "-"]):
+            with self.subTest(args=args):
+                run = subprocess.run([sys.executable, "-B", SCRIPT, *args],
+                                     input="[]", text=True, capture_output=True)
+                self.assertEqual(run.returncode, 2)
+                self.assertEqual(run.stdout, "")
+                self.assertTrue(run.stderr.strip())
+                self.assertNotIn("private-", run.stderr)
+
     def test_mixed_id_and_login_resolve_before_replay(self):
         complete = dict(id=5, login="private-person")
         partial = dict(login="PRIVATE-PERSON")
@@ -127,6 +165,24 @@ class Reconciliation(unittest.TestCase):
                 result = reconcile(TASKS, [comment], [ISSUE], [dict(DRAFT, body=body)])
                 self.assertIn("draft_without_task", reasons(result))
                 self.assertIn("in_progress_without_activity", reasons(result))
+                self.assertNotIn("activity_unknown", reasons(result))
+
+    def test_keyed_review_preserves_uncertainty_about_a_pull_without_a_marker(self):
+        issues = [ISSUE, dict(ISSUE, number=35)]
+        for thread in (34, 29):
+            with self.subTest(thread=thread):
+                row = notice(1, "review", issue=thread, extra="PR #87")
+                result = reconcile(TASKS, [row], issues, [dict(DRAFT, body="Refs #34")])
+                self.assertIn("draft_without_task", reasons(result))
+                self.assertIn(dict(reason="activity_unknown", issue=34), result["review"])
+                self.assertNotIn(dict(reason="in_progress_without_activity", issue=34), result["review"])
+                self.assertIn(dict(reason="in_progress_without_activity", issue=35), result["review"])
+                self.assertNotIn("review_time_unknown", reasons(result))
+        wrong = notice(2, "review", issue=35, extra="PR #87")
+        for row, body in [(wrong, "Refs #34"), (notice(3, "review", extra="PR #88"), "Refs #34"),
+                          (notice(4, "review", extra="PR #87"), "Refs #35")]:
+            with self.subTest(comment=row["id"]):
+                result = reconcile(TASKS, [row], issues, [dict(DRAFT, body=body)])
                 self.assertNotIn("activity_unknown", reasons(result))
 
     def test_hidden_pull_is_not_a_review_link_and_hidden_issue_is_not_a_backlink(self):

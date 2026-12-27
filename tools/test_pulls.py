@@ -97,11 +97,29 @@ class PublicBoardTests(unittest.TestCase):
 
     def test_literal_openers_cannot_hide_following_markers(self):
         for example in ("Use `<!--` to start", "Use ``a ` <!--`` here", r"Escaped \<!--",
+                        r"Use \``<!--`", r"Use `<!--\`", r"Use `C:\`` <!-- here`",
                         "    Example <!--", "\tExample <!--", "> Quote <!--",
                         "````text\n<!--\n````", "  ~~~\nExample <!--\n~~~"):
             with self.subTest(example=example):
                 body = example + "\nOpen-Orbit-Task NAV-1"
                 self.assertEqual(announce(dict(body=body)), {"NAV-1"})
+
+    def test_only_visible_notices_survive_code_and_comment_boundaries(self):
+        claim = "Open-Orbit-Task NAV-1\nOpen-Orbit-Update claim"
+        sample = "Open-Orbit-Task SHIP-1\nOpen-Orbit-Update release"
+        for example in ("    <!--\n", f"   <!--\n{sample}\n    -->\n",
+                        f"Notes\n    <!--\n{sample}\n-->\n", "Notes\n\n    <!--\n",
+                        f"Notes\n    Explain <!-- example\n{sample}\n-->\n",
+                        f"Notes\n\tExplain <!-- example\n{sample}\n-->\n",
+                        "Notes\n\n    Explain <!-- example\n",
+                        f"~~~\n    ~~~\n{sample}\n~~~", "~~~\n   ~~~",
+                        f"Use `C:\\` here. <!-- sample `draft`\n{sample}\n-->\n",
+                        f"Use ``C:\\`` here. <!-- sample ``draft``\n{sample}\n-->\n",
+                        f"Escaped \\`<!-- sample `draft`\n{sample}\n-->\n"):
+            with self.subTest(example=example):
+                body = example + "\n" + claim
+                markers = [line for line in notice_lines(body) if line.startswith("Open-Orbit-")]
+                self.assertEqual(markers, claim.splitlines())
 
     def test_literal_and_real_openers_on_one_line(self):
         body = ("Use `<!--` here <!-- sample\nOpen-Orbit-Task NAV-2\n-->\n"

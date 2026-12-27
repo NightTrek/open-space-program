@@ -10,7 +10,7 @@ from work.graph import recorded
 from work.manifests import load_graph
 from work.scopes import ScopeIndex
 
-_DELIMITERS = re.compile(r"\\[\\<`]|`+|<!--|-->")
+_DELIMITERS = re.compile(r"\\[\\<]|\\?`+|<!--|-->")
 
 
 def read_pulls(stream):
@@ -38,7 +38,7 @@ def _visible_line(line, comment):
     """Keep visible text on both sides without joining words or moving them to column zero."""
     # Only a matched run opens inline code. Index the last runs once so unmatched
     # backticks cannot hide openers or force repeated searches of the same suffix.
-    last = {len(m[0]): m.start() for m in _DELIMITERS.finditer(line) if m[0].startswith("`")}
+    last = {len(m[0]): m.start() for m in re.finditer(r"`+", line)}
     parts = []
     code = start = 0
     for match in _DELIMITERS.finditer(line):
@@ -50,11 +50,16 @@ def _visible_line(line, comment):
                 # Retain punctuation attached to words so an interrupted task ID
                 # or event cannot become a complete token.
                 parts.append("-->" if start < len(line) and not line[start].isspace() else " ")
-        elif token.startswith("`"):
-            if len(token) == code:
+        elif token.endswith("`"):
+            # A backslash escapes one opening tick but is literal inside a code span.
+            width = len(token.lstrip("\\"))
+            if code == width:
                 code = 0
-            elif not code and last[len(token)] > match.start():
-                code = len(token)
+            elif not code:
+                if token.startswith("\\"):
+                    width -= 1
+                if last.get(width, -1) > match.start():
+                    code = width
         elif not code and token == "<!--":
             end = match.start()
             parts.append(line[start:end])
@@ -73,18 +78,28 @@ def notice_lines(body):
     No contents of a notice are evaluated.
     """
     fence = None
-    comment = False
+    comment = paragraph = False
     for line in body.splitlines():
         content = line.lstrip(" ")
+        indent = len(line) - len(content)
         if fence:
-            if content.startswith(fence) and not content.rstrip().strip(fence[0]):
+            if indent <= 3 and content.startswith(fence) and not content.rstrip().strip(fence[0]):
                 fence = None
             continue
-        if not comment and content.startswith(("```", "~~~")) and len(line) - len(content) <= 3:
+        if not comment and indent <= 3 and content.startswith(("```", "~~~")):
             fence = content[:len(content) - len(content.lstrip(content[0]))]
-        elif comment or "<!--" in line:
-            example = content.startswith((">", "\t")) or line.startswith("    ")
-            if comment or content.startswith("<!--") or not example:
+            paragraph = False
+            continue
+
+        # Indented code cannot interrupt a paragraph. Retain its state across continuations.
+        indented = indent >= 4 or content.startswith("\t")
+        if comment or not content.strip():
+            paragraph = False
+        elif not indented:
+            paragraph = not content.startswith("<!--")
+        if comment or "<!--" in line:
+            example = (indented and not paragraph) or content.startswith(">")
+            if comment or not example:
                 line, comment = _visible_line(line, comment)
             if line.strip():
                 # Literal openers must stay inert if a link reader scans this text again.
