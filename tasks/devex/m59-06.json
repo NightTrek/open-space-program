@@ -1,0 +1,15 @@
+{
+  "id": "M59-06",
+  "title": "Reject changed part identities in the propellant verification replay",
+  "goal": "SIM-02",
+  "needs": [
+    "M49-03"
+  ],
+  "paths": [
+    "verification/propellant/check.py",
+    "verification/propellant/test_check.py",
+    "verification/propellant/README.md"
+  ],
+  "accept": "Demonstrate the equal-valued Boolean and floating-point identifier substitutions on a valid flight. Keep real mass measurements numeric and unchanged through the split. Check every phase, all original interval and flight examples, the broken meter and the existing model controls. Leave simulation and solver assumptions unchanged.",
+  "issue": 210
+}
