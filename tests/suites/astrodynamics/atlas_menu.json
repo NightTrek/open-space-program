@@ -1,0 +1,30 @@
+{
+  "suite": "atlas_menu",
+  "script": "astrodynamics/atlas_menu.gd",
+  "phases": [
+    {
+      "id": "atlas_menu",
+      "checks": 90
+    }
+  ],
+  "rendered": [
+    "ATLAS_DAY.menu.atlas_menu_orbit.legible.0",
+    "ATLAS_DAY.menu.atlas_menu_orbit.legible.1",
+    "ATLAS_DAY.menu.atlas_menu_orbit.legible.2",
+    "ATLAS_DAY.menu.atlas_menu_preview.legible.0",
+    "ATLAS_DAY.menu.atlas_menu_preview.legible.1",
+    "ATLAS_DAY.menu.atlas_menu_preview.legible.2",
+    "ATLAS_DAY.menu.atlas_menu_details.legible.0",
+    "ATLAS_DAY.menu.atlas_menu_details.legible.1",
+    "ATLAS_DAY.menu.atlas_menu_details.legible.2",
+    "ATLAS_DAY.menu.atlas_menu_transfer.legible.0",
+    "ATLAS_DAY.menu.atlas_menu_transfer.legible.1",
+    "ATLAS_DAY.menu.atlas_menu_transfer.legible.2"
+  ],
+  "screenshots": {
+    "ATLAS_DAY.menu.render.atlas_menu_orbit": "atlas_menu_orbit.png",
+    "ATLAS_DAY.menu.render.atlas_menu_preview": "atlas_menu_preview.png",
+    "ATLAS_DAY.menu.render.atlas_menu_details": "atlas_menu_details.png",
+    "ATLAS_DAY.menu.render.atlas_menu_transfer": "atlas_menu_transfer.png"
+  }
+}

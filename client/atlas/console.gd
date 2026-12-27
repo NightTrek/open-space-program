@@ -2,6 +2,7 @@ extends Control
 ## Keyboard-accessible controls own their own focus and all numeric edits.
 ## Advisory readings always identify the selected future primary.
 const Decimal = preload("res://client/controls/decimal.gd")
+const Fields = preload("res://client/controls/inputs.gd")
 const UI = preload("res://client/program/palette.gd")
 const Titles = preload("res://client/projection/legend.gd")
 const Ink = preload("res://client/atlas/ink.gd")
@@ -19,32 +20,47 @@ var _drag := false
 var _labels := {}
 var _previous := {}
 var _buttons := {}
+var _inspection: Label
+var _live: Label
+var _elements := Control.new()
+var _orbit_note: Label
+var _captions: Array[Label] = []
+var _values: Array[Label] = []
+var _reading := {}
 
 
 func _button(id: String, rect: Rect2, label: String, callback: Callable, tip := "") -> Button:
 	var n := UI.button(self, id, rect, label, callback, false, 14)
 	n.tooltip_text = tip
+	n.accessibility_description = tip
 	_buttons[id] = n
 	return n
 
 
+## Only persistent choices use an underline. Camera presets are actions
+## because a free rotation can immediately change the view.
+func _selector(id: String, rect: Rect2, label: String, callback: Callable) -> void:
+	var button := _button(id, rect, label, callback)
+	button.toggle_mode = true
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var face := UI.box(UI.ROW if state.begins_with("hover") else Color.TRANSPARENT, 3)
+		if state.ends_with("pressed"):
+			face.border_width_bottom = 3
+			face.border_color = UI.LIME
+			face.content_margin_bottom = 0
+		button.add_theme_stylebox_override(state, face)
+	button.add_theme_color_override("font_pressed_color", UI.LIME)
+	button.add_theme_color_override("font_hover_pressed_color", UI.LIME)
+
+
 func _edit(id: String, rect: Rect2, value: String, tip: String) -> void:
-	var edit := LineEdit.new()
-	edit.name = id
-	edit.position = rect.position
-	edit.size = rect.size
-	edit.text = value
+	var edit := Fields.field(self, id, rect, "", value)
 	edit.tooltip_text = tip
-	edit.select_all_on_focus = true
+	edit.accessibility_name = tip
 	edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	edit.add_theme_stylebox_override("normal", UI.box(UI.DARK, 6, UI.EDGE))
-	edit.add_theme_stylebox_override("focus", UI.box(UI.DARK, 6, UI.SEA))
-	edit.add_theme_color_override("font_color", UI.TEXT)
-	edit.add_theme_font_size_override("font_size", 15)
 	edit.focus_entered.connect(func(): _previous[id] = edit.text)
 	edit.text_submitted.connect(func(_copy): edit.release_focus())
 	edit.focus_exited.connect(_commit.bind(id))
-	add_child(edit)
 	_labels[id] = edit
 
 
@@ -66,13 +82,15 @@ func _ready() -> void:
 	var home: String = atlas.destinations.label(atlas.destinations.home_id) + " system"
 	for i in 3:
 		var id: String = ["Local", "Moons", "System"][i]
-		_button(id, Rect2(228 + i * 119, 12, 113, 36), ["Local orbit", home, "All worlds"][i],
+		_selector(id, Rect2(228 + i * 119, 12, 113, 36), ["Local orbit", home, "All worlds"][i],
 			atlas.focus.bind(id.to_lower()))
 	_buttons.Moons.clip_text = true
 	_buttons.Moons.tooltip_text = home
 	for i in 3:
 		var view: String = ["Orbit", "Plane", "Edge"][i]
-		_button("View" + view, Rect2(610 + i * 74, 12, 68, 36), ["3D", "Plane", "Edge"][i], atlas.plot.orient.bind(view))
+		var camera := _button("View" + view, Rect2(610 + i * 74, 12, 68, 36),
+			["3D", "Plane", "Edge"][i], atlas.plot.orient.bind(view))
+		camera.flat = true
 	_button("Fit", Rect2(833, 12, 81, 36), "Fit   F", func(): atlas.focus(atlas.frame_mode))
 	_button("Gravity", Rect2(926, 12, 151, 36), "Gravity study", atlas.open_gravity,
 		"Select a body to compare multiple gravity sources with a coast and the atlas. The flight stays unchanged.")
@@ -82,7 +100,8 @@ func _ready() -> void:
 	_button("Focus", Rect2(1160, 77, 90, 35), "Focus", atlas.focus.bind("target"),
 		"Center the map on the selected body or companion without changing pilot authority")
 	for i in TABS.size():
-		_button(TABS[i], Rect2(942 + i * 104, 124, 99, 34), TABS[i], tab.bind(TABS[i]))
+		_selector(TABS[i], Rect2(942 + i * 104, 124, 99, 34), TABS[i], tab.bind(TABS[i]))
+	_mount_elements()
 	_button("AN", Rect2(942, 426, 150, 34), "Ascending", _node.bind("ascending"))
 	_button("DN", Rect2(1100, 426, 150, 34), "Descending", _node.bind("descending"))
 	_button("Nearest", Rect2(942, 472, 150, 35), "Pin closest pass", _closest)
@@ -107,13 +126,51 @@ func _ready() -> void:
 	_ruler.mouse_default_cursor_shape = Control.CURSOR_HSPLIT
 	_ruler.gui_input.connect(_scrub)
 	add_child(_ruler)
-	_edit("Time", Rect2(103, 653, 118, 35), "0", "Inspect a precise time in seconds from the last flight tick")
-	_button("Now", Rect2(227, 653, 66, 35), "Now", atlas.inspect.bind(0.0, false))
-	_edit("Span", Rect2(407, 653, 115, 35), "3600", "Forecast duration in seconds")
-	_button("Advance", Rect2(547, 653, 199, 35), "Advance to pin", atlas.jump, "Advance the live range clock by the selected delay")
-	_button("Play", Rect2(754, 653, 139, 35), "Play   Space", func(): atlas.play_requested.emit(not atlas.running))
+	_inspection = UI.text(self, Rect2(31, 581, 206, 26), "", 15, UI.SEA)
+	_inspection.name = "Inspection"
+	UI.text(self, Rect2(31, 638, 220, 20), "Inspect forecast", 13, UI.SUB)
+	_live = UI.text(self, Rect2(547, 638, 346, 20), "", 13, UI.SUB)
+	_live.name = "Live"
+	_edit("Time", Rect2(103, 661, 118, 35), "0", "Inspect a precise time in seconds from the last flight tick")
+	_button("Now", Rect2(227, 661, 66, 35), "Now", atlas.inspect.bind(0.0, false))
+	_edit("Span", Rect2(407, 661, 115, 35), "3600", "Forecast duration in seconds")
+	_button("Advance", Rect2(547, 661, 199, 35), "Advance to pin", atlas.jump, "Advance the live range clock to the pin.")
+	_button("Play", Rect2(754, 661, 139, 35), "Play   Space", func(): atlas.play_requested.emit(not atlas.running))
 	visibility_changed.connect(func(): _drag = false)
 	tab("Orbit")
+
+
+func _mount_elements() -> void:
+	var details := _button("Details", Rect2(942, 501, WIDTH, 38), "", refresh)
+	details.toggle_mode = true
+	details.flat = true
+	details.gui_input.connect(_details_pad)
+	details.accessibility_description = "Enter shows or hides the readings. Space controls the flight clock."
+	UI.paint(details, UI.ROW, UI.SEA)
+	_elements.name = "Elements"
+	_elements.position = Vector2(944, 294)
+	_elements.size = Vector2(305, 147)
+	_elements.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_elements)
+	for i in 7:
+		_captions.append(UI.text(_elements, Rect2(0, i * 21, 131, 21), "", 14, UI.SUB))
+		_values.append(UI.text(_elements, Rect2(131, i * 21, 174, 21), "", 15, UI.TEXT, true))
+	_orbit_note = UI.text(self, Rect2(944, 447, WIDTH - 2, 46), "", 13, UI.SUB)
+	_orbit_note.name = "OrbitNote"
+	_orbit_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+## Leave mapped presses to the native toggle. A raw A press on this
+## disclosure follows the same one-press convention as the fuel report.
+func _details_pad(event: InputEvent) -> void:
+	if not event is InputEventJoypadButton or event.button_index != JOY_BUTTON_A or not event.pressed:
+		return
+	var button: Button = _buttons.Details
+	if event.is_action_pressed("ui_accept") or not button.has_focus() or not button.is_visible_in_tree() or button.disabled:
+		return
+	button.accept_event()
+	button.set_pressed_no_signal(not button.button_pressed)
+	button.pressed.emit()
 
 
 func _number(id: String) -> float:
@@ -206,7 +263,7 @@ func _scrub(event: InputEvent) -> void:
 func tab(id: String) -> void:
 	section = id
 	for which in TABS:
-		UI.paint(_buttons[which], Color("1c494a") if id == which else Color("172e41"), UI.SEA if id == which else UI.SUB)
+		_buttons[which].set_pressed_no_signal(id == which)
 	for key in ["AN", "DN", "Nearest", "Passes"]:
 		_buttons[key].visible = id == "Target"
 	for key in ["Find", "Compare", "Refine", "Review"]:
@@ -234,13 +291,28 @@ func refresh() -> void:
 			_picker.select(i)
 			break
 	for key in ["Local", "Moons", "System"]:
-		var active: bool = atlas.frame_mode == key.to_lower()
-		UI.paint(_buttons[key], Color("1b4949") if active else UI.EDGE, UI.SEA if active else UI.TEXT)
+		_buttons[key].set_pressed_no_signal(atlas.frame_mode == key.to_lower())
+	_refresh_orbit()
 	var busy: bool = atlas.working()
 	_buttons.Gravity.disabled = busy or not atlas.can_study()
-	_buttons.Plan.disabled = atlas.reading.is_empty()
-	_buttons.Plan.text = ("Plan burn at pin   N" if atlas.cursor_s > 0 else "Plan burn now   N") if atlas.reading else "Select a primary flight to plan"
+	var mode := "PIN" if atlas.pinned else ("PREVIEW" if atlas.cursor_s > 0.0 else "NOW")
+	var plan: Button = _buttons.Plan
+	plan.disabled = atlas.reading.is_empty()
+	var description := ""
+	if plan.disabled:
+		plan.text = "Select a primary flight to plan"
+	elif mode == "PREVIEW":
+		plan.text = "Plan burn · N at preview, click for now"
+		description = ("Press N to plan at the preview time. Leaving the path clears the preview. "
+			+ "Click here to plan now or click the path first to pin its time.")
+	else:
+		plan.text = "Plan burn at pin   N" if atlas.pinned else "Plan burn now   N"
+	plan.accessibility_description = description
 	_buttons.Play.text = "Pause   Space" if atlas.running else "Play   Space"
+	_buttons.Play.accessibility_description = "Pause the live range." if atlas.running else "Run the live range at 1×."
+	_live.text = "Live flight   ·   " + ("Running" if atlas.running else "Paused")
+	_inspection.text = mode + "    " + Titles.delay(atlas.cursor_s)
+	_inspection.add_theme_color_override("font_color", UI.SUN if atlas.pinned else UI.SEA)
 	_buttons.Advance.disabled = not atlas.pinned or atlas.delay_s() <= 0.0
 	_buttons.Nearest.disabled = atlas.nearest.is_empty()
 	_buttons.Passes.disabled = busy or not atlas.can_scan()
@@ -285,35 +357,68 @@ func _distance(value: Variant) -> String:
 	return Titles.distance(value) if value != null else "—"
 
 
+func _element(i: int, title: String, value: String) -> void:
+	_captions[i].text = title
+	_values[i].text = value
+
+
+func _refresh_orbit() -> void:
+	_reading = atlas.orbit_snapshot() if section == "Orbit" and atlas.coast.legs else {}
+	var details: Button = _buttons.Details
+	details.visible = not _reading.is_empty()
+	_elements.visible = details.visible and details.button_pressed
+	details.accessibility_name = "Hide orbital elements" if details.button_pressed else "Show orbital elements"
+	details.text = ("−   " if details.button_pressed else "+   ") + details.accessibility_name
+	var e := _reading
+	var note := "A dash marks an undefined value."
+	if _elements.visible:
+		note = "Angles follow the orbital pole from the epoch meridian. " + note
+	elif not e or null not in [e.apo_m, e.peri_m, e.period_s, e.inclination_deg]:
+		note = ""
+	_orbit_note.text = note
+	_orbit_note.visible = not note.is_empty()
+	if not _elements.visible:
+		return
+	_element(0, "Eccentricity", "%.6f" % e.eccentricity if e.eccentricity != null else "—")
+	_element(1, "Semimajor axis", _distance(e.axis_m))
+	_element(2, "Ascending node", _angle(e.raan_deg))
+	if e.peri_longitude_deg != null:
+		_element(3, "Peri. longitude", _angle(e.peri_longitude_deg))
+	else:
+		_element(3, "Arg. of periapsis", _angle(e.argument_deg))
+	if e.true_anomaly_deg != null:
+		_element(4, "True anomaly", _angle(e.true_anomaly_deg))
+	elif e.argument_latitude_deg != null:
+		_element(4, "Arg. of latitude", _angle(e.argument_latitude_deg))
+	else:
+		_element(4, "True longitude", _angle(e.longitude_deg))
+	_element(5, "Specific energy", "%.4f MJ/kg" % (e.energy_m2ps2 / 1e6) if e.energy_m2ps2 != null else "—")
+	if e.excess_mps != null:
+		_element(6, "Excess speed", "%.2f m/s" % e.excess_mps)
+	else:
+		_element(6, "Semilatus rectum", _distance(e.semilatus_m))
+	_values[6].add_theme_color_override("font_color", UI.SUN if e.excess_mps != null else UI.TEXT)
+
+
 func _orbit() -> void:
-	var e: Dictionary = atlas.orbit_snapshot()
+	var e := _reading
 	if not e:
 		return
 	var label: String = e.kind + ("   ·   firing" if e.firing else "")
 	_text(944, 191, "%s    /    %s" % [e.primary.capitalize(), label], 18, UI.SEA, WIDTH)
-	_row(222, "Apoapsis", _distance(e.apo_m))
-	_row(247, "Periapsis", _distance(e.peri_m), UI.RED if e.peri_m != null and e.peri_m < 0.0 else UI.TEXT)
-	_row(272, "Period", Titles.delay(e.period_s).substr(1) if e.period_s != null else "—")
-	_row(297, "Inclination", _angle(e.inclination_deg))
-	_row(322, "Eccentricity", "%.6f" % e.eccentricity if e.eccentricity != null else "—")
-	_row(347, "Semimajor axis", _distance(e.axis_m))
-	_row(372, "Ascending node", _angle(e.raan_deg))
-	if e.peri_longitude_deg != null:
-		_row(397, "Peri. longitude", _angle(e.peri_longitude_deg))
-	else:
-		_row(397, "Arg. of periapsis", _angle(e.argument_deg))
-	if e.true_anomaly_deg != null:
-		_row(422, "True anomaly", _angle(e.true_anomaly_deg))
-	elif e.argument_latitude_deg != null:
-		_row(422, "Arg. of latitude", _angle(e.argument_latitude_deg))
-	else:
-		_row(422, "True longitude", _angle(e.longitude_deg))
-	_row(447, "Specific energy", "%.4f MJ/kg" % (e.energy_m2ps2 / 1e6) if e.energy_m2ps2 != null else "—")
-	if e.excess_mps != null:
-		_row(472, "Excess speed", "%.2f m/s" % e.excess_mps, UI.SUN)
-	else:
-		_row(472, "Semilatus rectum", _distance(e.semilatus_m))
-	_note(504, "Angles follow the orbital pole from the epoch meridian. A dash marks an undefined value.")
+	var compact := _elements.visible
+	var top := 216 if compact else 232
+	var baseline := top + (22 if compact else 28)
+	var points := 17 if compact else 20
+	var low := UI.RED if e.peri_m != null and e.peri_m < 0.0 else UI.TEXT
+	_text(944, top, "Apoapsis", 14, UI.SUB)
+	_text(1100, top, "Periapsis", 14, UI.SUB)
+	_text(944, baseline, _distance(e.apo_m), points, UI.TEXT, 150)
+	_text(1100, baseline, _distance(e.peri_m), points, low, 150)
+	_row(262 if compact else 310, "Period", Titles.delay(e.period_s).substr(1) if e.period_s != null else "—")
+	_row(284 if compact else 348, "Inclination", _angle(e.inclination_deg))
+	if not compact and e.excess_mps != null:
+		_row(386, "Excess speed", "%.2f m/s" % e.excess_mps, UI.SUN)
 
 
 func _target_view() -> void:
@@ -367,8 +472,6 @@ func _timeline() -> void:
 	var value: Dictionary = atlas.prediction().at(atlas.cursor_s)
 	if not value:
 		value = atlas.coast.at(atlas.cursor_s)
-	var label := "PIN" if atlas.pinned else ("PREVIEW" if atlas.cursor_s > 0.0 else "NOW")
-	_text(31, 600, label + "    " + Titles.delay(atlas.cursor_s), 15, UI.SUN if atlas.pinned else UI.SEA, 206)
 	if value:
 		_text(248, 600, "%s    ·    %s" % [value.primary.capitalize(), _distance(value.altitude_m)], 15, UI.TEXT, 236)
 		_text(492, 600, "%.2f m/s" % value.speed_mps, 15, UI.TEXT, 164)
@@ -388,8 +491,9 @@ func _timeline() -> void:
 			draw_circle(a.lerp(b, mark.time_s / atlas.end_s), 4.5, color, true, -1.0, true)
 		draw_circle(pin, 7.5, UI.DARK, true, -1.0, true)
 		draw_circle(pin, 5, UI.SUN if atlas.pinned else UI.TEXT, true, -1.0, true)
-	_text(31, 675, "Delay · s", 14, UI.SUB)
-	_text(324, 675, "Span · s", 14, UI.SUB)
+	draw_line(Vector2(534, 641), Vector2(534, 696), UI.EDGE)
+	_text(31, 683, "Delay · s", 14, UI.SUB)
+	_text(324, 683, "Span · s", 14, UI.SUB)
 
 
 func _draw() -> void:
