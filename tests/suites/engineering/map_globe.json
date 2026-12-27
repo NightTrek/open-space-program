@@ -1,0 +1,24 @@
+{
+  "suite": "map_globe",
+  "script": "projection/map_globe.gd",
+  "phases": [{"id":"map_globe", "checks":17}],
+  "rendered": [
+    "PROJUI.globe.native",
+    "PROJUI.globe.repeat.x",
+    "PROJUI.globe.repeat.y",
+    "PROJUI.globe.lit",
+    "PROJUI.globe.glare",
+    "PROJUI.globe.paused",
+    "PROJUI.globe.wrap",
+    "PROJUI.globe.landmarks",
+    "PROJUI.globe.rotation",
+    "PROJUI.globe.vacuum"
+  ],
+  "screenshots": {
+    "PROJUI.globe.png.desk": "map_globe_desk.png",
+    "PROJUI.globe.png.vela": "map_globe_vela.png",
+    "PROJUI.globe.png.tilt": "map_globe_tilt.png",
+    "PROJUI.globe.png.track": "map_globe_track.png",
+    "PROJUI.globe.png.skein": "map_globe_skein.png"
+  }
+}
