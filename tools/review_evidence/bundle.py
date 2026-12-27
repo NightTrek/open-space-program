@@ -142,6 +142,14 @@ def _check_report(raw: bytes, rendered: bool, registry: Registry, read):
         raise _Problem("Inspect phase counts, cases, image declarations and workload.") from exc
     if "bench" in registry.phases:
         berth = report["berth"]
+        if "os" in berth and (type(berth["os"]) is not str or not berth["os"].strip()):
+            raise ValueError("Invalid workload platform")
+        # validate_run checks the samples and their order statistics. Equality
+        # with the largest sample alone cannot distinguish True from 1 ms.
+        if rendered and type(berth["max_ms"]) not in (int, float):
+            raise ValueError("Invalid workload maximum")
+        if not rendered and {"p50_ms", "p95_ms", "p99_ms", "max_ms"} & berth.keys():
+            raise ValueError("Headless workload cannot report timing statistics")
         display = berth.get("display")
         if "display" in berth and (type(display) is not str or not display.strip()
                                     or (display.strip().lower() == "headless") == rendered):

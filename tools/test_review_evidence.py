@@ -132,12 +132,32 @@ class ArchiveTests(unittest.TestCase):
     def test_wrong_berth_mode_and_invalid_types_are_not_measurements(self):
         initial = self.rendered.read_text()
         for delta in [{"display": "headless"}, {"adapter": "false"}, {"renderer": True},
-                      {"engine": "4.6-stable (official)"}]:
+                      {"os": False}, {"os": " "}, {"engine": "4.6-stable (official)"}]:
             with self.subTest(delta=delta), self.assertRaises(ValueError):
                 data = json.loads(initial)
                 data["berth"].update(delta)
                 self.rendered.write_text(json.dumps(data))
                 inspect_bundle(self.folder, REGISTRY)
+
+    def test_unsupported_workload_cannot_claim_frame_statistics(self):
+        source = self.folder / "checks.json"
+        initial = source.read_text()
+        for key in ("frame_ms", "p50_ms", "p95_ms", "p99_ms", "max_ms"):
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                data = json.loads(initial)
+                data["berth"][key] = [1] if key == "frame_ms" else 1
+                source.write_text(json.dumps(data))
+                inspect_bundle(self.folder, REGISTRY)
+
+    def test_boolean_peak_cannot_equal_a_real_one_millisecond_sample(self):
+        data = json.loads(self.rendered.read_text())
+        data["berth"].update(frame_ms=[1] * 2000, p50_ms=1, p95_ms=1, p99_ms=1, max_ms=1)
+        self.rendered.write_text(json.dumps(data))
+        inspect_bundle(self.folder, REGISTRY)
+        data["berth"]["max_ms"] = True
+        self.rendered.write_text(json.dumps(data))
+        with self.assertRaises(ValueError):
+            inspect_bundle(self.folder, REGISTRY)
 
     def test_lzma_corruption_is_reported_as_invalid_evidence(self):
         with ZipFile(self.zip, "w", compression=ZIP_LZMA) as archive:
