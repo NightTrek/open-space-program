@@ -24,6 +24,7 @@ var _empty: Label
 var _pages: Label
 var _rows := []
 var _site := {}
+var _defer_filter := false
 
 
 func _ready() -> void:
@@ -32,7 +33,7 @@ func _ready() -> void:
 	_count = UI.text(self, Rect2(176, 10, 121, 27), "", 14, UI.SUB, true)
 	var search := Fields.field(self, "Search", Rect2(14, 45, 237, 36), "Search name, fuel, type…")
 	search.clear_button_enabled = true
-	search.text_changed.connect(func(_value): filter_list())
+	search.text_changed.connect(_search_changed)
 	UI.button(self, "Pinned", Rect2(257, 45, 41, 36), "★", toggle_filter, false, 18).tooltip_text = "Show pinned parts"
 	var fuels := ["All fuels"]
 	for prop in Catalog.PROPELLANTS:
@@ -92,32 +93,44 @@ func placement_hint(empty: bool, cancel: bool) -> void:
 
 
 func set_site(site: Dictionary) -> void:
+	var changed := _site != site
 	_site = site
 	if library:
-		_render()
+		_render(changed)
 
 
-func reset_filters() -> void:
-	$Search.clear()
+func _search_changed(_value: String) -> void:
+	if not _defer_filter:
+		filter_list()
+
+
+func reset_filters(refresh := false) -> void:
 	$Category.select(0)
 	$Fuel.select(0)
 	category = ""
 	propellant = ""
 	pinned = false
 	start = 0
+	# Clear emits text_changed synchronously only for nonempty text.
+	# Bay changes and matching parts supply their own final filter.
+	var had_text: bool = not $Search.text.is_empty()
+	_defer_filter = not refresh
+	$Search.clear()
+	_defer_filter = false
+	if refresh and not had_text:
+		filter_list()
 
 
 func _clear_filters() -> void:
 	var browsing: bool = $ClearFilters.has_focus()
-	reset_filters()
-	filter_list()
+	reset_filters(true)
 	if browsing:
 		_rows[0].grab_focus()
 
 
 func show_set(id: String) -> void:
 	var model := Catalog.get_part(id)
-	_clear_filters()
+	reset_filters()
 	if model.engine.has("feeds"):
 		$Search.text = "%.2fm" % (2.0 * model.radius_m)
 	elif model.propellant == "jet":
@@ -132,7 +145,7 @@ func show_set(id: String) -> void:
 
 
 func show_motors(id: String) -> void:
-	_clear_filters()
+	reset_filters()
 	var profile: String = Catalog.get_part(id).propellant
 	# All powerplants have this catalogue tag. Liquid boosters can draw
 	# from the same line as a main engine despite their separate category.
@@ -163,12 +176,19 @@ func filter_list(keep_page := false) -> void:
 	_render()
 
 
-func _render() -> void:
+func _render(site_changed := false) -> void:
 	var total := results.size()
 	_count.text = "%d / %d" % [total, Catalog.all().size()] if total != Catalog.all().size() else "%d parts" % total
 	for i in _rows.size():
 		var entry: Dictionary = results[start + i] if start + i < total else {}
-		_rows[i].bind(entry, not entry.is_empty() and picked == entry.id, entry.get("id", "") in library.favourites, _site)
+		var row = _rows[i]
+		var active: bool = not entry.is_empty() and picked == entry.id
+		var favourite: bool = entry.get("id", "") in library.favourites
+		# Catalog entries are immutable. Only motor subtitles depend on the site.
+		if not entry.is_empty() and is_same(row.part, entry) and row.chosen == active \
+				and row.pinned == favourite and (not site_changed or entry.engine.is_empty()):
+			continue
+		row.bind(entry, active, favourite, _site)
 	_empty.visible = total == 0
 	$ClearFilters.visible = total < Catalog.all().size() or pinned
 	_pages.visible = not $ClearFilters.visible or total <= 3
