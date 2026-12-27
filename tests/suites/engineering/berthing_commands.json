@@ -1,0 +1,20 @@
+{
+  "suite": "berthing_commands",
+  "script": "berthing_commands.gd",
+  "phases": [
+    {
+      "id": "berthing_commands",
+      "checks": 91
+    }
+  ],
+  "screenshots": {
+    "DOCK_DAY.commands.render.berthing_commands_ready": "berthing_commands_ready.png",
+    "DOCK_DAY.commands.render.berthing_commands_guide": "berthing_commands_guide.png",
+    "DOCK_DAY.commands.render.berthing_commands_manual": "berthing_commands_manual.png",
+    "DOCK_DAY.commands.render.berthing_commands_hold": "berthing_commands_hold.png",
+    "DOCK_DAY.commands.render.berthing_commands_playing": "berthing_commands_playing.png",
+    "DOCK_DAY.commands.render.berthing_commands_paused": "berthing_commands_paused.png",
+    "DOCK_DAY.commands.render.berthing_commands_locked": "berthing_commands_locked.png",
+    "DOCK_DAY.commands.render.berthing_commands_released": "berthing_commands_released.png"
+  }
+}
