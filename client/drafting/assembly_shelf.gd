@@ -21,6 +21,7 @@ var _spread := false
 func _ready() -> void:
 	super()
 	action.connect(_action)
+	collection.describe_pages("saved assemblies")
 	collection.picked.connect(_pick_entry)
 	members.picked.connect(_pick_member)
 	$Search.text_changed.connect(_search)
@@ -134,6 +135,7 @@ func _open(item: Dictionary) -> void:
 			preview.selected_part.connect(_picked_mesh)
 			add_child(preview)
 			move_child(preview, $Shade.get_index())
+			_preview_focus()
 		preview.show()
 	else:
 		for value in [$Size, $Mass, $Fuel, $Open]:
@@ -143,6 +145,24 @@ func _open(item: Dictionary) -> void:
 	_show_members(false)
 	if item:
 		preview.frame_all()
+
+
+func _preview_focus() -> void:
+	var ring := Panel.new()
+	ring.name = "FocusRing"
+	ring.mouse_filter = MOUSE_FILTER_IGNORE
+	ring.add_theme_stylebox_override("panel", UI.focus_ring())
+	ring.hide()
+	preview.add_child(ring)
+	ring.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	preview.accessibility_description = "Use the arrow keys to pan and Home to fit the assembly."
+	var pointer: String = $Gesture.text
+	preview.focus_entered.connect(func():
+		ring.show()
+		$Gesture.text = "Arrows to pan   ·   Home to fit")
+	preview.focus_exited.connect(func():
+		ring.hide()
+		$Gesture.text = pointer)
 
 
 func _editor_mode(saving: bool) -> void:
@@ -155,8 +175,8 @@ func _editor_mode(saving: bool) -> void:
 		$Purpose.text = "No selection"
 		_message("Choose a branch or search the collection.")
 	elif saving:
-		$Purpose.text = "Save branch"
-		_message("The copy includes the selected part and all parts attached through it.")
+		$Purpose.text = "New assembly"
+		_message("Copies the selected part and all its attachments.")
 	else:
 		$Purpose.text = "Placement"
 		var host := _library.bench.item(_library.bench.selected)
@@ -169,8 +189,9 @@ func _editor_mode(saving: bool) -> void:
 
 func _show_members(ports: bool) -> void:
 	_ports = ports
-	UI.paint($Parts, Color("194343") if not ports else UI.EDGE, UI.SEA if not ports else UI.TEXT)
-	UI.paint($Ports, Color("194343") if ports else UI.EDGE, UI.SEA if ports else UI.TEXT)
+	Look.mark($Parts, not ports and not _active.is_empty())
+	Look.mark($Ports, ports and not _active.is_empty())
+	members.describe_pages("open ports" if ports else "parts")
 	var rows: Array = _active.get("ports" if ports else "parts", [])
 	var at := rows.find_custom(func(row): return (row.member if ports else row.id) == _member)
 	var empty := "No open ports on this branch." if ports else "Choose an assembly to inspect its parts."
@@ -197,7 +218,7 @@ func _picked_mesh(id: int) -> void:
 
 
 func _draw_part() -> void:
-	UI.paint($Explode, Color("194343") if _spread else UI.EDGE, UI.SEA if _spread else UI.TEXT)
+	Look.mark($Explode, _spread and not _active.is_empty())
 	if _active:
 		preview.show_part(_active, _member, _socket, _spread)
 
@@ -223,7 +244,7 @@ func _save() -> void:
 		return
 	$Search.clear()
 	_reload(id)
-	_message("Assembly #%d saved. Use Save above to write the workshop to disk." % id, UI.SEA)
+	_message("Assembly #%d in collection. The top bar saves to disk." % id)
 	$Place.grab_focus()
 	changed.emit()
 
@@ -249,7 +270,7 @@ func _remove() -> void:
 		return
 	_reload(-1)
 	_focus_entry()
-	_message("Assembly #%d removed from the collection." % id, UI.SEA)
+	_message("Assembly #%d removed from the collection." % id)
 	changed.emit()
 
 
@@ -270,7 +291,11 @@ func _action(id: String) -> void:
 			_filter(0)
 			$Name.grab_focus()
 			$Name.select_all()
-		"Parts", "Ports": _show_members(id == "Ports")
+		"Parts", "Ports":
+			# Several sockets can share a part. Rebuilding the active tab
+			# would jump to the first open socket on that part.
+			if _ports != (id == "Ports"):
+				_show_members(id == "Ports")
 		"Fit": preview.frame_all()
 		"Focus": preview.focus_part(_member)
 		"Explode":
@@ -284,7 +309,10 @@ func _action(id: String) -> void:
 				placement_requested.emit(placed)
 		"Remove":
 			if _current():
-				_label($ReviewName, "#%d   %s" % [selected_id, _active.name])
+				var entry := "#%d   %s" % [selected_id, _active.name]
+				_label($ReviewName, entry)
+				$Cancel.accessibility_description = "Keep %s in the collection." % entry
+				$Confirm.accessibility_description = "Remove %s from the collection only." % entry
 				_reviewing(true)
 				$Cancel.grab_focus()
 		"Cancel":

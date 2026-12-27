@@ -1,6 +1,7 @@
 extends Control
 ## A page of reusable buttons. Selection and filtering live in the shelf.
 const UI = preload("res://client/program/palette.gd")
+const Look = preload("res://client/drafting/assembly_style.gd")
 const Entry = preload("res://client/drafting/assembly_entry.gd")
 const STRIDE := 55.0
 const PAGER := 37.0
@@ -28,6 +29,8 @@ func _ready() -> void:
 	var y := size.y-PAGER
 	UI.button(self, "Previous", Rect2(0, y, 44, 35), "‹", _page.bind(-1), false, 21)
 	UI.button(self, "Next", Rect2(size.x-44, y, 44, 35), "›", _page.bind(1), false, 21)
+	Look.quiet($Previous)
+	Look.quiet($Next)
 	_range = UI.text(self, Rect2(49, y, size.x-98, 35), "", 14, UI.SUB)
 	_range.name = "Range"
 	_range.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -35,6 +38,11 @@ func _ready() -> void:
 	_empty.name = "Empty"
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func describe_pages(items: String) -> void:
+	$Previous.accessibility_name = "Previous page of " + items
+	$Next.accessibility_name = "Next page of " + items
 
 
 func present(source: Array, selected: int, empty: String, draw_row: Callable) -> void:

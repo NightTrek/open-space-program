@@ -1,0 +1,10 @@
+{
+  "suite": "assembly_menu",
+  "script": "drafting/assembly_menu.gd",
+  "phases": [{"id": "assembly_menu", "checks": 52}],
+  "screenshots": {
+    "PROGRAM.render.assembly_menu_branch": "assembly_menu_branch.png",
+    "PROGRAM.render.assembly_menu_ports": "assembly_menu_ports.png",
+    "PROGRAM.render.assembly_menu_saved": "assembly_menu_saved.png"
+  }
+}

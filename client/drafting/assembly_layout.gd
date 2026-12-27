@@ -1,6 +1,7 @@
 extends Control
 ## Geometry in the workshop's fixed content coordinates, below navigation.
 const UI = preload("res://client/program/palette.gd")
+const Look = preload("res://client/drafting/assembly_style.gd")
 const Fields = preload("res://client/controls/inputs.gd")
 const List = preload("res://client/drafting/assembly_list.gd")
 const Entry = List.Entry
@@ -22,6 +23,15 @@ func _button(id: String, rect: Rect2, copy: String, accent := false, points := 1
 	return UI.button(self, id, rect, copy, action.emit.bind(id), accent, points)
 
 
+func _field(rect: Rect2, tint: Color) -> void:
+	var plane := ColorRect.new()
+	plane.position = rect.position
+	plane.size = rect.size
+	plane.color = tint
+	plane.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(plane)
+
+
 func _background(id: String, tint: Color) -> void:
 	var plane := ColorRect.new()
 	plane.name = id
@@ -36,30 +46,32 @@ func _ready() -> void:
 	clip_contents = true
 	mouse_filter = MOUSE_FILTER_STOP
 	_background("Background", UI.DARK)
-	UI.panel(self, Rect2(14,7,1252,52), UI.PANEL)
+	_field(Rect2(0, 60, 1280, 1), UI.EDGE)
 	_button("Back", Rect2(25,15,126,36), "‹   Assembly")
 	_line("Title", Rect2(171,13,157,39), "Assemblies", 21)
-	_line("Design", Rect2(332,13,273,39), "", 16, UI.SEA)
+	_line("Design", Rect2(332,13,273,39), "", 16, UI.SUB)
 	_line("Status", Rect2(610,13,639,39), "", 14, UI.SUB, true)
 	_archive()
 	_studio()
 	_hardware()
 	_editor()
+	for tool in [$Back, $Fit, $Focus, $Explode, $Parts, $Ports]:
+		Look.quiet(tool)
 	_review_controls()
 	hide()
 
 
 func _archive() -> void:
-	UI.panel(self, Rect2(14,69,312,636))
+	_field(Rect2(0, 61, 326, 659), UI.GLASS)
 	_line("Selection", Rect2(28,78,221,28), "Current branch", 18)
-	_line("Root", Rect2(241,80,71,26), "", 14, UI.SEA, true)
+	_line("Root", Rect2(241,80,71,26), "", 14, UI.SUB, true)
 	branch.name = "Branch"
 	branch.position = Vector2(28,113)
 	branch.size = Vector2(284,50)
 	branch.pressed.connect(action.emit.bind("Branch"))
 	add_child(branch)
 	_line("Saved", Rect2(28,174,151,29), "Collection", 18)
-	_line("Count", Rect2(183,176,129,26), "", 14, UI.SEA, true)
+	_line("Count", Rect2(183,176,129,26), "", 14, UI.SUB, true)
 	var search := Fields.field(self, "Search", Rect2(28,211,284,38), "Find a name, root or bay", "", 15)
 	search.clear_button_enabled = true
 	search.tooltip_text = "Search saved assemblies by name, ID, root part or bay   ·   Ctrl+F"
@@ -71,7 +83,6 @@ func _archive() -> void:
 
 
 func _studio() -> void:
-	UI.panel(self, Rect2(335,69,597,636))
 	_line("AssemblyTitle", Rect2(350,76,381,34), "", 19)
 	_line("Bay", Rect2(731,78,184,30), "", 14, UI.SUB, true)
 	var none := _line("NoPreview", Rect2(416,226,435,170), "", 19, UI.SUB)
@@ -90,7 +101,7 @@ func _studio() -> void:
 
 
 func _hardware() -> void:
-	UI.panel(self, Rect2(941,69,325,430))
+	_field(Rect2(941, 61, 339, 659), UI.GLASS)
 	_button("Parts", Rect2(955,82,141,37), "Parts")
 	_button("Ports", Rect2(1104,82,148,37), "Open ports")
 	members.name = "Members"
@@ -101,7 +112,7 @@ func _hardware() -> void:
 
 
 func _editor() -> void:
-	UI.panel(self, Rect2(941,509,325,196))
+	_field(Rect2(955, 502, 297, 1), UI.EDGE)
 	_line("Purpose", Rect2(955,519,297,28), "", 18)
 	_line("Caption", Rect2(955,551,297,23), "Assembly name", 14, UI.SUB)
 	var field := Fields.field(self, "Name", Rect2(955,578,297,38), "Use the root part name", "", 15)
@@ -121,7 +132,7 @@ func _review_controls() -> void:
 	card.name = "Question"
 	card.mouse_filter = MOUSE_FILTER_STOP
 	_line("Review", Rect2(394,247,492,35), "Remove this assembly?", 22)
-	_line("ReviewName", Rect2(394,288,492,31), "", 18, UI.SEA)
+	_line("ReviewName", Rect2(394,288,492,31), "", 18)
 	var note := "This removes the saved entry from the collection. Parts already attached to designs or in flight stay in place."
 	_line("ReviewNote", Rect2(394,324,492,71), note, 15, UI.SUB).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_button("Cancel", Rect2(394,410,238,43), "Keep assembly")
