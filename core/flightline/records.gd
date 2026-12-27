@@ -74,7 +74,8 @@ static func _controllers(flight: Flight, raw: Dictionary, legacy_id: int) -> boo
 		for event in flight.events:
 			if BurnQueue.owns_event(event.kind) or event.kind.begins_with(Flight.AIR):
 				return false
-		return not raw.has("burns") and not raw.has("id") and not raw.has("attitude") and not raw.has("aircraft")
+		return not raw.has("burns") and not raw.has("id") and not raw.has("attitude") \
+			and not raw.has("aircraft") and _steering(flight, raw)
 	if not index_valid(raw.get("id")) or raw.id < 1:
 		return false
 	flight.id = int(raw.id)
