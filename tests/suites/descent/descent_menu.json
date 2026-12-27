@@ -1,0 +1,17 @@
+{
+  "suite": "descent_menu",
+  "script": "descent/descent_menu.gd",
+  "phases": [
+    {
+      "id": "descent_menu",
+      "checks": 56
+    }
+  ],
+  "screenshots": {
+    "DESCENT_DAY.render.descent_free": "descent_free.png",
+    "DESCENT_DAY.render.descent_aim": "descent_aim.png",
+    "DESCENT_DAY.render.descent_vela": "descent_vela.png",
+    "DESCENT_DAY.render.descent_trial": "descent_trial.png",
+    "DESCENT_DAY.render.descent_armed": "descent_armed.png"
+  }
+}

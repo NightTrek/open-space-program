@@ -15,6 +15,21 @@ func _button(id: String, r: Rect2, title: String, hint := "", accent := false) -
 	return button
 
 
+func _mode_button(group: ButtonGroup, id: String, r: Rect2, title: String, hint: String) -> void:
+	var button := _button(id, r, title, hint)
+	button.toggle_mode = true
+	button.button_group = group
+	button.accessibility_description = hint
+	# Keep the selection inside the focus ring, even on a disabled button.
+	var bar := ColorRect.new()
+	bar.name = "Selection"
+	bar.color = UI.SEA
+	bar.position = Vector2(15, r.size.y - 5)
+	bar.size = Vector2(r.size.x - 30, 2)
+	bar.mouse_filter = MOUSE_FILTER_IGNORE
+	button.add_child(bar)
+
+
 func _label(id: String, r: Rect2, points := 15, shade := UI.TEXT, right := false) -> Label:
 	var label := UI.text(self, r, "", points, shade, right)
 	label.name = id
@@ -75,13 +90,15 @@ func _marking() -> void:
 
 func _rehearsal() -> void:
 	UI.panel(self, Rect2(930, 317, 336, 281))
-	_button("Free", Rect2(946, 323, 90, 29), "Free site", "Rehearse a radial descent. The mark is for comparison.")
-	_button("Aim", Rect2(1042, 323, 106, 29), "Aim at site", "Refine the departure burn toward the marked coordinates")
+	var modes := ButtonGroup.new()
+	_mode_button(modes, "Free", Rect2(946, 323, 90, 29), "Free site",
+		"Rehearse a radial descent. Use the mark for comparison only.")
+	_mode_button(modes, "Aim", Rect2(1042, 323, 106, 29), "Aim at site",
+		"Adjust the release burn toward the mark. Keep the release time fixed.")
 	_label("Status", Rect2(1152, 325, 98, 26), 14, UI.SUB, true)
 	UI.text(self, Rect2(946, 357, 97, 33), "Drop in  s", 14, UI.SUB)
 	Inputs.field(self, "Delay", Rect2(1039, 357, 77, 33), "Delay", "30")
-	_button("Simulate", Rect2(1123, 357, 127, 33), "Rehearse",
-		"Simulate finite burns on a copy. The chosen site is for comparison only.", true)
+	_button("Simulate", Rect2(1123, 357, 127, 33), "Rehearse", "", true)
 	_label("Report", Rect2(946, 399, 304, 25), 15)
 	_label("Measure", Rect2(946, 424, 304, 25), 14, UI.SUB)
 	_label("Footprint", Rect2(946, 449, 304, 25), 14, Survey.TRIAL)
