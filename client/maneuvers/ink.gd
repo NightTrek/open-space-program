@@ -65,6 +65,7 @@ func _events() -> void:
 	if plot.probe:
 		var s: Dictionary = plot.probe
 		_card(s.at,"T+%.2f s"%s.epoch_s,Titles.distance(s.altitude_m),UI.SUN)
+	var captions := {}
 	for row in plot.result.get("events",[]):
 		var hue: Color = Titles.COLORS.get(row.kind,UI.SEA)
 		var p: Vector2 = plot.project(row.position_m)
@@ -74,7 +75,17 @@ func _events() -> void:
 		var name: String = row.kind.split("/")[0].strip_edges().replace("Maneuver complete","Cutoff")
 		var primary: String = row.get("primary", "")
 		var local := (primary.capitalize() + "  " if primary and primary != row.get("frame") else "")
-		_card(p,name+"   "+Titles.delay(row.time_s),local + Titles.distance(altitude),hue)
+		var title := name+"   "+Titles.delay(row.time_s)
+		var detail := local + Titles.distance(altitude)
+		# Adjacent legs may report the same endpoint. Match the burn
+		# boundary precision in core/maneuvers/estimate.gd (predict).
+		var key := [row.kind, row.get("frame"), primary, p.floor(), title, detail]
+		if captions.has(key) and absf(row.time_s - captions[key]) <= 1e-8:
+			continue
+		var before := _taken.size()
+		_card(p,title,detail,hue)
+		if _taken.size() > before:
+			captions[key] = row.time_s
 	var meet: Dictionary = plot.result.get("closest",{})
 	if meet:
 		var a: Vector2 = plot.project(meet.position_m)

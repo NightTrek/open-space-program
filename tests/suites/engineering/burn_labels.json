@@ -1,0 +1,14 @@
+{
+  "suite": "burn_labels",
+  "script": "maneuvers/burn_labels.gd",
+  "phases": [
+    {
+      "id": "burn_labels",
+      "checks": 40
+    }
+  ],
+  "screenshots": {
+    "BURNUI.labels.png.ap": "burn_labels_ap.png",
+    "BURNUI.labels.png.finite": "burn_labels_finite.png"
+  }
+}
