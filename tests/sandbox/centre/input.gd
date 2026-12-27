@@ -41,7 +41,7 @@ func _layout() -> void:
 	content.size.y -= content.position.y
 	var taken: Array[Rect2] = []
 	for item in [["Vertical", "Vertical bay"], ["Horizontal", "Aircraft bay"],
-			["Back", "Back"], ["Resume", "Resume"], ["Bearing", "Open bearing"]]:
+			["Back", "Back"], ["Resume", "Resume"], ["Bearing", "Open bearing"], ["Site", "Launch from"]]:
 		var button := app.get_node_or_null(PAGE + item[0]) as Button
 		var id: String = "layout." + item[0]
 		check(id + ".visible", button != null and button.is_visible_in_tree(), true)
@@ -105,6 +105,8 @@ func _assembly() -> void:
 	check("empty.right", _focus(), PAGE + "Horizontal")
 	await press(KEY_TAB)
 	check("empty.skip", _focus(), PAGE + "Back")
+	await press(KEY_TAB)
+	check("empty.launch", _focus(), PAGE + "Site")
 	await press(KEY_TAB)
 	check("empty.wrap", _focus(), PAGE + "Vertical")
 	await click("Nav/Restore")
