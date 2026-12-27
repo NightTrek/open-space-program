@@ -1,0 +1,10 @@
+{
+  "suite": "legend_solid",
+  "script": "projection/legend_solid.gd",
+  "phases": [{"id": "legend_solid", "checks": 31}],
+  "rendered": ["PROGRAM.legend.native", "PROGRAM.legend.ink"],
+  "screenshots": {
+    "PROGRAM.render.legend_solid": "legend_solid.png",
+    "PROGRAM.render.legend_detached": "legend_detached.png"
+  }
+}

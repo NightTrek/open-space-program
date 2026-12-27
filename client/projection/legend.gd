@@ -2,11 +2,14 @@ extends Control
 ## Quantities always use the selected craft, even when detached paths cross.
 
 const UI = preload("res://client/program/palette.gd")
+const Catalog = preload("res://core/parts/catalog.gd")
 const NAMES := {"AP":"Apoapsis","PE":"Periapsis","CONTACT":"Ground crossing",
 	"ENTRY":"Atmosphere in","EXIT":"Atmosphere out"}
 const COLORS := {"AP":UI.SEA,"PE":Color("7edcff"),"CONTACT":UI.RED,
 	"ENTRY":UI.SUN,"EXIT":UI.SUN}
 var chart
+var _assembly := []
+var _solids := []
 
 
 static func compact(number: float) -> String:
@@ -48,6 +51,22 @@ func _text(at: Vector2, value: String, size_px: int, color: Color, width := -1.0
 	draw_string(ThemeDB.fallback_font,at,value,align,width,size_px,color)
 
 
+func _powered_model(parts: Array) -> String:
+	# Selection, separation and restore can replace parts with identical IDs.
+	# Resolve motors once per assembly and read their private grain live.
+	if not is_same(parts, _assembly):
+		_assembly = parts
+		_solids.clear()
+		for part in parts:
+			var spec := Catalog.get_part(part.part_id)
+			if spec.get("propellant") == "solid" and spec.engine:
+				_solids.append(part)
+	for motor in _solids:
+		if motor.enabled and motor.lit and motor.fuel_kg > 0.0:
+			return "Solid burns on · plot omits thrust and drag"
+	return "Cutoff now   ·   no further thrust or drag"
+
+
 func _draw() -> void:
 	if not chart or not chart.coast:
 		return
@@ -57,11 +76,11 @@ func _draw() -> void:
 	draw_style_box(UI.box(Color("091a2bc9"),7,UI.EDGE),Rect2(272,46,736,56))
 	_text(Vector2(286,69),chart.primary_name+"   /   "+name,19,UI.TEXT)
 	var model := "Gravity only   ·   atmospheric drag excluded" if orbit.atmosphere else "Gravity only"
-	if chart.powered:
-		model = "Cutoff now   ·   no further thrust or drag"
 	if orbit.kind == "Grounded":
 		model = "Ground support   ·   no free coast yet"
-	_text(Vector2(286,89),model,13,UI.SUB,406)
+	elif chart.powered:
+		model = _powered_model(chart._ship.state.parts)
+	_text(Vector2(286,89),model,13,UI.SUB,306)
 	var summary: String = orbit.kind
 	if orbit.inclination_deg != null and orbit.kind != "Grounded":
 		summary += "    /    i  %.1f°"%orbit.inclination_deg
