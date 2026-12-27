@@ -1,0 +1,36 @@
+{
+  "suite": "parts_clarity",
+  "script": "parts_clarity.gd",
+  "phases": [
+    {
+      "id": "parts_clarity",
+      "checks": 19
+    }
+  ],
+  "rendered": [
+    "PROGRAM.tray.clarity.pixels.rest",
+    "PROGRAM.tray.clarity.pixels.gear",
+    "PROGRAM.tray.clarity.pixels.hover",
+    "PROGRAM.tray.clarity.pixels.search",
+    "PROGRAM.tray.clarity.pixels.active",
+    "PROGRAM.tray.clarity.pixels.inactive",
+    "PROGRAM.tray.clarity.pixels.before",
+    "PROGRAM.tray.clarity.pixels.together",
+    "PROGRAM.tray.clarity.pixels.apart",
+    "PROGRAM.tray.clarity.pixels.mixed",
+    "PROGRAM.tray.clarity.pixels.browse"
+  ],
+  "screenshots": {
+    "PROGRAM.tray.clarity.png.rest": "clarity_rest.png",
+    "PROGRAM.tray.clarity.png.hover": "clarity_hover.png",
+    "PROGRAM.tray.clarity.png.search": "clarity_search.png",
+    "PROGRAM.tray.clarity.png.active": "clarity_active.png",
+    "PROGRAM.tray.clarity.png.inactive": "clarity_inactive.png",
+    "PROGRAM.tray.clarity.png.before": "clarity_before.png",
+    "PROGRAM.tray.clarity.png.together": "clarity_together.png",
+    "PROGRAM.tray.clarity.png.apart": "clarity_apart.png",
+    "PROGRAM.tray.clarity.png.mixed": "clarity_mixed.png",
+    "PROGRAM.tray.clarity.png.browse": "clarity_browse.png",
+    "PROGRAM.tray.clarity.png.full": "clarity_full.png"
+  }
+}

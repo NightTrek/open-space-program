@@ -21,16 +21,15 @@ static func box(fill: Color, edge: Color, weight := 1) -> StyleBoxFlat:
 	return style
 
 
+static func focus_ring() -> StyleBoxFlat:
+	return box(Color.TRANSPARENT, Color("9ff4ff"), 2)
+
+
 static func finish(button: Button, tint: Color) -> void:
-	var normal := box(tint, tint.lightened(0.19))
-	normal.border_width_bottom = 2
-	normal.shadow_color = Color("13171c80")
-	normal.shadow_offset = Vector2(0, 1)
-	normal.shadow_size = 1
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("pressed", box(tint.darkened(0.3), GOLD))
-	button.add_theme_stylebox_override("hover", box(tint.lightened(0.15), PALE))
-	button.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, GOLD, 2))
+	button.add_theme_stylebox_override("normal", box(tint, Color.TRANSPARENT, 0))
+	button.add_theme_stylebox_override("pressed", box(Color("374352"), Color("90a4b9")))
+	button.add_theme_stylebox_override("hover", box(Color("5f7081"), Color("a6bdcf")))
+	button.add_theme_stylebox_override("focus", focus_ring())
 	button.add_theme_stylebox_override("disabled", box(Color("343a44"), Color("494f58")))
 	button.add_theme_color_override("font_color", PALE)
 	button.add_theme_color_override("font_disabled_color", Color("a2adbb"))
@@ -82,8 +81,9 @@ func bind(value: Dictionary, picked: String, hint: String = "") -> void:
 
 func _draw() -> void:
 	if chosen:
-		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), GOLD, false, 2)
-		draw_colored_polygon(PackedVector2Array([Vector2(2, 2), Vector2(16, 2), Vector2(2, 16)]), GOLD)
+		# Leave a strip of slate between the folded corner and the focus ring.
+		draw_rect(Rect2(4, 4, 2, size.y - 8), GOLD)
+		draw_colored_polygon(PackedVector2Array([Vector2(4, 4), Vector2(20, 4), Vector2(4, 20)]), GOLD)
 
 
 func _ready() -> void:

@@ -10,6 +10,7 @@ const Group = preload("res://client/sandbox/parts_tray/category.gd")
 const Models = preload("res://client/sandbox/parts_tray/models.gd")
 const COLUMNS := 3
 const PAGE := 24
+const ACTION_FILL := Color("536477")
 # A cross-section of both studios. Search, categories and the rest of the
 # list keep catalog order. Each ID appears exactly once.
 const FIRST := [
@@ -35,8 +36,8 @@ var _source: Button
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("39404be8"))
-	draw_rect(Rect2(0, 42, 39, size.y - 42), Color("252c3766"))
+	draw_rect(Rect2(Vector2.ZERO, size), Color("444c59"))
+	draw_rect(Rect2(0, 42, 39, size.y - 42), Color("303845"))
 	draw_line(Vector2(0, 42), Vector2(size.x, 42), Color("232936"))
 	draw_line(Vector2(size.x - 1, 0), size - Vector2(1, 0), Color("96a6ba77"))
 
@@ -51,7 +52,7 @@ func _ready() -> void:
 	search.gui_input.connect(_search_key)
 	search.text_submitted.connect(func(_text): _first_result())
 	for mode in ["normal", "focus"]:
-		var style := Tile.box(Color("222934"), Tile.GOLD if mode == "focus" else Color("77808c"))
+		var style := Tile.focus_ring() if mode == "focus" else Tile.box(Color("222934"), Color("77808c"))
 		style.content_margin_left = 9
 		style.content_margin_right = 6
 		search.add_theme_stylebox_override(mode, style)
@@ -63,14 +64,14 @@ func _ready() -> void:
 		button.category = groups[i]
 		var title := "All parts" if not button.category else button.category
 		_add(button, "Group" + (button.category if button.category else "All"), title,
-			Rect2(4, 46 + stride * i, 31, stride - 3), Color("424b58ea"))
+			Rect2(4, 46 + stride * i, 31, stride - 3), Color.TRANSPARENT)
 		button.accessibility_description = "Browse " + title.to_lower()
 		button.pressed.connect(_filter.bind(button.category))
 		_groups.append(button)
 	for i in PAGE:
 		var tile := Tile.new()
 		_add(tile, "Part%d" % i, "", Rect2(43 + i % COLUMNS * 74, 76 + floori(i / 3.0) * 72, 69, 67),
-			Color("5a616cde"))
+			Color("555e69"))
 		tile.pressed.connect(_choose.bind(tile))
 		tile.gui_input.connect(_input_tile.bind(i))
 		_tiles.append(tile)
@@ -78,7 +79,7 @@ func _ready() -> void:
 	_models.size = Vector2(222, 576)
 	add_child(_models)
 	var browse := Button.new()
-	_add(browse, "BrowseAll", "Browse all %d parts" % Catalog.all().size(), Rect2(43, 0, 217, 36), Color("475565"))
+	_add(browse, "BrowseAll", "Browse all %d parts" % Catalog.all().size(), Rect2(43, 0, 217, 36), ACTION_FILL)
 	browse.text = browse.accessibility_name
 	browse.pressed.connect(finish_start)
 	var page := _label("Page", Rect2(77, 651, 149, 34), "", 14)
@@ -87,7 +88,7 @@ func _ready() -> void:
 		var button := Button.new()
 		var prev: bool = delta < 0
 		_add(button, "Prev" if prev else "Next", "Previous page" if prev else "Next page",
-			Rect2(43 if prev else 226, 651, 34, 34), Color("454f5d"))
+			Rect2(43 if prev else 226, 651, 34, 34), ACTION_FILL)
 		button.text = "‹" if prev else "›"
 		button.add_theme_font_size_override("font_size", 22)
 		button.tooltip_text = button.accessibility_name
@@ -95,7 +96,7 @@ func _ready() -> void:
 	var empty := _label("Empty", Rect2(45, 271, 214, 40), "No matching parts", 16)
 	empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var clear := Button.new()
-	_add(clear, "Clear", "Show all parts", Rect2(67, 319, 169, 37), Color("475565"))
+	_add(clear, "Clear", "Show all parts", Rect2(67, 319, 169, 37), ACTION_FILL)
 	clear.text = clear.accessibility_name
 	clear.pressed.connect(_clear)
 	_details.name = "Details"

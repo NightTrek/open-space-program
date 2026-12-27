@@ -28,9 +28,10 @@ var active := false
 
 
 func _draw() -> void:
-	var ink := Tile.GOLD if active else Tile.PALE
+	var ink := Tile.PALE if is_hovered() or has_focus() else Color("becddd")
 	if active:
-		draw_rect(Rect2(0, 4, 3, size.y - 8), ink)
+		ink = Tile.GOLD
+		draw_rect(Rect2(4, 5, 2, size.y - 10), ink)
 	draw_set_transform((size - Vector2(20, 20)) * 0.5)
 	if not LINES.has(category):
 		for x in [3, 11]:
