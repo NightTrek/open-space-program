@@ -1,0 +1,10 @@
+{
+  "suite": "legacy_steering",
+  "script": "attitude/legacy_steering.gd",
+  "phases": [
+    {
+      "id": "legacy_steering",
+      "checks": 100
+    }
+  ]
+}

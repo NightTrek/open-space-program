@@ -1,0 +1,16 @@
+{
+  "suite": "centre_altitude",
+  "script": "centre_altitude.gd",
+  "phases": [
+    {
+      "id": "centre_altitude",
+      "checks": 58
+    }
+  ],
+  "screenshots": {
+    "CENTRE_ALTITUDE.render.centre_pad": "centre_pad.png",
+    "CENTRE_ALTITUDE.render.centre_ground": "centre_ground.png",
+    "CENTRE_ALTITUDE.render.centre_now": "centre_now.png",
+    "CENTRE_ALTITUDE.render.centre_pinned": "centre_pinned.png"
+  }
+}

@@ -102,6 +102,8 @@ func _guide() -> void:
 	elif not line.guide(_altitude(), _bearing()):
 		sync_flight(line.reason)
 	else:
+		# Releasing an earlier key would send a manual command to the new pilot.
+		_held.clear()
 		_controller = line.computer()
 		sync_flight()
 

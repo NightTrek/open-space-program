@@ -2,6 +2,17 @@
 
 Use the task graph to answer three questions. What can proceed independently? Which revision has evidence? Who else in this local checkout is editing the same files?
 
+## Merge ready pull requests promptly
+
+The [owner's direction](constraint-review.md#merge-timing) is to merge as soon as CI and review allow. An authorized integrator follows a change through to merge or explains the specific impediment on the affected thread. A review-only assignment passes verified findings to that integrator.
+
+- Refresh the live PR, dependency chain, target and head. Check the relevant reviews, unresolved findings, stated holds, draft status and GitHub requirements. Start with changes that unlock others.
+- Verify full headless and rendered journeys, capture evidence and production startup on the proposed integration tree. Use the actual checkout and test results. A green check on a prior head alone cannot establish readiness.
+- Merge a ready change promptly. When several changes are compatible, preserve the reviewed heads as ancestors of a common candidate and verify that tree together. Recheck the intended target and each included head before merging. If a candidate changes, verify the new tree. Keep unrelated work moving around a failure.
+- Confirm what landed and share the integrated commit and evidence on the linked tasks. For a dependent PR, verify its current base before proceeding. A failure, an unresolved finding or an owner decision goes to the affected thread with the smallest reproducible next step.
+
+This direction adds no timer, approval count, mandatory batch, branch protection change or automatic merge service.
+
 ## Prepare a work packet
 
 Run `python3 tools/dev.py packet M50-01` for a worked example using the clock task. Replace the ID with the actual assignment. The packet names scope, dependencies, shared surfaces and recorded evidence. `python3 tools/tasks.py show M50-01` reveals `claim` and `conflicts` in a checkout with a local board. Keep the output private. A scheduler summary can omit these fields for waiting or completed tasks. It links the live conversations and prepares coordination commands without changing a claim or posting. A graph snapshot can lag an active PR. Verify the public base before using the draft.

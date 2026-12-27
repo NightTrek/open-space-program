@@ -2,6 +2,7 @@ extends Button
 ## Compact vector profiles remain sharp at non-integer desktop scales.
 const Catalog = preload("res://core/parts/catalog.gd")
 const UI = preload("res://client/program/palette.gd")
+const Style = preload("res://client/drafting/workshop_style.gd")
 const Sites = preload("res://client/drafting/sites.gd")
 var part := {}
 var pinned := false
@@ -30,7 +31,7 @@ func bind(data: Dictionary, active: bool, favourite: bool, site := {}) -> void:
 	tooltip_text = "%s   /   %s\n%s\n%s   ·   %.2f m long\nChoose to preview or drag onto the vehicle." % [
 		part.name, part.id, subtitle, part.material.capitalize(), part.length_m]
 	accessibility_name = part.name + ", " + subtitle
-	UI.paint(self, Color("194343") if active else Color("142c40"))
+	Style.row(self, active)
 	queue_redraw()
 
 
@@ -45,7 +46,7 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 		return null
 	var ghost := Label.new()
 	ghost.text = "  +  " + part.name + "  "
-	ghost.add_theme_stylebox_override("normal", UI.box(UI.SEA))
+	ghost.add_theme_stylebox_override("normal", UI.box(UI.LIME))
 	ghost.add_theme_color_override("font_color", UI.DARK)
 	set_drag_preview(ghost)
 	return {"source": "hardware", "part_id": part.id}
@@ -56,11 +57,10 @@ func _draw() -> void:
 		return
 	var font := get_theme_default_font()
 	var hue: Color = part.accent
-	var fg := UI.SEA if chosen else UI.TEXT
-	var secondary := Color("bddee0") if chosen else UI.SUB
-	draw_style_box(UI.box(Color("081927"), 6), Rect2(7, 5, 40, 40))
+	var fg := UI.LIME if chosen else UI.TEXT
+	var secondary := UI.TEXT if chosen else UI.SUB
 	if chosen:
-		draw_rect(Rect2(1, 8, 3, 34), UI.SEA)
+		draw_rect(Rect2(1, 8, 3, 34), UI.LIME)
 	var label := str(part.name)
 	var available := size.x - (77 if pinned else 62)
 	var font_size := 15

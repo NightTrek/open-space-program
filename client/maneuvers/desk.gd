@@ -461,6 +461,7 @@ func review_transfer(proposal: Dictionary) -> void:
 		ui.refresh()
 		return
 	_cancel()
+	warning = ""
 	_recenter = true
 	_finish("solve", proposal.duplicate(true))
 	ui.tab("Target")

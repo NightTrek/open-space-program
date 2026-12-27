@@ -1,0 +1,7 @@
+{
+  "suite": "shelf_refresh",
+  "script": "drafting/shelf_refresh.gd",
+  "phases": [
+    {"id": "shelf_refresh", "checks": 63}
+  ]
+}

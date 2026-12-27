@@ -1,0 +1,5 @@
+{
+  "suite": "tape_units",
+  "script": "aeronautics/tape_units.gd",
+  "phases": [{"id": "tape_units", "checks": 54}]
+}

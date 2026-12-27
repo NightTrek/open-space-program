@@ -413,8 +413,9 @@ class CommandTests(unittest.TestCase):
                 self.assertEqual(caught.exception.code, 2)
             execute.assert_not_called()
 
-    def test_all_replays_are_opt_in_and_solver_stays_separate(self):
-        defaults = ["claims", "coast", "staging", "propellant", "meter_mutation"]
+    def test_default_checks_optional_replays_and_solver_stay_separate(self):
+        defaults = ["claims", "coast", "staging", "propellant", "meter_mutation",
+                    "authority", "inertia", "wheels"]
         extra = ["berthing", "editor_history", "review"]
         for flags, groups in (([], defaults), (["--all"], defaults + extra)):
             for prove in (False, True):
@@ -426,13 +427,85 @@ class CommandTests(unittest.TestCase):
                     report = json.loads(output)
                     self.assertEqual(report["solver_requested"], prove)
                     self.assertEqual(list(report["checks"]), groups + (["solver"] if prove else []))
-        for name in extra:
+        for name in ["authority", "inertia", "wheels", *extra]:
             with self.subTest(name=name), patch.object(run, "execute", side_effect=OSError("private")):
                 code, output = self.invoke("--only", name)
                 self.assertEqual(code, 1)
                 self.assertNotIn("private", output)
                 self.assertEqual(list(json.loads(output)["checks"]), [name])
                 self.assertIn(f"verification/{name}/check.py", output)
+
+    def check_flight(self, name, clean, controls, valid=True):
+        outputs = [subprocess.CompletedProcess([], 0, clean, "")]
+        outputs.extend(subprocess.CompletedProcess([], *result) for result in controls)
+        with patch.object(run, "execute", side_effect=outputs) as execute:
+            code, output = self.invoke("--only", name)
+        self.assertNotIn("/private", output)
+        self.assertEqual(code, 0 if valid else 1, output)
+        result = json.loads(output)["checks"][name]
+        if valid:
+            calls = ["python3 -B verification/" + " ".join(call.args) for call in execute.call_args_list]
+            self.assertEqual(calls, run.commands(name))
+            return result["evidence"]
+        self.assertEqual(result["status"], "failed")
+
+    def test_authority_model_all_routes_and_rejection_control(self):
+        clean = (f"Model: 17 states, 108 transitions, 28 rejected, depth 4\n{GODOT_BANNER}\n\n"
+                 "PASS powered 12\nPASS burn 4\nPASS runway 4\nPASS separated 8\nPASS docking 11\n")
+        witness = "FAIL powered / pitch=2: rejection changed owner ascent to manual\n"
+        fault = (1, witness, "")
+        self.assertEqual(self.check_flight("authority", clean, [fault])["observations"]["docking"], 11)
+        for bad in (clean.replace("108", "18"), clean.replace("burn", "runway"),
+                    clean.replace("docking 11", "docking 10"), clean.replace(GODOT_BANNER, "/private")):
+            self.check_flight("authority", bad, [fault], False)
+        for other in ((0, witness, ""), (1, "FAIL /private", ""), (1, witness, "/private")):
+            self.check_flight("authority", clean, [other], False)
+
+    def test_inertia_requires_all_readings_and_the_missing_parallel_axis_term(self):
+        clean = ("asymmetric pad | kg 18745.0 | center m [1.0424779941317683, -2.6793144838623633, -0.7405974926647105]\n"
+                 "I xx yy zz xy xz yz kg m^2 [121693.47768587468, 50753.26733174472, 109300.72128941507, "
+                 "17145.06448060348, 10652.900004141115, -9039.971091771251]\n"
+                 "PASS 8 bench, 8 launch, 9 powered/separated/restored body readings\n")
+        witness = ("FAIL asymmetric.bench.Ixx expected 64669.15388824562, observed 121693.47768587468, "
+                   "tolerance 1.86e-09\n")
+        fault = (1, "", witness)
+        self.assertEqual(self.check_flight("inertia", clean, [fault])["mass_kg"], 18745)
+        for bad in (clean.replace("8 launch", "7 launch"), clean.replace("1.0424779941317683", "true"),
+                    clean.replace("-9039.971091771251", "1e999"), clean.replace("18745", "18744")):
+            self.check_flight("inertia", bad, [fault], False)
+        for bad in (witness.replace("64669", "64670"), witness.replace("Ixx", "Ixy"),
+                    witness.replace("121693", "121692"), witness + "/private", "FAIL unavailable"):
+            self.check_flight("inertia", clean, [(1, "", bad)], False)
+
+    def test_wheels_requires_all_rates_and_distinct_sign_controls(self):
+        clean = GODOT_BANNER + "\n"
+        for name in ("free", "jets", "disabled"):
+            for tick, rotor in enumerate(("48", "47.7734375", "47.7734375"), 1):
+                external = "2.96875" if name == "jets" else "0"
+                if name == "disabled":
+                    rotor = "0"
+                clean += (f"{name}.tick{tick} rotor x {rotor}, external {external}, "
+                          "balance error 0, endpoint minus external 0 N m s\n")
+        clean += ("oblique rotor (47.9998333028247, -0.11314734125437238, 0.05657367062718619), "
+                  "balance error 2.57e-14 N m s\nsplit balance error 0, worst following tick 0 N m s\n"
+                  "mixed 64 Hz, peak component per tick 0, endpoint L1 drift 0 N m s\n"
+                  "mixed 128 Hz, peak component per tick 0, endpoint L1 drift 0 N m s\n"
+                  "pose 64/128 Hz gap 9.5e-07 rad\n"
+                  "mixed 256 Hz, peak component per tick 0, endpoint L1 drift 0 N m s\n"
+                  "pose 128/256 Hz gap 2.4e-07 rad\nPASS wheels\n")
+        reaction = (1, GODOT_BANNER, "FAIL free.tick1.balance_nms expected (47.88671875, 0.0, 0.0), "
+                    "observed (48.11328125, 0.0, 0.0), error 0.2265625, bound 1.91545e-13")
+        drive = (1, GODOT_BANNER, "FAIL free.tick1.rotor_nms expected (48.0, 0.0, 0.0), "
+                 "observed (47.66015625, 0.0, 0.0), error 0.33984375, bound 0")
+        pair = [reaction, drive]
+        self.assertEqual(set(self.check_flight("wheels", clean, pair)["controls"]), {"reaction", "drive"})
+        for bad in (clean.replace("mixed 256", "mixed 128"), clean.replace("48,", "47,", 1),
+                    clean.replace("gap 9.5e-07", "gap 1e999"), clean.replace("PASS wheels", ""),
+                    clean.replace("split balance error 0", "split balance error -1")):
+            self.check_flight("wheels", bad, pair, False)
+        for other in ([drive, reaction], [reaction, reaction], [reaction, (1, GODOT_BANNER, "/private")],
+                      [reaction, (2, *drive[1:])], [(1, "/private", reaction[2]), drive]):
+            self.check_flight("wheels", clean, other, False)
 
     def test_selected_checks_continue_with_safe_local_diagnostics(self):
         invalid = subprocess.CompletedProcess([], 0, stdout='{"godot":"private log"}', stderr="")

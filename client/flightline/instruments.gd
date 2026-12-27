@@ -25,7 +25,11 @@ func _ready() -> void:
 	_angle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for i in 2:
 		var y := 238 + i * 58
-		UI.text(self, Rect2(15, y, 147, 20), ["Altitude", "Inertial speed"][i], 13, UI.SUB)
+		var heading := UI.text(self, Rect2(15, y, 147, 20), ["Centre altitude", "Inertial speed"][i], 13, UI.SUB)
+		if i == 0:
+			heading.mouse_filter = Control.MOUSE_FILTER_PASS
+			heading.tooltip_text = "Height of the vehicle’s centre of mass above the world’s reference sphere."
+			heading.accessibility_description = heading.tooltip_text
 		_values.append(UI.text(self, Rect2(14, y + 18, 182, 38), "", 26))
 		_units.append(UI.text(self, Rect2(160, y + 21, 61, 31), "", 15, UI.SEA, true))
 	for i in 5:

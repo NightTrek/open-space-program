@@ -10,7 +10,15 @@ const SHADE := Color("03101cca")
 const GHOST := Color("abdcec4f")
 const ICE := Color("80d0ff")
 const LIGHT := Color("dcf6ff")
+const GESTURES := "Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom   ·   Double-click to fit"
+const GESTURE_SIZE := 13
 var eye
+
+
+static func motion_text(value: float) -> String:
+	# Let the displayed precision decide whether a direction is visible.
+	var text := "%+.3f" % value
+	return "0.000" if text in ["+0.000", "-0.000"] else text
 
 
 static func length_text(m: float) -> String:
@@ -60,10 +68,103 @@ func _readings(s: Dictionary) -> void:
 	_word(Vector2(26,58),length_text(s.distance_m),LIGHT,22)
 	draw_style_box(UI.box(SHADE,8),Rect2(size.x-188,12,174,58))
 	_word(Vector2(size.x-26,32),"CLOSURE",UI.SUB,12,2)
-	_word(Vector2(size.x-26,58),"%+.3f m/s"%s.closure_mps,UI.SEA if s.closure_mps>=0.0 else UI.SUN,22,2)
+	var closure := motion_text(s.closure_mps)
+	var ink := LIGHT
+	if closure.begins_with("+"):
+		ink = UI.SEA
+	elif closure.begins_with("-"):
+		ink = UI.SUN
+	_word(Vector2(size.x-26,58),closure + " m/s",ink,22,2)
 	var prompt := "Locked" if s.locked else ("Behind port" if s.gap_m<0.0 else "")
 	if prompt:
 		_word(Vector2(size.x*0.5,38),prompt.to_upper(),UI.SEA if s.locked else UI.SUN,16,1)
+
+
+func _hull_bounds() -> Array:
+	var result := []
+	if not eye:
+		return result
+	for hull in eye.hulls:
+		var start := Vector2.INF
+		var end := -Vector2.INF
+		for i in 8:
+			var corner: Vector3 = hull.transform * hull.bounds.get_endpoint(i)
+			if eye.camera.is_position_behind(corner):
+				continue
+			var pixel: Vector2 = eye.camera.unproject_position(corner)
+			start = start.min(pixel)
+			end = end.max(pixel)
+		if start.is_finite():
+			result.append(Rect2(start, end-start).grow(4))
+	return result
+
+
+func _tag_box(p: Vector2, extent: Vector2, offset: Vector2, reserved: Array, hulls: Array) -> Rect2:
+	var low := Vector2(12, TOP_INSET)
+	var high := size - Vector2(12, BOTTOM_INSET) - extent
+	var fallback := Rect2()
+	var stride := extent.y + 6
+	# Try all four quadrants, then step outward one line at a time. When zoomed in,
+	# the hull may fill the entire lens. Keep both faces and readouts clear.
+	for row in ceili(size.y / stride):
+		var step := offset + offset.sign() * row * stride
+		for y in [step.y, -step.y]:
+			for x in [step.x, -step.x]:
+				var corner := p + Vector2(x - (extent.x if x < 0 else 0), y - extent.y*0.5)
+				var box := Rect2(corner.round().clamp(low, high), extent)
+				if reserved.any(func(other): return box.intersects(other)):
+					continue
+				if not hulls.any(func(other): return box.intersects(other)):
+					return box
+				if not fallback.has_area():
+					fallback = box
+	return fallback
+
+
+func _gap_box(s: Dictionary, a: Vector2, b: Vector2) -> Rect2:
+	if _edge(a) and _edge(b) and a.distance_to(b)>140 and s.gap_m>=0.0:
+		return Rect2((a+b)*0.5-Vector2(60,26),Vector2(120,25))
+	return Rect2()
+
+
+func _port_tags(s: Dictionary, a: Vector2, b: Vector2) -> Array:
+	var hulls := _hull_bounds()
+	var reserved := []
+	var gap := _gap_box(s, a, b)
+	if gap.has_area():
+		reserved.append(gap.grow(4))
+	for p in [a, b]:
+		if _edge(p):
+			reserved.append(Rect2(p, Vector2.ZERO).grow(16))
+	var near := _edge(a) and _edge(b) and a.distance_to(b)<290
+	var font := get_theme_default_font()
+	var ascent := ceilf(font.get_ascent(14))
+	var height := ascent + ceilf(font.get_descent(14))
+	var names := ["Chaser port %d" % s.a.id, "Target port %d" % s.b.id]
+	var tags := []
+	for i in 2:
+		var p := b if i else a
+		if not _edge(p) or (s.locked and not i):
+			continue
+		var text: String = " → ".join(names) if s.locked else names[i]
+		var width := ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
+		var offset := Vector2(35 if p.x < size.x*0.5 else -35, -53 if i else 53)
+		if near:
+			offset = Vector2(-35, -99) if i else Vector2(35, 99)
+		var box := _tag_box(p, Vector2(width+16, height+8), offset, reserved, hulls)
+		if box.has_area():
+			reserved.append(box.grow(4))
+			tags.append({"point": p, "rect": box, "at": box.position + Vector2(8, ascent+4),
+				"text": text, "ink": UI.SEA if i else ICE})
+	return tags
+
+
+func _gesture_box(at: Vector2) -> Rect2:
+	var font := get_theme_default_font()
+	var width := ceilf(font.get_string_size(GESTURES, HORIZONTAL_ALIGNMENT_LEFT, -1, GESTURE_SIZE).x)
+	var ascent := ceilf(font.get_ascent(GESTURE_SIZE))
+	var height := ascent + ceilf(font.get_descent(GESTURE_SIZE))
+	return Rect2(at - Vector2(8, ascent + 4), Vector2(width + 16, height + 8))
 
 
 func _exterior(s: Dictionary) -> void:
@@ -72,10 +173,10 @@ func _exterior(s: Dictionary) -> void:
 	if _edge(a) and _edge(b) and a.distance_to(b)>38:
 		var t := a.direction_to(b)
 		draw_dashed_line(a+t*16,b-t*16,GHOST,1.4,6.0)
-		var at := (a+b)*0.5
-		if a.distance_to(b)>140 and s.gap_m>=0.0:
-			draw_style_box(UI.box(SHADE,6),Rect2(at-Vector2(60,26),Vector2(120,25)))
-			_word(at-Vector2(0,8),length_text(s.gap_m),LIGHT,14,1)
+		var gap := _gap_box(s, a, b)
+		if gap.has_area():
+			draw_style_box(UI.box(SHADE,6),gap)
+			_word((a+b)*0.5-Vector2(0,8),length_text(s.gap_m),LIGHT,14,1)
 	var joined: bool = _edge(a) and _edge(b) and a.distance_to(b)<54
 	for i in 2:
 		if s.locked and i==0:
@@ -93,27 +194,19 @@ func _exterior(s: Dictionary) -> void:
 			_brackets(p,10,ink)
 		elif not joined:
 			draw_arc(p,7,0,TAU,32,ink,1.8,true)
-		var down: bool = (i==0 and p.y<size.y-100) or p.y<110
-		var elbow := Vector2(21.0 if p.x<size.x-198 else -21.0,53.0 if down else -53.0)
-		if a.is_finite() and b.is_finite() and a.distance_to(b)<290.0:
-			elbow.y = -96.0 if i else 96.0
-			elbow.x = -21.0 if i else 21.0
-		if joined:
-			elbow.y = -99.0 if i else 99.0
-		var end := (p+elbow).clamp(Vector2(24,92),size-Vector2(24,52))
-		if end.x<176:
-			elbow.x = 21
-		elif end.x>size.x-176:
-			elbow.x = -21
-		_line(p+elbow.normalized()*14,end,ink)
-		_line(end,end+Vector2.RIGHT*signf(elbow.x)*15.0,ink)
-		end += Vector2(signf(elbow.x)*21.0,5.0)
-		draw_style_box(UI.box(SHADE,6),Rect2(end-Vector2(7 if elbow.x>0 else 118,18),Vector2(125,26)))
-		var tag := ("Target" if i else "Chaser")+"   /   #%d"%part.id
-		if s.locked:
-			tag = "Joint   %d → %d"%[s.a.id,s.b.id]
-		_word(end,tag,ink,14,0 if elbow.x>0 else 2)
-	_word(Vector2(18,size.y-17),"Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom   ·   Double-click to fit",UI.SUB,13)
+	var tags := _port_tags(s, a, b)
+	for tag in tags:
+		var p: Vector2 = tag.point
+		var edge := p.clamp(tag.rect.position, tag.rect.end)
+		var ray := p.direction_to(edge)
+		_line(p+ray*14, edge+ray*3, tag.ink)
+	for tag in tags:
+		draw_style_box(UI.box(SHADE,6), tag.rect)
+		_word(tag.at, tag.text, tag.ink)
+	# Keep bright clouds out of the small lettering, leaving the rest of the footer clear.
+	var at := Vector2(18, size.y - 17)
+	draw_style_box(UI.box(Color(SHADE, 1.0), 6), _gesture_box(at))
+	_word(at, GESTURES, UI.SUB, GESTURE_SIZE)
 	_word(Vector2(size.x-18,size.y-17),"%.1f°    /    %s"%[eye.camera.fov,"CHASE" if eye.mode==3 else "EXTERIOR"],LIGHT,13,2)
 
 

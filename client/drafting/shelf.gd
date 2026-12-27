@@ -2,6 +2,7 @@ extends Control
 ## Filterable catalog shared between both assembly halls.
 const Fields = preload("res://client/controls/inputs.gd")
 const UI = preload("res://client/program/palette.gd")
+const Style = preload("res://client/drafting/workshop_style.gd")
 const Catalog = preload("res://core/parts/catalog.gd")
 const Row = preload("res://client/drafting/part_row.gd")
 const Sites = preload("res://client/drafting/sites.gd")
@@ -23,15 +24,16 @@ var _empty: Label
 var _pages: Label
 var _rows := []
 var _site := {}
+var _defer_filter := false
 
 
 func _ready() -> void:
-	UI.panel(self, Rect2(0, 0, 312, 638))
-	UI.text(self, Rect2(15, 9, 176, 29), "Parts catalog", 19)
-	_count = UI.text(self, Rect2(176, 10, 121, 27), "", 14, UI.SEA, true)
+	Style.surface(self, Rect2(Vector2.ZERO, size))
+	UI.text(self, Rect2(15, 9, 160, 29), "Parts", 20).name = "PartsHeading"
+	_count = UI.text(self, Rect2(176, 10, 121, 27), "", 14, UI.SUB, true)
 	var search := Fields.field(self, "Search", Rect2(14, 45, 237, 36), "Search name, fuel, type…")
 	search.clear_button_enabled = true
-	search.text_changed.connect(func(_value): filter_list())
+	search.text_changed.connect(_search_changed)
 	UI.button(self, "Pinned", Rect2(257, 45, 41, 36), "★", toggle_filter, false, 18).tooltip_text = "Show pinned parts"
 	var fuels := ["All fuels"]
 	for prop in Catalog.PROPELLANTS:
@@ -57,13 +59,23 @@ func _ready() -> void:
 	UI.button(self, "Next", Rect2(251, 461, 47, 33), "›", _page.bind(1), false, 20)
 	_pages = UI.text(self, Rect2(61, 460, 190, 33), "", 14, UI.SUB)
 	_pages.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name = UI.text(self, Rect2(16, 503, 280, 28), "", 16, UI.SEA)
+	_name = UI.text(self, Rect2(16, 503, 280, 28), "", 16, UI.LIME)
+	_name.mouse_filter = MOUSE_FILTER_PASS
+	var hint := UI.text(self, Rect2(192, 503, 104, 28), "Esc   Cancel", 14, UI.SUB, true)
+	hint.name = "CancelHint"
+	hint.accessibility_name = "Press Escape to cancel the placement preview."
+	hint.hide()
 	_detail = UI.text(self, Rect2(16, 534, 280, 49), "", 14, UI.SUB)
 	UI.button(self, "Details", Rect2(14, 588, 81, 36), "Specs", _details, false, 15)
 	var sets := UI.button(self, "Sets", Rect2(101, 588, 124, 36), "Engine sets", engine_sets.emit, false, 15)
-	UI.paint(sets, Color("194842"), UI.SEA)
+	Style.action(sets, false, UI.FOCUS)
 	sets.tooltip_text = "Find a rocket motor, a matching fuel tank and a separate oxidizer tank."
 	UI.button(self, "Pin", Rect2(231, 588, 67, 36), "Pin", _pin, false, 15)
+	for button in [$Prev, $Next, $Details, $Pin, $ClearFilters]:
+		Style.action(button)
+	$Prev.accessibility_name = "Previous parts"
+	$Next.accessibility_name = "Next parts"
+	$Pinned.accessibility_name = "Show pinned parts"
 
 
 func present(store) -> void:
@@ -71,30 +83,54 @@ func present(store) -> void:
 	filter_list(true)
 
 
+func placement_hint(empty: bool, cancel: bool) -> void:
+	var title := "Choose first part" if empty else "Parts"
+	if $PartsHeading.text != title:
+		$PartsHeading.text = title
+		$PartsHeading.add_theme_font_size_override("font_size", 17 if empty else 20)
+	$CancelHint.visible = cancel
+	_name.size.x = 170 if cancel else 280
+
+
 func set_site(site: Dictionary) -> void:
+	var changed := _site != site
 	_site = site
 	if library:
-		_render()
+		_render(changed)
 
 
-func reset_filters() -> void:
-	$Search.clear()
+func _search_changed(_value: String) -> void:
+	if not _defer_filter:
+		filter_list()
+
+
+func reset_filters(refresh := false) -> void:
 	$Category.select(0)
 	$Fuel.select(0)
 	category = ""
 	propellant = ""
 	pinned = false
 	start = 0
+	# Clear emits text_changed synchronously only for nonempty text.
+	# Bay changes and matching parts supply their own final filter.
+	var had_text: bool = not $Search.text.is_empty()
+	_defer_filter = not refresh
+	$Search.clear()
+	_defer_filter = false
+	if refresh and not had_text:
+		filter_list()
 
 
 func _clear_filters() -> void:
-	reset_filters()
-	filter_list()
+	var browsing: bool = $ClearFilters.has_focus()
+	reset_filters(true)
+	if browsing:
+		_rows[0].grab_focus()
 
 
 func show_set(id: String) -> void:
 	var model := Catalog.get_part(id)
-	_clear_filters()
+	reset_filters()
 	if model.engine.has("feeds"):
 		$Search.text = "%.2fm" % (2.0 * model.radius_m)
 	elif model.propellant == "jet":
@@ -109,7 +145,7 @@ func show_set(id: String) -> void:
 
 
 func show_motors(id: String) -> void:
-	_clear_filters()
+	reset_filters()
 	var profile: String = Catalog.get_part(id).propellant
 	# All powerplants have this catalogue tag. Liquid boosters can draw
 	# from the same line as a main engine despite their separate category.
@@ -140,12 +176,19 @@ func filter_list(keep_page := false) -> void:
 	_render()
 
 
-func _render() -> void:
+func _render(site_changed := false) -> void:
 	var total := results.size()
 	_count.text = "%d / %d" % [total, Catalog.all().size()] if total != Catalog.all().size() else "%d parts" % total
 	for i in _rows.size():
 		var entry: Dictionary = results[start + i] if start + i < total else {}
-		_rows[i].bind(entry, not entry.is_empty() and picked == entry.id, entry.get("id", "") in library.favourites, _site)
+		var row = _rows[i]
+		var active: bool = not entry.is_empty() and picked == entry.id
+		var favourite: bool = entry.get("id", "") in library.favourites
+		# Catalog entries are immutable. Only motor subtitles depend on the site.
+		if not entry.is_empty() and is_same(row.part, entry) and row.chosen == active \
+				and row.pinned == favourite and (not site_changed or entry.engine.is_empty()):
+			continue
+		row.bind(entry, active, favourite, _site)
 	_empty.visible = total == 0
 	$ClearFilters.visible = total < Catalog.all().size() or pinned
 	_pages.visible = not $ClearFilters.visible or total <= 3
@@ -159,12 +202,15 @@ func _render() -> void:
 	$Prev.disabled = start == 0
 	$Next.disabled = start + _rows.size() >= total
 	_pages.text = "%d – %d   of   %d" % [start + 1, mini(total, start + _rows.size()), total] if total else "0 parts"
-	UI.paint($Pinned, UI.SUN if pinned else UI.EDGE, UI.DARK if pinned else UI.SUN)
+	Style.action($Pinned, pinned, UI.SUN)
 	var selected := Catalog.get_part(picked)
 	$Pin.disabled = selected.is_empty()
 	$Details.disabled = selected.is_empty()
 	$Pin.text = "Unpin" if picked in library.favourites else "Pin"
-	_name.text = selected.name if selected else "Browse hardware"
+	$Pin.visible = not selected.is_empty()
+	$Details.visible = not selected.is_empty()
+	_name.text = selected.name if selected else ""
+	_name.tooltip_text = _name.text
 	if selected and selected.engine.has("feeds"):
 		_detail.text = "%s\n%.1f kN at deck   ·   %.1f kN in vacuum" % [
 			Catalog.PROPELLANTS[selected.propellant].name, Sites.engine(selected, _site).thrust_n / 1000.0,
@@ -177,7 +223,7 @@ func _render() -> void:
 		_detail.text = "%s   ·   %.2f m long\n%s dry   ·   %s loaded" % [selected.material.capitalize(),
 			selected.length_m, Row.kg(selected.dry_kg), Row.kg(selected.wet_kg)]
 	else:
-		_detail.text = "Select a part to inspect it.\nDrag it over a mount to attach."
+		_detail.text = ""
 
 
 func _filter_category(index: int) -> void:
@@ -207,6 +253,18 @@ func _pick(row: int) -> void:
 func set_part(id: String) -> void:
 	picked = id
 	_render()
+
+
+## Return keyboard users to the item they previewed. Filtering or paging
+## can move it off screen while the inspector remains open.
+func dismiss_preview() -> void:
+	var target: Control = $Search
+	for row in _rows:
+		if row.visible and row.chosen:
+			target = row
+			break
+	set_part("")
+	target.grab_focus()
 
 
 func _details() -> void:

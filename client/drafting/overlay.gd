@@ -1,5 +1,8 @@
 extends Control
 ## Reference desk over the scene. The workbench stays put when inspecting parts.
+const LibraryMenu = preload("res://client/drafting/library_menu.gd")
+const EstimateMenu = preload("res://client/drafting/estimate_menu.gd")
+const ForecastMenu = preload("res://client/drafting/forecast_menu.gd")
 const Inspection := preload("res://client/drafting/inspection.gd")
 const BudgetCard := preload("res://client/drafting/budget_card.gd")
 const Fields := preload("res://client/controls/inputs.gd")
@@ -20,6 +23,7 @@ var site := {}
 var _first := 0
 var _filter := {}
 var _rating := 0
+var _estimate: EstimateMenu
 var _shade: ColorRect
 var _panel: Panel
 var _head: Label
@@ -50,6 +54,8 @@ func present(id: String, source, data := {}) -> void:
 	library = source
 	record = data
 	_first = 0
+	if id == "Analysis":
+		_estimate = EstimateMenu.new()
 	if id == "Sites":
 		var index: int = record.options.find_custom(func(option): return option.key == site.key)
 		_first = 3 * floori(maxi(0, index) / 3.0)
@@ -76,7 +82,7 @@ func _line(copy: String, rect: Rect2, color := UI.TEXT, right := false, points :
 
 
 func _value(index: int, title: String, result: String, color := UI.TEXT) -> void:
-	var y := 208 + index * 30 if mode == "Analysis" else 167 + index * 36
+	var y := 167 + index * 36
 	_line(title, Rect2(367, y, 246, 30), UI.SUB, false, 15)
 	_line(result, Rect2(581, y, 313, 30), color, true, 15)
 
@@ -97,14 +103,24 @@ func _clear() -> void:
 	_items.clear()
 
 
-func _refresh() -> void:
+func _refresh(paging := false) -> void:
+	var previous: bool = paging and mode == "Feeds" and $PrevPage.has_focus()
 	_clear()
 	var wide := mode == "Model"
 	_shade.color = Color("02091294") if wide else Color("02091233")
 	_panel.position = Vector2(94, 44) if wide else Vector2(345, 74)
 	_panel.size = Vector2(1092, 635) if wide else Vector2(574, 614)
+	if mode == "Files":
+		_panel.position = LibraryMenu.PANEL.position
+		_panel.size = LibraryMenu.PANEL.size
+	else:
+		_panel.add_theme_stylebox_override("panel", UI.box(Color("0d2032"), 10, UI.EDGE))
+		_subtitle.add_theme_color_override("font_color", UI.SEA)
+		$Close.size = Vector2(77, 36)
+		UI.paint($Close)
 	_head.position = _panel.position + Vector2(22, 14)
 	_subtitle.position = _panel.position + Vector2(22, 53)
+	_subtitle.size.x = 521
 	$Close.position = _panel.position + Vector2(_panel.size.x - 98, 17)
 	_head.size.x = 444
 	_head.tooltip_text = ""
@@ -117,17 +133,20 @@ func _refresh() -> void:
 	$Close.focus_neighbor_right = NodePath()
 	match mode:
 		"Model": _inspection()
-		"Files": _files()
+		"Files": LibraryMenu.populate(self, _first)
 		"Sets": _sets()
 		"Details": _details()
-		"Analysis": _analysis()
+		"Analysis": _estimate.populate(self)
 		"Feeds": _feeds()
 		"Vacuum": _vacuum()
 		"Sites": _sites()
 		"Pad": _pad()
 	_subtitle.tooltip_text = _subtitle.text
-	if mode not in ["Sites", "Pad"]:
-		_focus_buttons($Close)
+	_subtitle.mouse_filter = MOUSE_FILTER_PASS if mode == "Files" else MOUSE_FILTER_IGNORE
+	if mode == "Feeds" and paging:
+		_focus_buttons($PrevPage if $NextPage.disabled or (previous and not $PrevPage.disabled) else $NextPage)
+	elif mode not in ["Sites", "Pad", "Analysis"]:
+		_focus_buttons($Open0 if paging and mode == "Files" and has_node("Open0") else $Close)
 
 
 func _focus_buttons(initial: Button) -> void:
@@ -141,7 +160,7 @@ func _focus_buttons(initial: Button) -> void:
 
 func _turn(offset: int) -> void:
 	_first = maxi(0, _first + offset)
-	_refresh()
+	_refresh(true)
 
 
 func _arrows(total: int, rows: int, y := 627) -> void:
@@ -214,37 +233,6 @@ func _pad() -> void:
 	var key: Dictionary = site.key.duplicate()
 	editor.applied.connect(func(pad): _take("pad", {"key":key, "pad":pad}))
 	editor.present(site.pad, library.bench.bay == "horizontal", $Close)
-
-
-func _files() -> void:
-	_head.text = "Design library"
-	_head.size.x = 267
-	_subtitle.text = "Start a design, open an example or reuse a branch."
-	var assemblies := _button("Assemblies", Rect2(653, 91, 157, 36), "Assemblies", _take.bind("assemblies", 0))
-	assemblies.tooltip_text = "Save the selected part and its descendants or place a saved assembly."
-	UI.paint(assemblies, Color("194842"), UI.SEA)
-	_button("BlankRocket", Rect2(367, 167, 259, 44), "+  Vertical rocket", _take.bind("blank", "vertical"))
-	_button("BlankPlane", Rect2(636, 167, 260, 44), "+  Horizontal aircraft", _take.bind("blank", "horizontal"))
-	var examples := {"dart": "Test rocket", "spire": "Two stages", "swift": "Research jet", "courier": "Skein return"}
-	var column := 0
-	for key: String in examples:
-		_button(key.capitalize(), Rect2(367 + column * 134, 221, 126, 71),
-			key.capitalize() + "\n" + examples[key], _take.bind("example", key))
-		column += 1
-	_line("My designs", Rect2(367, 304, 133, 44), UI.TEXT, false, 18)
-	_button("Backup", Rect2(503, 305, 193, 41), "Load prior save", _take.bind("backup", 0))
-	_button("Duplicate", Rect2(705, 305, 190, 41), "Save a new copy", _take.bind("copy", 0), true)
-	var keys: Array = library.files.keys()
-	if keys.is_empty():
-		_line("Save a design to add it here.\nUse Save in the workshop to keep it between visits.",
-			Rect2(367, 401, 525, 80), UI.SUB)
-	for i in mini(5, keys.size() - _first):
-		var id: int = keys[_first + i]
-		var craft: Dictionary = library.files[id]
-		var label := "%02d     %s    ·    %d parts    ·    %s" % [id, craft.name, craft.parts.size(), craft.bay.capitalize()]
-		var button := _button("Open%d" % i, Rect2(367, 360 + i * 51, 529, 44), label, _take.bind("recall", id))
-		button.tooltip_text = label
-	_arrows(keys.size(), 5)
 
 
 func _set_filter(index: int, key: String, choices: Array) -> void:
@@ -480,9 +468,6 @@ func _change(mode_name: String) -> void:
 
 
 func _feeds() -> void:
-	_head.text = "Propellant forecast"
-	_head.size.x = 292
-	_button("Back", Rect2(669, 91, 143, 36), "Flight estimates", _change.bind("Analysis"))
 	var actors := []
 	for stage in record.stages:
 		var feeds: Dictionary = stage.propellants
@@ -495,66 +480,34 @@ func _feeds() -> void:
 		var motor: Dictionary = installed[id]
 		if not motor.enabled:
 			actors.append({"id": id, "stage": motor.stage, "motor": motor, "forecast": {}})
+	var height := 160 if actors.is_empty() else (528 if actors.size() == 1 else 588)
+	var origin := ForecastMenu.frame(self, "Propellant forecast", height)
 	if actors.is_empty():
 		_subtitle.text = ("%s   /   " % site.label if site else "") + "No motors fire on this vehicle."
-		_line("Add a motor or enable one in Adjust.", Rect2(367, 236, 531, 35), UI.SUB)
+		_line("Add a motor or enable one in Adjust.", Rect2(origin, Vector2(ForecastMenu.WIDTH, 35)))
 		return
 	var current: Dictionary = actors[_first]
 	_subtitle.text = "%s   /   Event %d   ·   Full throttle at %s" % [
 		site.label, current.stage, Sites.pressure(site)] if site else "Event %d   /   Full throttle at deck pressure" % current.stage
 	if not current.motor.enabled:
 		_subtitle.text = ("%s   /   " % site.label if site else "") + "Before launch   /   excluded from burn estimates"
-	_items.append(UI.panel(self, Rect2(366, 170, 532, 436), UI.DARK))
 	var card := FeedCard.new()
 	card.name = "FeedCard"
-	card.position = Vector2(380, 185)
+	card.position = origin
 	add_child(card)
 	_items.append(card)
 	card.present(current.id, current.motor, current.forecast)
-	_arrows(actors.size(), 1)
+	if actors.size() > 1:
+		ForecastMenu.motors(self, origin.y + 424, _first, actors.size())
 
 
 func _vacuum() -> void:
-	_head.text = "Stage performance"
+	var origin := ForecastMenu.frame(self, "Stage performance", 588)
 	_subtitle.text = "Installed hardware   /   ideal vacuum estimate"
-	_button("Back", Rect2(669, 91, 143, 36), "Flight estimates", _change.bind("Analysis"))
-	_items.append(UI.panel(self, Rect2(366, 170, 532, 436), UI.DARK))
 	var card := BudgetCard.new()
 	card.name = "Budget"
-	card.position = Vector2(380, 185)
+	card.position = origin
 	add_child(card)
 	_items.append(card)
 	card.present(record.vacuum)
-	_button("Feeds", Rect2(367, 624, 530, 41), "Inspect motors and feeds", _change.bind("Feeds"))
-
-
-func _analysis() -> void:
-	_head.text = "Flight estimates"
-	_subtitle.text = "%s   /   %s   ·   %s   ·   %s" % [site.label, Sites.gravity(site),
-		Sites.pressure(site), Sites.density(site)] if site else "Full thrust at deck pressure   /   fixed geometry"
-	_button("Feeds", Rect2(367, 164, 188, 36), "Propellants", _change.bind("Feeds"))
-	_button("Vacuum", Rect2(565, 164, 162, 36), "Vacuum Δv", _change.bind("Vacuum"), true)
-	_button("Loads", Rect2(737, 164, 161, 36), "Load paths", _take.bind("loads", 0))
-	_value(0, "Launch mass", "%.2f kg" % record.mass_kg)
-	_value(1, "Dry mass", "%.2f kg" % record.dry_kg)
-	_value(2, "Propellant on board", "%.2f kg" % record.fuel_kg)
-	_value(3, "Centre of mass  ·  m", "%+.2f / %+.2f / %+.2f" % [record.com_m.x, record.com_m.y, record.com_m.z])
-	_value(4, "Thrust moment", "%.2f N m" % record.torque_nm.length())
-	_value(5, "Lifting area", "%.2f m²" % record.wing_m2)
-	var headings := ["Event", "Start mass", "Thrust", "First cutoff", "Deck Δv"]
-	var columns := [367, 427, 553, 666, 786]
-	var widths := [57, 110, 97, 104, 108]
-	for k in headings.size():
-		_line(headings[k], Rect2(columns[k], 393, widths[k], 31), UI.SEA, k > 0, 15)
-	for i in mini(3, record.stages.size() - _first):
-		var s: Dictionary = record.stages[_first + i]
-		for k in 5:
-			var value: String = [str(s.index), Row.kg(s.mass_kg), "%.1f kN" % (s.thrust_n / 1000.0),
-				"%.1f s" % s.burn_s, "%.0f m/s" % s.dv_mps][k]
-			_line(value, Rect2(columns[k], 428 + i * 35, widths[k], 30), UI.TEXT, k > 0, 14)
-	var hint := "Ideal values stop at the first feed depletion in each event. Flight accounts for air, gravity and spool-up."
-	if not record.problems.is_empty():
-		hint = "\n".join(record.problems)
-	var advice := _line(hint, Rect2(367, 534, 525, 78), UI.SUN, false, 15)
-	advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_arrows(record.stages.size(), 3)
+	ForecastMenu.stages(self, origin.y + 424, card, record.vacuum.stages.size())

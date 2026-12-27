@@ -1,0 +1,24 @@
+{
+  "suite": "pilot_dial",
+  "script": "pilot_dial.gd",
+  "phases": [
+    {
+      "id": "pilot_dial",
+      "checks": 57
+    }
+  ],
+  "rendered": [
+    "DIAL.horizon.pad",
+    "DIAL.horizon.climb",
+    "DIAL.horizon.bank",
+    "DIAL.horizon.orbit",
+    "DIAL.bank.orientation",
+    "DIAL.orbit.dark"
+  ],
+  "screenshots": {
+    "DIAL.png.pad": "pilot_dial_pad.png",
+    "DIAL.png.climb": "pilot_dial_climb.png",
+    "DIAL.png.bank": "pilot_dial_bank.png",
+    "DIAL.png.orbit": "pilot_dial_orbit.png"
+  }
+}

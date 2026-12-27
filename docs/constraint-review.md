@@ -16,6 +16,12 @@ The game previously stopped a training flight after 256 commands or 180,000 tick
 
 The performance numbers in ENG-02 are evaluation targets. The current benchmark is a rendering workload, not evidence for a new hardware requirement. Record physical machine results separately from software-renderer runs.
 
+## Merge timing
+
+On 27 December 2026 the project owner directed authorized integrators to merge pull requests as soon as CI and code review allow. [Coordination record](https://github.com/NightTrek/open-space-program/issues/29#issuecomment-8131359490) · [Workflow](agent-coordination.md#merge-ready-pull-requests-promptly)
+
+The decision covers scheduling. The existing full end-to-end checks, review requirements, contributor permissions and human approval of new constraints remain in force. It grants no additional permission to a reviewer. The owner can revise this guidance here and in the contributor contract without changing CI.
+
 ## Open design records
 
 Each record describes a working example or an optional aid. No proposed restriction in this table has human approval. Test results are evidence for discussion.

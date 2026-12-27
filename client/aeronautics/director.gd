@@ -151,6 +151,14 @@ func _marker() -> void:
 	draw_circle(CENTER, 2.5, UI.TEXT)
 
 
+func _tape_number(at: Vector2, label: String, points: int, width: float) -> void:
+	# Keep the scale and the units printed above the tape, even at orbital speeds.
+	var font := get_theme_default_font()
+	while points > 1 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > width:
+		points -= 1
+	_text(at, label, UI.TEXT, points)
+
+
 func _tape(speed: bool) -> void:
 	var value: float = _r.airspeed_mps if speed else _r.altitude_m
 	var target: float = _r.guidance.get("speed_mps", _r.trial.airspeed_mps) if speed else _r.trial.altitude_m
@@ -169,7 +177,8 @@ func _tape(speed: bool) -> void:
 		var major := fposmod(mark, spacing * 2.0) == 0.0
 		draw_line(Vector2(x, y), Vector2(x - side * (13 if major else 7), y), UI.SUB, 1.5)
 		if major and absf(y - CENTER.y) > 21:
-			_text(Vector2(center - side * 5, y), "%.0f" % mark, UI.TEXT, 14)
+			# Leave three pixels for the outline before the major tick.
+			_tape_number(Vector2(center - side * 5, y), "%.0f" % mark, 14, 44)
 	var y := clampf(CENTER.y - (target - value) * factor, 42, 309)
 	if speed or _r.status not in ["Final", "Flare", "Rollout", "Parked"]:
 		var tip := Vector2(x + 2 * side, y)
@@ -177,7 +186,7 @@ func _tape(speed: bool) -> void:
 	var readout := Rect2(center - 36, CENTER.y - 17, 72, 34)
 	draw_rect(readout, INK)
 	draw_rect(readout, UI.TEXT, false, 1.5)
-	_text(Vector2(center, CENTER.y), "%.1f" % value if absf(value) < 1000 else UI.distance(value), UI.TEXT, 18)
+	_tape_number(Vector2(center, CENTER.y), "%.1f" % value, 18, readout.size.x - 8)
 	var climb: float = _r.climb_mps if absf(_r.climb_mps) > 0.05 else 0.0
 	_text(Vector2(center, 332), "GS %.1f" % _r.ground_mps if speed else "%+.1f m/s" % climb, UI.SEA, 14)
 
