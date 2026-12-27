@@ -1,0 +1,16 @@
+{
+  "suite": "map_hints",
+  "script": "map_hints.gd",
+  "phases": [
+    {
+      "id": "map_hints",
+      "checks": 110
+    }
+  ],
+  "screenshots": {
+    "MAP_HINTS.render.map_hints_pad": "map_hints_pad.png",
+    "MAP_HINTS.render.map_hints_ground": "map_hints_ground.png",
+    "MAP_HINTS.render.map_hints_coast": "map_hints_coast.png",
+    "MAP_HINTS.render.map_hints_track": "map_hints_track.png"
+  }
+}
