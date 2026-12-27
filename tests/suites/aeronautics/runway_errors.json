@@ -1,0 +1,15 @@
+{
+  "suite": "runway_errors",
+  "script": "aeronautics/runway_errors.gd",
+  "phases": [{"id": "runway_errors", "checks": 51}],
+  "rendered": [
+    "PROGRAM.runway_error_speed.native",
+    "PROGRAM.runway_error_locked.native",
+    "PROGRAM.runway_error_recovered.native"
+  ],
+  "screenshots": {
+    "PROGRAM.render.runway_error_speed": "runway_error_speed.png",
+    "PROGRAM.render.runway_error_locked": "runway_error_locked.png",
+    "PROGRAM.render.runway_error_recovered": "runway_error_recovered.png"
+  }
+}
