@@ -1,0 +1,38 @@
+{
+  "suite": "berthing_contrast",
+  "script": "berthing_contrast.gd",
+  "phases": [
+    {
+      "id": "berthing_contrast",
+      "checks": 35
+    }
+  ],
+  "rendered": [
+    "DOCK_DAY.contrast.preview.clouds",
+    "DOCK_DAY.contrast.preview.mode",
+    "DOCK_DAY.contrast.preview.white",
+    "DOCK_DAY.contrast.preview.bright_source",
+    "DOCK_DAY.contrast.preview.black",
+    "DOCK_DAY.contrast.preview.dark_source",
+    "DOCK_DAY.contrast.preview.stable_ink",
+    "DOCK_DAY.contrast.exterior.clouds",
+    "DOCK_DAY.contrast.exterior.mode",
+    "DOCK_DAY.contrast.exterior.white",
+    "DOCK_DAY.contrast.exterior.bright_source",
+    "DOCK_DAY.contrast.exterior.black",
+    "DOCK_DAY.contrast.exterior.dark_source",
+    "DOCK_DAY.contrast.exterior.stable_ink",
+    "DOCK_DAY.contrast.chase.clouds",
+    "DOCK_DAY.contrast.chase.mode",
+    "DOCK_DAY.contrast.chase.white",
+    "DOCK_DAY.contrast.chase.bright_source",
+    "DOCK_DAY.contrast.chase.black",
+    "DOCK_DAY.contrast.chase.dark_source",
+    "DOCK_DAY.contrast.chase.stable_ink"
+  ],
+  "screenshots": {
+    "DOCK_DAY.contrast.render.berthing_contrast_preview": "berthing_contrast_preview.png",
+    "DOCK_DAY.contrast.render.berthing_contrast_exterior": "berthing_contrast_exterior.png",
+    "DOCK_DAY.contrast.render.berthing_contrast_chase": "berthing_contrast_chase.png"
+  }
+}

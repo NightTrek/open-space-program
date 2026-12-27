@@ -10,6 +10,8 @@ const SHADE := Color("03101cca")
 const GHOST := Color("abdcec4f")
 const ICE := Color("80d0ff")
 const LIGHT := Color("dcf6ff")
+const GESTURES := "Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom   ·   Double-click to fit"
+const GESTURE_SIZE := 13
 var eye
 
 
@@ -157,6 +159,14 @@ func _port_tags(s: Dictionary, a: Vector2, b: Vector2) -> Array:
 	return tags
 
 
+func _gesture_box(at: Vector2) -> Rect2:
+	var font := get_theme_default_font()
+	var width := ceilf(font.get_string_size(GESTURES, HORIZONTAL_ALIGNMENT_LEFT, -1, GESTURE_SIZE).x)
+	var ascent := ceilf(font.get_ascent(GESTURE_SIZE))
+	var height := ascent + ceilf(font.get_descent(GESTURE_SIZE))
+	return Rect2(at - Vector2(8, ascent + 4), Vector2(width + 16, height + 8))
+
+
 func _exterior(s: Dictionary) -> void:
 	var a: Vector2 = eye.project(0)
 	var b: Vector2 = eye.project(1)
@@ -193,7 +203,10 @@ func _exterior(s: Dictionary) -> void:
 	for tag in tags:
 		draw_style_box(UI.box(SHADE,6), tag.rect)
 		_word(tag.at, tag.text, tag.ink)
-	_word(Vector2(18,size.y-17),"Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom   ·   Double-click to fit",UI.SUB,13)
+	# Keep bright clouds out of the small lettering, leaving the rest of the footer clear.
+	var at := Vector2(18, size.y - 17)
+	draw_style_box(UI.box(Color(SHADE, 1.0), 6), _gesture_box(at))
+	_word(at, GESTURES, UI.SUB, GESTURE_SIZE)
 	_word(Vector2(size.x-18,size.y-17),"%.1f°    /    %s"%[eye.camera.fov,"CHASE" if eye.mode==3 else "EXTERIOR"],LIGHT,13,2)
 
 
