@@ -1,0 +1,16 @@
+{
+  "suite": "berthing_tags",
+  "script": "berthing_tags.gd",
+  "phases": [
+    {
+      "id": "berthing_tags",
+      "checks": 63
+    }
+  ],
+  "screenshots": {
+    "DOCK_DAY.tags.render.berthing_tags_rear": "berthing_tags_rear.png",
+    "DOCK_DAY.tags.render.berthing_tags_open": "berthing_tags_open.png",
+    "DOCK_DAY.tags.render.berthing_tags_locked": "berthing_tags_locked.png",
+    "DOCK_DAY.tags.render.berthing_tags_released": "berthing_tags_released.png"
+  }
+}
