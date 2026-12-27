@@ -5,11 +5,16 @@ const UI = preload("res://client/program/palette.gd")
 const F = preload("res://core/rigid/frame.gd")
 const AXES := ["Pitch", "Roll", "Yaw"]
 const PREFIX := ["", " k", " M", " G", " T", " P", " E", " Z", " Y", " R", " Q"]
+const QUANTITIES := {"Error": "angle error", "Rate": "rate", "Slip": "slip", "Request": "torque request",
+	"Command": "torque command", "Min": "minimum torque", "Max": "maximum torque"}
+const INSPECT := Rect2(274, 7, 90, 32)
 var _values := {}
 var _reading := {}
 var _details: Button
 var _toggle: Label
-var _scaled := false
+var _scaled := {}
+var _inspect: Button
+var _selected := ""
 var _limits: Array[Label] = []
 var _summary: Array[Label] = []
 var _cost := []
@@ -25,8 +30,8 @@ func _label(key: String, rect: Rect2, initial := "", points := 15, color := UI.T
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label("", Rect2(16, 9, 135, 29), "Rotation", 17, UI.TEXT, false)
-	_label("ScaleHint", Rect2(158, 9, 206, 29), "Hover for full values", 13, UI.SUB)
+	_label("Rotation", Rect2(16, 9, 90, 29), "Rotation", 17, UI.TEXT, false)
+	_label("ScaleHint", Rect2(110, 9, 150, 29), "Hover for full values", 13, UI.SUB)
 	_label("", Rect2(16, 40, 70, 24), "Axis", 13, UI.SUB, false)
 	_label("", Rect2(89, 40, 85, 24), "Error  °", 13, UI.SUB)
 	_label("", Rect2(185, 40, 83, 24), "Rate  °/s", 13, UI.SUB)
@@ -55,6 +60,9 @@ func _ready() -> void:
 		face.content_margin_left = 12
 		_details.add_theme_stylebox_override(key, face)
 	_toggle = _label("", Rect2(282, 490, 70, 40), "", 14, UI.LIME)
+	_inspect = UI.button(self, "Inspect", INSPECT, "Inspect", _toggle_reading, false, 14)
+	_inspect.gui_input.connect(_browse)
+	_inspect.focus_exited.connect(_dismiss)
 	_disclose()
 
 
@@ -88,7 +96,7 @@ func _disclose() -> void:
 	# Shift only labels. Focus and click targets stay put, even at a running clock.
 	var expanded := _details.button_pressed
 	_toggle.text = "Hide" if expanded else "Show"
-	_values.ScaleHint.visible = expanded and _scaled
+	_refresh_header()
 	_details.accessibility_name = _toggle.text + " torque and actuator limits"
 	for item in _limits:
 		item.visible = expanded
@@ -100,9 +108,69 @@ func _disclose() -> void:
 	queue_redraw()
 
 
+func _toggle_reading() -> void:
+	_selected = _scaled.keys()[0] if not _selected and _scaled else ""
+	_refresh_header()
+
+
+func _dismiss() -> void:
+	if _selected:
+		_selected = ""
+		_refresh_header()
+
+
+func _browse(event: InputEvent) -> void:
+	if not _selected or _scaled.size() < 2 or not event is InputEventKey or not event.pressed:
+		return
+	var key: Key = event.get_keycode_with_modifiers()
+	if key in [KEY_LEFT, KEY_RIGHT]:
+		var keys := _scaled.keys()
+		var offset := 1 if key == KEY_RIGHT else -1
+		_selected = keys[posmod(keys.find(_selected) + offset, keys.size())]
+		_inspect.accept_event()
+		_refresh_header()
+
+
+# Keep one Tab stop and the same cell selected while the pilot updates.
+# The readout occupies only the header, leaving all pointer targets intact.
+func _refresh_header() -> void:
+	var available := _details.button_pressed and not _scaled.is_empty()
+	if not available:
+		_selected = ""
+		if _inspect.has_focus():
+			_details.grab_focus()
+	_inspect.visible = available
+	_values.Rotation.visible = not _selected
+	_values.ScaleHint.visible = available and not _selected
+	if not _selected:
+		_inspect.text = "Inspect"
+		_inspect.accessibility_name = "Inspect scaled values"
+		_inspect.accessibility_description = "Press Enter for the full signed reading and unit."
+		_inspect.position = INSPECT.position
+		_inspect.size = INSPECT.size
+	else:
+		var keys := _scaled.keys()
+		if _selected not in _scaled:
+			_selected = keys[0]
+		var cue := "Enter to close"
+		var guide := "Press Enter to close."
+		if keys.size() > 1:
+			var index := keys.find(_selected) + 1
+			cue = "←   %d / %d   →       Enter to close" % [index, keys.size()]
+			guide = "Reading %d of %d. Use Left or Right to browse. " % [index, keys.size()] + guide
+		var full: String = _values[_selected].tooltip_text
+		_inspect.text = "%s    %s\n%s" % [_scaled[_selected], full, cue]
+		_inspect.accessibility_name = "%s, %s" % [_scaled[_selected], full]
+		_inspect.accessibility_description = guide
+		_inspect.position = Vector2(16, 0)
+		_inspect.size = Vector2(348, 40)
+	queue_redraw()
+
+
 # Long lever arms can push the signed endpoints into GN·m. Keep the
 # same two decimals at each scale and expose the reading in base units.
-func _signed(key: String, number: float, unit: String, fallback := "") -> void:
+func _signed(axis: String, field: String, number: float, unit: String, fallback := "") -> void:
+	var key := axis + field
 	var label: Label = _values[key]
 	var full := ""
 	if fallback:
@@ -116,7 +184,7 @@ func _signed(key: String, number: float, unit: String, fallback := "") -> void:
 			i += 1
 		label.text = "%+.2f%s" % [x / scale, PREFIX[i]]
 		if i:
-			_scaled = true
+			_scaled[key] = axis + " " + QUANTITIES[field]
 			full = "%+.2f %s" % [x, unit]
 	if label.tooltip_text != full:
 		label.tooltip_text = full
@@ -126,19 +194,19 @@ func _signed(key: String, number: float, unit: String, fallback := "") -> void:
 
 func present(r: Dictionary, used: float) -> void:
 	_reading = r
-	_scaled = false
+	_scaled.clear()
 	var missing := "—" if r.goal_q.is_empty() else ""
 	for i in 3:
 		var axis: String = AXES[i]
 		var unlocked: bool = i == 1 and not r.roll_lock
-		_signed(axis + "Error", r[axis.to_lower() + "_deg"], "°", "Free" if unlocked else missing)
-		_signed(axis + "Rate", r.rate_dps[i], "°/s")
-		_signed(axis + "Slip", r.error_dps[i], "°/s", "—" if unlocked else missing)
-		_signed(axis + "Request", r.request_nm[i], "N·m", missing)
-		_signed(axis + "Command", r.command_nm[i], "N·m", missing)
-		_signed(axis + "Min", r.bias_nm[i] + r.negative_nm[i], "N·m")
-		_signed(axis + "Max", r.bias_nm[i] + r.positive_nm[i], "N·m")
-	_values.ScaleHint.visible = _details.button_pressed and _scaled
+		_signed(axis, "Error", r[axis.to_lower() + "_deg"], "°", "Free" if unlocked else missing)
+		_signed(axis, "Rate", r.rate_dps[i], "°/s")
+		_signed(axis, "Slip", r.error_dps[i], "°/s", "—" if unlocked else missing)
+		_signed(axis, "Request", r.request_nm[i], "N·m", missing)
+		_signed(axis, "Command", r.command_nm[i], "N·m", missing)
+		_signed(axis, "Min", r.bias_nm[i] + r.negative_nm[i], "N·m")
+		_signed(axis, "Max", r.bias_nm[i] + r.positive_nm[i], "N·m")
+	_refresh_header()
 	_values.Storage.text = "%.1f / %.1f N·m·s" % [F.norm(r.wheel_nms), r.wheel_capacity_nms]
 	_values.Storage.add_theme_color_override("font_color", UI.SUN if r.saturated else UI.TEXT)
 	_values.Authority.text = "%.1f / %.1f N·m" % [r.wheel_nm, r.gimbal_nm]
@@ -151,6 +219,11 @@ func _draw() -> void:
 	draw_line(Vector2(16, 160), Vector2(364, 160), UI.EDGE)
 	if not _details.button_pressed or not _reading:
 		return
+	if _selected:
+		# Give the aligned edge a gutter without moving the label or its hover target.
+		var cell: Label = _values[_selected]
+		var edge := SIDE_LEFT if cell.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT else SIDE_RIGHT
+		draw_rect(cell.get_rect().grow_side(edge, 3.0), UI.FOCUS, false, 1.0)
 	draw_line(Vector2(16, 352), Vector2(364, 352), UI.EDGE)
 	for i in 3:
 		var mid := Vector2(190, 227 + 54 * i)
