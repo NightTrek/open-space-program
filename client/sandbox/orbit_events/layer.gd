@@ -1,0 +1,307 @@
+extends Control
+## The expanded chart owns the camera and its gesture surfaces. Native buttons
+## provide the only extra input here, so the flight host still guards staging.
+const UI = preload("res://client/program/palette.gd")
+const Titles = preload("res://client/projection/legend.gd")
+const ORDER := ["CONTACT", "ENTRY", "EXIT", "AP", "PE"]
+const INK := Color("0c1825f5")
+const EDGE := 18.0
+const HEIGHT := 34.0
+
+var _chart
+var _report: Control
+var _surface: Control
+var _ship
+var _stamp := []
+var _chosen := ""
+var _marks := {}
+
+
+class Mark extends Button:
+	var point := Vector2.ZERO
+	var outside := false
+	var selected := false
+
+	# Pick the plotted dot or its label. Coincident events always have
+	# separate, non-overlapping labels and distinct keyboard targets.
+	func _has_point(at: Vector2) -> bool:
+		return Rect2(Vector2.ZERO, size).has_point(at) or get_parent().nearest(position + at) == self
+
+	func style(active: bool, tint: Color) -> void:
+		if visible and active == selected:
+			return
+		selected = active
+		UI.paint(self, UI.SUN if active else INK, UI.DARK if active else tint)
+		if not active:
+			add_theme_stylebox_override("normal", UI.box(INK, 8, Color(tint, 0.65)))
+		var ring := UI.box(Color.TRANSPARENT, 10, Color.WHITE)
+		ring.set_expand_margin_all(3.0)
+		ring.set_border_width_all(2)
+		add_theme_stylebox_override("focus", ring)
+
+
+func mount(deck: Control) -> void:
+	if _chart:
+		return
+	_chart = deck.get_node("Chart")
+	_report = deck.get_node("Report")
+	_surface = _chart.get_node("OrbitalView/Plot")
+	name = "Events"
+	position = _surface.position
+	size = _surface.size
+	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for id in ORDER:
+		var mark := Mark.new()
+		mark.name = id
+		mark.hide()
+		mark.add_theme_font_size_override("font_size", 15)
+		mark.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mark.mouse_force_pass_scroll_events = false
+		mark.pressed.connect(_pin.bind(id))
+		mark.gui_input.connect(_on_input.bind(mark))
+		for change in [mark.focus_entered, mark.focus_exited, mark.mouse_entered, mark.mouse_exited]:
+			change.connect(queue_redraw)
+		_marks[id] = mark
+		add_child(mark)
+	_report.visibility_changed.connect(_visibility)
+	visibility_changed.connect(_visibility)
+	_surface.get_parent().add_child(self)
+	_visibility()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_chart) and is_instance_valid(_chart._plot):
+		_chart._plot.compact_events = false
+
+
+func _visibility() -> void:
+	var enabled := is_visible_in_tree() and not _report.visible
+	_chart._plot.compact_events = enabled
+	set_process(enabled)
+	_stamp.clear()
+	if enabled:
+		_refresh()
+	else:
+		for mark in _marks.values():
+			mark.hide()
+		queue_redraw()
+
+
+func _available() -> bool:
+	return is_visible_in_tree() and not _report.visible and _chart.coast != null and _chart.end_s > 0.0
+
+
+func _process(_delta: float) -> void:
+	_refresh()
+
+
+func event_at_pin() -> String:
+	if not _available() or not _chart.pinned or _chart.probe.is_empty():
+		return ""
+	var t: float = _chart.probe.time_s
+	if _chart.markers.has(_chosen) and _chart.markers[_chosen].time_s == t:
+		return _chosen
+	for id in _chart.markers:
+		if _chart.markers[id].time_s == t:
+			return id
+	return ""
+
+
+func _pin(id: String) -> void:
+	if not _available() or _chart._ship != _ship or not _chart.markers.has(id):
+		return
+	_refresh()
+	if not _marks[id].visible:
+		return
+	# These are the solved events for the displayed pass, including later
+	# revolutions. No pixel interpolation, re-framing or change to the clock.
+	_chosen = id
+	_chart.probe = _chart.markers[id]
+	_chart.pinned = true
+	_chart._render()
+	_refresh()
+
+
+func _on_input(event: InputEvent, mark: Mark) -> void:
+	# The compact flight host consumes A and B before GUI dispatch. A chart
+	# mounted on its own has no gamepad binding for ui_accept.
+	if event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_B]:
+		mark.accept_event()
+		if event.pressed:
+			if event.button_index == JOY_BUTTON_A:
+				mark.pressed.emit()
+			else:
+				mark.release_focus()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		mark.release_focus()
+	elif event is InputEventMouseButton or (event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
+		# Preserve wheel zoom and right-drag rotation over the label.
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+			mark.release_focus()
+		var local: InputEventMouse = event.duplicate()
+		local.position += mark.position
+		_surface.gui_input.emit(local)
+
+
+func nearest(at: Vector2) -> Mark:
+	var best: Mark
+	var radius := 11.0
+	for mark in _marks.values():
+		if mark.visible and not mark.outside:
+			var d := at.distance_to(mark.point)
+			if d < radius:
+				radius = d
+				best = mark
+	return best
+
+
+func _project(sample: Dictionary) -> Vector2:
+	return (_chart.project(sample) - _chart.PLOT.position) * (size.x / _chart.PLOT.size.x)
+
+
+func _refresh() -> void:
+	var pin := event_at_pin()
+	var stamp := [_chart._ship, _chart.coast, _chart.markers, _chart.zoom, _chart._pan, _chart._spin, _chart.tracking, pin]
+	if stamp == _stamp:
+		return
+	_stamp = stamp
+	var changed: bool = _ship != _chart._ship
+	_ship = _chart._ship
+	var bounds := Rect2(Vector2.ZERO, size).grow(-6.0)
+	var blocked: Array[Rect2] = [Rect2(0, size.y - 50, 295, 50)]
+	for id in ORDER:
+		var mark: Mark = _marks[id]
+		if changed and mark.has_focus():
+			mark.release_focus()
+		if not _available() or not _chart.markers.has(id):
+			mark.hide()
+			continue
+		var event: Dictionary = _chart.markers[id]
+		var point := _project(event)
+		mark.outside = not bounds.has_point(point)
+		# Keep the hazards visible at the edge even when panned away.
+		if mark.outside and id not in ["ENTRY", "CONTACT"]:
+			mark.hide()
+			continue
+		mark.point = point.clamp(bounds.position, bounds.end)
+		blocked.append(Rect2(mark.point, Vector2.ZERO).grow(EDGE))
+		var title: String = Titles.NAMES[id]
+		var delay := Titles.delay(event.time_s)
+		var detail := delay + " from now. Centre altitude " + Titles.distance(event.altitude_m)
+		mark.text = id if id in ["AP", "PE"] else title + "   " + delay
+		mark.accessibility_name = title
+		mark.accessibility_description = detail + (". Pinned" if pin == id else ". Pin this forecast event")
+		if mark.outside:
+			mark.accessibility_description += ". Outside view"
+		mark.style(pin == id, Titles.COLORS[id])
+		mark.show()
+	if _available():
+		blocked.append(Rect2(_project(_chart.coast.initial), Vector2.ZERO).grow(26))
+		for id in ORDER:
+			var mark: Mark = _marks[id]
+			if not mark.visible:
+				continue
+			var width := mark.get_theme_font("font").get_string_size(mark.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			mark.size = Vector2(maxf(48.0, ceilf(width) + 22), HEIGHT)
+			mark.position = _place(mark, blocked)
+			blocked.append(mark.get_rect().grow(7))
+	queue_redraw()
+
+
+func _place(mark: Mark, blocked: Array[Rect2]) -> Vector2:
+	# Prefer a short leader perpendicular to the visible path. With a crowd
+	# try all four sides before falling back to a free row.
+	var p := mark.point
+	var pad := 32 if p.distance_to(_project(_chart.coast.initial)) < 50 else 20
+	var dx := (mark.size.x / 2 + pad) * (-1 if p.x < size.x / 2 else 1)
+	var dy := (mark.size.y / 2 + pad) * (-1 if p.y < size.y / 2 else 1)
+	var x := Vector2(dx, 0)
+	var y := Vector2(0, dy)
+	var path: Dictionary = _chart.traces[0]
+	var i: int = path.points.bsearch_custom(_chart.markers[mark.name], func(a, b): return a.time_s < b.time_s)
+	var delta := Vector2.ZERO
+	if path.screen.size() >= 2:
+		i = clampi(i, 1, path.screen.size() - 1)
+		delta = path.screen[i] - path.screen[i - 1]
+	var horizontal := absf(delta.x) > absf(delta.y)
+	var offsets := [y, -y, x, -x] if horizontal else [x, -x, y, -y]
+	for offset in offsets:
+		var corner := (p + Vector2(offset) - mark.size / 2).round()
+		var rect := Rect2(corner.clamp(Vector2.ONE * 10, size - mark.size - Vector2.ONE * 10), mark.size)
+		if not blocked.any(func(box): return rect.intersects(box)):
+			return rect.position
+	var rows := [p.y]
+	for box in blocked:
+		rows.append(box.position.y - mark.size.y / 2)
+		rows.append(box.end.y + mark.size.y / 2)
+	var best := Vector2.ZERO
+	var score := INF
+	for column in [p.x + dx, p.x, p.x - dx]:
+		for row in rows:
+			var corner := (Vector2(column, row) - mark.size / 2).round()
+			var top := corner.clamp(Vector2.ONE * 10, size - mark.size - Vector2.ONE * 10)
+			var rect := Rect2(top, mark.size)
+			var distance := p.distance_squared_to(rect.get_center())
+			if distance < score and not blocked.any(func(box): return rect.intersects(box)):
+				best = top
+				score = distance
+	return best
+
+
+func _reading_rect(width: float) -> Rect2:
+	# The reading is normally in the lower right. Keep it clear of the
+	# ship and all selectable markers as the plot pans underneath it.
+	var boxes := [Rect2(_project(_chart.coast.initial), Vector2.ZERO).grow(28)]
+	for mark in _marks.values():
+		if mark.visible:
+			boxes.append(mark.get_rect().grow(6))
+			boxes.append(Rect2(mark.point, Vector2.ZERO).grow(18))
+	for y in range(int(size.y) - 52, 10, -48):
+		var box := Rect2(size.x - width - 14, y, width, 38)
+		if not boxes.any(func(r): return box.intersects(r)):
+			return box
+	return Rect2(14, 14, width, 38)
+
+
+func _draw() -> void:
+	if not _available():
+		return
+	var focus := ""
+	var hover := ""
+	var ship := _project(_chart.coast.initial)
+	for id in ORDER:
+		var mark: Mark = _marks[id]
+		if not mark.visible or not _chart.markers.has(id):
+			continue
+		if mark.has_focus():
+			focus = id
+		if mark.is_hovered():
+			hover = id
+		var tint: Color = Titles.COLORS[id]
+		var r := mark.get_rect()
+		var end := mark.point.clamp(r.position, r.end)
+		var near := mark.point.distance_to(ship) < 25
+		var start := ship + ship.direction_to(end) * 23 if near else mark.point
+		draw_line(start, end, UI.DARK, 3.5, true)
+		draw_line(start, end, tint, 1.5, true)
+		if mark.outside:
+			var tip := _project(_chart.markers[id])
+			var side := start.direction_to(tip)
+			var wing := side.orthogonal() * 6
+			draw_colored_polygon(PackedVector2Array([start + side * 5, start - side * 5 + wing, start - side * 5 - wing]), tint)
+		elif not near:
+			draw_circle(mark.point, 6, UI.DARK)
+			draw_circle(mark.point, 4, tint)
+	var selected := event_at_pin()
+	var key := focus if focus else (hover if hover else selected)
+	if key and _marks[key].visible and _chart.markers.has(key):
+		var row: Dictionary = _chart.markers[key]
+		var reading: String = Titles.NAMES[key] + "    " + Titles.delay(row.time_s) + "    ·    " + Titles.distance(row.altitude_m)
+		if key == selected:
+			reading += "    ·    Pinned"
+		var font := ThemeDB.fallback_font
+		var width := ceilf(font.get_string_size(reading, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) + 32
+		var panel := _reading_rect(width)
+		draw_style_box(UI.box(INK, 8, UI.EDGE), panel)
+		draw_string(font, panel.position + Vector2(16, 25), reading, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UI.TEXT)

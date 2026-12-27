@@ -13,6 +13,12 @@ const LABEL_AREA := Rect2(285,113,710,302)
 const MARKER_PAD := 12.0 # Pin radius plus two pixels.
 const LABEL_GAP := 6.0
 var chart
+# Only the expanded sandbox provides its own selectable event captions.
+var compact_events := false:
+	set(value):
+		if value != compact_events:
+			compact_events = value
+			queue_redraw()
 
 
 func _draw() -> void:
@@ -32,8 +38,11 @@ func _draw() -> void:
 		var p: Vector2 = chart.project(chart.traces[i].coast.initial)
 		if clip.grow(-8.0).has_point(p):
 			_diamond(p,SIBLING,5.7)
-	_marks()
+	if not compact_events:
+		_marks()
 	var here: Vector2 = chart.project(chart.coast.initial)
+	if compact_events:
+		_probe(clip,here)
 	if clip.grow(-8.0).has_point(here):
 		var direction := Vector2.UP
 		if trace.screen.size()>1:
@@ -45,16 +54,30 @@ func _draw() -> void:
 				delta.x += signf(here.x-next.x)*TAU*chart._scale*chart.zoom
 			if not delta.is_zero_approx():
 				direction = delta.normalized()
-		draw_circle(here,13,Color("65f6cd33"))
+		if compact_events:
+			draw_circle(here,12.5,Color("07131fdb"))
+			draw_arc(here,12.5,0,TAU,48,UI.SEA,1.1,true)
+		else:
+			draw_circle(here,13,Color("65f6cd33"))
 		_arrow(here,direction,UI.TEXT,8.3)
+	if not compact_events:
+		_probe(clip,here)
+	_scale_bar()
+
+
+func _probe(clip: Rect2, here: Vector2) -> void:
 	if not chart.probe.is_empty():
 		var marker: Vector2 = chart.project(chart.probe)
 		if clip.grow(-6.0).has_point(marker):
+			# A vertical trajectory may collapse onto the ship on Ground
+			# track. Keep the arrow visible inside the selection.
+			if compact_events and marker.distance_to(here) < 4.0:
+				draw_arc(here,15.5,0.0,TAU,48,UI.SUN,1.6,true)
+				return
 			draw_circle(marker,10,Color("ffba6188"))
 			draw_circle(marker,8,UI.DARK)
 			draw_arc(marker,7,0.0,TAU,32,UI.SUN,1.9,true)
 			draw_circle(marker,3,UI.SUN)
-	_scale_bar()
 
 
 func _route(trace: Dictionary, index: int) -> void:
@@ -64,6 +87,7 @@ func _route(trace: Dictionary, index: int) -> void:
 	var age := 0.0
 	var segment := PackedVector2Array()
 	var arrows := []
+	var spacing := 224.0 if compact_events else 138.0
 	var paint := Color.TRANSPARENT
 	for i in range(1,projected.size()):
 		var a := projected[i-1]
@@ -93,20 +117,36 @@ func _route(trace: Dictionary, index: int) -> void:
 			segment.append(a)
 		segment.append(b)
 		age += a.distance_to(b)
-		if current and not hidden and age>138.0 and chart.PLOT.grow(-7.0).has_point(b):
+		if current and not hidden and age>spacing and chart.PLOT.grow(-7.0).has_point(b):
 			arrows.append([b,(b-a).normalized(),tint])
 			age = 0.0
 	_stroke(segment,paint,current)
 	for arrow in arrows:
-		_arrow(arrow[0],arrow[1],arrow[2],5.0)
+		if compact_events:
+			_chevron(arrow[0],arrow[1],arrow[2])
+		else:
+			_arrow(arrow[0],arrow[1],arrow[2],5.0)
 
 
 func _stroke(points: PackedVector2Array, tint: Color, primary: bool) -> void:
 	if points.size()<2:
 		return
+	if compact_events:
+		if primary:
+			draw_polyline(points,Color("031020bb"),3.1,true)
+		draw_polyline(points,tint,1.5 if primary else 1.0,true)
+		return
 	if primary:
 		draw_polyline(points,Color("031020b0"),4.9,true)
 	draw_polyline(points,tint,2.4 if primary else 1.65,true)
+
+
+func _chevron(at: Vector2, dir: Vector2, tint: Color) -> void:
+	var wing := dir.orthogonal()*3.3
+	var rear := at-dir*2.8
+	var mark := PackedVector2Array([rear+wing,at+dir*2.8,rear-wing])
+	draw_polyline(mark,UI.DARK,3.0,true)
+	draw_polyline(mark,tint,1.4,true)
 
 
 func _arrow(at: Vector2, dir: Vector2, tint: Color, radius: float) -> void:
