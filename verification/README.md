@@ -14,6 +14,7 @@ python3 -B verification/run.py
 python3 -B verification/run.py --all
 python3 -B verification/run.py --all --prove
 python3 -B verification/run.py --only propellant --only meter_mutation
+python3 -B verification/run.py --only authority --only inertia --only wheels
 python3 -B verification/run.py --only review
 python3 -B verification/run.py --only solver
 ```
@@ -22,9 +23,9 @@ Use `python3 tools/dev.py proof` with the same options. `--list` shows check nam
 
 | Selection | What runs |
 | --- | --- |
-| Default | `claims`, `coast`, `staging`, `propellant` and `meter_mutation` use disposable databases and copies of the game core. |
+| Default | `claims`, `coast`, `staging`, `propellant`, `meter_mutation`, `authority`, `inertia` and `wheels` use disposable databases and copies of the game core. |
 | `--all` | Adds `berthing`, `editor_history` and `review`. Each runs a positive replay and checks the exact counterexample from a deliberately broken version. |
-| `--only NAME` | Runs the named check. Coast and staging include their controls. For a focused propellant run, select `meter_mutation` separately to include the damaged meter. |
+| `--only NAME` | Runs the named check. Coast, staging, authority, inertia and wheels include their controls. For a focused propellant run, select `meter_mutation` separately to include the damaged meter. |
 | `--prove` | Adds all six SMT-LIB files to any selection. Use `--only solver` to run those files alone. |
 
 Only the solver needs a local Z3 executable or library. No software is downloaded. Use `python3 -B verification/solver.py --z3 EXECUTABLE` or `--library LIBZ3` to choose a trusted installation explicitly. A repeated or empty path exits 2 before solver discovery. Omit both selectors to search for the CLI and then the shared library. For just the review replay and its own SMT model, use `python3 -B verification/review/check.py --prove --json`.
@@ -40,6 +41,9 @@ The JSON report lists the selected checks, their evidence, relevant versions and
 | [Losing propellant at cutoff](propellant/README.md) | Five real-number lemmas cover debits, constant-rate cutoffs, a shrinking bracket, shared oxidizer and a given partition. | Compare actual tank balances and staged flights with rational arithmetic and a separately integrated spool curve. | Replace addition by assignment in a disposable copy. Require the exact lost 0.3125 kg from the tie case. |
 | [Nested stage separation](staging/README.md) | Three induction obligations for the nearest live ancestor, exclusive transfer and preservation of onboard stock. | Compare ordered cuts with graph components on every labelled rooted tree through six parts, then stage and reload three real designs. | Omit a tank or copy a dry collar. Check both the saved part identities and the rejection of a broken range. |
 | [Unpowered flight](coast/README.md) | Central gravity flow, an area identity and exact elliptic transfer under the stated assumptions. | Compare live craft and map with a separate high-precision Cartesian integration. Restore before each new observation. | Reverse a velocity to preserve energy but change angular momentum. Check a finite step where energy really changes. |
+| [Control handoffs](authority/README.md) | Explore 17 states and 108 requests in a controller model. | Check 39 observations across five live flight routes. | Release ascent control before rejecting a bad pitch. |
+| [Mass and inertia](inertia/README.md) | Sum the second moments of tilted cylinders about the current mass centre. | Check 25 bench and flight readings through staging and restore. | Omit the Drum's parallel-axis contribution to Ixx. |
+| [Wheel impulses](wheels/README.md) | Compare stored and body momentum in a common inertial frame. | Check saturation, jet torque, release and mixed commands at three rates. | Reverse the body's reaction and the drive direction separately. Require both first-tick witnesses. |
 | [One-sided release](berthing/README.md) | Exhaust 90 states of a serialized model with two tugs, two collars and one saved configuration. | Compare four production traces over 108 commands, including 40 unchanged rejections and 16 exact restores. | Change only the issuing pilot's control owner on release in the model. |
 | [Lost redo after rejection](editor_history/README.md) | Explore two-part draft histories through depth five. | Check 1,511 edges and 76 extra journey steps against the editor's public history operations. | Clear redo on a rejected attachment in a temporary game copy. |
 | [Mixing review attempts](review/README.md) | Four properties cover receipt counts, exact completion, invalidation and stale identity under distinct attempts. | Compare 32,750 transitions with the Python decision function using synthetic receipts. Vary one field at a time in 24 separate identity probes. | Ignore the attempt ID to accept a late self-test. A separate solver witness shows the risk of reusing an ID. |
@@ -59,13 +63,17 @@ python3 -B verification/staging/check.py --mutant drop
 python3 -B verification/staging/check.py --mutant copy
 python3 -B verification/coast/test_check.py
 python3 -B verification/coast/check.py --mutant
+python3 -B verification/authority/check.py --mutant
+python3 -B verification/inertia/check.py --drop-axis
+python3 -B verification/wheels/check.py --mutant reaction
+python3 -B verification/wheels/check.py --mutant drive
 python3 -B verification/berthing/check.py --mutant
 python3 -B verification/editor_history/check.py --mutant
 python3 -B verification/review/check.py --mutant
 python3 -B verification/solver.py
 ```
 
-Each standalone `--mutant` command should exit 1 on its specific witness. An unrelated script error does not count.
+Each standalone `--mutant` or `--drop-axis` command should exit 1 on its specific witness. An unrelated script error does not count.
 
 * The meter must identify `tie.used_kg`, 0.78125 kg expected and 0.46875 kg observed.
 * Staging should identify zero copies of part 5 and two copies of part 4 in separate runs.
