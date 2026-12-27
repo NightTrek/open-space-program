@@ -8,5 +8,11 @@
     "tools/journey_card.py",
     "tools/test_journey_card.py"
   ],
-  "accept": "Offer a readable report and stable JSON, exact focused commands and a clear unknown-suite message. Include a multi-process save journey, a rendered-only observation and a case with no domain mapping. Show when the evidence is only planned. Never claim a test passed based on its declaration."
+  "accept": "Offer a readable report and stable JSON, exact focused commands and a clear unknown-suite message. Include a multi-process save journey, a rendered-only observation and a case with no domain mapping. Show when the evidence is only planned. Never claim a test passed based on its declaration.",
+  "status": "done",
+  "evidence": {
+    "revision": "38bc2df3178a383b095c62632a92b9a62871294d",
+    "command": "python3 -B tools/test_journey_card.py",
+    "result": "All nine journey card tests passed. The bench card covers the distinct cold workload process. Planner output does not certify execution."
+  }
 }

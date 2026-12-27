@@ -22,6 +22,7 @@ Each record describes a working example or an optional aid. No proposed restrict
 
 | Change | Record | Human decision |
 | --- | --- | --- |
+| Optional reviewer roles, work packets, fresh evidence, checks, claim rehearsal and CI cost experiments | [Review evidence and parallel work](proposals/review-practice.md) | Pending |
 | Vehicle dynamics and contact diagnostics | [Flight](proposals/dynamics.md) | Pending |
 | Editable hardware and reference designs | [Shipyard](proposals/hangar.md) | Pending |
 | Camera and rendering assumptions | [Flight art](proposals/scenery.md) | Pending |

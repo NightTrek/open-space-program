@@ -4,17 +4,32 @@ An equation, a search over a finite set and a flight of the game answer differen
 
 ## Run locally
 
-From a trusted checkout, run these optional checks with Python 3.10+ and the repository's Godot editor. Use `GODOT` for a non-default executable.
+From the root of a trusted checkout, use Python 3.10+ for these optional checks. Game replays need the repository's Godot editor. Set `GODOT` for a non-default executable. The claims and review checks need only Python.
 
 ```sh
 python3 -B verification/test_run.py
+python3 -B verification/test_replays.py
+python3 -B verification/run.py --list
 python3 -B verification/run.py
-python3 -B verification/run.py --prove
+python3 -B verification/run.py --all
+python3 -B verification/run.py --all --prove
+python3 -B verification/run.py --only propellant --only meter_mutation
+python3 -B verification/run.py --only review
+python3 -B verification/run.py --only solver
 ```
 
-The second command uses disposable databases and a temporary copy of the game core. It needs no solver. The third also checks all five specified SMT-LIB files with a local Z3 executable or library. No software is downloaded. A missing solver fails a requested proof run. Use `python3 verification/solver.py --z3 EXECUTABLE` or `--library LIBZ3` to choose a trusted installation explicitly.
+Use `python3 tools/dev.py proof` with the same options. `--list` shows check names and local commands without starting any trials. Repeat `--only` to combine checks. Each selected check runs once in catalogue order.
 
-The JSON report lists the Python, SQLite and Godot versions, independent checks, deliberate failure controls and whether a solver was requested. Each check has a status. A failed check exits nonzero after the other independent checks run. Inspect failures with the underlying commands below. The summary omits raw process output. Review it before sharing.
+| Selection | What runs |
+| --- | --- |
+| Default | `claims`, `coast`, `staging`, `propellant` and `meter_mutation` use disposable databases and copies of the game core. |
+| `--all` | Adds `berthing`, `editor_history` and `review`. Each runs a positive replay and checks the exact counterexample from a deliberately broken version. |
+| `--only NAME` | Runs the named check. Coast and staging include their controls. For a focused propellant run, select `meter_mutation` separately to include the damaged meter. |
+| `--prove` | Adds all six SMT-LIB files to any selection. Use `--only solver` to run those files alone. |
+
+Only the solver needs a local Z3 executable or library. No software is downloaded. Use `python3 -B verification/solver.py --z3 EXECUTABLE` or `--library LIBZ3` to choose a trusted installation explicitly. A repeated or empty path exits 2 before solver discovery. Omit both selectors to search for the CLI and then the shared library. For just the review replay and its own SMT model, use `python3 -B verification/review/check.py --prove --json`.
+
+The JSON report lists the selected checks, their evidence, relevant versions and whether a solver was requested. If one fails, the runner completes the other independent checks and exits 1. Run the failed check’s `commands` locally for details. The summary includes the invalid field or process exit code when available. It rejects unexpected report fields and unrecognized tool banners, omits raw logs and summarizes unfamiliar SQLite integrity errors. Review it before sharing.
 
 ### What these experiments cover
 
@@ -25,8 +40,11 @@ The JSON report lists the Python, SQLite and Godot versions, independent checks,
 | [Losing propellant at cutoff](propellant/README.md) | Five real-number lemmas cover debits, constant-rate cutoffs, a shrinking bracket, shared oxidizer and a given partition. | Compare actual tank balances and staged flights with rational arithmetic and a separately integrated spool curve. | Replace addition by assignment in a disposable copy. Require the exact lost 0.3125 kg from the tie case. |
 | [Nested stage separation](staging/README.md) | Three induction obligations for the nearest live ancestor, exclusive transfer and preservation of onboard stock. | Compare ordered cuts with graph components on every labelled rooted tree through six parts, then stage and reload three real designs. | Omit a tank or copy a dry collar. Check both the saved part identities and the rejection of a broken range. |
 | [Unpowered flight](coast/README.md) | Central gravity flow, an area identity and exact elliptic transfer under the stated assumptions. | Compare live craft and map with a separate high-precision Cartesian integration. Restore before each new observation. | Reverse a velocity to preserve energy but change angular momentum. Check a finite step where energy really changes. |
+| [One-sided release](berthing/README.md) | Exhaust 90 states of a serialized model with two tugs, two collars and one saved configuration. | Compare four production traces over 108 commands, including 40 unchanged rejections and 16 exact restores. | Change only the issuing pilot's control owner on release in the model. |
+| [Lost redo after rejection](editor_history/README.md) | Explore two-part draft histories through depth five. | Check 1,511 edges and 76 extra journey steps against the editor's public history operations. | Clear redo on a rejected attachment in a temporary game copy. |
+| [Mixing review attempts](review/README.md) | Four properties cover receipt counts, exact completion, invalidation and stale identity under distinct attempts. | Compare 32,750 transitions with the Python decision function using synthetic receipts. Vary one field at a time in 24 separate identity probes. | Ignore the attempt ID to accept a late self-test. A separate solver witness shows the risk of reusing an ID. |
 
-The five solver files contain sixteen properties and ten separate witnesses or feasibility checks. The report checks each expected model, solver name, obligation and answer. A repeated JSON key, a nonfinite value, a failure status or a missing group of observations also invalidates the run. The proof files are executable specifications of a model. Reviewing the model and its correspondence to the game is still necessary.
+The six solver files contain 20 properties and 12 separate witnesses or feasibility checks. Fifteen properties first require a feasible case, making 47 solver answers in all. The runner checks every model, solver version, obligation and answer. It also checks the fixture counts, ownership traces, coast ticks, error measurements and counterexamples in each experiment's report. A repeated JSON key, nonfinite value, unexpected failure or missing required field in these reports invalidates the run. For the analytic circle the adapter can recompute the existing scaled allowances. For aggregate propellant peaks it checks the largest existing 64-ulp allowance in each fixed fixture and unit. Only the standalone checkers have the per-observation inputs to apply tighter local allowances or evaluate position and velocity at each solved tick. Review the underlying comparisons in each checker and the expectations in `run.py`, `replays.py` or `solver.py` when changing a fixture.
 
 These models leave important questions open. They do not prove Python, SQLite isolation, filesystem durability, Z3 itself, GDScript execution or general floating-point error bounds. A real-number identity for a partition does not prove that the correct parts were assigned to it.
 
@@ -41,10 +59,22 @@ python3 -B verification/staging/check.py --mutant drop
 python3 -B verification/staging/check.py --mutant copy
 python3 -B verification/coast/test_check.py
 python3 -B verification/coast/check.py --mutant
+python3 -B verification/berthing/check.py --mutant
+python3 -B verification/editor_history/check.py --mutant
+python3 -B verification/review/check.py --mutant
 python3 -B verification/solver.py
 ```
 
-The four standalone `--mutant` commands should each exit 1 on their specific witness. The meter must identify `tie.used_kg`, 0.78125 kg expected and 0.46875 kg observed. Staging should identify zero copies of part 5 and two copies of part 4 in separate runs. Coast should identify a 4,096 m/s difference in the signed velocity at a quarter turn. An unrelated script error does not count. The solver adapter checks each obligation's identity, order and complete answer sequence. Unknown, contradictory, missing or extra results fail the comparison. The solver input and checking code are reviewed source. Do not execute code or solver expressions supplied by an issue comment.
+Each standalone `--mutant` command should exit 1 on its specific witness. An unrelated script error does not count.
+
+* The meter must identify `tie.used_kg`, 0.78125 kg expected and 0.46875 kg observed.
+* Staging should identify zero copies of part 5 and two copies of part 4 in separate runs.
+* Coast should identify a 4,096 m/s difference in the signed velocity at a quarter turn.
+* Berthing reports `nonreciprocal endpoints` after pairing launch 1 with collar 6, contact and release by launch 1.
+* Editor history reports `root child undo bad_socket.can_redo expected True, observed False`.
+* Review reports `mixed attempts appeared complete` after retry headless and rendered passes combine with the original attempt's production self-test.
+
+The solver adapter checks each obligation's identity, order and complete answer sequence. Unknown, contradictory, missing or extra results fail the comparison. The solver input and checking code are reviewed source. Do not execute code or solver expressions supplied by an issue comment.
 
 ### Numerical comparisons
 
@@ -59,7 +89,7 @@ The [coast transition study](coast/README.md#solver-transition-study) reports nu
 | Rigid assemblies | What happens to momentum, energy and coupled systems beyond the proved partition? | [#42](https://github.com/NightTrek/open-space-program/issues/42) |
 | Orbital propagation | Can the elliptic transition be improved without invalidating old coast anchors? | [#43](https://github.com/NightTrek/open-space-program/issues/43) and [#54](https://github.com/NightTrek/open-space-program/issues/54) |
 | Persistence | What survives interruption between validation, backup and replacement? | [#44](https://github.com/NightTrek/open-space-program/issues/44) |
-| Berthing | Are port pairings exclusive and reciprocal after rejected commands and retries? | [#45](https://github.com/NightTrek/open-space-program/issues/45) |
+| Berthing | Do exclusive, reciprocal pairings survive beyond the fixed hardware and serialized commands in the model? | [#45](https://github.com/NightTrek/open-space-program/issues/45) |
 | Time and focus | Are identical control schedules and restored craft equivalent at common solved ticks? | [#34](https://github.com/NightTrek/open-space-program/issues/34) and [#36](https://github.com/NightTrek/open-space-program/issues/36) |
 | Interface | Can keyboard focus leak through a modal and command a live vessel? | [#46](https://github.com/NightTrek/open-space-program/issues/46) |
 | World measurements | Do coordinates, elapsed time, atmosphere samples and control inputs refer to the same body and epoch? | [#50](https://github.com/NightTrek/open-space-program/issues/50) |

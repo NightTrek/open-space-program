@@ -1,0 +1,4 @@
+interface:
+  display_name: "Investigate a failing journey"
+  short_description: "Isolate the first unexpected event or tick"
+  default_prompt: "Use $orbit-investigate to find the first divergence, test competing explanations and give the smallest safe reproduction."

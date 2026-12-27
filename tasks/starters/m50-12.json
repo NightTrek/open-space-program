@@ -7,5 +7,11 @@
   "paths": [
     "verification/berthing"
   ],
-  "accept": "Define legal transitions and prove or exhaustively bound reciprocal ownership, exclusive endpoints and lossless rejected commands. Include one deliberate asymmetric update, give its shortest counterexample, and map model state to real port IDs across a checkpoint. State bounds, excluded physics and reproduction commands."
+  "accept": "Define legal transitions and prove or exhaustively bound reciprocal ownership, exclusive endpoints and lossless rejected commands. Include one deliberate asymmetric update, give its shortest counterexample, and map model state to real port IDs across a checkpoint. State bounds, excluded physics and reproduction commands.",
+  "status": "done",
+  "evidence": {
+    "revision": "38bc2df3178a383b095c62632a92b9a62871294d",
+    "command": "python3 -B verification/berthing/check.py",
+    "result": "The model covered 90 states and 1,660 transitions. The production replay agreed on 108 commands, including 40 unchanged rejections and 16 restores. Integration tests also reject Boolean identifiers."
+  }
 }

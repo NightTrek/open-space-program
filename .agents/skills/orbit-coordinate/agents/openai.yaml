@@ -1,0 +1,4 @@
+interface:
+  display_name: "Coordinate parallel work"
+  short_description: "Split ownership and reconcile stale requests"
+  default_prompt: "Use $orbit-coordinate to prepare work packets, map conflicts and draft a public-safe handoff without posting it."

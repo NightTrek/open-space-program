@@ -7,5 +7,11 @@
   "paths": [
     "docs/playtests/first-launch"
   ],
-  "accept": "Publish the revision, a concise route tied to visible control names, original cropped game captures and one proposed interaction improvement with a repeatable check. Distinguish your own observations from measured playtest data. Use the existing sandbox as the source. Keep future campaigns and other games’ screens out of the design."
+  "accept": "Publish the revision, a concise route tied to visible control names, original cropped game captures and one proposed interaction improvement with a repeatable check. Distinguish your own observations from measured playtest data. Use the existing sandbox as the source. Keep future campaigns and other games’ screens out of the design.",
+  "status": "done",
+  "evidence": {
+    "revision": "38bc2df3178a383b095c62632a92b9a62871294d",
+    "command": "godot --path .",
+    "result": "The Spire field notes include four original captures, explain the 1× launch clock and compare the paused state across a restart. Follow docs/playtests/first-launch/README.md in a disposable profile."
+  }
 }

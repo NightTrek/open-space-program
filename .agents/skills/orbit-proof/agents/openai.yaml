@@ -1,0 +1,4 @@
+interface:
+  display_name: "Challenge a verification claim"
+  short_description: "Trace an invariant to an independent witness"
+  default_prompt: "Use $orbit-proof to test this invariant against a positive witness, an expected counterexample and the real observation adapter."

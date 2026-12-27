@@ -1,0 +1,21 @@
+{
+  "id": "M59-02",
+  "title": "Exercise the review process against stale and incomplete test evidence",
+  "issue": 100,
+  "goal": "QA-02",
+  "needs": [
+    "M53-01"
+  ],
+  "paths": [
+    "tools/review_evidence",
+    "tools/test_review_evidence.py",
+    "verification/review"
+  ],
+  "accept": "Show a positive control, concrete counterexamples, bounded replay and a solver-backed property with assumptions and explicit non-goals. Keep raw logs private. Do not approve, push or merge from this tool.",
+  "status": "done",
+  "evidence": {
+    "revision": "ff5a20430d959908f4c2f0f4486a36cfd83fa852",
+    "command": "python3 -B tools/test_review_evidence.py && python3 -B verification/review/test_review.py && python3 -B verification/review/check.py --prove --json",
+    "result": "All 33 tests passed. The bounded model checked 1,750 states, 32,750 transitions and 24 single-field identity probes. Ten solver answers included feasibility checks and retry counterexamples. A ZIP content check alone confers no approval."
+  }
+}

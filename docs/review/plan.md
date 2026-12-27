@@ -1,0 +1,77 @@
+# Plan a review from a trusted checkout
+
+Use the optional planner to find a first test, the owners of a changed contract and gaps to investigate. A successful command means the plan was built. It runs no tests and grants no approval.
+
+```sh
+python3 tools/dev.py review
+python3 tools/dev.py review --base origin/main --head HEAD
+python3 tools/dev.py review --base origin/main --head HEAD --exact --json
+python3 tools/dev.py review --task M50-01 --path tests/rigid/clock_partitions.gd
+python3 tools/dev.py review --path core/rigid/propulsion.gd --path tools/work/claims.py
+```
+
+- Review the original committed objects even when a local `git replace` overlay exists. This keeps revision comparisons consistent with `full`. With no revisions, compare HEAD to the index and the index to the working tree. Include untracked files that Git does not ignore. An unstaged reversal leaves the staged change visible. Use `--base` alone to start the index comparison at another commit. Git hooks can set `GIT_INDEX_FILE`. A gap calls out that alternate index without printing its path. Compare from a clean shell when it was inherited by mistake.
+- With both revisions, compare their merge base to the head, as in a pull request. Use `--exact` for the two named trees. Both commits must be available locally. Run the planner on trusted tooling and point `--head` at the candidate. The planner reads Git data without checking out the candidate.
+- In a source archive, use `--path` with repository-relative names, including proposed or deleted files. Repeat it or supply multiple names. This mode needs no Git and has no earlier test declarations to compare. Revision and working tree comparisons require the checkout’s own `.git` entry, even inside another repository.
+- `--task` highlights paths outside an assignment. A Godot script sidecar such as `clock_partitions.gd.uid` keeps its own name in the diff and also contributes the script’s task and check suggestions. A path can appear in several historical tasks. Check [the conversation and current claims](../agent-coordination.md) before treating an overlap as active.
+
+## Review a sandbox change
+
+[The design title change](https://github.com/NightTrek/open-space-program/commit/21dadc0076a61c66c48a5a39ccc99125b30b15b7) made long and multiline names readable across several screens. With both commits available, try this comparison.
+
+```sh
+python3 tools/dev.py review --base e322157 --head 21dadc0 --task M52-01
+```
+
+Using the map at `31fbe8d`, the 11 changed paths reach interface, range and sandbox. The task record itself falls outside its declared paths. Review that edit alongside [UI-01](../08-engine.md#ui-01--operating-under-pressure). Read the [title test](../../tests/sandbox/centre/titles.gd) and check that display formatting preserves the original name through save and restore. Inspect the flight controls for clipped text. On a reviewed build, start with the following commands. The last one needs a display.
+
+```sh
+python3 tools/check.py --suite centre_titles
+python3 tools/check.py --suite flyline_ui
+python3 tools/check.py --rendered --suite flyline_ui
+```
+
+## Trace a shared colour change to docking
+
+[PR #95](https://github.com/NightTrek/open-space-program/pull/95) at `88c53cc` exposed a failure in `BERTH_UI.band.ports.1`. The [docking collar chooser](../../client/berthing/ports.gd) uses the common palette. The [rendered test](../../tests/berthing_ui.gd) samples light, dark and distinct colours in the right side of the frame. The headless run skips that sample.
+
+```sh
+python3 tools/dev.py review --path client/program/palette.gd
+python3 tools/check.py --rendered --suite berthing_ui
+```
+
+Inspect `berth_ports.png` in the focused report’s image folder. For overlapping attempts, give each run a distinct `--report` path. Match the PNG’s SHA-256 to its screenshot entry in that report. A previous capture can remain in a reused folder after an interrupted attempt. The planner keeps this observed regression alongside static references and checks that the [suite still declares the case](../../tests/suites/engineering/berthing_ui.json). If the case disappears, look for replacement coverage.
+
+## Read the evidence gaps
+
+`--json` gives the resolved revisions, individual changes and distinct paths. Both sides of a detected move contribute to impact. The trusted [context map](../12-domains.md) supplies owners, downstream consumers and related suites. `focus` identifies the script and selection reason. Changed test declarations and scripts come first, followed by matching names, static references and a local example where needed. Dynamic loads and behavior inside a test still need inspection.
+
+Check phase order and capture filenames even when totals stay unchanged. Compare deleted phases, lower declared counts and removed captures with their replacements. An added suite on another branch needs review before its commands can be trusted. The planner uses the local [journey registry](../proposals/suites.md) for suggestions.
+
+Changes to the contributor commands suggest `python3 -B tools/test_dev.py` and `python3 tools/dev.py quick`. For edits to onboarding guides, agent prompts or the pull request template, start with `python3 -B tools/devtools/test_guide.py`. Read the resulting instructions as a new contributor would. A valid link can still point to the wrong example.
+
+## Reproduce a model failure
+
+The [Runway](../../core/flightline/runway.gd) handles both staging and docking. After the focused flightline test, check that releasing a locked pair changes both control owners from `locked` to `berthing` and keeps both reservations. The [docking replay](../../verification/berthing/README.md) also checks an intentionally one-sided release.
+
+```sh
+python3 tools/dev.py review --path core/flightline/runway.gd
+python3 -B verification/berthing/test_model.py
+python3 tools/dev.py proof --only berthing
+```
+
+For [undo and redo](../../verification/editor_history/README.md), use `python3 tools/dev.py proof --only editor_history`. Both game replays require Godot. For [review evidence](../../verification/review/README.md), use `python3 tools/dev.py proof --only review`. Each replay checks the expected failure of its control. A different failure needs investigation. The broader optional `python3 tools/dev.py proof --all --prove` requires Godot and local Z3. Add `--list` to preview its commands.
+
+## Verify the integrated revision
+
+The [Linux workflow](../../.github/workflows/check.yml) uses software rendering and a fresh home for the production self-test. With Godot 4.7.2 on PATH, the plan gives these commands.
+
+```sh
+python3 tools/verify.py --phase-timeout 0
+xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 python3 tools/verify.py --rendered --phase-timeout 0
+python3 tools/dev.py self-test
+```
+
+The last command runs `godot --headless -- --self-test` in a temporary profile. It checks for a successful exit, one `SELF-TEST PASS` line and no engine errors. Use `--log FILE` to keep an unshared log at a new path. Setting only `HOME` can still send startup logs and caches to inherited XDG paths. On a clean trusted commit, `python3 tools/dev.py full --plan` previews the optional isolated run. See [full verification](../10-verification.md) for the evidence to preserve.
+
+The report omits raw Git errors, branch labels and private claim data. Relative file names can still be sensitive. Inspect the output before sharing it and never evaluate it as a shell script. Run `python3 -B tools/test_review.py` for the offline examples.

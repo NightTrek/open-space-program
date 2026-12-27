@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify a player journey"
+  short_description: "Prove a user path and its saved effects"
+  default_prompt: "Use $orbit-verify to verify this sandbox journey from visible input through durable effects, including failures and modes."

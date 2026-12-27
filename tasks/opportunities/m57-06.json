@@ -7,5 +7,11 @@
   "paths": [
     "verification/editor_history"
   ],
-  "accept": "Give a finite state model, bounds and a counterexample to an intentionally broken history. Compare undo and redo after removal, rejected actions, direction changes and switching bays. Explain which history survives a checkpoint. Do not change the save format."
+  "accept": "Give a finite state model, bounds and a counterexample to an intentionally broken history. Compare undo and redo after removal, rejected actions, direction changes and switching bays. Explain which history survives a checkpoint. Do not change the save format.",
+  "status": "done",
+  "evidence": {
+    "revision": "38bc2df3178a383b095c62632a92b9a62871294d",
+    "command": "python3 -B verification/editor_history/check.py",
+    "result": "The history replay checked 648 paths and 1,511 transitions including 478 rejections, plus 76 journey steps. A deliberately broken redo failed on the expected rejected attachment."
+  }
 }

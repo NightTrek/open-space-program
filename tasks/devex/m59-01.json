@@ -1,0 +1,21 @@
+{
+  "id": "M59-01",
+  "title": "Make a change review reproducible from a trusted checkout",
+  "issue": 99,
+  "goal": "QA-02",
+  "needs": [
+    "M53-01"
+  ],
+  "paths": [
+    "tools/review",
+    "tools/test_review.py",
+    "docs/review"
+  ],
+  "accept": "Cover revision changes, staged and unstaged work, scope collisions, repeated input, unknown paths and private path redaction. Include a short readable result and machine-readable output, plus a review example using an actual sandbox change.",
+  "status": "done",
+  "evidence": {
+    "revision": "ff5a20430d959908f4c2f0f4486a36cfd83fa852",
+    "command": "python3 -B tools/test_review.py && python3 tools/dev.py review --base e322157 --head 21dadc0 --task M52-01 --json",
+    "result": "All 30 planner checks passed. The sandbox title example found 11 changed paths. The review distinguishes a script sidecar, lost or renamed evidence, lower check counts, and changes outside a task."
+  }
+}

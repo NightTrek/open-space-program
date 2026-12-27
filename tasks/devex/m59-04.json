@@ -1,0 +1,32 @@
+{
+  "id": "M59-04",
+  "title": "Publish an agent review and handoff playbook for the sandbox",
+  "issue": 102,
+  "goal": "QA-02",
+  "needs": [
+    "M52-01",
+    "M59-01",
+    "M59-02",
+    "M59-03"
+  ],
+  "paths": [
+    ".codex/agents",
+    ".agents/skills",
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+    "README.md",
+    ".github/pull_request_template.md",
+    "docs/agent-coordination.md",
+    "docs/developer-experience.md",
+    "docs/constraint-review.md",
+    "docs/proposals/review-practice.md",
+    "docs/10-verification.md"
+  ],
+  "accept": "Offer copyable, optional project-local instructions for review, investigation, verification and parallel work. Show how to prove a model, challenge a test and report gaps. Verify commands and links. Keep prescriptions reviewable, explicit and separate from any new mandate.",
+  "status": "done",
+  "evidence": {
+    "revision": "9105d31bf7af3f9b7215dc379c902de1277df29d",
+    "command": "python3 -B tools/devtools/test_guide.py",
+    "result": "Seven guide checks passed. Optional roles, source links, a real board and PR example, a comparison of paired run trees, and rollback options are documented. CI experiments remain pending human review."
+  }
+}
