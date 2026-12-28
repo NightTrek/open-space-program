@@ -1,0 +1,5 @@
+{
+  "suite": "flight_focus",
+  "script": "sandbox/flight_focus.gd",
+  "phases": [{"id": "flight_focus", "checks": 39}]
+}
