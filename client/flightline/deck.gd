@@ -358,7 +358,19 @@ func pause() -> void:
 	_pending_display = false
 	_goal = -1.0
 	rate = 0.0
-	if _held and session and session.line.active():
+	_release_keys()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and _held:
+		# The other window can receive key-up. Keep the chosen rate
+		# and any pending advance while releasing only our sticks.
+		_release_keys()
+		refresh()
+
+
+func _release_keys() -> void:
+	if _held and session and session.line.active() and session.line.control_owner() in ["manual", "detached"]:
 		for code in _held:
 			if _held[code] == session.line.active():
 				session.line.command(AXES[code][0], 0.0)
