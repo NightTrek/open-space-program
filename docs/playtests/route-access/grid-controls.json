@@ -1,0 +1,38 @@
+[
+  {
+    "fixture": "route_focus",
+    "index": 9,
+    "role": "button",
+    "name": "Selected. Row 2, column 3. Prograde. Total delta-v 2940.0827 m/s.: • 2940",
+    "description": "Depart after 40553947.776376 s. Coast from escape to sphere entry 8308277.931133 s. 5403.1663 m/s available. 2463.0836 m/s remaining. Two viable paths. Use Other path for Retrograde at 35325.3175 m/s.",
+    "focused": false,
+    "enabled": true
+  },
+  {
+    "fixture": "route_focus",
+    "index": 10,
+    "role": "button",
+    "name": "Row 2, column 4. Prograde. Total delta-v 2373.4439 m/s.: • 2373",
+    "description": "Depart after 40554000.796812 s. Coast from escape to sphere entry 8308277.931133 s. 5403.1663 m/s available. 3029.7224 m/s remaining. Two viable paths. Select this cell first. Use Other path for Retrograde at 35666.2436 m/s.",
+    "focused": true,
+    "enabled": true
+  },
+  {
+    "fixture": "route_sparse",
+    "index": 0,
+    "role": "button",
+    "name": "Row 1, column 1. Unavailable.: —",
+    "description": "No valid encounter for these times.",
+    "focused": false,
+    "enabled": false
+  },
+  {
+    "fixture": "route_sparse",
+    "index": 4,
+    "role": "button",
+    "name": "Selected. Row 1, column 5. Nearer velocity. Total delta-v 12648469.7693 m/s.: 12648470 ↑",
+    "description": "Depart after 253.639172 s. Coast from departure to sphere entry 1.000000 s. 5403.1663 m/s available. 12643066.6030 m/s short. One viable path.",
+    "focused": true,
+    "enabled": true
+  }
+]
