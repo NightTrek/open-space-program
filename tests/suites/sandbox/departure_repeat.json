@@ -1,0 +1,5 @@
+{
+  "suite": "departure_repeat",
+  "script": "sandbox/departure_repeat.gd",
+  "phases": [{"id": "departure_repeat", "checks": 88}]
+}
