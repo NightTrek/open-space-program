@@ -124,6 +124,10 @@ func _ready() -> void:
 	review.focus_entered.connect(queue_redraw)
 	review.focus_exited.connect(queue_redraw)
 	_picker_mount(_event, "Events", Rect2(942, 555, WIDTH, 34), _select_event)
+	_event.get_popup().visibility_changed.connect(_place_event_list)
+	_event.accessibility_description = "Enter opens the list. Pin an event without advancing time. Space controls the flight clock."
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		_event.get_theme_stylebox(state).content_margin_left = 8
 	_button("Plan", Rect2(942, 600, WIDTH, 41), "Plan burn   N", atlas.plan)
 	UI.paint(_buttons.Plan, UI.SEA, UI.DARK)
 	_ruler.name = "Ruler"
@@ -225,16 +229,45 @@ func destinations() -> void:
 		_picker.set_item_metadata(_picker.item_count - 1, i)
 
 
+# The screen edge can push a tall list back over the button. Releasing
+# the opening press there can select an event without any pointer motion.
+func _place_event_list() -> void:
+	var menu := _event.get_popup()
+	if not menu.visible or not menu.is_embedded():
+		return
+	var face := Rect2i(_event.get_global_rect())
+	if not Rect2i(menu.position, menu.size).intersects(face):
+		return
+	var space := Rect2i(get_viewport_rect())
+	if face.position.y - menu.size.y >= space.position.y:
+		menu.position.y = face.position.y - menu.size.y
+	elif face.position.x - menu.size.x >= space.position.x:
+		menu.position.x = face.position.x - menu.size.x
+
+
 func events() -> void:
+	# A pin can resample and reorder the marks. Carry only a deliberate
+	# choice on this forecast, never a row number or a rounded day.
+	var choice: Array = _event.get_selected_metadata() if _event.selected > 0 else []
+	var forecast = atlas.prediction()
+	var selected := 0
 	_event.clear()
 	_event.add_item("Inspect event   /   %d" % atlas.marks.size())
 	for mark in atlas.marks:
 		var copy: String = mark.get("title", Ink.CAPTIONS.get(mark.kind, mark.kind))
+		if mark.has("burn_index") and not mark.has("title") and forecast.burns.size() > 1:
+			copy += " %d" % (mark.burn_index + 1)
 		if mark.get("destination", ""):
 			copy += "  " + mark.destination.capitalize()
 		_event.add_item("%s   ·   %s" % [copy, Titles.delay(mark.time_s)])
+		var key := [forecast.get_instance_id(), mark.time_s, mark.kind,
+			mark.get("burn_index"), mark.get("title"), mark.get("destination")]
+		var row := _event.item_count - 1
+		_event.set_item_metadata(row, key)
+		if key == choice:
+			selected = row if selected == 0 else -1
 	_event.disabled = atlas.marks.is_empty()
-	_event.select(0)
+	_event.select(maxi(0, selected))
 
 
 func _select_event(index: int) -> void:
@@ -336,6 +369,9 @@ func _burn_actions(mode: String, busy: bool) -> void:
 func refresh() -> void:
 	if not atlas.ship or not _buttons:
 		return
+	# Now and small cursor moves can skip the resample entirely.
+	if _event.selected > 0 and (not atlas.pinned or atlas.cursor_s != atlas.marks[_event.selected - 1].time_s):
+		_event.select(0)
 	for i in _picker.item_count:
 		var item = _picker.get_item_metadata(i)
 		if (item is String and atlas.selects_body(item)) or (item is int and item == atlas.target_index):
