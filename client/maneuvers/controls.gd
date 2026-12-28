@@ -21,6 +21,12 @@ var nodes: OptionButton
 var peers: OptionButton
 var outcomes: OptionButton
 var _history := -1
+var _epoch_edit := {}
+# A saved time can be an exact integer beyond binary64's consecutive range.
+var _epoch_s: Variant = NAN
+var _epoch_label := ""
+var _epoch_loads := 0
+var _epoch_redo := false
 
 
 func _label(parent: Control, id: String, rect: Rect2, copy := "", px := 14, color := UI.SUB, right := false) -> Label:
@@ -113,7 +119,9 @@ func _burn(page: Control) -> void:
 		_label(page,"",Rect2(891,top,168,34),titles[i],15,tint)
 		var field := _field(page,IDS[i],Rect2(1062,top,190,34))
 		field.tooltip_text = hints[i]
-		field.text_changed.connect(func(_value): desk.field_changed())
+		if IDS[i]=="Epoch":
+			field.gui_input.connect(_watch_epoch)
+		field.text_changed.connect(_field_changed.bind(IDS[i]))
 		field.text_submitted.connect(func(_value): desk.apply())
 	_button(page,"Apply",Rect2(890,341,145,37),"Add burn",desk.apply,true)
 	_button(page,"Remove",Rect2(1043,341,105,37),"Remove",func():desk.send("remove",{"id":desk.selected_id}))
@@ -232,20 +240,106 @@ func horizon(seconds: float) -> void:
 	fields.Horizon.text = String.num(seconds,12)
 
 
+static func _long_integer(seconds: Variant) -> bool:
+	# At 2^53 a float can no longer distinguish adjacent whole seconds.
+	return seconds is int and absf(seconds)>=(1 << 53)
+
+
+static func epoch_text(seconds: Variant) -> String:
+	if _long_integer(seconds):
+		return str(seconds)
+	if seconds!=0.0 and absf(seconds)<0.005:
+		return String.num_scientific(seconds)
+	return String.num(seconds,12)
+
+
+static func _scheduled_time(seconds: Variant) -> String:
+	if _long_integer(seconds):
+		return "T+%s s"%str(seconds)
+	# Half a centisecond is the rounding boundary of both compact captions.
+	return "0 < T < 0.005 s" if seconds>0.0 and seconds<0.005 else "T+%.2f s"%seconds
+
+
+func _watch_epoch(event: InputEvent) -> void:
+	# A pilot can retype the same rounded decimal and press Add before
+	# text_changed arrives. Notice intermediate text without consuming input.
+	var field: LineEdit = fields.Epoch
+	if field.text!=_epoch_label or (event.is_action_pressed("ui_paste") and DisplayServer.clipboard_has()):
+		_epoch_label = ""
+	# A one-character replacement can leave no intermediate text at all.
+	elif event is InputEventKey and event.pressed and event.unicode>=32 and field.is_editing() \
+			and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed) \
+			and field.get_selected_text()==String.chr(event.unicode):
+		_epoch_label = ""
+
+
+func _loaded() -> void:
+	_epoch_loads -= 1
+
+
+func _field_changed(value: String, id: String) -> void:
+	if id=="Epoch":
+		# A late notification from before Add, or undo/redo between two
+		# identical loads, leaves the original value intact. Pasting that
+		# same text reports the edit before LineEdit changes its history.
+		var redo: bool = fields.Epoch.has_redo()
+		if _epoch_label and value==_epoch_label and (_epoch_loads or redo!=_epoch_redo):
+			_epoch_redo = redo
+			return
+		_epoch_label = ""
+	desk.field_changed()
+	_epoch_edit = desk.editing
+	_epoch_s = desk.editing.epoch_s
+
+
 func load_edit() -> void:
-	for i in IDS.size():
+	# A velocity handle updates the current row in place. Leave the time
+	# field alone, including unfinished input. A pick replaces the row and
+	# a timeline drag changes its epoch, even between identical labels.
+	if not is_same(_epoch_edit,desk.editing) or not is_same(_epoch_s,desk.editing.epoch_s):
+		_epoch_edit = desk.editing
+		_epoch_s = desk.editing.epoch_s
+		_epoch_label = epoch_text(_epoch_s)
+		fields.Epoch.text = _epoch_label
+		_epoch_redo = fields.Epoch.has_redo()
+		_epoch_loads += 1
+		_loaded.call_deferred()
+	for i in range(1,IDS.size()):
 		fields[IDS[i]].text = String.num(desk.editing[FIELDS[i]],12)
 
 
-func number(id: String) -> float:
+static func _integer_epoch(raw: String) -> Variant:
+	# is_valid_int checks syntax only. Keep the existing float parser for
+	# values outside the signed range instead of saturating them in to_int.
+	var parsed := raw.to_float()
+	var digits := raw.trim_prefix("-").trim_prefix("+").lstrip("0")
+	var limit := "9223372036854775808" if raw.begins_with("-") else "9223372036854775807"
+	if digits.length()>limit.length() or (digits.length()==limit.length() and digits>limit):
+		return parsed
+	# Preserve ordinary entries and signed zero. Only switch representation
+	# when parsing as a float would change the entered whole seconds.
+	if not digits or String.num(absf(parsed),0)==digits:
+		return parsed
+	return raw.to_int()
+
+
+func number(id: String) -> Variant:
 	var raw: String = fields[id].text.strip_edges()
+	if id=="Epoch":
+		if _epoch_label and fields.Epoch.text==_epoch_label:
+			return _epoch_s
+		# Godot also accepts an unfinished exponent such as 1e- as 1.
+		if raw.right(1) in ["e","E","+","-"]:
+			return NAN
+		if raw.is_valid_int():
+			return _integer_epoch(raw)
 	return raw.to_float() if raw.is_valid_float() else NAN
 
 
 func read_edit() -> Dictionary:
 	var row := {"id":desk.selected_id if desk.selected_id else "draft"}
 	for i in IDS.size():
-		var x := number(IDS[i])
+		var x: Variant = number(IDS[i])
 		if not is_finite(x):
 			return {}
 		row[FIELDS[i]] = x
@@ -267,7 +361,15 @@ func list_nodes() -> void:
 	var index := -1
 	for i in desk.reading.nodes.size():
 		var row: Dictionary = desk.reading.nodes[i]
-		nodes.add_item("Burn %02d    ·    T+%.2f s"%[i+1,row.epoch_s])
+		var when := _scheduled_time(row.epoch_s)
+		var caption := "Burn %02d    ·    %s"%[i+1,when]
+		if _long_integer(row.epoch_s):
+			nodes.add_item("#%02d · %s"%[i+1,when])
+			nodes.get_popup().set_item_tooltip(i,caption)
+		else:
+			nodes.add_item(caption)
+		if row.epoch_s>0.0 and row.epoch_s<0.005:
+			nodes.get_popup().set_item_tooltip(i,"T+%s s"%epoch_text(row.epoch_s))
 		if row.id==desk.selected_id:
 			index = i
 	if index<0:
@@ -426,7 +528,8 @@ func _guidance(r: Dictionary, active: bool) -> void:
 	if r.nodes:
 		var node: Dictionary = r.nodes.front()
 		var state := "Firing" if firing else ("Armed" if r.armed else "First scheduled")
-		first = "%s   ·   T+%.2f s   ·   %.3f m/s" % [state, node.epoch_s, _magnitude(node)]
+		var format := "%s · %s · %.3f m/s" if _long_integer(node.epoch_s) else "%s   ·   %s   ·   %.3f m/s"
+		first = format % [state, _scheduled_time(node.epoch_s), _magnitude(node)]
 	var arm := "Arm the scheduled burns only. Guidance takes control when time advances."
 	var next := "Arm schedule gives guidance control."
 	var page := "Target" if desk.solution else "Burn"

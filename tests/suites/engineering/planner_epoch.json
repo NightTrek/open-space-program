@@ -1,0 +1,10 @@
+{
+  "suite": "planner_epoch",
+  "script": "maneuvers/planner_epoch.gd",
+  "phases": [{"id": "planner_epoch", "checks": 173}],
+  "rendered": ["BURNUI.detail.epoch_draft", "BURNUI.detail.epoch_tiny"],
+  "screenshots": {
+    "BURNUI.png.epoch_draft": "maneuver_epoch_draft.png",
+    "BURNUI.png.epoch_tiny": "maneuver_epoch_tiny.png"
+  }
+}
