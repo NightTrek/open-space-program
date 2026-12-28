@@ -10,6 +10,8 @@ const TransferClock = preload("res://client/atlas/transfer_clock.gd")
 const Relative = preload("res://core/astrodynamics/relative.gd")
 const System = preload("res://core/astrodynamics/system.gd")
 const TABS := ["Orbit", "Target", "Transfer"]
+const REVIEW_KEYS := "Enter reviews the burns. Space resumes flight and clears the proposal."
+const REVIEW_HELP := "Inspect the proposed burns in the burn planner before changing the schedule"
 const WIDTH := 307.0
 const SLIDER := Rect2(31, 611, 862, 29)
 var atlas
@@ -29,6 +31,7 @@ var _orbit_note: Label
 var _captions: Array[Label] = []
 var _values: Array[Label] = []
 var _reading := {}
+var _review_primary := false
 
 
 func _button(id: String, rect: Rect2, label: String, callback: Callable, tip := "") -> Button:
@@ -117,8 +120,9 @@ func _ready() -> void:
 	add_child(_transfer_clock)
 	_button("Refine", Rect2(942, 472, 150, 35), "Fly rehearsal", atlas.refine,
 		"Test the burns on a copy of the ship and refine the trajectory. The live clock and fuel stay unchanged.")
-	_button("Review", Rect2(1100, 472, 150, 35), "Review burns", atlas.review,
-		"Inspect the proposed burns in the burn planner before changing the schedule")
+	var review := _button("Review", Rect2(1100, 472, 150, 35), "Review burns", atlas.review, REVIEW_HELP)
+	review.focus_entered.connect(queue_redraw)
+	review.focus_exited.connect(queue_redraw)
 	_picker_mount(_event, "Events", Rect2(942, 555, WIDTH, 34), _select_event)
 	_button("Plan", Rect2(942, 600, WIDTH, 41), "Plan burn   N", atlas.plan)
 	UI.paint(_buttons.Plan, UI.SEA, UI.DARK)
@@ -285,6 +289,50 @@ func focus_gravity() -> void:
 		_buttons.Gravity.grab_focus()
 
 
+func _burn_actions(mode: String, busy: bool) -> void:
+	var review: Button = _buttons.Review
+	var plan: Button = _buttons.Plan
+	plan.disabled = atlas.reading.is_empty()
+	review.disabled = not atlas.solution or busy or plan.disabled
+	var offer := section == "Transfer" and not review.disabled
+	# Pointer previews refresh often. Rebuild the button faces only on a change of action.
+	if offer != _review_primary:
+		_review_primary = offer
+		UI.paint(review, UI.PRIMARY if offer else UI.EDGE, UI.DARK if offer else UI.TEXT)
+		UI.paint(plan, UI.EDGE if offer else UI.PRIMARY, UI.TEXT if offer else UI.DARK)
+
+	var help := REVIEW_HELP
+	if offer:
+		var count: int = atlas.solution.nodes.size()
+		var use := "Use both burns" if count == 2 else "Use %d burns" % count
+		var target: String = atlas.destinations.label(atlas.target_id)
+		review.text = "Review %d burns" % count
+		help = "%s to %s in the burn planner. Only “%s” replaces the schedule." % [review.text, target, use]
+		help += "\n" + REVIEW_KEYS
+	else:
+		review.text = "Review burns"
+	review.tooltip_text = help
+	review.accessibility_description = help
+
+	var description := ""
+	if plan.disabled:
+		plan.text = "Select a primary flight to plan"
+	elif mode == "PREVIEW":
+		var action := "Single burn" if offer else "Plan burn"
+		plan.text = action + " · N at preview, click for now"
+		var intent := "plan a single burn" if offer else "plan"
+		description = ("Press N to %s at the preview time. Leaving the path clears the preview. " % intent
+			+ "Click here to plan now or click the path first to pin its time.")
+	elif offer:
+		var when := "at the pin" if atlas.pinned else "now"
+		plan.text = "New single burn at pin   N" if atlas.pinned else "New single burn now   N"
+		description = "N opens a single new burn %s. The transfer proposal stays unchanged." % when
+	else:
+		plan.text = "Plan burn at pin   N" if atlas.pinned else "Plan burn now   N"
+	plan.tooltip_text = description if offer else ""
+	plan.accessibility_description = description
+
+
 func refresh() -> void:
 	if not atlas.ship or not _buttons:
 		return
@@ -299,18 +347,7 @@ func refresh() -> void:
 	var busy: bool = atlas.working()
 	_buttons.Gravity.disabled = busy or not atlas.can_study()
 	var mode := "PIN" if atlas.pinned else ("PREVIEW" if atlas.cursor_s > 0.0 else "NOW")
-	var plan: Button = _buttons.Plan
-	plan.disabled = atlas.reading.is_empty()
-	var description := ""
-	if plan.disabled:
-		plan.text = "Select a primary flight to plan"
-	elif mode == "PREVIEW":
-		plan.text = "Plan burn · N at preview, click for now"
-		description = ("Press N to plan at the preview time. Leaving the path clears the preview. "
-			+ "Click here to plan now or click the path first to pin its time.")
-	else:
-		plan.text = "Plan burn at pin   N" if atlas.pinned else "Plan burn now   N"
-	plan.accessibility_description = description
+	_burn_actions(mode, busy)
 	_buttons.Play.text = "Pause   Space" if atlas.running else "Play   Space"
 	_buttons.Play.accessibility_description = "Pause the live range." if atlas.running else "Run the live range at 1×."
 	_live.text = "Live flight   ·   " + ("Running" if atlas.running else "Paused")
@@ -331,7 +368,6 @@ func refresh() -> void:
 	if atlas.solution.get("finite", false):
 		label = "Rehearsed" if atlas.solution.converged else "Off target"
 	_buttons.Refine.text = "Cancel trial" if busy else label
-	_buttons.Review.disabled = not atlas.solution or busy or atlas.reading.is_empty()
 	if not _labels.Time.has_focus():
 		_labels.Time.text = _decimal(atlas.cursor_s)
 	if not _labels.Span.has_focus():
@@ -514,6 +550,8 @@ func _draw() -> void:
 		notice = "On the surface. Launch to inspect a free trajectory."
 	elif atlas.solution.get("finite", false) and not atlas.solution.converged:
 		notice = "This trial missed the requested orbit. Review altitude and speed errors before using the burns."
+	elif _review_primary and _buttons.Review.has_focus(true):
+		notice = REVIEW_KEYS
 	elif atlas.solution.get("finite", false):
 		notice = "The map follows the rehearsed burns. Review opens the burn planner."
 	elif atlas.solution:

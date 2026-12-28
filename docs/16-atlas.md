@@ -34,7 +34,7 @@ Inspecting an event leaves the clock still. **Advance to pin** moves the entire 
 
 ![A rehearsed transfer around Vela with a close approach to Skein, the two burn times and the propellant budget](assets/atlas_finite.png)
 
-4. Choose **Review burns**. Compare the target altitude with the predicted low and high points. **Use both burns** replaces the pending schedule. You can still edit it or undo. **Arm schedule** gives the pilot control.
+4. Choose **Review 2 burns** to see departure and capture together. Compare the target altitude with the predicted low and high points. **Use both burns** replaces the pending schedule. You can still edit it or undo. **Arm schedule** gives the pilot control.
 5. Choose **To next burn**. Advance another **7** seconds and open **Results** to see the velocity delivered so far. Try saving and restoring during the burn. **N** reopens the planner on the active flight.
 
 ![The burn planner showing the proposed capture, low and high points, thrust and schedule controls](assets/atlas_review.png)

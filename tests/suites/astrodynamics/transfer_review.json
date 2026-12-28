@@ -1,0 +1,21 @@
+{
+  "suite": "transfer_review",
+  "script": "astrodynamics/transfer_review.gd",
+  "phases": [{"id": "transfer_review", "checks": 130}],
+  "rendered": [
+    "ATLAS_DAY.review.review_skein.legible.0",
+    "ATLAS_DAY.review.review_skein.legible.1",
+    "ATLAS_DAY.review.review_skein.legible.2",
+    "ATLAS_DAY.review.review_orra.legible.0",
+    "ATLAS_DAY.review.review_orra.legible.1",
+    "ATLAS_DAY.review.review_orra.legible.2",
+    "ATLAS_DAY.review.review_keys.legible.0",
+    "ATLAS_DAY.review.review_keys.legible.1",
+    "ATLAS_DAY.review.review_keys.legible.2"
+  ],
+  "screenshots": {
+    "ATLAS_DAY.review.render.review_skein": "review_skein.png",
+    "ATLAS_DAY.review.render.review_orra": "review_orra.png",
+    "ATLAS_DAY.review.render.review_keys": "review_keys.png"
+  }
+}

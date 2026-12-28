@@ -25,7 +25,7 @@ The view from Vela shows why a burn toward another planet takes more than pointi
 
 The initial physical trial missed the requested altitude by 50.63 m. Trying half of the measured velocity correction at the same capture reduced the miss to 35.40 m and left a speed residual of 0.0051 m/s. The comparison uses the proposed engine cutoffs on copies of the same approach. The selected flight has one departure, one correction and one capture.
 
-1. Choose **Review burns → Use 3 burns**. Confirm that the planner shows the correction between escape and entry. Choose **Arm schedule**.
+1. Choose **Review 3 burns**. Confirm that the planner shows the correction between escape and entry. **Use 3 burns** replaces the pending schedule. Choose **Arm schedule** when you’re ready to fly it.
 2. Use **To next burn** and the time controls to advance through the long coasts. Watch the upper stage switch to the star's frame while the released booster stays in Vela's frame. Open **N** again to inspect the correction.
 3. Save during the correction, restore and advance through the final cutoff. When **Maneuver complete** appears, switch to **M** and confirm the map is centred on Orra.
 
