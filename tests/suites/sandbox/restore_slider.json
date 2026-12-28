@@ -1,0 +1,5 @@
+{
+  "suite": "restore_slider",
+  "script": "sandbox/restore_slider.gd",
+  "phases": [{"id": "restore_slider", "checks": 54}]
+}

@@ -103,6 +103,14 @@ func _neutral() -> void:
 		request.emit(key, 0.0)
 
 
+func cancel_drag() -> void:
+	# Invalidate the gesture without resetting the pilot's trim.
+	for slider: Slider in _axes:
+		if slider.editable:
+			slider.editable = false
+			slider.editable = true
+
+
 func _input_value(value: float, key: String) -> void:
 	if not _sync:
 		request.emit(key, value)

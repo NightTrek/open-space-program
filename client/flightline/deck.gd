@@ -121,6 +121,10 @@ func _visibility() -> void:
 func present(workshop: Workshop) -> void:
 	pause()
 	pages.put_away()
+	if session and session != workshop:
+		# The controls survive a restore. A drag belongs to the old flight.
+		_power.cancel_drag()
+		_transport.cancel_drag()
 	session = workshop
 	_report.hide()
 	_last_event = -1
