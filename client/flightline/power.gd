@@ -179,6 +179,14 @@ func _prepare_hint(tip: PopupPanel, item: Control) -> void:
 		_place_hint(tip, item)
 
 
+func cancel_drag() -> void:
+	# Godot stops tracking pointer motion when a slider becomes read-only.
+	# Keep its focus and value, including any saved throttle setting.
+	if _throttle.editable:
+		_throttle.editable = false
+		_throttle.editable = true
+
+
 func _request_throttle(value: float) -> void:
 	if _sync or _state.is_empty():
 		return
