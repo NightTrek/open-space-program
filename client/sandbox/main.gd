@@ -83,7 +83,11 @@ func _choose_launch() -> void:
 	# Cover the global strip as well as the centre. A newly mounted range
 	# can have moved the strip back to the front since the previous visit.
 	move_child(_chooser, -1)
-	_chooser.present(session)
+	# A cancelled launch can return to the open editor. A successful
+	# rollout uses the applied point and the next bay visit starts fresh.
+	var popup = panels.Workshop.popup
+	var editing_pad: bool = _previous == "Workshop" and popup.visible and popup.mode == "Pad"
+	_chooser.present(session, editing_pad)
 	_overlay_focus()
 
 

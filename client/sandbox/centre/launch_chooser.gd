@@ -17,6 +17,7 @@ var ticket: RefCounted
 var _choices: Choices
 var _selected := -1
 var _advisory := ""
+var _pad_warning := ""
 var _order: Array[Control] = []
 var _rows := VBoxContainer.new()
 var _preview := Studio.new()
@@ -38,7 +39,7 @@ func _ready() -> void:
 	_label("Count", Rect2(186, 160, 424, 25), "", 15, Nav.MUTED)
 	_label("World", Rect2(668, 118, 424, 30), "", 19, Nav.LIME)
 	_label("Point", Rect2(668, 149, 424, 25), "", 16)
-	_label("EditHint", Rect2(668, 173, 424, 24), "Change the launch point in Assembly.", 14, Nav.MUTED)
+	_label("EditHint", Rect2(668, 173, 424, 24), "", 14, Nav.MUTED)
 	var list := ScrollContainer.new()
 	list.name = "List"
 	list.position = Vector2(186, 217)
@@ -82,7 +83,10 @@ func _draw() -> void:
 	draw_line(Vector2(150, 600), Vector2(1130, 600), Nav.RULE)
 
 
-func present(session) -> void:
+func present(session, editing_pad := false) -> void:
+	_pad_warning = "Roll out discards any unapplied launch point edits." if editing_pad else ""
+	$EditHint.text = _pad_warning if editing_pad else "Change the launch point in Assembly."
+	$EditHint.add_theme_color_override("font_color", Nav.GOLD if editing_pad else Nav.MUTED)
 	_choices = Choices.new(session)
 	var site := _choices.site
 	var files: int = session.library.files.size()
@@ -197,13 +201,14 @@ func _select(index: int) -> void:
 func _status(text: String, warning: bool) -> void:
 	# A disabled confirmation is outside the focus cycle. Announce the
 	# reason on the selected design, where the player can still reach it.
+	var notice := " " + _pad_warning if _pad_warning else ""
 	if _selected >= 0:
 		var blocked := "Roll out unavailable. " if $Rollout.disabled else ""
-		_order[_selected].accessibility_description = "Selected for preview. " + blocked + text
+		_order[_selected].accessibility_description = "Selected for preview. " + blocked + text + notice
 	$Status.text = text
 	$Status.add_theme_color_override("font_color", Nav.GOLD if warning else Nav.MUTED)
 	$Rollout.accessibility_description = "%s. %s. %s. %s. %s" % [
-		$World.text, $Point.text, $Conditions.text, $Stats.text, text]
+		$World.text, $Point.text, $Conditions.text, $Stats.text, text + notice]
 
 
 func _request() -> void:

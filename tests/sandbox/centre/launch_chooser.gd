@@ -91,6 +91,7 @@ func run() -> void:
 	app.queue_free()
 	await process_frame
 	await _real_launch()
+	await _pad_exit()
 	print("DONE ", count)
 	quit(1 if failed else 0)
 
@@ -688,4 +689,63 @@ func _modified_accept(id: String, key: Key, modifier: StringName) -> void:
 		_key(KEY_F1)
 	else:
 		_key(KEY_ESCAPE)
+	await process_frame
+
+
+# F1 leaves the launch point editor open. The chooser can only fly the
+# applied point. Cancel preserves the draft, while rollout closes the editor.
+func _pad_exit() -> void:
+	var scene: String = ProjectSettings.get_setting("application/run/main_scene")
+	check("point.scene", change_scene_to_file(scene), OK)
+	await scene_changed
+	await process_frame
+	app = current_scene
+	app.slot = SLOT
+	store = app.session.library
+	line = app.session.line
+	var before := _freeze()
+	var applied: Dictionary = app.session.launch_site().pad.duplicate()
+	await click("AssemblyFloor/Toolbar/Site")
+	await click("Workshop/Overlay/EditPad")
+	await text_in("Workshop/Overlay/Pad/Latitude", "42.25")
+	_key(KEY_F1)
+	await _open()
+	var sheet = app.get_node("LaunchChooser")
+	var hint: Label = sheet.get_node("EditHint")
+	var act: Button = sheet.get_node("Rollout")
+	var bench: Button = app.get_node(ROW + "Bench")
+	var warning := "Roll out discards any unapplied launch point edits."
+	check("point.hint", hint.text == warning and _fits(hint), true)
+	check("point.announced", bench.accessibility_description.contains(warning)
+		and act.accessibility_description.contains(warning), true)
+	check("point.display", not sheet.get_node("Point").text.contains("42.25") and _freeze() == before, true)
+	await capture("launch_pad_warning")
+	var old = sheet.ticket
+	_tap(ROW + "Example_spire")
+	sheet.rollout_requested.emit(old)
+	check("point.rejected", line.flights.is_empty() and sheet.get_node("Status").text.contains("selection changed")
+		and act.accessibility_description.contains(warning) and hint.text == warning, true)
+	_key(KEY_ESCAPE)
+	_key(KEY_F1)
+	var field: LineEdit = app.get_node("Workshop/Overlay/Pad/Latitude")
+	check("point.cancel", field.has_focus() and field.text == "42.25" and _freeze() == before, true)
+	_key(KEY_F1)
+	await _open()
+	_tap(SHEET + "Rollout")
+	await process_frame
+	await process_frame
+	check("point.applied", app.page == "Range" and line.flights.size() == 1 and line.current().pad == applied, true)
+	_key(KEY_F1)
+	await _open()
+	check("point.clear", not hint.text.contains("discards") and not act.accessibility_description.contains(warning)
+		and not app.get_node(ROW + "Bench").accessibility_description.contains(warning), true)
+	_key(KEY_ESCAPE)
+	_key(KEY_F1)
+	await click("Nav/Workshop")
+	await process_frame
+	await click("AssemblyFloor/Toolbar/Site")
+	await click("Workshop/Overlay/EditPad")
+	check("point.return", app.get_node("Workshop/Overlay/Pad/Latitude").text == "0"
+		and app.session.launch_site().pad == applied and line.flights.size() == 1, true)
+	app.queue_free()
 	await process_frame
