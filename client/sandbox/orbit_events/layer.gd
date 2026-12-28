@@ -27,6 +27,68 @@ class Mark extends Button:
 	var point := Vector2.ZERO
 	var outside := false
 	var selected := false
+	var _previous
+	var _frame := []
+	var _pointer := Vector2.ZERO
+	var _rolled := false
+	var _detail := ""
+
+	func watch(chart, at: Vector2) -> void:
+		end_hold()
+		if name in [&"AP", &"PE"] and not chart.pinned and chart.coast and chart.coast.period_s != null:
+			_previous = chart.coast
+			_frame = [chart.primary_name, chart.tracking, chart.pass_index]
+			_pointer = position + at
+
+	func end_hold() -> void:
+		_previous = null
+		_rolled = false
+		if _detail:
+			_present(false)
+			_detail = ""
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+			end_hold()
+
+	func follow(chart, detail: String) -> void:
+		if not _previous:
+			return
+		var orbit = chart.coast
+		if chart.pinned or orbit.period_s == null or orbit.epoch_s < _previous.epoch_s \
+				or _frame != [chart.primary_name, chart.tracking, chart.pass_index] \
+				or not _previous.events.has(name) or not orbit.events.has(name):
+			end_hold()
+			return
+		# The solve can drift slightly between ticks. Look for a wrap of
+		# the first occurrence, even when displaying a later revolution.
+		var elapsed: float = orbit.epoch_s - _previous.epoch_s
+		var left: float = _previous.events[name].time_s
+		var jump: float = elapsed + orbit.events[name].time_s - left
+		if elapsed > 0 and elapsed >= left and jump > _previous.period_s / 2:
+			_rolled = true
+		_previous = orbit
+		_detail = detail
+
+	func moved(at: Vector2) -> void:
+		_pointer = position + at
+		refresh_cue()
+
+	func refresh_cue() -> void:
+		if _rolled:
+			_present(_has_point(_pointer - position))
+
+	func _present(next: bool) -> void:
+		text = "" if next else name
+		accessibility_description = _detail + (". Next pass. Release here to pin it." if next else ". Pin this forecast event")
+		queue_redraw()
+
+	func _draw() -> void:
+		if _rolled and text.is_empty():
+			var font := get_theme_font("font")
+			# Leave the lower right clear for the hand over the centre.
+			draw_string(font, Vector2(0, 12), "Next", HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, UI.TEXT)
+			draw_string(font, Vector2(0, 24), name, HORIZONTAL_ALIGNMENT_CENTER, 26, 15, Titles.COLORS[name])
 
 	# Pick the plotted dot or its label. Coincident events always have
 	# separate, non-overlapping labels and distinct keyboard targets.
@@ -65,6 +127,7 @@ func mount(deck: Control) -> void:
 		mark.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		mark.mouse_force_pass_scroll_events = false
 		mark.pressed.connect(_pin.bind(id))
+		mark.button_up.connect(mark.end_hold)
 		mark.gui_input.connect(_on_input.bind(mark))
 		for change in [mark.focus_entered, mark.focus_exited, mark.mouse_entered, mark.mouse_exited]:
 			change.connect(queue_redraw)
@@ -103,6 +166,7 @@ func _retire(mark: Mark) -> void:
 		if _chart._drag == MOUSE_BUTTON_RIGHT:
 			_chart._drag = MOUSE_BUTTON_NONE
 		_drag_owner = null
+	mark.end_hold()
 	mark.hide()
 
 
@@ -144,6 +208,8 @@ func _pin(id: String) -> void:
 func _on_input(event: InputEvent, mark: Mark) -> void:
 	# The compact flight host consumes A and B before GUI dispatch. A chart
 	# mounted on its own has no gamepad binding for ui_accept.
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		mark.moved(event.position)
 	if event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_B]:
 		mark.accept_event()
 		if event.pressed:
@@ -153,6 +219,10 @@ func _on_input(event: InputEvent, mark: Mark) -> void:
 				mark.release_focus()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		mark.release_focus()
+		if event.pressed:
+			mark.watch(_chart, event.position)
+		else:
+			mark.end_hold()
 	elif event is InputEventMouseButton or (event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
 		# Preserve wheel zoom and right-drag rotation over the label.
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
@@ -213,6 +283,7 @@ func _refresh() -> void:
 		var title: String = Titles.NAMES[id]
 		var delay: String = delay_text.call(event.time_s)
 		var detail := delay + " from now. Centre altitude " + Titles.distance(event.altitude_m)
+		mark.follow(_chart, detail)
 		mark.text = id if id in ["AP", "PE"] else title + "   " + delay
 		mark.accessibility_name = title
 		mark.accessibility_description = detail + (". Pinned" if pin == id else ". Pin this forecast event")
@@ -229,6 +300,7 @@ func _refresh() -> void:
 			var width := mark.get_theme_font("font").get_string_size(mark.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			mark.size = Vector2(maxf(48.0, ceilf(width) + 22), HEIGHT)
 			mark.position = _place(mark, blocked)
+			mark.refresh_cue()
 			blocked.append(mark.get_rect().grow(7))
 	queue_redraw()
 
