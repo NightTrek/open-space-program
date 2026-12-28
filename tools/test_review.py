@@ -140,6 +140,59 @@ class PlanTests(ReviewCase):
                     self.assertNotIn("python3 tools/dev.py quick", focused)
                     self.assertFalse(any("tools/check.py --suite" in cmd for cmd in focused))
 
+    def test_frame_viewer_pairs_the_reader_and_picture_checks(self):
+        paths = ["tools/flight_frames.py", "tools/test_flight_frames.py", "docs/review/flight-frames.md"]
+        reader = "python3 -B tools/test_review_evidence.py"
+        viewer = "python3 -B tools/test_flight_frames.py"
+        for path in paths:
+            with self.subTest(path=path):
+                focused, _ = supporting_checks([path])
+                self.assertEqual(focused.count(reader), 1)
+                self.assertEqual(focused.count(viewer), 1)
+        report = self.plan("--path", *paths, "tools/review_evidence/bundle.py")
+        self.assertFalse(report["checks_run"])
+        self.assertEqual(report["commands"]["focused"].count(reader), 1)
+        self.assertEqual(report["commands"]["focused"].count(viewer), 1)
+        self.assertIn("python3 tools/dev.py proof --only review", report["commands"]["formal"])
+
+    def test_frame_viewer_tracks_its_inputs_without_selecting_lookalikes(self):
+        viewer = "python3 -B tools/test_flight_frames.py"
+        for path in ("tools/evidence.py", "tools/suites.py", "tools/devtools/options.py",
+                     "tools/review_evidence/__init__.py", "tools/review_evidence/bundle.py", "tools/review_evidence/state.py",
+                     "tests/suites/drafting/assembly_shelf.json"):
+            with self.subTest(path=path):
+                self.assertIn(viewer, supporting_checks([path])[0])
+        for path in ("tools/test_flight_frames.py.bak", "tools/flight_frames_extra.py",
+                     "tools/review_evidence/command.py", "tests/suites/sandbox/assembly_floor.json"):
+            with self.subTest(path=path):
+                self.assertNotIn(viewer, supporting_checks([path])[0])
+
+    def test_offline_tools_and_the_inputs_they_read(self):
+        examples = {
+            "tools/test_board_reconcile.py": ("tools/board_reconcile.py", "tools/board.py", "tools/pulls.py",
+                                              "tools/work/manifests.py"),
+            "tools/test_package_inventory.py": ("tools/package_inventory.py", "tools/desktop.py"),
+            "tools/test_registry_diff.py": ("tools/registry_diff.py", "tools/suites.py"),
+            "verification/thermal_balance/test_balance.py": ("verification/thermal_balance/balance.py",
+                                                           "verification/thermal_balance/check.py"),
+        }
+        for test, sources in examples.items():
+            for path in (test, *sources):
+                with self.subTest(path=path):
+                    self.assertEqual(supporting_checks([path])[0].count(f"python3 -B {test}"), 1)
+
+    def test_fleet_and_verification_runners_do_not_share_commands(self):
+        fleet = "tools/benchmarks/fleet/test_run.py"
+        proof = "verification/test_run.py"
+        for script, other in ((fleet, proof), (proof, fleet)):
+            for path in (script, script.replace("test_run.py", "run.py")):
+                with self.subTest(path=path):
+                    focused, _ = supporting_checks([path])
+                    self.assertIn(f"python3 -B {script}", focused)
+                    self.assertNotIn(f"python3 -B {other}", focused)
+        focused, _ = supporting_checks(["tools/benchmarks/other/test_run.py", fleet + ".bak"])
+        self.assertFalse(any("test_run.py" in cmd for cmd in focused))
+
     def test_live_rerun_checks_the_shared_command_and_execution_hooks(self):
         hint = "python3 -B tools/test_live_check.py"
         for path in ("tools/live_check.py", "tools/test_live_check.py", "tools/check.py",
