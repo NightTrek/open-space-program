@@ -7,11 +7,23 @@ var _deck
 func connect_range(host) -> void:
 	_deck = host
 	command_requested.connect(_request)
+	set_process_input(false)
+	ui.buttons.Apply.draw.connect(set_process_input.bind(false))
+
+
+# N can reopen the same draft before the next frame. A mouse press
+# belongs to Add or Update only once that button has drawn on this visit.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		var apply: Button = ui.buttons.Apply
+		if apply.is_visible_in_tree() and not apply.disabled and apply.get_global_rect().has_point(event.position):
+			get_viewport().set_input_as_handled()
 
 
 # A hidden held button can emit pressed as the GUI drops the mouse grab.
 # Cancel momentary actions before this desk hides its controls.
 func _visibility() -> void:
+	set_process_input(is_visible_in_tree())
 	if not is_visible_in_tree():
 		for button in ui.buttons.values():
 			if not button.toggle_mode and not button.disabled and button.is_pressed():
