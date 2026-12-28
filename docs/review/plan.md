@@ -82,6 +82,30 @@ These suggestions use script names in the trusted planner. A path in the propose
 
 To look for gaps, compare `python3 tools/dev.py quick --list` with `python3 tools/dev.py review --path tools/devtools/packet.py` or another path you know. The quick list discovers scripts in its own checkout. Inspect new, renamed and removed tests separately. Only run `quick` after reviewing the checkout. The planner can suggest a trusted test that the proposed change has removed.
 
+## Review the offline picture viewer
+
+Try `python3 -B tools/dev.py review --path tools/flight_frames.py`. The plan suggests two offline checks.
+
+```sh
+python3 -B tools/test_review_evidence.py
+python3 -B tools/test_flight_frames.py
+```
+
+The first checks the archive reader. The second uses small synthetic archives to check the [picture viewer](flight-frames.md), including the links back to the index. It also runs through the assembly shelf declaration, so a change to that fixture can affect both the game journey and this offline test. The planner only lists commands. Run them in a reviewed checkout.
+
+The same approach works for other offline tools. Use the full path to distinguish scripts with the same name.
+
+| Changed file | Matching offline test |
+| --- | --- |
+| `tools/board_reconcile.py` | `tools/test_board_reconcile.py` |
+| `tools/package_inventory.py` | `tools/test_package_inventory.py` |
+| `tools/registry_diff.py` | `tools/test_registry_diff.py` |
+| `tools/benchmarks/fleet/run.py` | `tools/benchmarks/fleet/test_run.py` |
+| `verification/run.py` | `verification/test_run.py` |
+| `verification/thermal_balance/balance.py` | `verification/thermal_balance/test_balance.py` |
+
+The thermal balance unit test exercises the independent heat model. For the game observation and the deliberate fault control, the planner also suggests `python3 tools/dev.py proof --only thermal_balance`. See the [heat comparison](../../verification/thermal_balance/README.md) for the measured cases.
+
 ## Reproduce a model failure
 
 The [Runway](../../core/flightline/runway.gd) handles both staging and docking. After the focused flightline test, check that releasing a locked pair changes both control owners from `locked` to `berthing` and keeps both reservations. The [docking replay](../../verification/berthing/README.md) also checks an intentionally one-sided release.

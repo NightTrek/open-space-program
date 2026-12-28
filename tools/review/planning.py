@@ -36,6 +36,7 @@ REPLAYS = {
     ]),
     "editor_history": ("test_model.py", ["core/drafting/plan.gd", "core/drafting/library.gd"]),
     "review": ("test_review.py", ["tools/review_evidence", "tools/test_review_evidence.py"]),
+    "thermal_balance": ("test_balance.py", ["core/rigid/thermal.gd", "core/rigid/held_wall.gd"]),
 }
 
 GUIDES = [
@@ -47,27 +48,40 @@ GUIDES = [
 ]
 
 # The trusted checkout supplies script names. A proposed path only selects a match.
-DEVTOOLS = {
-    "guide": GUIDES,
-    "exercise": ["tools/devtools/exercise.py", *CLAIM_STORE],
-    "packet": ["tools/devtools/packet.py"],
-    "processes": CLAIM_STORE,
-    "quick": ["tools/devtools/quick.py"],
+NESTED_TESTS = {
+    "tools/devtools/test_guide.py": GUIDES,
+    "tools/devtools/test_exercise.py": ["tools/devtools/exercise.py", *CLAIM_STORE],
+    "tools/devtools/test_packet.py": ["tools/devtools/packet.py"],
+    "tools/devtools/test_processes.py": CLAIM_STORE,
+    "tools/devtools/test_quick.py": ["tools/devtools/quick.py"],
+    "tools/benchmarks/fleet/test_run.py": ["tools/benchmarks/fleet/run.py"],
 }
 
 # Tool-level checks live outside the Godot suite registry.
+FRAME_GUIDE = "docs/review/flight-frames.md"
 TOOLS = {
     "check": ["tools/evidence.py", "tools/suites.py", "tests/suites"],
     "contexts": ["contexts"],
     "tasks": ["tasks", "tools/work"],
     "claim_generations": CLAIM_STORE,
     "desktop": ["tools/desktop", "export_presets.cfg"],
+    "package_inventory": ["tools/desktop.py"],
+    "registry_diff": ["tools/suites.py"],
     "parallel": ["tools/work/batches.py"],
     "review": ["tools/review", "tools/devtools/options.py"],
-    "review_evidence": ["tools/review_evidence", "verification/review", "tools/devtools/options.py"],
+    "review_evidence": [
+        "tools/review_evidence", "verification/review", "tools/devtools/options.py",
+        "tools/flight_frames.py", "tools/test_flight_frames.py", FRAME_GUIDE,
+    ],
+    "flight_frames": [
+        FRAME_GUIDE, "tools/evidence.py", "tools/suites.py", "tools/devtools/options.py",
+        "tools/review_evidence/__init__.py", "tools/review_evidence/bundle.py",
+        "tools/review_evidence/state.py", "tests/suites/drafting/assembly_shelf.json",
+    ],
     "doctor": [], "first_failure": ["tools/suites.py"], "journey_card": [],
     "live_check": ["tools/check.py", "tools/first_failure.py", "tools/suites.py"],
     "board": [], "pulls": [], "schedule": [],
+    "board_reconcile": ["tools/board.py", "tools/pulls.py", "tools/work/manifests.py"],
 }
 
 # Observed failures across contexts can be more specific than static imports.
@@ -176,8 +190,7 @@ def focused(root, project, registry, paths, impact, removed, risks, gaps):
 def supporting_checks(paths, *, journeys=()):
     """Offer individual offline checks, selected game journeys and then the wider sweep."""
     commands = []
-    for name, scopes in DEVTOOLS.items():
-        script = f"tools/devtools/test_{name}.py"
+    for script, scopes in NESTED_TESTS.items():
         if overlap(paths, [script, *scopes]):
             commands.append(f"python3 -B {script}")
     for name, extras in TOOLS.items():
