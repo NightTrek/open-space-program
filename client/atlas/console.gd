@@ -142,9 +142,9 @@ func _ready() -> void:
 	UI.text(self, Rect2(31, 638, 220, 20), "Inspect forecast", 13, UI.SUB)
 	_live = UI.text(self, Rect2(547, 638, 346, 20), "", 13, UI.SUB)
 	_live.name = "Live"
-	_edit("Time", Rect2(103, 661, 118, 35), "0", "Inspect a precise time in seconds from the last flight tick")
+	_edit("Time", Rect2(93, 661, 128, 35), "0", "Inspect a precise time in seconds from the last flight tick")
 	_button("Now", Rect2(227, 661, 66, 35), "Now", atlas.inspect.bind(0.0, false))
-	_edit("Span", Rect2(407, 661, 115, 35), "3600", "Forecast duration in seconds")
+	_edit("Span", Rect2(394, 661, 128, 35), "3600", "Forecast duration in seconds")
 	_button("Advance", Rect2(547, 661, 199, 35), "Advance to pin", atlas.jump, "Advance the live range clock to the pin.")
 	_button("Play", Rect2(754, 661, 139, 35), "Play   Space", func(): atlas.play_requested.emit(not atlas.running))
 	visibility_changed.connect(func(): _drag = false)
