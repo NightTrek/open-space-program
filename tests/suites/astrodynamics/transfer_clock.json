@@ -1,0 +1,22 @@
+{
+  "suite": "transfer_clock",
+  "script": "astrodynamics/transfer_clock.gd",
+  "phases": [
+    {
+      "id": "transfer_clock",
+      "checks": 86
+    }
+  ],
+  "rendered": [
+    "ATLAS_DAY.transfer.transfer_days.legible.0",
+    "ATLAS_DAY.transfer.transfer_days.legible.1",
+    "ATLAS_DAY.transfer.transfer_days.legible.2",
+    "ATLAS_DAY.transfer.transfer_seconds.legible.0",
+    "ATLAS_DAY.transfer.transfer_seconds.legible.1",
+    "ATLAS_DAY.transfer.transfer_seconds.legible.2"
+  ],
+  "screenshots": {
+    "ATLAS_DAY.transfer.render.transfer_days": "transfer_days.png",
+    "ATLAS_DAY.transfer.render.transfer_seconds": "transfer_seconds.png"
+  }
+}
