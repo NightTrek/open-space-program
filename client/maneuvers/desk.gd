@@ -143,6 +143,24 @@ func has_burn_edit() -> bool:
 	return dirty or (not _loaded_text.is_empty() and _burn_text()!=_loaded_text)
 
 
+func can_discard_draft() -> bool:
+	return not selected_id and reading.nodes.is_empty() and not solution and has_burn_edit()
+
+
+func discard_draft() -> void:
+	if not can_discard_draft():
+		return
+	plot._release()
+	ui.ruler._dragging = false
+	_select("")
+	# Retire the old marker and its handles synchronously. During Play
+	# the next prediction waits for Pause.
+	trace = {}
+	plot.receive(ship.state,trace,"",false,false)
+	ui.list_nodes()
+	_revise()
+
+
 func _invalid_burn() -> bool:
 	return not solution and (ui.read_edit().is_empty() or not Queue.Schedule.valid(editing,ship.state.hz,true))
 
@@ -308,6 +326,9 @@ func field_changed() -> void:
 	if parsed==editing:
 		if warning==INVALID_BURN:
 			_revise()
+		else:
+			# Even an extra trailing zero is an edit protected on the map.
+			ui.refresh()
 		return
 	editing = parsed
 	dirty = true

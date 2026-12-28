@@ -1,0 +1,9 @@
+{
+  "suite": "discard_draft",
+  "script": "sandbox/discard_draft.gd",
+  "phases": [{"id": "discard_draft", "checks": 84}],
+  "screenshots": {
+    "PROGRAM.discard.render.discard_pending": "discard_pending.png",
+    "PROGRAM.discard.render.discard_cleared": "discard_cleared.png"
+  }
+}
