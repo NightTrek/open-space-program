@@ -13,6 +13,7 @@ var _primary := ""
 var _preset := NAN
 var _preset_text := ""
 var _held := {}
+var _guided_keys := {}
 
 
 func connect_range(host) -> void:
@@ -42,11 +43,14 @@ func _visibility() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and _held:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_guided_keys.clear()
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_release()
 
 
 func _release() -> void:
+	_guided_keys.clear()
 	if _held and _deck.session.line.active() == _owner:
 		for key in _held:
 			_deck.session.line.command(_deck.AXES[key][0], 0.0)
@@ -74,6 +78,8 @@ func sync_flight(issue := "") -> void:
 	var primary := Launch.System.primary(ship.state.environment)
 	var pad: Dictionary = line.current().local_pad(ship)
 	var replaced: bool = _owner != ship or primary != _primary
+	if replaced or pilot != _controller:
+		_guided_keys.clear()
 	if replaced:
 		_owner = ship
 		_primary = primary
@@ -106,7 +112,9 @@ func _guide() -> void:
 		# A repeat from the previous hold can arrive before the real key-up.
 		var consumed := steering_keys(line.active())
 		_held.clear()
+		_guided_keys.clear()
 		for code in consumed:
+			_guided_keys[code] = false
 			steering_consumed.emit(code)
 		_controller = line.computer()
 		sync_flight()
@@ -151,6 +159,30 @@ func _action(id: String) -> void:
 
 func steering_keys(ship) -> Array:
 	return _held.keys() if is_visible_in_tree() and ship == _owner else []
+
+
+# X11 can label a new press as echo before Godot dispatches the queued
+# release. Only recover a key Guide took, in that release's input batch.
+func _input(event: InputEvent) -> void:
+	if not event is InputEventKey or not _guided_keys.has(event.keycode):
+		return
+	var code: Key = event.keycode
+	if not _guided_keys[code]:
+		if not event.pressed:
+			_guided_keys[code] = true
+			_end_release.call_deferred(code)
+		return
+	_guided_keys.erase(code)
+	if not event.pressed or not event.echo or event.get_modifiers_mask() or Input.is_key_pressed(code):
+		return
+	var line = _deck.session.line
+	if line.active() == _owner and line.computer() == _controller and line.control_owner() == "ascent":
+		keyboard(event)
+
+
+func _end_release(code: Key) -> void:
+	if _guided_keys.get(code, false):
+		_guided_keys.erase(code)
 
 
 func keyboard(event: InputEventKey) -> void:

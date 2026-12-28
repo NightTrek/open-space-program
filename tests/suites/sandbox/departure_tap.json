@@ -1,0 +1,5 @@
+{
+  "suite": "departure_tap",
+  "script": "sandbox/departure_tap.gd",
+  "phases": [{"id": "departure_tap", "checks": 84}]
+}
