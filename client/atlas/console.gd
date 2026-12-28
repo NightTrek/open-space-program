@@ -6,6 +6,7 @@ const Fields = preload("res://client/controls/inputs.gd")
 const UI = preload("res://client/program/palette.gd")
 const Titles = preload("res://client/projection/legend.gd")
 const Ink = preload("res://client/atlas/ink.gd")
+const TransferClock = preload("res://client/atlas/transfer_clock.gd")
 const Relative = preload("res://core/astrodynamics/relative.gd")
 const System = preload("res://core/astrodynamics/system.gd")
 const TABS := ["Orbit", "Target", "Transfer"]
@@ -16,6 +17,7 @@ var section := "Orbit"
 var _picker := OptionButton.new()
 var _event := OptionButton.new()
 var _ruler := Control.new()
+var _transfer_clock := TransferClock.new()
 var _drag := false
 var _labels := {}
 var _previous := {}
@@ -112,6 +114,7 @@ func _ready() -> void:
 	_button("Find", Rect2(942, 242, 174, 34), "Find transfer window", _solve)
 	_button("Compare", Rect2(1124, 242, 126, 34), "Compare", _compare,
 		"Compare routes to a moon or another world orbiting the same parent.")
+	add_child(_transfer_clock)
 	_button("Refine", Rect2(942, 472, 150, 35), "Fly rehearsal", atlas.refine,
 		"Test the burns on a copy of the ship and refine the trajectory. The live clock and fuel stay unchanged.")
 	_button("Review", Rect2(1100, 472, 150, 35), "Review burns", atlas.review,
@@ -322,6 +325,7 @@ func refresh() -> void:
 		_buttons[key].text = key + ("  " + Titles.delay(event.time_s) if not _buttons[key].disabled else "   —")
 	_buttons.Find.disabled = busy or atlas.primary == "local" or atlas.target_index >= 0
 	_buttons.Compare.disabled = busy or not atlas.can_compare()
+	_transfer_clock.present(atlas.solution if section == "Transfer" else {})
 	_buttons.Refine.disabled = not atlas.solution or atlas.solution.get("finite", false)
 	var label := "Fly rehearsal"
 	if atlas.solution.get("finite", false):
@@ -451,13 +455,6 @@ func _transfer_view() -> void:
 		_note(308, "Choose a destination and find a departure window. The estimate follows the crossing of a moving gravity boundary.", UI.SUB, 4)
 		_note(394, "Fly a rehearsal on a copy of the ship. Review the result before changing your plan.", UI.SUB, 4)
 		return
-	_text(944, 304, ("Engine rehearsal" if offer.finite else "Impulse estimate") + "   /   " + offer.destination.capitalize(), 16, UI.SUN, WIDTH)
-	if offer.nodes.size() > 2:
-		_row(323, "Depart   T+", "%.2f s" % offer.nodes.front().epoch_s)
-		_row(341, "Correct   T+", "%.2f s" % offer.nodes[1].epoch_s)
-	else:
-		_row(331, "Depart   T+", "%.2f s" % offer.nodes.front().epoch_s)
-	_row(359, "Capture   T+", "%.2f s" % offer.nodes.back().epoch_s)
 	_row(379, "Required Δv", "%.2f m/s" % offer.required_mps, UI.RED if offer.required_mps > offer.available_mps else UI.TEXT)
 	_row(403, "Available Δv", "%.2f m/s" % offer.available_mps)
 	_row(427, "Propellant", "%.2f kg" % offer.fuel_kg if offer.available_mps else "—")
