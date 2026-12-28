@@ -271,9 +271,36 @@ func _return_and_edit() -> void:
 	check("map_burn.peer_kept", planner.ship != line.active() and planner.editing.forward_mps == 13.75, true)
 	check("map_burn.own", line.select(0), true)
 	deck.refresh()
+	var apply: Button = planner.ui.buttons.Apply
+	var draws := []
+	apply.draw.connect(func(): draws.append(true), CONNECT_ONE_SHOT)
+	var frame := Engine.get_process_frames()
 	_key(KEY_N)
 	check("map_burn.pending", deck.pages.current == planner and planner.dirty
 		and planner.ui.fields.Forward.text == "13.75" and app.session.snapshot() == before, true)
+	# Reopening a typed draft must not commit it in the same input batch.
+	# _scheduled repeats this click once the pilot has seen Add burn.
+	var rect := apply.get_global_rect()
+	var edit: Dictionary = planner.editing.duplicate(true)
+	var focus := root.gui_get_focus_owner()
+	var edges := []
+	var down := func(): edges.append("down")
+	var request := func(cmd, _args): edges.append(cmd)
+	apply.button_down.connect(down)
+	planner.command_requested.connect(request)
+	_tap(rect.get_center())
+	check("map_burn.reopen.early", Engine.get_process_frames() == frame and draws.is_empty()
+		and apply.is_visible_in_tree() and not apply.disabled and apply.text == "Add burn", true)
+	var retained := func():
+		return edges.is_empty() and not apply.is_pressed() and app.session.snapshot() == before \
+			and line.control_owner() == "manual" and deck.rate == 0.0 and planner.dirty \
+			and planner.editing == edit and edit.forward_mps == 13.75 and forward.text == "13.75"
+	check("map_burn.reopen.retained", retained.call() and root.gui_get_focus_owner() == focus, true)
+	await _refresh_help()
+	check("map_burn.reopen.drawn", draws == [true] and retained.call() and apply.is_visible_in_tree()
+		and not apply.disabled and apply.get_global_rect() == rect, true)
+	apply.button_down.disconnect(down)
+	planner.command_requested.disconnect(request)
 
 
 func _type_number(value: String) -> void:

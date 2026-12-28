@@ -1,0 +1,13 @@
+{
+  "suite": "burn_reopen",
+  "script": "sandbox/burn_reopen.gd",
+  "phases": [{"id": "burn_reopen", "checks": 65}],
+  "rendered": [
+    "PROGRAM.burn_reopen_early.ink",
+    "PROGRAM.burn_reopen_visible.ink"
+  ],
+  "screenshots": {
+    "PROGRAM.render.burn_reopen_early": "burn_reopen_early.png",
+    "PROGRAM.render.burn_reopen_visible": "burn_reopen_visible.png"
+  }
+}
