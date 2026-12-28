@@ -1,0 +1,5 @@
+{
+  "suite": "descent_repeat",
+  "script": "sandbox/descent_repeat.gd",
+  "phases": [{"id": "descent_repeat", "checks": 161}]
+}

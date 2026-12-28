@@ -82,8 +82,16 @@ func _bind(deck: Control) -> void:
 	deck.visibility_changed.connect(_layout)
 	deck.get_node("Report").visibility_changed.connect(_report_focus)
 	_power.guide.connect(_guided)
+	deck.child_entered_tree.connect(_watch_page)
 	var message: Label = _host.nav._message
 	message.visibility_changed.connect(_mirror_notice.bind(message))
+
+
+# The desk is created on first use and reused after Back. Keep its
+# transferred keys in the same release tracker as the flight controls.
+func _watch_page(page: Node) -> void:
+	if page.name == "Descent" and not page.is_connected("steering_consumed", guide_took_key.emit):
+		page.connect("steering_consumed", guide_took_key.emit)
 
 
 # Power emits after validation of the target field. The deck connects
