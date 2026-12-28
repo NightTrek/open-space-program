@@ -5,6 +5,7 @@ const Workshop = preload("res://core/flightline/workshop.gd")
 const Checkpoint = preload("res://client/flightline/checkpoint.gd")
 const Bay = preload("res://client/sandbox/bay.gd")
 const Deck = preload("res://client/flightline/deck.gd")
+const PilotKeys = preload("res://client/sandbox/pilot_keys.gd")
 const Navigation = preload("res://client/sandbox/navigation.gd")
 const UI = preload("res://client/program/palette.gd")
 
@@ -37,6 +38,10 @@ func _ready() -> void:
 	_mount("Workshop", bay)
 	bay.sheet_changed.connect(_overlay_focus)
 	show_page("Workshop")
+	if get_tree().current_scene == self:
+		# Observe presses before the pilot, navigation or launch chooser can
+		# consume the event. Ordinary panels can change order during a hold.
+		add_child(PilotKeys.new(), false, INTERNAL_MODE_BACK)
 	if "--self-test" in OS.get_cmdline_user_args():
 		preload("res://client/sandbox/checkride.gd").run(self)
 
