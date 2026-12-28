@@ -8,6 +8,11 @@ const INK := Color("0c1825f5")
 const EDGE := 18.0
 const HEIGHT := 34.0
 
+# A host with its own selection inspector can show the pinned value there.
+var show_pinned_reading := true
+var reserved := Rect2()
+var reading_filter: Callable
+var delay_text: Callable = Titles.delay
 var _chart
 var _report: Control
 var _surface: Control
@@ -206,7 +211,7 @@ func _refresh() -> void:
 		mark.point = point.clamp(bounds.position, bounds.end)
 		blocked.append(Rect2(mark.point, Vector2.ZERO).grow(EDGE))
 		var title: String = Titles.NAMES[id]
-		var delay := Titles.delay(event.time_s)
+		var delay: String = delay_text.call(event.time_s)
 		var detail := delay + " from now. Centre altitude " + Titles.distance(event.altitude_m)
 		mark.text = id if id in ["AP", "PE"] else title + "   " + delay
 		mark.accessibility_name = title
@@ -272,15 +277,21 @@ func _reading_rect(width: float) -> Rect2:
 	# The reading is normally in the lower right. Keep it clear of the
 	# ship and all selectable markers as the plot pans underneath it.
 	var boxes := [Rect2(_project(_chart.coast.initial), Vector2.ZERO).grow(28)]
+	if reserved.has_area():
+		boxes.append(reserved.grow(6))
 	for mark in _marks.values():
 		if mark.visible:
 			boxes.append(mark.get_rect().grow(6))
 			boxes.append(Rect2(mark.point, Vector2.ZERO).grow(18))
 	for y in range(int(size.y) - 52, 10, -48):
 		var box := Rect2(size.x - width - 14, y, width, 38)
-		if not boxes.any(func(r): return box.intersects(r)):
+		if not boxes.any(func(r): return box.intersects(r)) \
+				and (not reading_filter.is_valid() or reading_filter.call(box)):
 			return box
-	return Rect2(14, 14, width, 38)
+	var other := Rect2(14, 14, width, 38)
+	if reading_filter.is_valid() and not reading_filter.call(other):
+		return Rect2()
+	return other
 
 
 func _draw() -> void:
@@ -314,13 +325,17 @@ func _draw() -> void:
 			draw_circle(mark.point, 4, tint)
 	var selected := event_at_pin()
 	var key := focus if focus else (hover if hover else selected)
+	if not show_pinned_reading and key == selected:
+		return
 	if key and _marks[key].visible and _chart.markers.has(key):
 		var row: Dictionary = _chart.markers[key]
-		var reading: String = Titles.NAMES[key] + "    " + Titles.delay(row.time_s) + "    ·    " + Titles.distance(row.altitude_m)
+		var reading: String = Titles.NAMES[key] + "    " + delay_text.call(row.time_s) + "    ·    " + Titles.distance(row.altitude_m)
 		if key == selected:
 			reading += "    ·    Pinned"
 		var font := ThemeDB.fallback_font
 		var width := ceilf(font.get_string_size(reading, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) + 32
 		var panel := _reading_rect(width)
+		if not panel.has_area():
+			return
 		draw_style_box(UI.box(INK, 8, UI.EDGE), panel)
 		draw_string(font, panel.position + Vector2(16, 25), reading, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UI.TEXT)

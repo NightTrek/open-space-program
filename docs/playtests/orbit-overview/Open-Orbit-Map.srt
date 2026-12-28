@@ -1,0 +1,35 @@
+1
+00:00:00,000 --> 00:00:02,500
+Before · Spire is parked 150 km above Vela.
+
+2
+00:00:02,500 --> 00:00:05,000
+Clicking AP leaves the high point unselected.
+
+3
+00:00:05,000 --> 00:00:07,875
+New map · Same orbit. The clock stays paused.
+
+4
+00:00:07,875 --> 00:00:10,917
+Select AP to pin the high point of the orbit.
+
+5
+00:00:10,917 --> 00:00:13,917
+Plan burn opens a draft at T+865.91 seconds.
+
+6
+00:00:13,917 --> 00:00:16,042
+Back to the map. No burn is scheduled.
+
+7
+00:00:16,042 --> 00:00:18,792
+Zoom in and drag to move the view.
+
+8
+00:00:18,792 --> 00:00:21,417
+Find ship recenters Spire at this zoom.
+
+9
+00:00:21,417 --> 00:00:24,000
+Ground track shows the path over Vela.

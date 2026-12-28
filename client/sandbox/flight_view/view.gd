@@ -1,7 +1,7 @@
 extends "res://client/sandbox/flight_view/panel.gd"
 ## Standalone flight layout. Embedded desks retain their own navigation,
 ## geometry and input. No solver or checkpoint state belongs to this view.
-const OrbitalView = preload("res://client/sandbox/orbital_view/view.gd")
+const OrbitalView = preload("res://client/sandbox/orbit_overview/view.gd")
 var _host
 var _orbit
 var _back: Button
@@ -64,6 +64,7 @@ func _bind(deck: Control) -> void:
 		if item is Control and item.visible and item not in [_deck.sky, _deck.chart]:
 			_chrome.append(item)
 	_orbit = OrbitalView.new()
+	_orbit.clock = $Top/Pause
 	_orbit.mount(deck)
 	# Only the free flight deck and chart share the pilot shortcuts.
 	for panel in [deck, deck.get_node("Time"), deck.get_node("Attitude"), _power, deck.chart, _orbit]:

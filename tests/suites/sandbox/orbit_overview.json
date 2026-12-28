@@ -1,0 +1,19 @@
+{
+  "suite": "orbit_overview",
+  "script": "sandbox/orbit_overview.gd",
+  "phases": [
+    {
+      "id": "orbit_overview",
+      "checks": 157
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.orbit_overview_orbit": "orbit_overview_orbit.png",
+    "PROGRAM.render.orbit_overview_pan": "orbit_overview_pan.png",
+    "PROGRAM.render.orbit_overview_pin": "orbit_overview_pin.png",
+    "PROGRAM.render.orbit_overview_draft": "orbit_overview_draft.png",
+    "PROGRAM.render.orbit_overview_pending": "orbit_overview_pending.png",
+    "PROGRAM.render.orbit_overview_help": "orbit_overview_help.png",
+    "PROGRAM.render.orbit_overview_track": "orbit_overview_track.png"
+  }
+}
