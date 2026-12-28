@@ -1,0 +1,51 @@
+1
+00:00:00,000 --> 00:00:02,000
+Before · Tab into the Orra grid.
+
+2
+00:00:02,000 --> 00:00:03,417
+Right, then Down.
+
+3
+00:00:03,417 --> 00:00:05,208
+Enter, then Tab and Space.
+
+4
+00:00:05,208 --> 00:00:06,917
+Focus moves one cell right.
+
+5
+00:00:06,917 --> 00:00:09,333
+Press Enter on Other path.
+
+6
+00:00:09,333 --> 00:00:12,000
+Tab stops on a dash. Enter has no effect.
+
+7
+00:00:12,000 --> 00:00:14,000
+After · Replay the same keys.
+
+8
+00:00:14,000 --> 00:00:15,417
+Row two, column two.
+
+9
+00:00:15,417 --> 00:00:16,958
+Enter, then Tab and Space.
+
+10
+00:00:16,958 --> 00:00:18,958
+The bar stays on the selection.
+
+11
+00:00:18,958 --> 00:00:21,333
+Enter switches to retrograde.
+
+12
+00:00:21,333 --> 00:00:22,917
+Tab skips four dashes.
+
+13
+00:00:22,917 --> 00:00:24,000
+Enter picks cell 5.
