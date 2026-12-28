@@ -145,6 +145,10 @@ func _action(id: String) -> void:
 				advance.emit(program.next_tick/float(program.hz)-_owner.state.elapsed_s)
 
 
+func steering_keys(ship) -> Array:
+	return _held.keys() if is_visible_in_tree() and ship == _owner else []
+
+
 func keyboard(event: InputEventKey) -> void:
 	var key := event.keycode
 	var focus := get_viewport().gui_get_focus_owner()

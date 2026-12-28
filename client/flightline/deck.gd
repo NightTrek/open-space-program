@@ -89,7 +89,7 @@ func _ready() -> void:
 	if survey_pilot:
 		_transport.offer_pilot(open_survey)
 	_transport.message.connect(_issue)
-	_transport.request.connect(command)
+	_transport.request.connect(_trim)
 	_transport.set_speed.connect(set_speed)
 	_transport.jump.connect(advance)
 	_report.choose.connect(_choose)
@@ -243,11 +243,43 @@ func _guide(target_m: float) -> void:
 		_issue(session.line.reason)
 
 
-func command(key: String, value: float) -> void:
+func command(key: String, value: float) -> bool:
 	if not session.line.command(key, value):
 		_issue(session.line.reason)
-		return
+		return false
 	refresh()
+	return true
+
+
+func _trim(axis: String, value: float) -> void:
+	# A deliberate slider or Centre command takes over even when it
+	# requests the very same value as a key that is still down.
+	if command(axis, value):
+		for code in _held.keys():
+			if AXES[code][0] == axis:
+				_held.erase(code)
+
+
+func held_axes(workshop: Workshop) -> Array:
+	if session != workshop or not is_visible_in_tree() or _report.visible:
+		return []
+	var ship = session.line.active()
+	if not ship or session.line.control_owner() not in ["manual", "detached"]:
+		return []
+	var keys: Array = []
+	if pages.current:
+		if pages.current.has_method("steering_keys"):
+			keys = pages.current.steering_keys(ship)
+	else:
+		for code in _held:
+			if _held[code] == ship:
+				keys.append(code)
+	var axes := []
+	for code in keys:
+		var axis: String = AXES[code][0]
+		if axis not in axes:
+			axes.append(axis)
+	return axes
 
 
 func _before_picture() -> void:
@@ -328,7 +360,8 @@ func pause() -> void:
 	rate = 0.0
 	if _held and session and session.line.active():
 		for code in _held:
-			session.line.command(AXES[code][0], 0.0)
+			if _held[code] == session.line.active():
+				session.line.command(AXES[code][0], 0.0)
 	_held.clear()
 
 
@@ -412,18 +445,20 @@ func _input(event: InputEvent) -> void:
 			and is_ancestor_of(focus) and focus.has_focus(true):
 		return
 	if AXES.has(key):
+		var ship = session.line.active()
 		if event.pressed:
-			_held[key] = true
-		elif _held.has(key):
+			_held[key] = ship
+		elif _held.get(key) == ship:
 			_held.erase(key)
 		else:
 			return
 		var axis: String = AXES[key][0]
 		var value := 0.0
 		for code in _held:
-			if AXES[code][0] == axis:
+			if _held[code] == ship and AXES[code][0] == axis:
 				value += AXES[code][1]
-		command(axis, value)
+		if not command(axis, value):
+			_held.erase(key)
 	elif not event.pressed:
 		return
 	elif SHORTCUTS.has(key):

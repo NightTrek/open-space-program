@@ -232,7 +232,8 @@ func _process(_delta: float) -> void:
 
 
 func write_save() -> void:
-	if Checkpoint.write(slot + ".workshop", session):
+	var held: Array = panels.Range.held_axes(session) if panels.has("Range") else []
+	if Checkpoint.write(slot + ".workshop", session, held):
 		nav.notify("Workshop saved")
 	else:
 		nav.notify("Save failed. Previous file kept.")

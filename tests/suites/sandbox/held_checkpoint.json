@@ -1,0 +1,10 @@
+{
+  "suite": "held_checkpoint",
+  "script": "sandbox/held_checkpoint.gd",
+  "phases": [
+    {
+      "id": "held_checkpoint",
+      "checks": 302
+    }
+  ]
+}

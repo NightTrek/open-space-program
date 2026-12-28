@@ -292,6 +292,10 @@ func _notification(what: int) -> void:
 		_release_sticks()
 
 
+func steering_keys(ship) -> Array:
+	return _held.keys() if is_visible_in_tree() and ship == _owner else []
+
+
 func keyboard(event: InputEventKey) -> void:
 	var key := event.keycode
 	var focus := get_viewport().gui_get_focus_owner()
