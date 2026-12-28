@@ -55,6 +55,10 @@ func run() -> void:
 		await _changed_queue()
 		await _schedule_changes()
 		await _proposal_after_flight()
+		for mode in ["wide_visit", "detail_visit", "detail_wait", "detail_step", "wide_space",
+				"detail_space", "wide_live", "wide_path_live", "detail_path_live"]:
+			await _pin_clock(mode)
+		await _small_pin()
 	print("DONE ", count)
 	quit(1 if failed else 0)
 
@@ -653,5 +657,167 @@ func _proposal_after_flight() -> void:
 		and planner.ui.number("Epoch") == 130.0, true)
 	check("map_burn.offer.inputs", [planner.ui.fields.Depart.text, planner.ui.fields.Duration.text], ["75.500", "120.000"])
 	check("map_burn.offer.same", workshop.snapshot() == before and not line.burns().active(), true)
+	deck.queue_free()
+	await process_frame
+
+
+func _pin_clock(mode: String) -> void:
+	var tag := "map_burn.clock." + mode
+	var workshop := Deck.Workshop.new()
+	line = workshop.line
+	check(tag + ".flight", line.rehearse() and line.berth("end") and line.advance(12.03125), true)
+	await _mount_map(workshop)
+	await _refresh_help()
+	var detailed := mode.begins_with("detail")
+	var visit := mode.ends_with("visit")
+	var live := mode.ends_with("live")
+	var path := mode.contains("path")
+	var jump := mode in ["detail_step", "detail_wait"]
+	var at: Vector2 = wide.ruler_rect.get_center()
+	if detailed:
+		wide.deactivate()
+		deck.get_node("Time").visible = jump
+		await _refresh_help()
+		at = chart.get_global_transform_with_canvas() * chart.SCRUB.get_center()
+		if jump:
+			await _replace_text(deck.get_node("Time/Interval"), "0.125")
+	if live:
+		_key(KEY_SPACE)
+		await _refresh_help()
+	# Inject the click just before the deck's next physics callback. No
+	# idle redraw can see the new pin before the same batch advances.
+	await physics_frame
+	if path:
+		at = _point(chart.end_s * 0.27)
+		_move(at)
+	_tap(at)
+	var epoch: float = chart.coast.epoch_s
+	var delay: float = chart.probe.get("time_s", 0.0)
+	var original: Dictionary = chart.probe
+	check(tag + ".pin", chart.pinned and delay > 0.0 and (deck.rate > 0) == live
+		and (path or delay == chart.end_s * 0.5), true)
+	if visit:
+		_key(KEY_N)
+		await _refresh_help()
+		planner = deck.pages.current
+		await _replace_text(planner.ui.fields.Interval, "0.125")
+		await _burn_button("Advance")
+	else:
+		if jump:
+			if mode == "detail_wait":
+				await _refresh_help()
+				await physics_frame
+			_tap(deck.get_node("Time/Jump").get_global_rect().get_center())
+		elif not live:
+			_key(KEY_SPACE)
+		check(tag + ".started", deck.rate > 0 or deck.busy(), true)
+		await physics_frame
+		if deck.rate > 0.0:
+			_key(KEY_SPACE)
+	while deck.busy():
+		await physics_frame
+	if visit:
+		_key(KEY_ESCAPE)
+	await _refresh_help()
+	if detailed:
+		deck.get_node("Time").hide()
+		wide.activate()
+		await _refresh_help()
+	var saved := workshop.snapshot()
+	var stale: Dictionary = chart.probe
+	check(tag + ".carried", deck.rate == 0 and chart.pinned and not is_same(stale, original)
+		and stale.time_s == delay and chart.coast.epoch_s > epoch
+		and (not (visit or jump) or chart.coast.epoch_s == epoch + 0.125), true)
+	check(tag + ".expired", action.disabled and action.tooltip_text.contains("fresh")
+		and action.tooltip_text == action.accessibility_description, true)
+	if visit or mode == "detail_wait":
+		_move(_point(chart.end_s * 0.62))
+		_move(wide.ruler_rect.get_center() + Vector2(98, 0))
+		await _refresh_help()
+		check(tag + ".hover", action.disabled and is_same(stale, chart.probe), true)
+		_key(KEY_N)
+		await _refresh_help()
+		_key(KEY_ESCAPE)
+		await _refresh_help()
+		check(tag + ".return", action.disabled and is_same(stale, chart.probe) and action.tooltip_text.contains("fresh"), true)
+		action.pressed.emit()
+	else:
+		_tap(action.get_global_rect().get_center())
+	await _refresh_help()
+	check(tag + ".reject", deck.pages.current == null and workshop.snapshot() == saved, true)
+	if deck.pages.current:
+		_key(KEY_ESCAPE)
+		await _refresh_help()
+	# A fresh click at the same pixel selects the centre of the new span.
+	# Even one step can change the computed orbital period.
+	if detailed:
+		wide.deactivate()
+		await _refresh_help()
+	var midpoint: float = chart.end_s * 0.5
+	_tap(at)
+	if detailed:
+		wide.activate()
+	await _refresh_help()
+	var chosen: float = chart.coast.epoch_s + chart.probe.get("time_s", 0.0)
+	check(tag + ".fresh", chart.pinned and not is_same(stale, chart.probe) and not action.disabled
+		and (path or chart.probe.time_s == midpoint), true)
+	_tap(action.get_global_rect().get_center())
+	await _refresh_help()
+	planner = deck.pages.current
+	check(tag + ".opened", planner != null and planner.dirty and planner.editing.epoch_s == chosen
+		and workshop.snapshot() == saved, true)
+	if mode == "wide_visit" and planner:
+		await _clock_edit(workshop, saved)
+	deck.queue_free()
+	await process_frame
+
+
+func _clock_edit(workshop, saved: Dictionary) -> void:
+	await _replace_text(planner.ui.fields.Forward, "1.250")
+	await _replace_text(planner.ui.fields.Epoch, ".")
+	var draft: Dictionary = planner.editing.duplicate()
+	var pin: Dictionary = chart.probe
+	for p in planner.plot.future:
+		_move(planner.plot.get_global_transform_with_canvas() * p)
+		if planner.plot.probe:
+			break
+	check("map_burn.clock.hover_planner", not planner.plot.probe.is_empty() and is_same(pin, chart.probe), true)
+	_key(KEY_ESCAPE)
+	await _refresh_help()
+	_tap(wide.ruler_rect.get_center() + Vector2(98, 0))
+	await _refresh_help()
+	_tap(action.get_global_rect().get_center())
+	check("map_burn.clock.pending", action.disabled and deck.pages.current == null and not is_same(pin, chart.probe), true)
+	_key(KEY_N)
+	await _refresh_help()
+	check("map_burn.clock.kept", deck.pages.current == planner and planner.editing == draft
+		and planner.ui.fields.Epoch.text == "." and planner.ui.fields.Forward.text == "1.250"
+		and workshop.snapshot() == saved, true)
+
+
+func _small_pin() -> void:
+	var workshop := Deck.Workshop.new()
+	line = workshop.line
+	check("map_burn.small.flight", line.rehearse() and line.berth("end"), true)
+	await _mount_map(workshop)
+	await _refresh_help()
+	# A short horizon puts the first whole ruler pixel below a millisecond.
+	for i in 50:
+		for down in [true, false]:
+			_button(Vector2(300, 150), MOUSE_BUTTON_WHEEL_DOWN, down, false, true)
+	_tap(Vector2(wide.ruler_rect.position.x + 1, wide.ruler_rect.get_center().y))
+	await _refresh_help()
+	var t: float = chart.coast.epoch_s + chart.probe.time_s
+	check("map_burn.small.pin", chart.pinned and t > 0.0 and t < 0.0005 and not action.disabled, true)
+	var spoken: String = action.tooltip_text.get_slice("T+", 1).get_slice(" s", 0)
+	check("map_burn.small.spoken", action.accessibility_description == action.tooltip_text
+		and spoken == String.num_scientific(t) and spoken.to_float() > 0.0, true)
+	var saved := workshop.snapshot()
+	_tap(action.get_global_rect().get_center())
+	await _refresh_help()
+	planner = deck.pages.current
+	check("map_burn.small.open", planner != null and planner.dirty and planner.editing.epoch_s == t
+		and planner.ui.fields.Epoch.text == String.num_scientific(t)
+		and planner.ui.number("Epoch") > 0.0 and workshop.snapshot() == saved, true)
 	deck.queue_free()
 	await process_frame
