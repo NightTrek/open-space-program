@@ -59,6 +59,7 @@ func mount(deck: Control) -> void:
 		UI.paint(button, KEY, PAPER)
 		button.add_theme_stylebox_override("focus", UI.box(Color.TRANSPARENT, 8, AMBER))
 	_report.visibility_changed.connect(_guard)
+	_chart.visibility_changed.connect(_guard)
 	visibility_changed.connect(_guard)
 
 
@@ -124,6 +125,13 @@ func _cancel_drag() -> void:
 
 
 func _guard() -> void:
+	# Hiding a pressed button can fire it as Godot drops the mouse grab.
+	# Atlas belongs to Chart and moves between the two map layouts.
+	if _report.visible or not is_visible_in_tree():
+		for button in [$Frame, $Fit, _atlas]:
+			if not button.disabled and button.is_pressed():
+				button.disabled = true
+				button.disabled = false
 	# Report restores the standard chart handler when it closes. Keep a
 	# single gesture owner until the host asks for detailed instruments.
 	if active:
