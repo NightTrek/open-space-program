@@ -1,0 +1,15 @@
+{
+  "suite": "plan_entry",
+  "script": "sandbox/plan_entry.gd",
+  "phases": [
+    {"id": "plan_entry", "checks": 83}
+  ],
+  "rendered": [
+    "PROGRAM.plan_entry_map.ink",
+    "PROGRAM.plan_entry_planner.ink"
+  ],
+  "screenshots": {
+    "PROGRAM.render.plan_entry_map": "plan_entry_map.png",
+    "PROGRAM.render.plan_entry_planner": "plan_entry_planner.png"
+  }
+}

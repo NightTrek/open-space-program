@@ -233,10 +233,31 @@ func _action_focus(selected: String) -> void:
 		_plan.focus_neighbor_left = _plan.focus_neighbor_top
 
 
+# Godot delivers raw input in reverse tree order. Listen on the incoming
+# page ahead of both the plot and the GUI, only until its first draw.
+class PlanEntry extends Node:
+	var page: Control
+
+	func _ready() -> void:
+		page = get_parent()
+		page.draw.connect(_finish, CONNECT_ONE_SHOT)
+		page.visibility_changed.connect(_finish, CONNECT_ONE_SHOT)
+
+	func _finish() -> void:
+		set_process_input(false)
+		queue_free()
+
+	func _input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+				and page.get_global_rect().has_point(event.position):
+			get_viewport().set_input_as_handled()
+
+
 func _opened() -> void:
 	var current = _deck.pages.current
 	if current and current.name == "Planner" and current.is_visible_in_tree():
 		_from_pin = current
+		current.add_child(PlanEntry.new())
 		current.visibility_changed.connect(_forget, CONNECT_ONE_SHOT)
 
 
