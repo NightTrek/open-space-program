@@ -1,0 +1,27 @@
+{
+  "suite": "launch_reading",
+  "script": "projection/launch_reading.gd",
+  "phases": [
+    {"id": "launch_reading", "checks": 35}
+  ],
+  "rendered": [
+    "PROGRAM.reading_0.gold", "PROGRAM.reading_0.text",
+    "PROGRAM.reading_2.gold", "PROGRAM.reading_2.text",
+    "PROGRAM.reading_4.gold", "PROGRAM.reading_4.text",
+    "PROGRAM.reading_6.gold", "PROGRAM.reading_6.text"
+  ],
+  "screenshots": {
+    "PROGRAM.reading_0_before.png": "launch_reading_0_before.png",
+    "PROGRAM.reading_0_hover.png": "launch_reading_0_hover.png",
+    "PROGRAM.reading_0_after.png": "launch_reading_0_after.png",
+    "PROGRAM.reading_2_before.png": "launch_reading_2_before.png",
+    "PROGRAM.reading_2_hover.png": "launch_reading_2_hover.png",
+    "PROGRAM.reading_2_after.png": "launch_reading_2_after.png",
+    "PROGRAM.reading_4_before.png": "launch_reading_4_before.png",
+    "PROGRAM.reading_4_hover.png": "launch_reading_4_hover.png",
+    "PROGRAM.reading_4_after.png": "launch_reading_4_after.png",
+    "PROGRAM.reading_6_before.png": "launch_reading_6_before.png",
+    "PROGRAM.reading_6_hover.png": "launch_reading_6_hover.png",
+    "PROGRAM.reading_6_after.png": "launch_reading_6_after.png"
+  }
+}
