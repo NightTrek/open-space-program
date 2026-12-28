@@ -3,6 +3,7 @@ extends Control
 ## epochs and events. Time spent drawing only affects how soon we show them.
 const Caption = preload("res://client/controls/caption.gd")
 const Workshop = preload("res://core/flightline/workshop.gd")
+const HomeBearing = preload("res://core/flightline/home_bearing.gd")
 const UI = preload("res://client/program/palette.gd")
 const Exterior = preload("res://client/sky/view.gd")
 const Chart = preload("res://client/projection/chart.gd")
@@ -322,7 +323,7 @@ func refresh(backlog := false) -> void:
 		_paired = not _paired
 		UI.paint($Flights, Color("194842") if _paired else UI.EDGE, UI.SEA if _paired else UI.TEXT)
 	if chart.visible:
-		chart.present(craft, line.pieces())
+		chart.present(craft, line.pieces(), HomeBearing.read(line).launch)
 	elif not backlog or Time.get_ticks_usec() >= _picture_due:
 		sky.present(craft, line.pieces(), line.current())
 		if backlog and not _drawing and DisplayServer.get_name() != "headless":
