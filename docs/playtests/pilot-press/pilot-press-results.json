@@ -1,0 +1,2857 @@
+{
+  "engine": "Godot 4.7.2 stable official",
+  "combined_tree": "41910722e5365a8052a731d8b801163448d60dab",
+  "tested_synthetic_merge": "f8fe5e8ea732875d967a3b335e3a9ad7c014282b",
+  "results": {
+    "base": {
+      "revision": "194d8452707b4d4182aa57b5234b8a50888be268",
+      "fixture_only_on_base": true,
+      "headless": {
+        "passed": 56,
+        "total": 71,
+        "cases": [
+          {
+            "actual": 0,
+            "expected": 0,
+            "id": "PROGRAM.pilot_press.start",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": false,
+            "id": "PROGRAM.pilot_press.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Spire",
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "expected": [
+              "Spire",
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.pad",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.saved",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "expected": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.enter.first",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.enter.echo",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              -1,
+              2,
+              0,
+              0.0,
+              0.0
+            ],
+            "expected": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.enter.once",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "stage",
+              "stage"
+            ],
+            "expected": [
+              "stage"
+            ],
+            "id": "PROGRAM.pilot_press.enter.commands",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.enter.snapshot",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.taps.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.taps.first",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              -1,
+              2,
+              0,
+              0.0,
+              0.0
+            ],
+            "expected": [
+              -1,
+              2,
+              0,
+              0.0,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.taps.second",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 3,
+            "expected": 3,
+            "id": "PROGRAM.pilot_press.taps.frame",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "stage",
+              "stage"
+            ],
+            "expected": [
+              "stage",
+              "stage"
+            ],
+            "id": "PROGRAM.pilot_press.spent.commands",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.spent.same",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.clock.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 1.0,
+            "expected": 1.0,
+            "id": "PROGRAM.pilot_press.clock.echo",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 0.0,
+            "expected": 1.0,
+            "id": "PROGRAM.pilot_press.clock.once",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.clock.taps.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 1.0,
+            "expected": 1.0,
+            "id": "PROGRAM.pilot_press.clock.start",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              0.0,
+              true
+            ],
+            "expected": [
+              0.0,
+              true
+            ],
+            "id": "PROGRAM.pilot_press.clock.pause",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              0.0
+            ],
+            "expected": [
+              true,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.both.first",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 1.0,
+            "expected": 0.0,
+            "id": "PROGRAM.pilot_press.both.clock",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.both.stage",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.panel.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.slider.trim",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.slider.done",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.slider.once",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.field.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "10  ",
+              true,
+              0.0
+            ],
+            "expected": [
+              "10  ",
+              true,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.field.typing",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.field.done",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.field.once",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.focus.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              "Pilot"
+            ],
+            "expected": [
+              true,
+              "Broadside"
+            ],
+            "id": "PROGRAM.pilot_press.keypad.once",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.keypad.safe",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.focus.ready",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              false,
+              0.0,
+              [
+                "stage",
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              0.0,
+              [
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.focus.once",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.modifier.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.modifier.blocked",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.modifier.fresh",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.loss.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.loss.unchanged",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.loss.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.pages.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.pages.covered",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Range",
+              true
+            ],
+            "expected": [
+              "Range",
+              true
+            ],
+            "id": "PROGRAM.pilot_press.pages.return",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.pages.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.ready",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.modified",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.repeat",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.retry",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "expected": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.rollout.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.held.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.held.ready",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "expected": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.rollout.new",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.held",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.dismiss.stage",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.planner",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.open",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.return",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              false,
+              [
+                "stage",
+                "stage"
+              ],
+              0.0
+            ],
+            "expected": [
+              true,
+              [
+                "stage"
+              ],
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.dismiss.after",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage",
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              [
+                "stage",
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.dismiss.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.released.stage",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.planner",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.open",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.return",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage",
+                "stage"
+              ],
+              0.0
+            ],
+            "expected": [
+              true,
+              [
+                "stage",
+                "stage"
+              ],
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.released.after",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 0,
+            "expected": 0,
+            "id": "PROGRAM.pilot_press.cleanup",
+            "ok": true,
+            "phase": "pilot_press"
+          }
+        ]
+      },
+      "render": {
+        "passed": 56,
+        "total": 71,
+        "cases": [
+          {
+            "actual": 0,
+            "expected": 0,
+            "id": "PROGRAM.pilot_press.start",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": false,
+            "id": "PROGRAM.pilot_press.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Spire",
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "expected": [
+              "Spire",
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.pad",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.saved",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "expected": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.enter.first",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.enter.echo",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              -1,
+              2,
+              0,
+              0.0,
+              0.0
+            ],
+            "expected": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.enter.once",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "stage",
+              "stage"
+            ],
+            "expected": [
+              "stage"
+            ],
+            "id": "PROGRAM.pilot_press.enter.commands",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.enter.snapshot",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.taps.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.taps.first",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              -1,
+              2,
+              0,
+              0.0,
+              0.0
+            ],
+            "expected": [
+              -1,
+              2,
+              0,
+              0.0,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.taps.second",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 3,
+            "expected": 3,
+            "id": "PROGRAM.pilot_press.taps.frame",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "stage",
+              "stage"
+            ],
+            "expected": [
+              "stage",
+              "stage"
+            ],
+            "id": "PROGRAM.pilot_press.spent.commands",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.spent.same",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.clock.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 1.0,
+            "expected": 1.0,
+            "id": "PROGRAM.pilot_press.clock.echo",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 0.0,
+            "expected": 1.0,
+            "id": "PROGRAM.pilot_press.clock.once",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.clock.taps.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 1.0,
+            "expected": 1.0,
+            "id": "PROGRAM.pilot_press.clock.start",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              0.0,
+              true
+            ],
+            "expected": [
+              0.0,
+              true
+            ],
+            "id": "PROGRAM.pilot_press.clock.pause",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              0.0
+            ],
+            "expected": [
+              true,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.both.first",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 1.0,
+            "expected": 0.0,
+            "id": "PROGRAM.pilot_press.both.clock",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.both.stage",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.panel.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.slider.trim",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.slider.done",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.slider.once",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.field.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "10  ",
+              true,
+              0.0
+            ],
+            "expected": [
+              "10  ",
+              true,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.field.typing",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.field.done",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.field.once",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.focus.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              "Pilot"
+            ],
+            "expected": [
+              true,
+              "Broadside"
+            ],
+            "id": "PROGRAM.pilot_press.keypad.once",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.keypad.safe",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.focus.ready",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              false,
+              0.0,
+              [
+                "stage",
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              0.0,
+              [
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.focus.once",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.modifier.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.modifier.blocked",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.modifier.fresh",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.loss.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.loss.unchanged",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.loss.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.pages.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.pages.covered",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Range",
+              true
+            ],
+            "expected": [
+              "Range",
+              true
+            ],
+            "id": "PROGRAM.pilot_press.pages.return",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.pages.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.ready",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.modified",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.repeat",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.retry",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "expected": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.rollout.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.held.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.held.ready",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "expected": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.rollout.new",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.held",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.dismiss.stage",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.planner",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.open",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.return",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              false,
+              [
+                "stage",
+                "stage"
+              ],
+              0.0
+            ],
+            "expected": [
+              true,
+              [
+                "stage"
+              ],
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.dismiss.after",
+            "ok": false,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage",
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              [
+                "stage",
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.dismiss.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.released.stage",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.planner",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.open",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.return",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage",
+                "stage"
+              ],
+              0.0
+            ],
+            "expected": [
+              true,
+              [
+                "stage",
+                "stage"
+              ],
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.released.after",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 0,
+            "expected": 0,
+            "id": "PROGRAM.pilot_press.cleanup",
+            "ok": true,
+            "phase": "pilot_press"
+          }
+        ]
+      }
+    },
+    "combined": {
+      "revision": "a828cd6f7f55bab9186f972f6fe61947a6dc9399",
+      "fixture_only_on_base": false,
+      "headless": {
+        "passed": 71,
+        "total": 71,
+        "cases": [
+          {
+            "actual": 0,
+            "expected": 0,
+            "id": "PROGRAM.pilot_press.start",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": false,
+            "id": "PROGRAM.pilot_press.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Spire",
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "expected": [
+              "Spire",
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.pad",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.saved",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "expected": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.enter.first",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.enter.echo",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "expected": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.enter.once",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "stage"
+            ],
+            "expected": [
+              "stage"
+            ],
+            "id": "PROGRAM.pilot_press.enter.commands",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.enter.snapshot",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.taps.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.taps.first",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              -1,
+              2,
+              0,
+              0.0,
+              0.0
+            ],
+            "expected": [
+              -1,
+              2,
+              0,
+              0.0,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.taps.second",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 3,
+            "expected": 3,
+            "id": "PROGRAM.pilot_press.taps.frame",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "stage",
+              "stage"
+            ],
+            "expected": [
+              "stage",
+              "stage"
+            ],
+            "id": "PROGRAM.pilot_press.spent.commands",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.spent.same",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.clock.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 1.0,
+            "expected": 1.0,
+            "id": "PROGRAM.pilot_press.clock.echo",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 1.0,
+            "expected": 1.0,
+            "id": "PROGRAM.pilot_press.clock.once",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.clock.taps.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 1.0,
+            "expected": 1.0,
+            "id": "PROGRAM.pilot_press.clock.start",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              0.0,
+              true
+            ],
+            "expected": [
+              0.0,
+              true
+            ],
+            "id": "PROGRAM.pilot_press.clock.pause",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              0.0
+            ],
+            "expected": [
+              true,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.both.first",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 0.0,
+            "expected": 0.0,
+            "id": "PROGRAM.pilot_press.both.clock",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.both.stage",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.panel.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.slider.trim",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.slider.done",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.slider.once",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.field.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "10  ",
+              true,
+              0.0
+            ],
+            "expected": [
+              "10  ",
+              true,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.field.typing",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.field.done",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.field.once",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.focus.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              "Broadside"
+            ],
+            "expected": [
+              true,
+              "Broadside"
+            ],
+            "id": "PROGRAM.pilot_press.keypad.once",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.keypad.safe",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.focus.ready",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              0.0,
+              [
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              0.0,
+              [
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.focus.once",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.modifier.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.modifier.blocked",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.modifier.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.loss.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.loss.unchanged",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.loss.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.pages.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.pages.covered",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Range",
+              true
+            ],
+            "expected": [
+              "Range",
+              true
+            ],
+            "id": "PROGRAM.pilot_press.pages.return",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.pages.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.ready",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.modified",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.repeat",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.retry",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "expected": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.rollout.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.held.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.held.ready",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "expected": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.rollout.new",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.held",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.dismiss.stage",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.planner",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.open",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.return",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage"
+              ],
+              0.0
+            ],
+            "expected": [
+              true,
+              [
+                "stage"
+              ],
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.dismiss.after",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage",
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              [
+                "stage",
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.dismiss.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.released.stage",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.planner",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.open",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.return",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage",
+                "stage"
+              ],
+              0.0
+            ],
+            "expected": [
+              true,
+              [
+                "stage",
+                "stage"
+              ],
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.released.after",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 0,
+            "expected": 0,
+            "id": "PROGRAM.pilot_press.cleanup",
+            "ok": true,
+            "phase": "pilot_press"
+          }
+        ]
+      },
+      "render": {
+        "passed": 71,
+        "total": 71,
+        "cases": [
+          {
+            "actual": 0,
+            "expected": 0,
+            "id": "PROGRAM.pilot_press.start",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": false,
+            "expected": false,
+            "id": "PROGRAM.pilot_press.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Spire",
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "expected": [
+              "Spire",
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.pad",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.saved",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "expected": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.enter.first",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.enter.echo",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "expected": [
+              1,
+              1,
+              0,
+              0.0,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.enter.once",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "stage"
+            ],
+            "expected": [
+              "stage"
+            ],
+            "id": "PROGRAM.pilot_press.enter.commands",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.enter.snapshot",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.taps.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.taps.first",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              -1,
+              2,
+              0,
+              0.0,
+              0.0
+            ],
+            "expected": [
+              -1,
+              2,
+              0,
+              0.0,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.taps.second",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 3,
+            "expected": 3,
+            "id": "PROGRAM.pilot_press.taps.frame",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "stage",
+              "stage"
+            ],
+            "expected": [
+              "stage",
+              "stage"
+            ],
+            "id": "PROGRAM.pilot_press.spent.commands",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.spent.same",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.clock.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 1.0,
+            "expected": 1.0,
+            "id": "PROGRAM.pilot_press.clock.echo",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 1.0,
+            "expected": 1.0,
+            "id": "PROGRAM.pilot_press.clock.once",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.clock.taps.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 1.0,
+            "expected": 1.0,
+            "id": "PROGRAM.pilot_press.clock.start",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              0.0,
+              true
+            ],
+            "expected": [
+              0.0,
+              true
+            ],
+            "id": "PROGRAM.pilot_press.clock.pause",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              0.0
+            ],
+            "expected": [
+              true,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.both.first",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 0.0,
+            "expected": 0.0,
+            "id": "PROGRAM.pilot_press.both.clock",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.both.stage",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.panel.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.slider.trim",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.slider.done",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.slider.once",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.field.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "10  ",
+              true,
+              0.0
+            ],
+            "expected": [
+              "10  ",
+              true,
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.field.typing",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.field.done",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.field.once",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.focus.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              "Broadside"
+            ],
+            "expected": [
+              true,
+              "Broadside"
+            ],
+            "id": "PROGRAM.pilot_press.keypad.once",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.keypad.safe",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.focus.ready",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              0.0,
+              [
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              0.0,
+              [
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.focus.once",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.modifier.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.modifier.blocked",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.modifier.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.loss.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.loss.unchanged",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.loss.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.pages.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.pages.covered",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Range",
+              true
+            ],
+            "expected": [
+              "Range",
+              true
+            ],
+            "id": "PROGRAM.pilot_press.pages.return",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.pages.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.ready",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.modified",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.repeat",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.retry",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "expected": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.rollout.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.held.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.held.ready",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "expected": [
+              "Range",
+              2,
+              [
+                0,
+                1,
+                0,
+                0.0,
+                0.0
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.rollout.new",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.rollout.held",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.dismiss.stage",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.planner",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.open",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.dismiss.return",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage"
+              ],
+              0.0
+            ],
+            "expected": [
+              true,
+              [
+                "stage"
+              ],
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.dismiss.after",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage",
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              [
+                "stage",
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.dismiss.fresh",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.restore",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "expected": [
+              true,
+              [
+                "stage"
+              ]
+            ],
+            "id": "PROGRAM.pilot_press.released.stage",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.planner",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.open",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": true,
+            "expected": true,
+            "id": "PROGRAM.pilot_press.released.return",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": [
+              true,
+              [
+                "stage",
+                "stage"
+              ],
+              0.0
+            ],
+            "expected": [
+              true,
+              [
+                "stage",
+                "stage"
+              ],
+              0.0
+            ],
+            "id": "PROGRAM.pilot_press.released.after",
+            "ok": true,
+            "phase": "pilot_press"
+          },
+          {
+            "actual": 0,
+            "expected": 0,
+            "id": "PROGRAM.pilot_press.cleanup",
+            "ok": true,
+            "phase": "pilot_press"
+          }
+        ]
+      }
+    }
+  }
+}
