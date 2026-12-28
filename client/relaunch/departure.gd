@@ -5,6 +5,7 @@ const Guidance = preload("res://client/controls/guidance.gd")
 signal back
 signal advance(seconds: float)
 signal play_requested(enabled: bool)
+signal steering_consumed(code: Key)
 var _deck
 var _owner
 var _controller
@@ -102,8 +103,11 @@ func _guide() -> void:
 	elif not line.guide(_altitude(), _bearing()):
 		sync_flight(line.reason)
 	else:
-		# Releasing an earlier key would send a manual command to the new pilot.
+		# A repeat from the previous hold can arrive before the real key-up.
+		var consumed := steering_keys(line.active())
 		_held.clear()
+		for code in consumed:
+			steering_consumed.emit(code)
 		_controller = line.computer()
 		sync_flight()
 

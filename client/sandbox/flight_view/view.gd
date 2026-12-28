@@ -87,10 +87,12 @@ func _bind(deck: Control) -> void:
 	message.visibility_changed.connect(_mirror_notice.bind(message))
 
 
-# The desk is created on first use and reused after Back. Keep its
-# transferred keys in the same release tracker as the flight controls.
+# Both pages are created on first use and reused after Back. Share the
+# release tracker with the flight controls so a hold can cross pages.
 func _watch_page(page: Node) -> void:
-	if page.name == "Descent" and not page.is_connected("steering_consumed", guide_took_key.emit):
+	if page.name not in [&"Departure", &"Descent"]:
+		return
+	if not page.is_connected("steering_consumed", guide_took_key.emit):
 		page.connect("steering_consumed", guide_took_key.emit)
 
 
