@@ -274,6 +274,13 @@ func _caption(at: Vector2, copy: String, width: float, tint: Color) -> void:
 		TextServer.DIRECTION_AUTO,TextServer.ORIENTATION_HORIZONTAL,sampling)
 
 
+func _scale_label(span: float) -> String:
+	# Match the Atlas at planetary distances. Ground tracks retain local units.
+	if not chart.tracking and span >= 1.0e9 and span < 1.0e13:
+		return String.num(span / 1.0e9, 0) + " Gm"
+	return Titles.distance(span, false)
+
+
 func _scale_bar() -> void:
 	var scale: float = chart.metres_per_pixel
 	if chart.tracking:
@@ -287,7 +294,7 @@ func _scale_bar() -> void:
 			span = unit*mul
 	var a := Vector2(287,431)
 	var b := a + Vector2(span/scale,0)
-	var label := Titles.distance(span,false)
+	var label := _scale_label(span)
 	var width := ThemeDB.fallback_font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,CAPTION_SIZE).x
 	draw_style_box(UI.box(Color("081927bb"),4),Rect2(a-Vector2(7,10),Vector2(b.x-a.x+width+22.0,19)))
 	var points := PackedVector2Array([a+Vector2.UP*4,a,b,b+Vector2.UP*4])
