@@ -537,6 +537,7 @@ func _placement(editor, plan) -> void:
 		cancel.position.x = apply.position.x + 234
 		hint = "Check placement" if command.disabled else "Tab then Enter to place"
 		hint += "  ·  Esc to cancel"
+	tray.details_bottom = reason.position.y - tray.position.y if reason.visible else INF
 	tray.set_part(editor.choice, hint)
 
 

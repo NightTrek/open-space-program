@@ -481,6 +481,7 @@ func _patterns() -> void:
 	check("floor.pattern.full_text", floor_ui.reason.get_visible_line_count(), floor_ui.reason.get_line_count())
 	check("floor.pattern.warning_hint", floor_ui._hint.text, "Preview only")
 	await capture("assembly_count")
+	await _warning_cards()
 	app.get_node(tools + "Tray/Part0").grab_focus()
 	await press(KEY_TAB)
 	check("floor.pattern.disabled_tab", app.get_node(tools + "Commit").has_focus(), false)
@@ -516,6 +517,40 @@ func _patterns() -> void:
 	check("floor.pattern.cancel_undo", not strip.visible and bench.snapshot() == before, true)
 	await _history(KEY_O)
 	check("floor.pattern.restored", bay.library.bench.snapshot() == before, true)
+
+
+func _warning_cards() -> void:
+	var tools := FLOOR + "Tools/"
+	var rack = app.get_node(tools + "Tray")
+	rack.focus_search()
+	await press(KEY_BACKSPACE)
+	var last: Button = rack.get_node("Part23")
+	var card: Control = rack.get_node("Details")
+	var warning: Label = floor_ui.reason
+	check("floor.warning.last_tile", last.is_visible_in_tree(), true)
+	var motion := InputEventMouseMotion.new()
+	motion.position = last.get_global_rect().get_center()
+	root.push_input(motion, true)
+	await process_frame
+	check("floor.warning.hover", card.is_visible_in_tree() and warning.is_visible_in_tree()
+		and not card.get_global_rect().intersects(warning.get_global_rect()), true)
+	await capture("assembly_warning_card")
+	# Keep the pointer still while the warning disappears and comes back.
+	await text_in(tools + "Pattern/Count", "2")
+	check("floor.warning.room", card.is_visible_in_tree() and not warning.visible
+		and card.get_rect().end.y == rack.size.y, true)
+	await text_in(tools + "Pattern/Count", "0")
+	check("floor.warning.return", card.is_visible_in_tree() and warning.is_visible_in_tree()
+		and not card.get_global_rect().intersects(warning.get_global_rect()), true)
+	motion = InputEventMouseMotion.new()
+	motion.position = bay.studio.get_global_rect().get_center()
+	root.push_input(motion, true)
+	await process_frame
+	rack.get_node("Part22").grab_focus()
+	await press(KEY_RIGHT)
+	check("floor.warning.focus", last.has_focus(true) and card.is_visible_in_tree() and warning.is_visible_in_tree()
+		and not card.get_global_rect().intersects(warning.get_global_rect()), true)
+	await text_in(tools + "Tray/Search", "sprit")
 
 
 # A new design opens on a few suitable command parts. The full tray
