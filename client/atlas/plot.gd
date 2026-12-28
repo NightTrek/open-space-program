@@ -183,6 +183,9 @@ func zoom_at(p: Vector2, factor: float) -> void:
 
 
 func _nearest(at: Vector2) -> float:
+	var visible_time: float = _ink.diamond_time(at)
+	if visible_time >= 0.0:
+		return visible_time
 	var best := 12.0
 	var eta := -1.0
 	for mark in atlas.marks:
