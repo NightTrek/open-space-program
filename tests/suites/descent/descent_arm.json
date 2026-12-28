@@ -1,0 +1,10 @@
+{
+  "suite": "descent_arm",
+  "script": "descent/descent_arm.gd",
+  "phases": [
+    {
+      "id": "descent_arm",
+      "checks": 81
+    }
+  ]
+}

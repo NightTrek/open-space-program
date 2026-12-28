@@ -12,6 +12,7 @@ var _owner
 var _primary := ""
 var _target := {}
 var _held := {}
+var _showing_cancel := false
 var _worker: Worker
 var _review: Review
 var _trials := 0
@@ -164,6 +165,12 @@ func sync_flight(message := "") -> void:
 	if not reading.ok:
 		$Notice.text = reading.reason
 		return
+	var armed: bool = queue.get("armed", false)
+	if armed != _showing_cancel and $Arm.is_pressed():
+		# A press on Cancel must never arm a draft after manual takeover.
+		# Retire that press before present() enables the new action.
+		$Arm.disabled = true
+	_showing_cancel = armed
 	var auto: bool = line.computer() != null and line.computer().active()
 	present(ship, queue, _deck.rate, _deck.busy(), working(), auto)
 
@@ -222,6 +229,10 @@ func _arm() -> void:
 	if not line.burn(action):
 		sync_flight(line.reason)
 		return
+	if action == "arm":
+		# The burn now owns the stamped controls. An earlier key-up
+		# or leaving Descent must not issue a new manual command.
+		_held.clear()
 	if action == "cancel" or not accepted:
 		_drop()
 	sync_flight()
