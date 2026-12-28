@@ -74,6 +74,8 @@ TOOLS = {
 RENDERED_REGRESSIONS = {
     "client/program/palette.gd": ("berthing_ui", "BERTH_UI.band.ports.1",
                                   "PR #95 at 88c53cc · inspect the docking collar chooser"),
+    "client/projection/chart.gd": ("burn_surface", "PROJUI.burn_surface.globe.orbit",
+                                   "PR #298 at 3c192e64 · compare Ground track and Inertial map centres"),
 }
 
 INTEGRATION = [
