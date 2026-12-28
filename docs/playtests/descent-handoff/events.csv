@@ -1,0 +1,35 @@
+revision,trial,step,tick,seconds,input_or_observation,owner,queue,phase,pitch,stamp_matches,guidance_button,event,peak_impact_mps,thrust_n,fuel_kg,support_points,frame,png,png_sha256
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,control,1,1170,9.75,W down,manual,,,1.0,,,,,,,,,,
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,control,2,1170,9.75,Click Arm with W held,burn,Armed,waiting,1.0,True,Cancel burns,Maneuvers armed,,,,,56,ordinary.png,855b40873f4d606ce2c54a926f1ded46913b859a4c0260a218b32cc16d6e7023
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,control,3,1170,9.75,Continue holding W,burn,Armed,waiting,1.0,True,Cancel burns,Maneuvers armed,,,,,,,
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,control,4,1170,9.75,W up,burn,Armed,waiting,1.0,True,Cancel burns,Maneuvers armed,,,,,57,ordinary.png,855b40873f4d606ce2c54a926f1ded46913b859a4c0260a218b32cc16d6e7023
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,control,5,1328,11.066666666666666,Recorded event,,,,,,,Ignition  /  node-1,,,,,,,
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,control,6,1335,11.125,Advance 11 times,burn,Firing,burning,,,Cancel burns,,,126893.906462606,25614.2341206912,,110,after_firing.png,13631e7af483ad022f1856ddcbdb52064230b1fb729514717c4574f8133e88e1
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,control,7,1422,11.85,Recorded event,,,,,,,Maneuver complete  /  node-1,,,,,,,
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,control,8,1434,11.95,First contact,,,,,,,Touchdown and Secured,0.199993461370468,,,,,,
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,control,9,1440,12.0,After 18 advances,manual,Maneuver complete,,,,Arm,,0.199993461370468,0.0,25532.9037557594,4,131,after_arrived.png,c1ef3e2d2809b5c66bbe0f2383f3e23f16888ec3988d3e8d2caf37a1536547c7
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,repeated,1,1170,9.75,W down,manual,,,1.0,,,,,,,,,,
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,repeated,2,1170,9.75,Click Arm with W held,burn,Armed,waiting,1.0,True,Cancel burns,Maneuvers armed,,,,,141,armed.png,9fe3553f61752a49b29c3eda483be4f849ba55a9eede725b6745073bd099e957
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,repeated,3,1170,9.75,Repeat W down without echo,manual,Draft,,1.0,False,Arm,Manual control,,,,,,,
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,repeated,4,1170,9.75,W up,manual,Draft,,0.0,False,Arm,Manual control,,,,,142,before_released.png,3629241b2eebd4534b3e52b2269ad3c4df5304350efc9f02f0e2250eb4a25293
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,repeated,6,1335,11.125,Advance 11 times,manual,Draft,,,,Arm,,,0.0,25615.449794995,,203,before_firing.png,696e4a44279df80040521ef9d0da127aa5e9ac3ee90fa1fcab29747e3f07f1ba
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,repeated,8,1380,11.5,First contact,,,,,,,Touchdown and Secured,8.28550052642822,,,,,,
+63c0a84bebbc65d0cb2e149141b81e78ad2494af,repeated,9,1440,12.0,After 18 advances,manual,Draft,,,,Arm,,8.28550052642822,0.0,25615.449794995,4,224,before_arrived.png,922ec1a483e01547bb65d7cb588425f8f93e1806cab88a91719156444d7bb7ba
+5df4c3214b85917d532a706c106848726de59422,control,1,1170,9.75,W down,manual,,,1.0,,,,,,,,,,
+5df4c3214b85917d532a706c106848726de59422,control,2,1170,9.75,Click Arm with W held,burn,Armed,waiting,1.0,True,Cancel burns,Maneuvers armed,,,,,53,ordinary.png,855b40873f4d606ce2c54a926f1ded46913b859a4c0260a218b32cc16d6e7023
+5df4c3214b85917d532a706c106848726de59422,control,3,1170,9.75,Continue holding W,burn,Armed,waiting,1.0,True,Cancel burns,Maneuvers armed,,,,,,,
+5df4c3214b85917d532a706c106848726de59422,control,4,1170,9.75,W up,burn,Armed,waiting,1.0,True,Cancel burns,Maneuvers armed,,,,,54,ordinary.png,855b40873f4d606ce2c54a926f1ded46913b859a4c0260a218b32cc16d6e7023
+5df4c3214b85917d532a706c106848726de59422,control,5,1328,11.066666666666666,Recorded event,,,,,,,Ignition  /  node-1,,,,,,,
+5df4c3214b85917d532a706c106848726de59422,control,6,1335,11.125,Advance 11 times,burn,Firing,burning,,,Cancel burns,,,126893.906462606,25614.2341206912,,107,after_firing.png,13631e7af483ad022f1856ddcbdb52064230b1fb729514717c4574f8133e88e1
+5df4c3214b85917d532a706c106848726de59422,control,7,1422,11.85,Recorded event,,,,,,,Maneuver complete  /  node-1,,,,,,,
+5df4c3214b85917d532a706c106848726de59422,control,8,1434,11.95,First contact,,,,,,,Touchdown and Secured,0.199993461370468,,,,,,
+5df4c3214b85917d532a706c106848726de59422,control,9,1440,12.0,After 18 advances,manual,Maneuver complete,,,,Arm,,0.199993461370468,0.0,25532.9037557594,4,128,after_arrived.png,c1ef3e2d2809b5c66bbe0f2383f3e23f16888ec3988d3e8d2caf37a1536547c7
+5df4c3214b85917d532a706c106848726de59422,repeated,1,1170,9.75,W down,manual,,,1.0,,,,,,,,,,
+5df4c3214b85917d532a706c106848726de59422,repeated,2,1170,9.75,Click Arm with W held,burn,Armed,waiting,1.0,True,Cancel burns,Maneuvers armed,,,,,138,armed.png,9fe3553f61752a49b29c3eda483be4f849ba55a9eede725b6745073bd099e957
+5df4c3214b85917d532a706c106848726de59422,repeated,3,1170,9.75,Repeat W down without echo,burn,Armed,waiting,1.0,True,Cancel burns,Maneuvers armed,,,,,,,
+5df4c3214b85917d532a706c106848726de59422,repeated,4,1170,9.75,W up,burn,Armed,waiting,1.0,True,Cancel burns,Maneuvers armed,,,,,139,armed.png,9fe3553f61752a49b29c3eda483be4f849ba55a9eede725b6745073bd099e957
+5df4c3214b85917d532a706c106848726de59422,repeated,5,1328,11.066666666666666,Recorded event,,,,,,,Ignition  /  node-1,,,,,,,
+5df4c3214b85917d532a706c106848726de59422,repeated,6,1335,11.125,Advance 11 times,burn,Firing,burning,,,Cancel burns,,,126893.906462606,25614.2341206912,,200,after_firing.png,13631e7af483ad022f1856ddcbdb52064230b1fb729514717c4574f8133e88e1
+5df4c3214b85917d532a706c106848726de59422,repeated,7,1422,11.85,Recorded event,,,,,,,Maneuver complete  /  node-1,,,,,,,
+5df4c3214b85917d532a706c106848726de59422,repeated,8,1434,11.95,First contact,,,,,,,Touchdown and Secured,0.199993461370468,,,,,,
+5df4c3214b85917d532a706c106848726de59422,repeated,9,1440,12.0,After 18 advances,manual,Maneuver complete,,,,Arm,,0.199993461370468,0.0,25532.9037557594,4,221,after_arrived.png,c1ef3e2d2809b5c66bbe0f2383f3e23f16888ec3988d3e8d2caf37a1536547c7
