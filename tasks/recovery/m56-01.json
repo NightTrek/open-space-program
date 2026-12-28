@@ -1,0 +1,20 @@
+{
+  "id": "M56-01",
+  "title": "Preserve a recoverable save when a read fails during rotation",
+  "issue": 56,
+  "goal": "SAVE-01",
+  "needs": [
+    "M6-13",
+    "M59-04"
+  ],
+  "paths": [
+    "client/storage/local_record.gd",
+    "contexts/records.json",
+    "tests/storage/rotation/primary_read.gd",
+    "tests/suites/records/rotation/primary_read.json",
+    "docs/constraint-review.md",
+    "docs/proposals/primary-read.md",
+    "tasks/recovery/m56-01.json"
+  ],
+  "accept": "Exercise the real writer and reader on explicit open and short-read failures. Keep both usable prior revisions and retry successfully. Continue to allow replacing a completely read invalid save while preserving its backup. Check other users of the storage adapter, document assumptions, and avoid power-loss durability claims. Any change to player policy needs human review."
+}
