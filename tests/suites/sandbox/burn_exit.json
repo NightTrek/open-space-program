@@ -1,0 +1,5 @@
+{
+  "suite": "burn_exit",
+  "script": "flightline/burn_exit.gd",
+  "phases": [{"id": "burn_exit", "checks": 56}]
+}

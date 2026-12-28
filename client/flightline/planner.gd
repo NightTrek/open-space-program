@@ -9,6 +9,17 @@ func connect_range(host) -> void:
 	command_requested.connect(_request)
 
 
+# A hidden held button can emit pressed as the GUI drops the mouse grab.
+# Cancel momentary actions before this desk hides its controls.
+func _visibility() -> void:
+	if not is_visible_in_tree():
+		for button in ui.buttons.values():
+			if not button.toggle_mode and not button.disabled and button.is_pressed():
+				button.disabled = true
+				button.disabled = false
+	super._visibility()
+
+
 func sync_flight(issue := "") -> void:
 	var line = _deck.session.line
 	var actual = line.active()
