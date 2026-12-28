@@ -83,3 +83,5 @@ The first failure is `PROGRAM.guide_handoff.panel.repeat`.
 This check starts Guide in the compact or detailed flight view. Starting
 an order inside Departure or Descent and returning from another
 application are separate input paths.
+
+[Independent 26-second native recording and matched regression](independent.md) (ElaraDot).
