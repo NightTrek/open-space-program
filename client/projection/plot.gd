@@ -27,20 +27,18 @@ func _draw() -> void:
 	draw_set_transform(-position)
 	var clip: Rect2 = chart.PLOT
 	var trace: Dictionary = chart.traces[0]
+	var here: Vector2 = chart.project(chart.coast.initial)
+	var launch := _launch_position()
 	for i in range(chart.traces.size()-1,-1,-1):
-		_route(chart.traces[i],i)
-	var launch := {"lat_rad":0.0,"lon_rad":0.0}
-	if chart.tracking:
-		var launch_pos: Vector2 = chart.project(launch)
-		if clip.grow(-8.0).has_point(launch_pos):
-			draw_rect(Rect2(launch_pos-Vector2(4,4),Vector2(8,8)),UI.SUN,false,1.8,true)
+		_route(chart.traces[i],i,launch)
+	if launch.is_finite():
+		_launch_mark(launch,here)
 	for i in range(1,chart.traces.size()):
 		var p: Vector2 = chart.project(chart.traces[i].coast.initial)
 		if clip.grow(-8.0).has_point(p):
 			_diamond(p,SIBLING,5.7)
 	if not compact_events:
 		_marks()
-	var here: Vector2 = chart.project(chart.coast.initial)
 	if compact_events:
 		_probe(clip,here)
 	if clip.grow(-8.0).has_point(here):
@@ -65,6 +63,29 @@ func _draw() -> void:
 	_scale_bar()
 
 
+func _launch_position() -> Vector2:
+	if chart.tracking and chart.launch:
+		var at: Vector2 = chart.project(chart.launch)
+		if chart.PLOT.grow(-8.0).has_point(at):
+			return at
+	return Vector2.INF
+
+
+func _launch_mark(at: Vector2, here: Vector2) -> void:
+	if at.distance_to(here) >= 13.0:
+		var box := Rect2(at-Vector2(4,4),Vector2(8,8))
+		draw_rect(box,UI.DARK,false,3.6,true)
+		draw_rect(box,UI.SUN,false,1.8,true)
+		return
+	# At the pad the ship covers the square. Show its corners around
+	# the arrow while keeping the launch centred on the same point.
+	for x in [-1,1]:
+		for y in [-1,1]:
+			var corner := at+Vector2(x,y)*12.0
+			var edges := PackedVector2Array([corner-Vector2(4*x,0),corner,corner-Vector2(0,4*y)])
+			draw_polyline(edges,UI.SUN,1.8,true)
+
+
 func _probe(clip: Rect2, here: Vector2) -> void:
 	if not chart.probe.is_empty():
 		var marker: Vector2 = chart.project(chart.probe)
@@ -80,11 +101,12 @@ func _probe(clip: Rect2, here: Vector2) -> void:
 			draw_circle(marker,3,UI.SUN)
 
 
-func _route(trace: Dictionary, index: int) -> void:
+func _route(trace: Dictionary, index: int, launch: Vector2) -> void:
 	var path: Array = trace.points
 	var projected: PackedVector2Array = trace.screen
 	var current := index==0
 	var age := 0.0
+	var pending := false
 	var segment := PackedVector2Array()
 	var arrows := []
 	var spacing := 224.0 if compact_events else 138.0
@@ -117,9 +139,15 @@ func _route(trace: Dictionary, index: int) -> void:
 			segment.append(a)
 		segment.append(b)
 		age += a.distance_to(b)
-		if current and not hidden and age>spacing and chart.PLOT.grow(-7.0).has_point(b):
-			arrows.append([b,(b-a).normalized(),tint])
-			age = 0.0
+		if current and not hidden and (age>spacing or pending) and chart.PLOT.grow(-7.0).has_point(b):
+			# Defer only the arrow over the launch square. Measure the next
+			# interval from its original sample so later arrows stay put.
+			if age>spacing:
+				age = 0.0
+				pending = true
+			if not launch.is_finite() or b.distance_to(launch)>=14.0:
+				arrows.append([b,(b-a).normalized(),tint])
+				pending = false
 	_stroke(segment,paint,current)
 	for arrow in arrows:
 		if compact_events:
@@ -178,10 +206,19 @@ func _marker_layout() -> Array[Dictionary]:
 			if key in ["AP","PE"]:
 				detail += "  ·  "+Titles.distance(event.altitude_m,false)
 			details[key] = detail
-	return _place(points,details)
+	var reserved: Array[Rect2] = []
+	if chart.tracking:
+		var here: Vector2 = chart.project(chart.coast.initial)
+		if chart.PLOT.grow(-8.0).has_point(here):
+			reserved.append(Rect2(here,Vector2.ZERO).grow(17.0))
+		var launch := _launch_position()
+		if launch.is_finite():
+			var pad := 14.0 if launch.distance_to(here)<13.0 else 9.0
+			reserved.append(Rect2(launch,Vector2.ZERO).grow(pad))
+	return _place(points,details,reserved)
 
 
-static func _place(points: Dictionary, details: Dictionary = {}) -> Array[Dictionary]:
+static func _place(points: Dictionary, details: Dictionary = {}, reserved: Array[Rect2] = []) -> Array[Dictionary]:
 	var labels: Array[Dictionary] = []
 	for key in points:
 		labels.append({"key":key, "at":points[key]})
@@ -190,7 +227,7 @@ static func _place(points: Dictionary, details: Dictionary = {}) -> Array[Dictio
 		if a.at.y != b.at.y:
 			return a.at.y < b.at.y
 		return a.at.x < b.at.x if a.at.x != b.at.x else a.key < b.key)
-	var occupied: Array[Rect2] = []
+	var occupied := reserved.duplicate()
 	for label in labels:
 		occupied.append(Rect2(label.at,Vector2.ZERO).grow(MARKER_PAD))
 	var middle := LABEL_AREA.get_center().x

@@ -26,6 +26,7 @@ var pinned := false
 var end_s := 0.0
 var pass_index := 0.0
 var markers := {}
+var launch := {}
 var tracking := false
 var powered := false
 var metres_per_pixel := 1.0
@@ -44,6 +45,7 @@ var _x := []
 var _y := []
 var _z := []
 var _scale := 1.0
+var _lift := 0.0
 var _cursor := Vector2.INF
 var _start := Vector2.ZERO
 var _drag := MOUSE_BUTTON_NONE
@@ -74,7 +76,7 @@ func _ready() -> void:
 	visibility_changed.connect(_reveal)
 	_resize()
 	if _ship:
-		present(_ship,_others)
+		present(_ship,_others,launch)
 
 
 func _resize() -> void:
@@ -122,9 +124,14 @@ func frame_all() -> void:
 	_render()
 
 
-func present(craft: Craft, others: Array = []) -> void:
+func present(craft: Craft, others: Array = [], origin: Dictionary = {}) -> void:
 	if not craft or craft.state.is_empty():
 		return
+	# Launch metadata can change independently of the cached trajectory.
+	# An empty point means no recorded launch on this body.
+	if launch != origin:
+		launch = origin.duplicate(true)
+		_plot.queue_redraw()
 	var change := _ship!=craft
 	_ship = craft
 	_others = others
@@ -230,6 +237,7 @@ func _axes() -> void:
 
 func _fit() -> void:
 	_axes()
+	_lift = 0.0
 	var globe := coast.radius_m
 	var x0 := INF
 	var x1 := -INF
@@ -252,7 +260,12 @@ func _fit() -> void:
 		_scale = minf(426.0/maxf(width,resolution),249.0/maxf(height,resolution))
 	elif tracking:
 		_origin = [0.0,0.0]
-		_scale = (PLOT.size.y-6.0)/PI
+		# Fit both poles, including the ship and pinned ring. Reserve
+		# the lower 25 pixels for the scale at every longitude.
+		const BAR := 25.0
+		const POLE := 17.0
+		_scale = (PLOT.size.y-BAR-2.0*POLE)/PI
+		_lift = BAR*0.5
 	else:
 		x0 = minf(-globe,x0)
 		y0 = minf(-globe,y0)
@@ -267,7 +280,10 @@ static func _unwrap(angle: float, reference: float) -> float:
 
 
 func _locate(x: float, y: float) -> Vector2:
-	return CENTRE + _pan + Vector2(x-_origin[0],_origin[1]-y)*(_scale*zoom)
+	# Scale the global offset with the map to keep wheel zoom anchored.
+	var offset := Vector2(x-_origin[0],_origin[1]-y)*(_scale*zoom)
+	offset.y -= _lift*zoom
+	return CENTRE + _pan + offset
 
 
 func project(row: Dictionary) -> Vector2:
