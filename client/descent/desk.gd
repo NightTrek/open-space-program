@@ -7,6 +7,7 @@ const Worker = preload("res://client/descent/worker.gd")
 signal back
 signal advance(seconds: float)
 signal play_requested(enabled: bool)
+signal steering_consumed(code: Key)
 var _deck
 var _owner
 var _primary := ""
@@ -232,7 +233,10 @@ func _arm() -> void:
 	if action == "arm":
 		# The burn now owns the stamped controls. An earlier key-up
 		# or leaving Descent must not issue a new manual command.
+		var consumed := steering_keys(line.active())
 		_held.clear()
+		for code in consumed:
+			steering_consumed.emit(code)
 	if action == "cancel" or not accepted:
 		_drop()
 	sync_flight()
