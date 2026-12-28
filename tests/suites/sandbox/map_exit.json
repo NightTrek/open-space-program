@@ -1,0 +1,7 @@
+{
+  "suite": "map_exit",
+  "script": "sandbox/map_exit.gd",
+  "phases": [
+    {"id": "map_exit", "checks": 134}
+  ]
+}
