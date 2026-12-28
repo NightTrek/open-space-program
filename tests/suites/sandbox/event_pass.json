@@ -1,0 +1,23 @@
+{
+  "suite": "event_pass",
+  "script": "sandbox/event_pass.gd",
+  "phases": [
+    {"id": "event_pass", "checks": 61}
+  ],
+  "rendered": [
+    "PROGRAM.event_pass.ap.near.ink",
+    "PROGRAM.event_pass.ap.cross.ink",
+    "PROGRAM.event_pass.pe.near.ink",
+    "PROGRAM.event_pass.pe.cross.ink",
+    "PROGRAM.event_pass.ap.cross.drag.ink",
+    "PROGRAM.event_pass.ap.cross.drag.outside.ink",
+    "PROGRAM.event_pass.ap.cross.drag.reenter.ink",
+    "PROGRAM.event_pass.ap.cross.drag.leave.ink"
+  ],
+  "screenshots": {
+    "PROGRAM.render.event_pass_ap_before": "event_pass_ap_before.png",
+    "PROGRAM.render.event_pass_ap_after": "event_pass_ap_after.png",
+    "PROGRAM.render.event_pass_pe_before": "event_pass_pe_before.png",
+    "PROGRAM.render.event_pass_pe_after": "event_pass_pe_after.png"
+  }
+}
