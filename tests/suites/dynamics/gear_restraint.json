@@ -1,0 +1,7 @@
+{
+  "suite": "gear_restraint",
+  "script": "rigid/gear_restraint.gd",
+  "phases": [
+    {"id": "gear_restraint", "checks": 48}
+  ]
+}

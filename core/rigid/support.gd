@@ -6,22 +6,37 @@ const Contact = preload("res://core/rigid/contact.gd")
 
 
 static func grounded(s: Dictionary, rows: Dictionary, mass: Dictionary) -> bool:
+	return _supported(s, rows, mass, false)
+
+
+static func _supported(s: Dictionary, rows: Dictionary, mass: Dictionary, restoring: bool) -> bool:
 	if not s.environment.surface:
 		return false
 	var radius := F.norm(s.position_m)
 	var normal := F.vector(F.rotate(F.conjugate(s.attitude_q), F.scale(s.position_m, 1.0 / radius)))
 	var height: float = radius - s.environment.radius_m
+	var gear: float = s.controls.gear
+	var lowest := Contact.clearance(rows, mass, normal, gear)
+	if restoring and gear == 0.0:
+		# Older saves accepted a restraint with every contact stowed.
+		# Keep those poses readable without allowing new anchors in air.
+		if lowest == INF:
+			return true
+		# Gear can retract after capture. The anchor records the pose, not
+		# the gear setting. Deployed geometry includes the fixed hull.
+		gear = 1.0
+		lowest = Contact.clearance(rows, mass, normal, gear)
 	# Preserve the original projection for manual restraints and old saves.
-	if _touching(height, Contact.clearance(rows, mass, normal, s.controls.gear)):
+	if _touching(height, lowest):
 		return true
 	# Contact.solve normalizes after conversion to Vector3. A captured hull
 	# can rest on that plane even if the raw projection leaves a tiny gap.
-	return s.secured and _touching(height, Contact.clearance(rows, mass, normal.normalized(), s.controls.gear))
+	return s.secured and _touching(height, Contact.clearance(rows, mass, normal.normalized(), gear))
 
 
 static func _touching(height: float, lowest: float) -> bool:
 	# Positions are doubles. Local catalogue dimensions are Godot floats.
-	return height + lowest <= 1.2e-7 * maxf(1.0, absf(lowest))
+	return is_finite(lowest) and height + lowest <= 1.2e-7 * maxf(1.0, absf(lowest))
 
 
 static func engage(s: Dictionary, mass: Dictionary) -> void:
@@ -86,7 +101,7 @@ static func valid(s: Dictionary, rows: Dictionary, mass: Dictionary) -> bool:
 		return false
 	if not F.valid(a.get("q"), 4) or not F.valid(a.get("p")) or not F.valid(a.get("impulse_ns")):
 		return false
-	if not F.valid(a.get("angular_nms")) or not grounded(s, rows, mass):
+	if not F.valid(a.get("angular_nms")) or not _supported(s, rows, mass, true):
 		return false
 	var trial := s.duplicate()
 	coast(trial, 0)
