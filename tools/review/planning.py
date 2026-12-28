@@ -36,6 +36,7 @@ REPLAYS = {
     ]),
     "editor_history": ("test_model.py", ["core/drafting/plan.gd", "core/drafting/library.gd"]),
     "review": ("test_review.py", ["tools/review_evidence", "tools/test_review_evidence.py"]),
+    "thermal_balance": ("test_balance.py", ["core/rigid/thermal.gd", "core/rigid/held_wall.gd"]),
 }
 
 GUIDES = [
@@ -54,9 +55,6 @@ NESTED_TESTS = {
     "tools/devtools/test_processes.py": CLAIM_STORE,
     "tools/devtools/test_quick.py": ["tools/devtools/quick.py"],
     "tools/benchmarks/fleet/test_run.py": ["tools/benchmarks/fleet/run.py"],
-    "verification/thermal_balance/test_balance.py": [
-        "verification/thermal_balance/balance.py", "verification/thermal_balance/check.py",
-    ],
 }
 
 # Tool-level checks live outside the Godot suite registry.

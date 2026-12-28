@@ -173,13 +173,21 @@ class PlanTests(ReviewCase):
                                               "tools/work/manifests.py"),
             "tools/test_package_inventory.py": ("tools/package_inventory.py", "tools/desktop.py"),
             "tools/test_registry_diff.py": ("tools/registry_diff.py", "tools/suites.py"),
-            "verification/thermal_balance/test_balance.py": ("verification/thermal_balance/balance.py",
-                                                           "verification/thermal_balance/check.py"),
         }
         for test, sources in examples.items():
             for path in (test, *sources):
                 with self.subTest(path=path):
                     self.assertEqual(supporting_checks([path])[0].count(f"python3 -B {test}"), 1)
+
+    def test_thermal_balance_suggests_model_and_controlled_replay(self):
+        test = "verification/thermal_balance/test_balance.py"
+        for path in (test, "verification/thermal_balance/balance.py", "verification/thermal_balance/check.py",
+                     "verification/thermal_balance/observe.gd", "core/rigid/thermal.gd", "core/rigid/held_wall.gd"):
+            with self.subTest(path=path):
+                focused, formal = supporting_checks([path])
+                self.assertEqual(focused.count(f"python3 -B {test}"), 1)
+                self.assertIn("python3 tools/dev.py proof --only thermal_balance", formal)
+                self.assertIn("python3 tools/dev.py proof --all --prove", formal)
 
     def test_fleet_and_verification_runners_do_not_share_commands(self):
         fleet = "tools/benchmarks/fleet/test_run.py"

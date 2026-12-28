@@ -104,6 +104,8 @@ The same approach works for other offline tools. Use the full path to distinguis
 | `verification/run.py` | `verification/test_run.py` |
 | `verification/thermal_balance/balance.py` | `verification/thermal_balance/test_balance.py` |
 
+The thermal balance unit test exercises the independent heat model. For the game observation and the deliberate fault control, the planner also suggests `python3 tools/dev.py proof --only thermal_balance`. See the [heat comparison](../../verification/thermal_balance/README.md) for the measured cases.
+
 ## Reproduce a model failure
 
 The [Runway](../../core/flightline/runway.gd) handles both staging and docking. After the focused flightline test, check that releasing a locked pair changes both control owners from `locked` to `berthing` and keeps both reservations. The [docking replay](../../verification/berthing/README.md) also checks an intentionally one-sided release.
