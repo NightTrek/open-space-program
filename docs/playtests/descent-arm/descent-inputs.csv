@@ -1,0 +1,27 @@
+shot,shot_frame,before_frame,after_frame,before_video_s,after_video_s,input,tick,clock_s,fuel_kg,before_queue,before_owner,before_pitch,before_button,before_presses,after_queue,after_owner,after_pitch,after_button,after_presses
+release,0,0,108,0.000,4.500,Restore complete,1170,9.75,25615.449794994965,Draft,manual,0,Arm,0,Draft,manual,0,Arm,0
+release,15,15,123,0.625,5.125,W down,1170,9.75,25615.449794994965,Draft,manual,1,Arm,0,Draft,manual,1,Arm,0
+release,34,34,142,1.417,5.917,Left mouse down,1170,9.75,25615.449794994965,Draft,manual,1,Arm,0,Draft,manual,1,Arm,0
+release,41,41,149,1.708,6.208,Left mouse up,1170,9.75,25615.449794994965,Armed,burn,1,Cancel burns,1,Armed,burn,1,Cancel burns,1
+release,68,68,176,2.833,7.333,W up,1170,9.75,25615.449794994965,Draft,manual,0,Arm,1,Armed,burn,1,Cancel burns,1
+release,107,107,215,4.458,8.958,End,1170,9.75,25615.449794994965,Draft,manual,0,Arm,1,Armed,burn,1,Cancel burns,1
+pointer,0,216,402,9.000,16.750,Restore complete,1170,9.75,25615.449794994965,Draft,manual,0,Arm,0,Draft,manual,0,Arm,0
+pointer,14,230,416,9.583,17.333,Left mouse down,1170,9.75,25615.449794994965,Draft,manual,0,Arm,0,Draft,manual,0,Arm,0
+pointer,21,237,423,9.875,17.625,Left mouse up,1170,9.75,25615.449794994965,Armed,burn,0,Cancel burns,1,Armed,burn,0,Cancel burns,1
+pointer,52,268,454,11.167,18.917,Left mouse down,1170,9.75,25615.449794994965,Armed,burn,0,Cancel burns,1,Armed,burn,0,Cancel burns,1
+pointer,71,287,473,11.958,19.708,W down,1170,9.75,25615.449794994965,Draft,manual,1,Arm,1,Draft,manual,1,Arm,1
+pointer,94,310,496,12.917,20.667,Left mouse up,1170,9.75,25615.449794994965,Armed,burn,1,Cancel burns,2,Draft,manual,1,Arm,1
+pointer,124,340,526,14.167,21.917,W up,1170,9.75,25615.449794994965,Draft,manual,0,Arm,2,Draft,manual,0,Arm,1
+pointer,150,366,552,15.250,23.000,Left mouse down,1170,9.75,25615.449794994965,Draft,manual,0,Arm,2,Draft,manual,0,Arm,1
+pointer,157,373,559,15.542,23.292,Left mouse up,1170,9.75,25615.449794994965,Armed,burn,0,Cancel burns,3,Armed,burn,0,Cancel burns,2
+pointer,185,401,587,16.708,24.458,End,1170,9.75,25615.449794994965,Armed,burn,0,Cancel burns,3,Armed,burn,0,Cancel burns,2
+enter,0,588,774,24.500,32.250,Restore complete,1170,9.75,25615.449794994965,Draft,manual,0,Arm,0,Draft,manual,0,Arm,0
+enter,14,602,788,25.083,32.833,Enter down,1170,9.75,25615.449794994965,Draft,manual,0,Arm,0,Draft,manual,0,Arm,0
+enter,21,609,795,25.375,33.125,Enter up,1170,9.75,25615.449794994965,Armed,burn,0,Cancel burns,1,Armed,burn,0,Cancel burns,1
+enter,52,640,826,26.667,34.417,Enter down,1170,9.75,25615.449794994965,Armed,burn,0,Cancel burns,1,Armed,burn,0,Cancel burns,1
+enter,71,659,845,27.458,35.208,W down,1170,9.75,25615.449794994965,Draft,manual,1,Arm,1,Draft,manual,1,Arm,1
+enter,94,682,868,28.417,36.167,Enter up,1170,9.75,25615.449794994965,Armed,burn,1,Cancel burns,2,Draft,manual,1,Arm,1
+enter,124,712,898,29.667,37.417,W up,1170,9.75,25615.449794994965,Draft,manual,0,Arm,2,Draft,manual,0,Arm,1
+enter,150,738,924,30.750,38.500,Enter down,1170,9.75,25615.449794994965,Draft,manual,0,Arm,2,Draft,manual,0,Arm,1
+enter,157,745,931,31.042,38.792,Enter up,1170,9.75,25615.449794994965,Armed,burn,0,Cancel burns,3,Armed,burn,0,Cancel burns,2
+enter,185,773,959,32.208,39.958,End,1170,9.75,25615.449794994965,Armed,burn,0,Cancel burns,3,Armed,burn,0,Cancel burns,2
