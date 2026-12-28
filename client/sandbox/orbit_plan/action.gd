@@ -33,6 +33,8 @@ func mount(orbital_view: Control, deck: Control, area: Rect2) -> void:
 	# A release outside also ends the gesture without emitting pressed.
 	button_down.connect(func(): _mouse_pin = _deck.chart.probe)
 	button_up.connect(func(): _mouse_pin = {}, CONNECT_DEFERRED)
+	# Observe a new selection before the deck can advance the flight.
+	process_physics_priority = deck.process_physics_priority - 1
 	pressed.connect(_request)
 	_view.add_child(self)
 	refresh()
@@ -45,7 +47,16 @@ func _process(_delta: float) -> void:
 		refresh()
 
 
+func _physics_process(_delta: float) -> void:
+	# The first pin may land on a moving path between idle frames.
+	if _deck.chart.pinned or _coast:
+		_observe(_deck.chart)
+
+
 func _input(event: InputEvent) -> void:
+	# A second input can open Burns or advance time before the next draw.
+	if event.is_pressed() and not event.is_echo() and _deck.chart.is_visible_in_tree():
+		_observe(_deck.chart)
 	# A standalone host may already have consumed this edge. Otherwise a
 	# focused button must get it before Deck treats Enter as Stage.
 	if not has_focus() or not is_visible_in_tree() or _deck.get_node("Report").visible:
@@ -152,7 +163,10 @@ func refresh() -> void:
 	mouse_default_cursor_shape = CURSOR_ARROW if disabled else CURSOR_POINTING_HAND
 	if not disabled:
 		var epoch: float = _coast.epoch_s + _sample.time_s
-		reason = "Open an unsaved draft at T+%s s. No burn is added or armed." % String.num(epoch, 3)
+		var label := String.num(epoch, 3)
+		if label.to_float() == 0.0:
+			label = String.num_scientific(epoch)
+		reason = "Open an unsaved draft at T+%s s. No burn is added or armed." % label
 	tooltip_text = reason
 	accessibility_description = reason
 
