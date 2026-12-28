@@ -1,0 +1,24 @@
+{
+  "suite": "atlas_destination",
+  "script": "astrodynamics/atlas_destination.gd",
+  "phases": [{"id": "atlas_destination", "checks": 48}],
+  "rendered": [
+    "ATLAS_DAY.destination.orra_depart.legible.0",
+    "ATLAS_DAY.destination.orra_depart.legible.1",
+    "ATLAS_DAY.destination.orra_depart.legible.2",
+    "ATLAS_DAY.destination.depart.ink",
+    "ATLAS_DAY.destination.orra_correct.legible.0",
+    "ATLAS_DAY.destination.orra_correct.legible.1",
+    "ATLAS_DAY.destination.orra_correct.legible.2",
+    "ATLAS_DAY.destination.correct.ink",
+    "ATLAS_DAY.destination.orra_capture.legible.0",
+    "ATLAS_DAY.destination.orra_capture.legible.1",
+    "ATLAS_DAY.destination.orra_capture.legible.2",
+    "ATLAS_DAY.destination.capture.ink"
+  ],
+  "screenshots": {
+    "ATLAS_DAY.destination.render.orra_depart": "orra_depart.png",
+    "ATLAS_DAY.destination.render.orra_correct": "orra_correct.png",
+    "ATLAS_DAY.destination.render.orra_capture": "orra_capture.png"
+  }
+}
