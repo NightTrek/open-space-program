@@ -1,0 +1,63 @@
+1
+00:00:00,000 --> 00:00:01,875
+Before · Hold W on the pad.
+
+2
+00:00:01,875 --> 00:00:03,542
+Ctrl+S saves full pitch.
+
+3
+00:00:03,542 --> 00:00:04,917
+Ctrl+O restores +1.00.
+
+4
+00:00:04,917 --> 00:00:06,208
+Release W. Check F3.
+
+5
+00:00:06,208 --> 00:00:07,625
+Pitch is still +1.00.
+
+6
+00:00:07,625 --> 00:00:10,125
+Centre, then drag Pitch to full.
+
+7
+00:00:10,125 --> 00:00:12,208
+Save the trim and centre it.
+
+8
+00:00:12,208 --> 00:00:14,000
+Restore keeps +1.00.
+
+9
+00:00:14,000 --> 00:00:15,875
+After · Hold W again.
+
+10
+00:00:15,875 --> 00:00:17,542
+Only the file goes neutral.
+
+11
+00:00:17,542 --> 00:00:18,917
+Restore returns to zero.
+
+12
+00:00:18,917 --> 00:00:20,208
+Release W. Check F3.
+
+13
+00:00:20,208 --> 00:00:21,625
+Pitch stays at +0.00.
+
+14
+00:00:21,625 --> 00:00:24,125
+Repeat the full slider trim.
+
+15
+00:00:24,125 --> 00:00:26,208
+Save and centre it again.
+
+16
+00:00:26,208 --> 00:00:28,000
+Restore keeps +1.00.
