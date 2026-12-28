@@ -10,6 +10,17 @@ func connect_range(host: Control) -> void:
 	proposal_requested.connect(_review)
 
 
+func _visibility() -> void:
+	# A held command can fire as Godot drops the mouse grab on exit.
+	# Cancel it before hiding the console, including a switch to Centre.
+	if not is_visible_in_tree():
+		for button in console._buttons.values():
+			if not button.toggle_mode and not button.disabled and button.is_pressed():
+				button.disabled = true
+				button.disabled = false
+	super._visibility()
+
+
 func sync_flight(issue := "") -> void:
 	var line = _deck.session.line
 	var ids := {}
