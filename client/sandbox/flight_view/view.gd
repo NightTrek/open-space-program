@@ -1,6 +1,8 @@
 extends "res://client/sandbox/flight_view/panel.gd"
 ## Standalone flight layout. Embedded desks retain their own navigation,
 ## geometry and input. No solver or checkpoint state belongs to this view.
+signal guide_took_key(code: Key)
+
 const OrbitalView = preload("res://client/sandbox/orbit_overview/view.gd")
 var _host
 var _orbit
@@ -87,7 +89,11 @@ func _bind(deck: Control) -> void:
 # Power emits after validation of the target field. The deck connects
 # first. A rejected handoff must leave every held axis intact.
 func _guided(_target: float) -> void:
-	if _deck.session.line.control_owner() == "ascent":
+	var line = _deck.session.line
+	if line.control_owner() == "ascent":
+		for code in _deck._held:
+			if _deck._held[code] == line.active():
+				guide_took_key.emit(code)
 		_deck._held.clear()
 
 
