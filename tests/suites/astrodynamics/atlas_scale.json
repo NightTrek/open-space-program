@@ -1,0 +1,22 @@
+{
+  "suite": "atlas_scale",
+  "script": "astrodynamics/atlas_scale.gd",
+  "phases": [
+    {
+      "id": "atlas_scale",
+      "checks": 42
+    }
+  ],
+  "rendered": [
+    "ATLAS.visible.scale_worlds",
+    "ATLAS.visible.scale_transfer",
+    "ATLAS.visible.scale_wide",
+    "ATLAS.visible.scale_far"
+  ],
+  "screenshots": {
+    "ATLAS.png.scale_worlds": "atlas_scale_worlds.png",
+    "ATLAS.png.scale_transfer": "atlas_scale_transfer.png",
+    "ATLAS.png.scale_wide": "atlas_scale_wide.png",
+    "ATLAS.png.scale_far": "atlas_scale_far.png"
+  }
+}

@@ -5,6 +5,7 @@ const UI = preload("res://client/program/palette.gd")
 const Titles = preload("res://client/projection/legend.gd")
 const System = preload("res://core/astrodynamics/system.gd")
 const F = System.F
+const DIAMOND := 5.0
 const PLAN := Color("ffbf72")
 const PEER := Color("c599ff")
 const BLUE := Color("79c9ff")
@@ -16,6 +17,10 @@ const CAPTIONS := {"AP": "Apoapsis", "PE": "Periapsis", "AN": "Ascending", "DN":
 var plot
 var _labels := []
 var _hits := []
+var _keep_clear := []
+var _route := PackedVector2Array()
+var _overview := false
+var _distant := false
 
 
 func pick(at: Vector2, include_disks := true) -> Variant:
@@ -39,16 +44,27 @@ func _text(at: Vector2, copy: String, tint: Color, px := 13) -> void:
 	draw_string(ThemeDB.fallback_font, at, copy, HORIZONTAL_ALIGNMENT_LEFT, -1, px, tint)
 
 
+func _over_plan(box: Rect2) -> bool:
+	for point in _route:
+		if box.has_point(point):
+			return true
+	return false
+
+
 func _badge(p: Vector2, title: String, tint: Color, key: Variant = null, reach := 15.0) -> void:
 	var width := ThemeDB.fallback_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 17
-	var right := 1.0 if p.x >= size.x * 0.5 else -1.0
+	var center: Vector2 = plot.project(F.ZERO) if _overview else size * 0.5
+	var right := 1.0 if p.x >= center.x else -1.0
+	var side := 1.0 if _overview and p.y > center.y else -1.0
 	for direction in [right, -right]:
-		for lift in [-27.0, 27.0, 0.0, -55.0, 55.0]:
+		for lift in [side * 27.0, -side * 27.0, 0.0, side * 55.0, -side * 55.0]:
 			var anchor := p + Vector2(direction * reach, lift)
 			var box := Rect2(anchor - Vector2(width if direction < 0 else 0, 11.5), Vector2(width, 23.0))
 			if not Rect2(Vector2.ZERO, size).grow(-6).encloses(box):
 				continue
 			if _labels.any(func(rect): return rect.grow(3).intersects(box)):
+				continue
+			if _overview and (_keep_clear.any(func(point): return box.grow(10).has_point(point)) or _over_plan(box.grow(4))):
 				continue
 			draw_line(p, anchor, Color(tint, 0.65), 1.0, true)
 			draw_style_box(UI.box(SHADOW, 5, Color(tint, 0.35)), box)
@@ -108,11 +124,82 @@ func _worlds() -> void:
 				draw_arc(point, radius, i * PI * 0.5 - 0.28, i * PI * 0.5 + 0.28, 14, PLAN, 1.8, true)
 
 
+# At stellar distances a parking orbit fits inside its marker. Leave its
+# events on the ruler and in Inspect event. Show the selected epoch here
+# too, with command names taking priority at a shared periapsis.
+func _stellar_view() -> bool:
+	var active = plot.atlas
+	return active.focus_id == active.destinations.root_id and \
+		System.BODIES[active.focus_id].radius_m * plot.scale_px < 16.0
+
+
+func _overview_mark(mark: Dictionary) -> bool:
+	return mark.kind in ["BURN", "CONTACT", "ENTRY", "EXIT"] or _highlight(mark)
+
+
+# A hidden encounter can be nearer than the burn by a fraction of a pixel.
+# Test the painted diamonds in the live frame, even before the next redraw.
+func diamond_time(at: Vector2) -> float:
+	if not _stellar_view():
+		return -1.0
+	var best := INF
+	var eta := -1.0
+	for mark in plot.atlas.marks:
+		if not _overview_mark(mark):
+			continue
+		var center: Vector2 = plot.project(mark.position_m)
+		var offset := (at - center).abs()
+		if offset.x + offset.y > DIAMOND or not _inside(center, 8.0):
+			continue
+		var distance := offset.length_squared()
+		if distance < best or (distance == best and _highlight(mark)):
+			best = distance
+			eta = mark.time_s
+	return eta
+
+
+func _overview_layout() -> void:
+	_keep_clear.clear()
+	_route.clear()
+	var active = plot.atlas
+	_overview = _stellar_view()
+	_distant = false
+	if not _overview:
+		return
+	var extent := 0.0
+	for body in plot.bodies:
+		_keep_clear.append(body.at)
+		extent = maxf(extent, System.BODIES[body.id].orbit_m * plot.scale_px)
+	_distant = extent < 64.0
+	if active.plots_ship():
+		var row: Dictionary = active.coast.at(0.0, active.focus_id)
+		if row:
+			_keep_clear.append(plot.project(row.position_m))
+	for mark in active.marks:
+		if mark.kind == "BURN" or _highlight(mark):
+			_keep_clear.append(plot.project(mark.position_m))
+
+
+func _highlight(mark: Dictionary) -> bool:
+	var active = plot.atlas
+	if not active.pinned or mark.time_s != active.cursor_s:
+		return false
+	return mark.kind == "BURN" or not active.marks.any(
+		func(other): return other.kind == "BURN" and other.time_s == mark.time_s)
+
+
 func _world_labels() -> void:
 	for body in plot.bodies:
 		if not _inside(body.at, 5):
 			continue
-		var tint := PLAN if plot.atlas.selects_body(body.id) else MAP
+		var selected: bool = plot.atlas.selects_body(body.id)
+		var world: Dictionary = System.BODIES[body.id]
+		if _distant and not world.parent and not selected:
+			continue
+		if _overview and not selected and world.parent and world.parent != plot.atlas.focus_id \
+				and world.orbit_m * plot.scale_px < 20.0:
+			continue
+		var tint := PLAN if selected else MAP
 		if body.radius < 105.0:
 			_badge(body.at, body.id.capitalize(), tint, body.id, maxf(19.0, body.radius + 10.0))
 
@@ -140,9 +227,13 @@ func _path(path: Dictionary) -> void:
 	var width := 2.45 if main else 1.6
 	var at: Vector2 = plot.project(points[0].position_m)
 	var distance := 0.0
+	if _overview and plan:
+		_route.append(at)
 	for i in range(1, points.size()):
 		var point: Dictionary = points[i]
 		var next: Vector2 = plot.project(point.position_m)
+		if _overview and plan and next.distance_squared_to(_route[-1]) >= 4.0:
+			_route.append(next)
 		var behind: bool = plot.hidden(point.position_m, next)
 		var tint := Color(base, 0.47) if behind else base
 		var air: float = plot.atlas.atmosphere_m(point.primary) if not peer and not plan else 0.0
@@ -204,6 +295,10 @@ func _marks() -> void:
 		var p: Vector2 = plot.project(mark.position_m)
 		if not _inside(p, 8.0):
 			continue
+		var burn: bool = mark.kind == "BURN"
+		if _overview and not _overview_mark(mark):
+			continue
+		var selected: bool = _overview and _highlight(mark)
 		var title: String = mark.get("title", CAPTIONS.get(mark.kind, mark.kind))
 		var tint := BLUE
 		if mark.kind in ["AN", "DN"]:
@@ -216,11 +311,12 @@ func _marks() -> void:
 			title = "%s   %s" % [mark.kind, Titles.distance(mark.altitude_m, false)]
 		elif mark.get("destination", ""):
 			title = "%s   %s" % [title, mark.destination.capitalize()]
-		var vertices := PackedVector2Array([p + Vector2.UP * 5, p + Vector2.RIGHT * 5, p + Vector2.DOWN * 5,
-			p + Vector2.LEFT * 5, p + Vector2.UP * 5])
+		var vertices := PackedVector2Array([p + Vector2.UP * DIAMOND, p + Vector2.RIGHT * DIAMOND,
+			p + Vector2.DOWN * DIAMOND, p + Vector2.LEFT * DIAMOND, p + Vector2.UP * DIAMOND])
 		draw_colored_polygon(vertices.slice(0, 4), SHADOW)
 		draw_polyline(vertices, tint, 1.7, true)
-		_badge(p, title, tint, mark, 26.0)
+		if not (_distant and burn) or selected:
+			_badge(p, title, tint, mark, 26.0)
 	if active.cursor_s <= 0.0 or not active.plots_ship():
 		return
 	var probe: Dictionary = active.prediction().at(active.cursor_s, active.focus_id)
@@ -243,7 +339,8 @@ func _reference() -> void:
 			span = unit * mul
 	var right := p + Vector2(span * plot.scale_px, 0.0)
 	draw_polyline(PackedVector2Array([p + Vector2.UP * 5, p, right, right + Vector2.UP * 5]), MAP, 1.65, true)
-	_text(right + Vector2(8, 4), Titles.distance(span, false), UI.SUB)
+	var caption := String.num(span / 1.0e9, 0) + " Gm" if span >= 1.0e9 and span < 1.0e13 else Titles.distance(span, false)
+	_text(right + Vector2(8, 4), caption, UI.SUB)
 	var origin := Vector2(size.x - 45, 50)
 	for item in [[[-1, 0, 0], "N", PEER], [[0, 1, 0], "0°", UI.SEA], [[0, 0, -1], "E", BLUE]]:
 		var v := Vector2(F.dot(item[0], plot.x_axis), -F.dot(item[0], plot.y_axis))
@@ -267,6 +364,7 @@ func _draw() -> void:
 		return
 	_labels = [Rect2(0, 0, 211, 38), Rect2(size.x - 88, 0, 88, 98), Rect2(0, size.y - 39, size.x, 40)]
 	_hits.clear()
+	_overview_layout()
 	_worlds()
 	_trail()
 	for path in plot.atlas.rows:
