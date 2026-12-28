@@ -70,6 +70,7 @@ Each record describes a working example or an optional aid. No proposed restrict
 | Steering and cutoff examples | [Guidance](proposals/autopilot.md) | Pending |
 | Atmosphere, cameras and control animation | [Exterior flight](proposals/sky.md) | Pending |
 | Ballistic prediction, spatial and ground views | [Projection](proposals/projection.md) | Pending |
+| Distinguishing failed reads from complete invalid saves during backup rotation | [Storage adapter](proposals/primary-read.md) | Pending |
 | Independent test timeline, stage custody and saved records | [Range](proposals/flightline.md) | Pending |
 | Built-in page registration and checkpoint ownership | [Workspaces](proposals/workspaces.md) | Pending |
 | Sandbox entry, bay switching and checkpoints | [Sandbox](proposals/sandbox-start.md) | Pending |

@@ -21,6 +21,7 @@
     "inheritance",
     "values",
     "range_records",
-    "hangar_day"
+    "hangar_day",
+    "primary_read"
   ]
 }

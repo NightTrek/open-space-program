@@ -1,0 +1,10 @@
+{
+  "suite": "primary_read",
+  "script": "storage/rotation/primary_read.gd",
+  "phases": [
+    {
+      "id": "primary_read",
+      "checks": 109
+    }
+  ]
+}
