@@ -1,10 +1,13 @@
 extends Node
 ## A delayed window can deliver several non-echo presses during one hold.
 ## Only a release, even in the same frame, makes the next tap deliberate.
+const SAVE := KEY_MASK_CMD_OR_CTRL | KEY_S
 var _down := {}
 
 
 func _ready() -> void:
+	# Only a shortcut accepted by Navigation starts a Save hold.
+	get_parent().nav.save_shortcut.connect(func(): _down[SAVE] = true)
 	var flight := get_node_or_null("../FlightView")
 	if flight:
 		flight.guide_took_key.connect(func(code: Key): _down[code] = true)
@@ -48,6 +51,8 @@ func _repeat(event: InputEvent) -> bool:
 	var code: Key = event.keycode
 	if not event.pressed:
 		_down.erase(code)
+		if code == KEY_S:
+			_down.erase(SAVE)
 		return false
 	if event.echo:
 		return false
@@ -56,8 +61,10 @@ func _repeat(event: InputEvent) -> bool:
 	# took over. Keep their releases, field input and Ctrl+S available.
 	if code not in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		if code == KEY_S and event.is_command_or_control_pressed():
-			return false
-		return _down.has(code) and host.page == "Range" \
+			return _down.has(SAVE)
+		# Releasing the modifier first cannot turn the same S into steering.
+		var held := _down.has(code) or (code == KEY_S and _down.has(SAVE))
+		return held and host.page == "Range" \
 			and not get_viewport().gui_get_focus_owner() is LineEdit
 	var pilot: bool = host.page == "Range" or host._choosing()
 	if not _down.has(code):
