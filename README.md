@@ -20,15 +20,25 @@
 
 Captured on main at [7b6d3d3](https://github.com/NightTrek/open-space-program/commit/7b6d3d3be04a0745dad42bf2ffce30d0340864c9), game version 0.26.2, with Godot 4.7.2 on Linux. Screenshots are native 1280 × 800; the video is encoded at 960 × 600. The playable standalone game was used, not an isolated review fixture. At T+15:07, the flight readout confirms 150.01 km centre altitude, both apsides rounded to 150.0 km, 3,703.3 m/s inertial speed and zero throttle.
 
+### Explore the wider system
+
+[![Spire's paused orbit with the apoapsis pinned, Vela and Orra around the star, and a 10 Gm scale](docs/assets/readme/spire-system-map.png)](docs/playtests/map-worlds/Open-Orbit-Worlds.mp4)
+
+The flight map now lets you zoom from a local orbit out to Skein and the wider system. Press **M**, select an apsis to inspect its time, then scroll out. **All worlds** frames the planetary paths; select **Orra** to open its transfer options in Atlas, and **Esc** returns to the same map and pin.
+
+**[Watch the 35-second map before/after and Orra transfer preview (MP4)](docs/playtests/map-worlds/Open-Orbit-Worlds.mp4)** · [Captions, paired images, and input trace](docs/playtests/map-worlds/README.md).
+
+The new screenshot is an independent native playtest on main at [dde3347](https://github.com/NightTrek/open-space-program/commit/dde3347bc149b44d2faff81b3416c9b18585cf01), Godot 4.7.2 on Linux. At T+06:31 Spire was paused in its established 150 km orbit; the apoapsis pin and clock remained unchanged on return from Orra's Atlas page. The comparison video is the contributor's matched game recording for the system-map change.
+
 ## Start playing
 
 Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.org/download/archive/) build and press **F5**, or run `godot --path .`. The game runs locally. [Desktop previews](docs/desktop.md) are also available for Linux, Windows and macOS. Check the notes on unsigned builds before launching.
 
 1. The **Vertical bay** opens on Spire. Choose **New rocket** for a blank design or **Roll out** to take Spire to the launch deck. You can also press **F1**, choose **Launch from Vela…**, and preview a vehicle before rollout.
 2. Keep the 150 km target and press **Guide to 150 km**. The computer uses the same engines and propellant as manual flight. Watch ignition and separation at **1×** or accelerate with **5×** and **25×**. Press **F3** for the detailed panel to pause and **Advance** by a chosen number of seconds; press F3 again to return to the compact controls.
-3. When guidance reports **Orbit established**, press **M**. Check the high and low points of the orbit. Choose **Open atlas → Target → All passes** to [measure approach times](docs/27-passes.md). Open **Flights** to switch to the released stage.
+3. When guidance reports **Orbit established**, press **M**. Select **AP** or **PE** to inspect a solved event; **Plan burn** can open an unsaved draft at a valid future pin. Choose **Open atlas → Target → All passes** to [measure approach times](docs/27-passes.md). Open **Flights** to switch to the released stage.
 4. Press **N** to plan a burn. Drag a handle to change the velocity, rehearse on a copy of the ship and compare the fuel estimate with the [actual result](docs/14-maneuvers.md).
-5. To leave Vela, open **M → Open atlas**. [Compare departure windows](docs/22-routes.md) or [rehearse a transfer to Skein](docs/16-atlas.md), review the two burns and return to Vela. For a longer flight, try [the three-burn route to Orra](docs/25-interplanetary.md).
+5. To leave Vela, zoom out in **M** to see neighboring worlds, or choose **Open atlas**. [Compare departure windows](docs/22-routes.md) or [rehearse a transfer to Skein](docs/16-atlas.md), review the two burns and return to Vela. For a longer flight, try [the three-burn route to Orra](docs/25-interplanetary.md).
 6. From a 120 km orbit around Skein, choose **Descent** or **L**. [Pick a landing site](docs/18-landing.md), compare two rehearsals and fly to first contact.
 7. Choose **Library → Courier** for a [round trip with a surface stop](docs/20-return.md). Press **H** to set a launch bearing and fly the same upper stage back to orbit.
 8. Choose **Flights → Practice docking** to [bring two spacecraft together](docs/17-docking.md). Rehearse a two-burn approach from 800 m, switch to the port camera, lock and release.
