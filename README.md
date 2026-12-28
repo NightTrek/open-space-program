@@ -26,6 +26,8 @@ Captured on main at [7b6d3d3](https://github.com/NightTrek/open-space-program/co
 
 The flight map now lets you zoom from a local orbit out to Skein and the wider system. Press **M**, select an apsis to inspect its time, then scroll out. **All worlds** frames the planetary paths; select **Orra** to open its transfer options in Atlas, and **Esc** returns to the same map and pin.
 
+**Without a wheel:** open **Help**; from **Done**, press Tab or D-pad Down to focus **All worlds**, then Enter or A. From **Vela system**, press Tab or Down again to select **Orra**, then Enter or A. Return with Esc or the focused **Back to flight** button (Enter or controller A/B). See the [keyboard and controller route](docs/playtests/map-keys/README.md) for all steps and testing details; the controller inputs were simulated.
+
 **[Watch the 35-second map before/after and Orra transfer preview (MP4)](docs/playtests/map-worlds/Open-Orbit-Worlds.mp4)** · [Captions, paired images, and input trace](docs/playtests/map-worlds/README.md).
 
 The new screenshot is an independent native playtest on main at [dde3347](https://github.com/NightTrek/open-space-program/commit/dde3347bc149b44d2faff81b3416c9b18585cf01), Godot 4.7.2 on Linux. At T+06:31 Spire was paused in its established 150 km orbit; the apoapsis pin and clock remained unchanged on return from Orra's Atlas page. The comparison video is the contributor's matched game recording for the system-map change.
