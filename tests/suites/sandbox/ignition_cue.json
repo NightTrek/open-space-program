@@ -1,0 +1,18 @@
+{
+  "suite": "ignition_cue",
+  "script": "sandbox/ignition_cue.gd",
+  "phases": [
+    {
+      "id": "ignition_cue",
+      "checks": 116
+    }
+  ],
+  "screenshots": {
+    "PROGRAM.render.ignition_full_compact": "ignition_full_compact.png",
+    "PROGRAM.render.ignition_full_panel": "ignition_full_panel.png",
+    "PROGRAM.render.ignition_lit_compact": "ignition_lit_compact.png",
+    "PROGRAM.render.ignition_lit_panel": "ignition_lit_panel.png",
+    "PROGRAM.render.ignition_cut_compact": "ignition_cut_compact.png",
+    "PROGRAM.render.ignition_cut_panel": "ignition_cut_panel.png"
+  }
+}

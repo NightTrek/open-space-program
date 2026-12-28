@@ -267,17 +267,23 @@ func present(message: Label) -> void:
 	$Exterior/Full.disabled = locked
 	$Exterior/Cut.disabled = locked
 	_guide_button(station, s.bay == "horizontal")
-	$Exterior/Status.text = pilot
-	if station.id == "manual" and s.phase == "pad" and s.bay == "vertical" and s.fuel_kg > 0.0 \
+	var caption := pilot
+	var speech := ""
+	if not _deck.ignition_hint.is_empty():
+		caption = "Manual · Lit → 1× by Pause"
+		speech = "Manual. " + _deck.ignition_hint
+	elif station.id == "manual" and s.phase == "pad" and s.bay == "vertical" and s.fuel_kg > 0.0 \
 			and not s.secured and not _deck.rate and not _deck.busy() \
 			and not s.parts.any(func(p): return p.lit) and $Exterior/Rail.ignition_first():
 		if get_viewport().gui_get_focus_owner() is Button:
-			$Exterior/Status.text = "Esc   ·   Flight keys"
+			caption = "Esc   ·   Flight keys"
 		elif s.controls.throttle == 0.0:
-			$Exterior/Status.text = "Manual    Z  →  Enter  →  1×"
+			caption = "Manual    Z  →  Enter  →  1×"
 		elif s.controls.throttle == 1.0:
-			$Exterior/Status.text = "Manual    Enter  →  1×"
-	$Exterior/Status.tooltip_text = pilot
+			caption = "Manual    Enter  →  1×"
+	$Exterior/Status.text = caption
+	$Exterior/Status.accessibility_name = speech
+	$Exterior/Status.tooltip_text = speech if not speech.is_empty() else pilot
 	$Exterior/Fuel.text = "%.1f kg propellant" % s.fuel_kg
 	$Exterior/Departure.visible = s.bay == "vertical"
 	$Exterior/Runway.visible = not $Exterior/Departure.visible
