@@ -96,6 +96,20 @@ class PlanTests(ReviewCase):
         self.assertIn("88c53cc", reason)
         self.assertIn("BERTH_UI.band.ports.1", self.call(*args))
 
+    def test_chart_recalls_the_rendered_burn_globe_comparison(self):
+        chart = "client/projection/chart.gd"
+        command = "python3 tools/check.py --rendered --suite burn_surface"
+        for paths in ((chart,), (chart + ".uid",), (chart, chart + ".uid")):
+            with self.subTest(paths=paths):
+                report = self.plan("--path", *paths)
+                focused = report["commands"]["focused"]
+                self.assertEqual(focused.count(command), 1)
+                self.assertIn("projection_ui", report["focus"])
+                reason = report["focus"]["burn_surface"]["reason"]
+                self.assertIn("PROJUI.burn_surface.globe.orbit", reason)
+                self.assertIn("PR #298", reason)
+        self.assertNotIn(command, self.plan("--path", "client/program/palette.gd")["commands"]["focused"])
+
     def test_contributor_tools_and_receipts_have_specific_checks(self):
         for path in ("tools/dev.py", "tools/devtools/quick.py"):
             focused = self.plan("--path", path)["commands"]["focused"]
@@ -496,9 +510,14 @@ class GitTests(ReviewCase):
                 text.encode("utf-8")
 
     def test_regression_route_without_its_suite_is_a_gap(self):
-        plan = self.plan("--path", "client/program/palette.gd")
-        self.assertNotIn("berthing_ui", plan["focus"])
-        self.assertIn("BERTH_UI.band.ports.1", " ".join(plan["gaps"]))
+        for path, suite, case in (
+            ("client/program/palette.gd", "berthing_ui", "BERTH_UI.band.ports.1"),
+            ("client/projection/chart.gd", "burn_surface", "PROJUI.burn_surface.globe.orbit"),
+        ):
+            with self.subTest(path=path):
+                plan = self.plan("--path", path)
+                self.assertNotIn(suite, plan["focus"])
+                self.assertIn(case, " ".join(plan["gaps"]))
 
     def test_subject_addition_is_data_only_even_with_a_valid_suite_name(self):
         manifest = "tests/suites/flight/proposal.json"

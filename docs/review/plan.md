@@ -42,6 +42,17 @@ python3 tools/check.py --rendered --suite berthing_ui
 
 Inspect `berth_ports.png` in the focused report’s image folder. For overlapping attempts, give each run a distinct `--report` path. Match the PNG’s SHA-256 to its screenshot entry in that report. A previous capture can remain in a reused folder after an interrupted attempt. The planner keeps this observed regression alongside static references and checks that the [suite still declares the case](../../tests/suites/engineering/berthing_ui.json). If the case disappears, look for replacement coverage.
 
+## Check both map centres after a chart change
+
+[PR #298](https://github.com/NightTrek/open-space-program/pull/298) shifted the Ground track map to reserve space for the scale. The [rendered comparison](../../tests/maneuvers/burn_surface.gd) still sampled the Inertial globe around the Ground track centre. Both the orbit and plane comparisons failed. [PR #300](https://github.com/NightTrek/open-space-program/pull/300) fixed the sampling without changing the images or the threshold.
+
+```sh
+python3 tools/dev.py review --path client/projection/chart.gd
+python3 tools/check.py --rendered --suite burn_surface
+```
+
+The planner suggests this inherited check alongside `projection_ui`. If `PROJUI.burn_surface.globe.orbit` fails, compare the Inertial globe in `burn_surface_map.png` with `burn_surface_orbit.png` and `burn_surface_plane.png` at the same body-fixed coordinates. Use the Ground track centre for the separate comparison against `burn_surface_track.png`.
+
 ## Read the evidence gaps
 
 `--json` gives the resolved revisions, individual changes and distinct paths. Both sides of a detected move contribute to impact. The trusted [context map](../12-domains.md) supplies owners, downstream consumers and related suites. `focus` identifies the script and selection reason. Changed test declarations and scripts come first, followed by matching names, static references and a local example where needed. Dynamic loads and behavior inside a test still need inspection.
