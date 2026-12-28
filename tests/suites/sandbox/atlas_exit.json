@@ -1,0 +1,5 @@
+{
+  "suite": "atlas_exit",
+  "script": "flightline/atlas_exit.gd",
+  "phases": [{"id": "atlas_exit", "checks": 48}]
+}
