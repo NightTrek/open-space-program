@@ -1,0 +1,660 @@
+{
+  "scope": "Standalone production sandbox scene, scripted viewport input, no saved flight loaded.",
+  "base": "949f376f9451b5b9e423babda707e93dbd220090",
+  "candidate_on_base": "2fe367979222c8bbd7f6e9e0b52d7727b9fc9fca",
+  "engine": "4.7.2-stable (official)",
+  "resolution": [
+    1280,
+    800
+  ],
+  "fps": 24,
+  "method": "Pointer coordinates are viewport pixels. Frame numbers are zero-based in each take. The Stage signal is a UI event. The stage counter, flight event log and session comparison reveal whether a command ran. Each take cuts to a new Spire rollout before Guide. The game solver advances to exact flight epochs in a time-lapse.",
+  "screenshots": [
+    {
+      "file": "pad.png",
+      "zero_based_comparison_frame": 362,
+      "time": "00:00:15.083",
+      "flight_clock_s": 0.0
+    },
+    {
+      "file": "flight.png",
+      "zero_based_comparison_frame": 560,
+      "time": "00:00:23.333",
+      "flight_clock_s": 55.0
+    },
+    {
+      "file": "map.png",
+      "zero_based_comparison_frame": 644,
+      "time": "00:00:26.833",
+      "flight_clock_s": 366.0
+    },
+    {
+      "file": "panel.png",
+      "zero_based_comparison_frame": 718,
+      "time": "00:00:29.917",
+      "flight_clock_s": 366.0
+    }
+  ],
+  "takes": [
+    {
+      "take": "before",
+      "comparison_first_frame": 0,
+      "frames": 353,
+      "controls": [
+        {
+          "click": "Fly",
+          "frame": 0,
+          "held": 0,
+          "x": 1158.5,
+          "y": 23.0
+        },
+        {
+          "down": true,
+          "frame": 38,
+          "target": "Stage",
+          "x": 1147.5,
+          "y": 454.5
+        },
+        {
+          "frame": 46,
+          "key": "F1"
+        },
+        {
+          "down": false,
+          "frame": 59,
+          "target": "over Flight centre",
+          "x": 1147.5,
+          "y": 454.5
+        },
+        {
+          "frame": 83,
+          "key": "F1"
+        },
+        {
+          "click": "Fly",
+          "frame": 127,
+          "held": 0,
+          "x": 1158.5,
+          "y": 23.0
+        },
+        {
+          "click": "Guide",
+          "frame": 157,
+          "held": 3,
+          "x": 1147.5,
+          "y": 252.5
+        },
+        {
+          "frame": 279,
+          "key": "M"
+        },
+        {
+          "frame": 322,
+          "key": "M"
+        }
+      ],
+      "button_signals": [
+        {
+          "button": "Stage",
+          "emissions": 1,
+          "frame": 46,
+          "stage": 1
+        }
+      ],
+      "cut": {
+        "frame": 127,
+        "reason": "fresh Spire rollout before guided flight"
+      },
+      "time_lapse": [
+        {
+          "frame": 160,
+          "frames": 45,
+          "from": 0.0,
+          "to": 55.0
+        },
+        {
+          "frame": 220,
+          "frames": 47,
+          "from": 55.0,
+          "to": 366.0
+        }
+      ],
+      "observations": [
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 1,
+          "frame": 0,
+          "id": "guard_pad",
+          "last_event": "On pad",
+          "map": false,
+          "page": "Range",
+          "phase": "pad",
+          "pieces": 1,
+          "power": true,
+          "rate": 0.0,
+          "stage": 0,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": true
+        },
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 1,
+          "frame": 46,
+          "id": "held",
+          "last_event": "On pad",
+          "map": false,
+          "page": "Range",
+          "phase": "pad",
+          "pieces": 1,
+          "power": true,
+          "rate": 0.0,
+          "stage": 0,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": true
+        },
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 2,
+          "frame": 59,
+          "id": "centre",
+          "last_event": "Stage 0",
+          "map": false,
+          "page": "Centre",
+          "phase": "pad",
+          "pieces": 1,
+          "power": false,
+          "rate": 0.0,
+          "stage": 1,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": false
+        },
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 2,
+          "frame": 83,
+          "id": "release",
+          "last_event": "Stage 0",
+          "map": false,
+          "page": "Centre",
+          "phase": "pad",
+          "pieces": 1,
+          "power": false,
+          "rate": 0.0,
+          "stage": 1,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": false
+        },
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 2,
+          "frame": 86,
+          "id": "guard_result",
+          "last_event": "Stage 0",
+          "map": false,
+          "page": "Range",
+          "phase": "pad",
+          "pieces": 1,
+          "power": true,
+          "rate": 0.0,
+          "stage": 1,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": false
+        },
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 1,
+          "frame": 127,
+          "id": "launch_pad",
+          "last_event": "On pad",
+          "map": false,
+          "page": "Range",
+          "phase": "pad",
+          "pieces": 1,
+          "power": true,
+          "rate": 0.0,
+          "stage": 0,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": true
+        },
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 2,
+          "frame": 160,
+          "id": "guided",
+          "last_event": "Vertical departure",
+          "map": false,
+          "page": "Range",
+          "phase": "pad",
+          "pieces": 1,
+          "power": true,
+          "rate": 0.0,
+          "stage": 0,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": false
+        },
+        {
+          "altitude": 9246.93990366999,
+          "clock": 55.0,
+          "events": 5,
+          "frame": 207,
+          "id": "flight",
+          "last_event": "Liftoff",
+          "map": false,
+          "page": "Range",
+          "phase": "ascent",
+          "pieces": 1,
+          "power": true,
+          "rate": 0.0,
+          "stage": 1,
+          "throttle": 1.0,
+          "tick": 6600,
+          "same_as_original_pad": false
+        },
+        {
+          "altitude": 149998.71584543656,
+          "clock": 366.0,
+          "events": 13,
+          "frame": 270,
+          "id": "orbit",
+          "last_event": "Orbit established",
+          "map": false,
+          "page": "Range",
+          "phase": "orbit",
+          "pieces": 2,
+          "power": true,
+          "rate": 0.0,
+          "stage": -1,
+          "throttle": 0.0,
+          "tick": 43920,
+          "same_as_original_pad": false,
+          "same_as_paused_orbit": true
+        },
+        {
+          "altitude": 149998.71584543656,
+          "clock": 366.0,
+          "events": 13,
+          "frame": 291,
+          "id": "map",
+          "last_event": "Orbit established",
+          "map": true,
+          "page": "Range",
+          "phase": "orbit",
+          "pieces": 2,
+          "power": true,
+          "rate": 0.0,
+          "stage": -1,
+          "throttle": 0.0,
+          "tick": 43920,
+          "same_as_original_pad": false,
+          "same_as_paused_orbit": true
+        },
+        {
+          "altitude": 149998.71584543656,
+          "clock": 366.0,
+          "events": 13,
+          "frame": 332,
+          "id": "return",
+          "last_event": "Orbit established",
+          "map": false,
+          "page": "Range",
+          "phase": "orbit",
+          "pieces": 2,
+          "power": true,
+          "rate": 0.0,
+          "stage": -1,
+          "throttle": 0.0,
+          "tick": 43920,
+          "same_as_original_pad": false,
+          "same_as_paused_orbit": true
+        }
+      ]
+    },
+    {
+      "take": "candidate",
+      "comparison_first_frame": 353,
+      "frames": 437,
+      "controls": [
+        {
+          "click": "Fly",
+          "frame": 0,
+          "held": 0,
+          "x": 1158.5,
+          "y": 23.0
+        },
+        {
+          "down": true,
+          "frame": 38,
+          "target": "Stage",
+          "x": 93.0,
+          "y": 716.0
+        },
+        {
+          "frame": 46,
+          "key": "F1"
+        },
+        {
+          "down": false,
+          "frame": 59,
+          "target": "over Flight centre",
+          "x": 93.0,
+          "y": 716.0
+        },
+        {
+          "frame": 83,
+          "key": "F1"
+        },
+        {
+          "click": "Fly",
+          "frame": 127,
+          "held": 0,
+          "x": 1158.5,
+          "y": 23.0
+        },
+        {
+          "click": "Guide",
+          "frame": 157,
+          "held": 3,
+          "x": 1154.0,
+          "y": 715.0
+        },
+        {
+          "frame": 279,
+          "key": "M"
+        },
+        {
+          "frame": 322,
+          "key": "M"
+        },
+        {
+          "frame": 353,
+          "key": "F3"
+        },
+        {
+          "frame": 399,
+          "key": "F3"
+        }
+      ],
+      "button_signals": [
+        {
+          "button": "Stage",
+          "emissions": 1,
+          "frame": 46,
+          "stage": 0
+        }
+      ],
+      "cut": {
+        "frame": 127,
+        "reason": "fresh Spire rollout before guided flight"
+      },
+      "time_lapse": [
+        {
+          "frame": 160,
+          "frames": 45,
+          "from": 0.0,
+          "to": 55.0
+        },
+        {
+          "frame": 220,
+          "frames": 47,
+          "from": 55.0,
+          "to": 366.0
+        }
+      ],
+      "observations": [
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 1,
+          "frame": 0,
+          "id": "guard_pad",
+          "last_event": "On pad",
+          "map": false,
+          "page": "Range",
+          "phase": "pad",
+          "pieces": 1,
+          "power": false,
+          "rate": 0.0,
+          "stage": 0,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": true
+        },
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 1,
+          "frame": 46,
+          "id": "held",
+          "last_event": "On pad",
+          "map": false,
+          "page": "Range",
+          "phase": "pad",
+          "pieces": 1,
+          "power": false,
+          "rate": 0.0,
+          "stage": 0,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": true
+        },
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 1,
+          "frame": 59,
+          "id": "centre",
+          "last_event": "On pad",
+          "map": false,
+          "page": "Centre",
+          "phase": "pad",
+          "pieces": 1,
+          "power": false,
+          "rate": 0.0,
+          "stage": 0,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": true
+        },
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 1,
+          "frame": 83,
+          "id": "release",
+          "last_event": "On pad",
+          "map": false,
+          "page": "Centre",
+          "phase": "pad",
+          "pieces": 1,
+          "power": false,
+          "rate": 0.0,
+          "stage": 0,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": true
+        },
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 1,
+          "frame": 86,
+          "id": "guard_result",
+          "last_event": "On pad",
+          "map": false,
+          "page": "Range",
+          "phase": "pad",
+          "pieces": 1,
+          "power": false,
+          "rate": 0.0,
+          "stage": 0,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": true
+        },
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 1,
+          "frame": 127,
+          "id": "launch_pad",
+          "last_event": "On pad",
+          "map": false,
+          "page": "Range",
+          "phase": "pad",
+          "pieces": 1,
+          "power": false,
+          "rate": 0.0,
+          "stage": 0,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": true
+        },
+        {
+          "altitude": 6.034857749938965,
+          "clock": 0.0,
+          "events": 2,
+          "frame": 160,
+          "id": "guided",
+          "last_event": "Vertical departure",
+          "map": false,
+          "page": "Range",
+          "phase": "pad",
+          "pieces": 1,
+          "power": false,
+          "rate": 0.0,
+          "stage": 0,
+          "throttle": 0.0,
+          "tick": 0,
+          "same_as_original_pad": false
+        },
+        {
+          "altitude": 9246.93990366999,
+          "clock": 55.0,
+          "events": 5,
+          "frame": 207,
+          "id": "flight",
+          "last_event": "Liftoff",
+          "map": false,
+          "page": "Range",
+          "phase": "ascent",
+          "pieces": 1,
+          "power": false,
+          "rate": 0.0,
+          "stage": 1,
+          "throttle": 1.0,
+          "tick": 6600,
+          "same_as_original_pad": false
+        },
+        {
+          "altitude": 149998.71584543656,
+          "clock": 366.0,
+          "events": 13,
+          "frame": 270,
+          "id": "orbit",
+          "last_event": "Orbit established",
+          "map": false,
+          "page": "Range",
+          "phase": "orbit",
+          "pieces": 2,
+          "power": false,
+          "rate": 0.0,
+          "stage": -1,
+          "throttle": 0.0,
+          "tick": 43920,
+          "same_as_original_pad": false,
+          "same_as_paused_orbit": true
+        },
+        {
+          "altitude": 149998.71584543656,
+          "clock": 366.0,
+          "events": 13,
+          "frame": 291,
+          "id": "map",
+          "last_event": "Orbit established",
+          "map": true,
+          "page": "Range",
+          "phase": "orbit",
+          "pieces": 2,
+          "power": false,
+          "rate": 0.0,
+          "stage": -1,
+          "throttle": 0.0,
+          "tick": 43920,
+          "same_as_original_pad": false,
+          "same_as_paused_orbit": true
+        },
+        {
+          "altitude": 149998.71584543656,
+          "clock": 366.0,
+          "events": 13,
+          "frame": 332,
+          "id": "return",
+          "last_event": "Orbit established",
+          "map": false,
+          "page": "Range",
+          "phase": "orbit",
+          "pieces": 2,
+          "power": false,
+          "rate": 0.0,
+          "stage": -1,
+          "throttle": 0.0,
+          "tick": 43920,
+          "same_as_original_pad": false,
+          "same_as_paused_orbit": true
+        },
+        {
+          "altitude": 149998.71584543656,
+          "clock": 366.0,
+          "events": 13,
+          "frame": 365,
+          "id": "panel",
+          "last_event": "Orbit established",
+          "map": false,
+          "page": "Range",
+          "phase": "orbit",
+          "pieces": 2,
+          "power": true,
+          "rate": 0.0,
+          "stage": -1,
+          "throttle": 0.0,
+          "tick": 43920,
+          "same_as_original_pad": false,
+          "same_as_paused_orbit": true
+        },
+        {
+          "altitude": 149998.71584543656,
+          "clock": 366.0,
+          "events": 13,
+          "frame": 407,
+          "id": "compact",
+          "last_event": "Orbit established",
+          "map": false,
+          "page": "Range",
+          "phase": "orbit",
+          "pieces": 2,
+          "power": false,
+          "rate": 0.0,
+          "stage": -1,
+          "throttle": 0.0,
+          "tick": 43920,
+          "same_as_original_pad": false,
+          "same_as_paused_orbit": true
+        }
+      ]
+    }
+  ]
+}

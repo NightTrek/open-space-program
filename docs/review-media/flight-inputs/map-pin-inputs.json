@@ -1,0 +1,387 @@
+{
+  "scope": "Optional test host only, tests/sandbox/map_burn.gd, wide_visit input sequence",
+  "before": "a3b264a5e834358185cd204d55f15db6621120b0",
+  "change_applied_to_base": "205590dd09c85f14ebbd82c43ec07b8b4a1ae063",
+  "viewport_px": [
+    1280,
+    800
+  ],
+  "fps": 24,
+  "coordinates": "Viewport pixels from top left. Each take starts at frame 0.",
+  "setup": "Release the rehearsal pair, advance 12.03125 s, mount the expanded chart and optional Plan burn action.",
+  "takes": [
+    {
+      "take": "before",
+      "first_frame_in_comparison": 0,
+      "frames": 241,
+      "inputs": [
+        {
+          "frame": 47,
+          "pressed": true,
+          "target": "pin",
+          "x": 640.0,
+          "y": 721.0
+        },
+        {
+          "frame": 47,
+          "pressed": false,
+          "target": "pin",
+          "x": 640.0,
+          "y": 721.0
+        },
+        {
+          "frame": 47,
+          "key": "N"
+        },
+        {
+          "frame": 68,
+          "pressed": true,
+          "target": "Step",
+          "x": 442.0,
+          "y": 755.0
+        },
+        {
+          "frame": 71,
+          "pressed": false,
+          "target": "Step",
+          "x": 442.0,
+          "y": 755.0
+        },
+        {
+          "frame": 71,
+          "select_all": "Step",
+          "type": "0.125",
+          "release_field_focus": "Escape"
+        },
+        {
+          "frame": 94,
+          "pressed": true,
+          "target": "Advance",
+          "x": 560.0,
+          "y": 755.0
+        },
+        {
+          "frame": 97,
+          "pressed": false,
+          "target": "Advance",
+          "x": 560.0,
+          "y": 755.0
+        },
+        {
+          "frame": 130,
+          "key": "Escape"
+        },
+        {
+          "frame": 185,
+          "pressed": true,
+          "target": "stale Plan burn",
+          "x": 748.5,
+          "y": 28.0
+        },
+        {
+          "frame": 188,
+          "pressed": false,
+          "target": "stale Plan burn",
+          "x": 748.5,
+          "y": 28.0
+        }
+      ],
+      "observations": [
+        {
+          "armed": false,
+          "clock_s": 12.03125,
+          "delay_s": 1548.7486160237863,
+          "frame": 47,
+          "hz": 120,
+          "id": "initial_pin",
+          "paused": true,
+          "pin_epoch_s": 1560.7736160237864,
+          "pinned": true,
+          "planner": false,
+          "queued": 0,
+          "ship": "Plover",
+          "solved_s": 12.025,
+          "tick": 1443
+        },
+        {
+          "armed": false,
+          "clock_s": 12.15625,
+          "epoch_s": 72.03125,
+          "epoch_text": "72.03125",
+          "frame": 99,
+          "hz": 120,
+          "id": "in_burns",
+          "paused": true,
+          "planner": true,
+          "queued": 0,
+          "ship": "Plover",
+          "step": "0.125",
+          "tick": 1458,
+          "unapplied": false
+        },
+        {
+          "accessible": true,
+          "armed": false,
+          "clock_s": 12.15625,
+          "delay_s": 1548.7486160237863,
+          "disabled": false,
+          "frame": 132,
+          "hint": "Open an unsaved draft at T+1560.899 s. No burn is added or armed.",
+          "hz": 120,
+          "id": "carried",
+          "paused": true,
+          "pin_epoch_s": 1560.8986160237864,
+          "pinned": true,
+          "planner": false,
+          "queued": 0,
+          "ship": "Plover",
+          "solved_s": 12.15,
+          "tick": 1458
+        },
+        {
+          "armed": false,
+          "clock_s": 12.15625,
+          "delay_s": 1548.7486160237863,
+          "epoch_s": 1560.8986160237864,
+          "epoch_text": "1560.898616023786",
+          "frame": 190,
+          "hz": 120,
+          "id": "attempt",
+          "paused": true,
+          "pin_epoch_s": 1560.8986160237864,
+          "pinned": true,
+          "planner": true,
+          "queued": 0,
+          "ship": "Plover",
+          "solved_s": 12.15,
+          "step": "0.125",
+          "tick": 1458,
+          "unapplied": true
+        }
+      ]
+    },
+    {
+      "take": "with_change",
+      "first_frame_in_comparison": 241,
+      "frames": 365,
+      "inputs": [
+        {
+          "frame": 47,
+          "pressed": true,
+          "target": "pin",
+          "x": 640.0,
+          "y": 721.0
+        },
+        {
+          "frame": 47,
+          "pressed": false,
+          "target": "pin",
+          "x": 640.0,
+          "y": 721.0
+        },
+        {
+          "frame": 47,
+          "key": "N"
+        },
+        {
+          "frame": 68,
+          "pressed": true,
+          "target": "Step",
+          "x": 442.0,
+          "y": 755.0
+        },
+        {
+          "frame": 71,
+          "pressed": false,
+          "target": "Step",
+          "x": 442.0,
+          "y": 755.0
+        },
+        {
+          "frame": 71,
+          "select_all": "Step",
+          "type": "0.125",
+          "release_field_focus": "Escape"
+        },
+        {
+          "frame": 94,
+          "pressed": true,
+          "target": "Advance",
+          "x": 560.0,
+          "y": 755.0
+        },
+        {
+          "frame": 97,
+          "pressed": false,
+          "target": "Advance",
+          "x": 560.0,
+          "y": 755.0
+        },
+        {
+          "frame": 130,
+          "key": "Escape"
+        },
+        {
+          "frame": 185,
+          "pressed": true,
+          "target": "stale Plan burn",
+          "x": 748.5,
+          "y": 28.0
+        },
+        {
+          "frame": 188,
+          "pressed": false,
+          "target": "stale Plan burn",
+          "x": 748.5,
+          "y": 28.0
+        },
+        {
+          "frame": 254,
+          "pressed": true,
+          "target": "fresh pin",
+          "x": 640.0,
+          "y": 721.0
+        },
+        {
+          "frame": 257,
+          "pressed": false,
+          "target": "fresh pin",
+          "x": 640.0,
+          "y": 721.0
+        },
+        {
+          "frame": 308,
+          "pressed": true,
+          "target": "fresh Plan burn",
+          "x": 748.5,
+          "y": 28.0
+        },
+        {
+          "frame": 311,
+          "pressed": false,
+          "target": "fresh Plan burn",
+          "x": 748.5,
+          "y": 28.0
+        }
+      ],
+      "observations": [
+        {
+          "armed": false,
+          "clock_s": 12.03125,
+          "delay_s": 1548.7486160237863,
+          "frame": 47,
+          "hz": 120,
+          "id": "initial_pin",
+          "paused": true,
+          "pin_epoch_s": 1560.7736160237864,
+          "pinned": true,
+          "planner": false,
+          "queued": 0,
+          "ship": "Plover",
+          "solved_s": 12.025,
+          "tick": 1443
+        },
+        {
+          "armed": false,
+          "clock_s": 12.15625,
+          "epoch_s": 72.03125,
+          "epoch_text": "72.03125",
+          "frame": 99,
+          "hz": 120,
+          "id": "in_burns",
+          "paused": true,
+          "planner": true,
+          "queued": 0,
+          "ship": "Plover",
+          "step": "0.125",
+          "tick": 1458,
+          "unapplied": false
+        },
+        {
+          "accessible": true,
+          "armed": false,
+          "clock_s": 12.15625,
+          "delay_s": 1548.7486160237863,
+          "disabled": true,
+          "frame": 132,
+          "hint": "Choose a fresh pin ahead of the flight clock.",
+          "hz": 120,
+          "id": "carried",
+          "paused": true,
+          "pin_epoch_s": 1560.8986160237864,
+          "pinned": true,
+          "planner": false,
+          "queued": 0,
+          "ship": "Plover",
+          "solved_s": 12.15,
+          "tick": 1458
+        },
+        {
+          "accessible": true,
+          "armed": false,
+          "clock_s": 12.15625,
+          "delay_s": 1548.7486160237863,
+          "disabled": true,
+          "frame": 190,
+          "hint": "Choose a fresh pin ahead of the flight clock.",
+          "hz": 120,
+          "id": "attempt",
+          "paused": true,
+          "pin_epoch_s": 1560.8986160237864,
+          "pinned": true,
+          "planner": false,
+          "queued": 0,
+          "ship": "Plover",
+          "solved_s": 12.15,
+          "tick": 1458
+        },
+        {
+          "accessible": true,
+          "armed": false,
+          "clock_s": 12.15625,
+          "delay_s": 1548.7486160237863,
+          "disabled": false,
+          "frame": 259,
+          "hint": "Open an unsaved draft at T+1560.899 s. No burn is added or armed.",
+          "hz": 120,
+          "id": "fresh_pin",
+          "paused": true,
+          "pin_epoch_s": 1560.8986160237864,
+          "pinned": true,
+          "planner": false,
+          "queued": 0,
+          "ship": "Plover",
+          "solved_s": 12.15,
+          "tick": 1458
+        },
+        {
+          "armed": false,
+          "clock_s": 12.15625,
+          "delay_s": 1548.7486160237863,
+          "epoch_s": 1560.8986160237864,
+          "epoch_text": "1560.898616023786",
+          "frame": 313,
+          "hz": 120,
+          "id": "fresh_draft",
+          "paused": true,
+          "pin_epoch_s": 1560.8986160237864,
+          "pinned": true,
+          "planner": true,
+          "queued": 0,
+          "ship": "Plover",
+          "solved_s": 12.15,
+          "step": "0.125",
+          "tick": 1458,
+          "unapplied": true
+        }
+      ]
+    }
+  ],
+  "separate_headless_check": {
+    "sequence": "Release a fresh rehearsal pair at T+0, shorten the horizon with 50 Shift-wheel-down inputs at (300,150), then click one pixel into the ruler at (25,721).",
+    "before": "0.0",
+    "with_change": "0.00018244151152793862",
+    "draft_time_s_both": 0.00018244151152793862,
+    "hint_and_accessibility_description_match_both": true
+  }
+}

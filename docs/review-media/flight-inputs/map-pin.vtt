@@ -1,0 +1,53 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:01.958
+Optional test host · Before · Click the ruler and press N immediately.
+
+2
+00:00:01.958 --> 00:00:04.041
+Before · Set Step to 0.125 s and click Advance.
+
+3
+00:00:04.041 --> 00:00:05.416
+Before · Esc returns to Map.
+
+4
+00:00:05.416 --> 00:00:07.833
+Before · The pin remains. Try Plan burn.
+
+5
+00:00:07.833 --> 00:00:10.041
+Before · A draft opens 0.125 s later than the pin.
+
+6
+00:00:10.041 --> 00:00:12.000
+Optional test host · With #263 · Click the ruler and press N immediately.
+
+7
+00:00:12.000 --> 00:00:14.083
+With #263 · Set Step to 0.125 s and click Advance.
+
+8
+00:00:14.083 --> 00:00:15.458
+With #263 · Esc returns to Map.
+
+9
+00:00:15.458 --> 00:00:17.875
+With #263 · The hint asks for a fresh pin. Try Plan burn.
+
+10
+00:00:17.875 --> 00:00:19.500
+With #263 · The old pin is rejected.
+
+11
+00:00:19.500 --> 00:00:21.291
+With #263 · Click the same ruler point again.
+
+12
+00:00:21.291 --> 00:00:23.000
+With #263 · Plan burn is available again.
+
+13
+00:00:23.000 --> 00:00:25.250
+With #263 · The new time opens as a draft. No burn is queued.

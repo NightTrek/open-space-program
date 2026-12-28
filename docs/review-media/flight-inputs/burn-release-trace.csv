@@ -1,0 +1,21 @@
+build,mode,local_frame,observation,screen,mouse_held,play_depressed,play_signals,rate,clock_s,session_matches_save,queue_matches_save,stage,nodes,armed,busy,session_sha256
+eb78904,rendered and headless,0,escape.start,Burns,False,False,0,0.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904,rendered and headless,30,escape.held,Burns,True,True,0,0.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904,rendered and headless,54,escape.immediate,Range,True,False,1,1.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904,rendered and headless,78,escape.prior_to_release,Range,True,False,1,1.0,2.9999999999999964,False,True,1,0,False,False,a62a49dec47a29fa525f858cbec88739fee43ba524e725b74cda3c382ba3dab6
+eb78904,rendered and headless,78,escape.release,Range,False,False,1,1.0,2.9999999999999964,False,True,1,0,False,False,a62a49dec47a29fa525f858cbec88739fee43ba524e725b74cda3c382ba3dab6
+eb78904,rendered and headless,108,escape.settled,Range,False,False,1,1.0,4.249999999999992,False,True,1,0,False,False,46a59864d6dbae48e45430a9f5170888e3803d898e660f5b6f53f10d507c8a40
+eb78904,rendered and headless,114,intent.start,Burns,False,False,0,0.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904,rendered and headless,143,intent.held,Burns,True,True,0,0.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904,rendered and headless,162,intent.release,Burns,False,False,1,1.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904,rendered and headless,216,intent.settled,Burns,False,False,1,1.0,4.249999999999992,False,True,1,0,False,False,46a59864d6dbae48e45430a9f5170888e3803d898e660f5b6f53f10d507c8a40
+eb78904+84de532,rendered and headless,0,escape.start,Burns,False,False,0,0.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904+84de532,rendered and headless,30,escape.held,Burns,True,True,0,0.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904+84de532,rendered and headless,54,escape.immediate,Range,True,False,0,0.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904+84de532,rendered and headless,78,escape.prior_to_release,Range,True,False,0,0.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904+84de532,rendered and headless,78,escape.release,Range,False,False,0,0.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904+84de532,rendered and headless,108,escape.settled,Range,False,False,0,0.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904+84de532,rendered and headless,114,intent.start,Burns,False,False,0,0.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904+84de532,rendered and headless,143,intent.held,Burns,True,True,0,0.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904+84de532,rendered and headless,162,intent.release,Burns,False,False,1,1.0,2.0,True,True,1,0,False,False,cd6421712ff3cce71635be761c84082553a9dae2ba21a11c55bdaf6794af50a9
+eb78904+84de532,rendered and headless,216,intent.settled,Burns,False,False,1,1.0,4.249999999999992,False,True,1,0,False,False,46a59864d6dbae48e45430a9f5170888e3803d898e660f5b6f53f10d507c8a40
