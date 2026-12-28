@@ -125,6 +125,9 @@ func _burn(page: Control) -> void:
 		field.text_submitted.connect(func(_value): desk.apply())
 	_button(page,"Apply",Rect2(890,341,145,37),"Add burn",desk.apply,true)
 	_button(page,"Remove",Rect2(1043,341,105,37),"Remove",func():desk.send("remove",{"id":desk.selected_id}))
+	_button(page,"Discard",buttons.Remove.get_rect(),"Discard",desk.discard_draft)
+	_help(buttons.Discard, "Discard this unscheduled draft and reset the burn fields. No scheduled burns change.")
+	buttons.Discard.hide()
 	_button(page,"Undo",Rect2(1156,341,96,37),"Undo",func():desk.send("undo"))
 	_label(page,"delta",Rect2(891,383,258,25),"",14,UI.TEXT)
 	_button(page,"Clear",Rect2(1156,383,96,26),"Clear all",func():desk.send("clear"),false,13)
@@ -567,7 +570,12 @@ func refresh() -> void:
 		labels.status.text += "    /    %.2f m/s left"%r.progress.left_mps
 	buttons.Play.text = "Pause" if desk.running else "Play"
 	buttons.Apply.text = "Update burn" if desk.selected_id else "Add burn"
+	# Keep a separate button so a pending press cannot change its meaning.
+	var discard: bool = desk.can_discard_draft()
+	buttons.Discard.disabled = not discard
+	buttons.Discard.visible = discard
 	buttons.Remove.disabled = not desk.selected_id
+	buttons.Remove.visible = not discard
 	buttons.Clear.disabled = r.nodes.is_empty()
 	buttons.Arm.text = "Disarm" if r.armed else "Arm schedule"
 	buttons.Arm.disabled = not r.armed and r.nodes.is_empty()
