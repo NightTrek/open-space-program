@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "assembly_floor",
-      "checks": 367
+      "checks": 372
     }
   ],
   "screenshots": {
@@ -24,6 +24,7 @@
     "PROGRAM.render.assembly_sequence": "assembly_sequence.png",
     "PROGRAM.render.assembly_mirror": "assembly_mirror.png",
     "PROGRAM.render.assembly_count": "assembly_count.png",
+    "PROGRAM.render.assembly_warning_card": "assembly_warning_card.png",
     "PROGRAM.render.assembly_capsule": "assembly_capsule.png",
     "PROGRAM.render.assembly_cockpits": "assembly_cockpits.png"
   }

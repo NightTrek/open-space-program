@@ -25,6 +25,15 @@ const FIRST := [
 var results: Array[Dictionary] = []
 var start := 0
 var picked := ""
+# The host can reserve the space below this tray-local coordinate.
+var details_bottom := INF:
+	set(value):
+		if details_bottom == value:
+			return
+		details_bottom = value
+		if _source:
+			_position_details()
+
 var _hint := ""
 var _category := ""
 var _starter_count := 0
@@ -352,5 +361,10 @@ func _describe(button: Button) -> void:
 			_details.size.y = maxf(_details.size.y, _details.get_content_height() + padding.y)
 	else:
 		return
-	_details.position = Vector2(276, clampf(button.position.y, 0, size.y - _details.size.y))
+	_position_details()
 	_details.show()
+
+
+func _position_details() -> void:
+	var bottom := minf(size.y, details_bottom)
+	_details.position = Vector2(276, clampf(_source.position.y, 0, maxf(0, bottom - _details.size.y)))
