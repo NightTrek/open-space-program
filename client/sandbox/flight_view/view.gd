@@ -149,6 +149,10 @@ func _layout() -> void:
 	var free := _free_view()
 	_back.visible = free and not _compact
 	_host.nav.get_node("Range").visible = not free
+	# Mounting Centre puts Nav last. Even when Panel hides this view,
+	# cancel a held flight command before Nav handles the next shortcut.
+	if free and not _compact and get_index() < _host.nav.get_index():
+		_host.move_child(self, -1)
 	var show_panel := free and _compact
 	if show_panel == visible:
 		return
@@ -271,16 +275,19 @@ func _modified_command(event: InputEventKey) -> bool:
 		KEY_C, KEY_M, KEY_N, KEY_L, KEY_R, KEY_H, KEY_T, KEY_I]
 
 
-func _cancel_panel_press(event: InputEventKey) -> void:
-	if _compact or not event.pressed or event.echo or _shortcut(event):
+func _cancel_command_press(event: InputEventKey) -> void:
+	if not event.pressed or event.echo:
 		return
-	if event.keycode not in [KEY_F1, KEY_F3, KEY_H, KEY_N, KEY_L, KEY_R, KEY_T, KEY_I]:
+	var restore := event.keycode == KEY_O and event.is_command_or_control_pressed()
+	if not restore and (_compact or _shortcut(event) or event.keycode not in [
+		KEY_F1, KEY_F3, KEY_H, KEY_N, KEY_L, KEY_R, KEY_T, KEY_I]):
 		return
-	# Losing the GUI mouse grab when a desk opens can emit pressed
-	# before hidden. Cancel only the live momentary press first.
+	# Hiding a panel can emit pressed. Restore can also replace a flight
+	# under the pointer in either layout. A toggle reports its selected
+	# state even while a new press is down.
 	for button in _commands:
-		if button is Button and not button.toggle_mode and not button.disabled \
-				and button.is_visible_in_tree() and button.is_pressed():
+		if button is Button and not button.disabled and button.is_visible_in_tree() \
+				and (restore if button.toggle_mode else button.is_pressed()):
 			button.disabled = true
 			button.disabled = false
 
@@ -306,7 +313,7 @@ func _input(event: InputEvent) -> void:
 	if not free:
 		return
 	if event is InputEventKey:
-		_cancel_panel_press(event)
+		_cancel_command_press(event)
 	if event is InputEventKey and event.keycode == KEY_F3 and not _shortcut(event):
 		if event.pressed and not event.echo:
 			_toggle()

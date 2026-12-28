@@ -1448,6 +1448,119 @@ func _report_return() -> void:
 	await press(KEY_F3)
 
 
+func _centre_press(stage: Button, pad: Dictionary, route: String) -> void:
+	var tag := "view.centre_hold." + route
+	var at := stage.get_global_rect().get_center()
+	await _mouse(at, true)
+	check(tag + ".held", stage.is_visible_in_tree() and stage.is_pressed() and app.session.snapshot() == pad, true)
+	await _key(KEY_F1, true)
+	check(tag + ".down", [app.page, app.session.snapshot() == pad, deck.rate], ["Centre", true, 0.0])
+	await _key(KEY_F1, false)
+	await _mouse(at, false)
+	check(tag + ".up", app.get_node("Centre/Resume").has_focus(true) and app.session.snapshot() == pad, true)
+	if route == "F1":
+		await press(KEY_F1)
+	else:
+		await _gamepad(JOY_BUTTON_A if route == "resume" else JOY_BUTTON_B)
+	check(tag + ".back", app.page == "Range" and stage.is_visible_in_tree() and app.session.snapshot() == pad
+		and root.gui_get_focus_owner() == null and deck.rate == 0.0, true)
+	if app.session.snapshot() != pad:
+		await _restore_pad()
+
+
+func _restore_press(button: Button, backup: bool, pad: Dictionary, outside := false) -> void:
+	var tag := "view.restore_hold." + ("compact." if hud.visible else "panel.") + button.name
+	tag += ".away" if outside else (".backup" if backup else ".current")
+	var at := button.get_global_rect().get_center()
+	var away := Vector2(0, -80)
+	var old = app.session
+	# Play is a toggle. Its selection does not tell us that the pointer
+	# actually went down on it. Observe both signals through release.
+	var edges := []
+	var start := func(): edges.append("down")
+	var fire := func(): edges.append("pressed")
+	button.button_down.connect(start)
+	button.pressed.connect(fire)
+	await _hover_map(at)
+	await _mouse(at, true)
+	check(tag + ".held", edges == ["down"] and button.is_hovered(), true)
+	if outside:
+		await _move(at + away, away)
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_O
+		event.ctrl_pressed = true
+		event.shift_pressed = backup
+		event.pressed = down
+		root.push_input(event, true)
+		await process_frame
+	check(tag + ".load", app.session != old and deck.session == app.session and app.session.snapshot() == pad
+		and deck.rate == 0.0 and not deck.busy(), true)
+	if outside:
+		await _move(at, -away)
+	await _mouse(at, false)
+	check(tag + ".release", [edges, app.session.snapshot() == pad, deck.rate, deck.busy()], [["down"], true, 0.0, false])
+	button.button_down.disconnect(start)
+	button.pressed.disconnect(fire)
+	if app.session.snapshot() != pad or deck.rate != 0.0 or deck.busy():
+		await _restore_pad()
+
+
+func _held_navigation(scene: String) -> void:
+	# A fresh application matters here. The first visit to Centre must
+	# mount that page while the detailed instruments own the screen.
+	check("view.centre_hold.boot", change_scene_to_file(scene), OK)
+	await scene_changed
+	await process_frame
+	app = current_scene
+	app.slot = "user://flight-nav-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	await click("AssemblyFloor/Toolbar/Fly")
+	deck = app.panels.Range
+	hud = app.get_node("FlightView")
+	await press(KEY_F3)
+	var stage: Button = deck.get_node("Power/Stage")
+	check("view.centre_hold.first", stage.is_visible_in_tree() and not app.panels.has("Centre"), true)
+	await press(KEY_F1)
+	await press(KEY_F1)
+	check("view.centre_hold.return", app.page == "Range" and stage.is_visible_in_tree() and app.panels.has("Centre"), true)
+	# Give the two real checkpoint files distinguishable flight controls.
+	await press(KEY_Z)
+	await _history(KEY_S)
+	var backup: Dictionary = app.session.snapshot()
+	await press(KEY_X)
+	await _history(KEY_S)
+	var current: Dictionary = app.session.snapshot()
+	check("view.restore_hold.slots", backup != current and FileAccess.file_exists(app.slot + ".workshop.bak"), true)
+	for route in ["F1", "resume", "back"]:
+		await _centre_press(stage, current, route)
+	var at := stage.get_global_rect().get_center()
+	await _mouse(at, true)
+	await _chord(KEY_F1, &"alt_pressed")
+	check("view.centre_hold.alt", stage.is_pressed() and app.page == "Range" and app.session.snapshot() == current, true)
+	await _mouse(at, false)
+	check("view.centre_hold.intent", [app.session.line.active().state.stage, deck.rate], [1, 0.0])
+	await _restore_pad()
+	for compact in [false, true]:
+		if compact:
+			await press(KEY_F3)
+		var paths := [OUT + "Stage", TOP + "Play", OUT + "Guide"] if compact else [
+			"Range/Power/Stage", "Range/Time/Speed1", "Range/Power/Guide"]
+		for path in paths:
+			var button: Button = app.get_node(path)
+			await _restore_press(button, false, current)
+			await _restore_press(button, true, backup)
+		await _restore_press(app.get_node(paths[0]), false, current, true)
+		var pause: Button = app.get_node(TOP + "Pause" if compact else "Range/Time/Speed0")
+		var tag := "view.restore_focus." + ("compact" if compact else "panel")
+		await _gamepad(JOY_BUTTON_DPAD_DOWN)
+		check(tag + ".before", pause.has_focus(true), true)
+		await _restore_pad()
+		check(tag + ".after", pause.has_focus(true), true)
+		await press(KEY_ENTER)
+		check(tag + ".enter", deck.rate == 0.0 and app.session.snapshot() == current, true)
+		await _gamepad(JOY_BUTTON_B)
+
+
 func run() -> void:
 	var scene: String = ProjectSettings.get_setting("application/run/main_scene")
 	check("view.boot", change_scene_to_file(scene), OK)
@@ -1588,5 +1701,6 @@ func run() -> void:
 	await _changed_commands()
 	await _inflight_release()
 	await _panel_release()
+	await _held_navigation(scene)
 	print("DONE ", count)
 	quit(1 if failed else 0)
