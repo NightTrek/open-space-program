@@ -6,6 +6,7 @@ const NEXT := PIN + 1.0 / 281474976710656.0
 const VISIBLE := "29.624355743814"
 const LATE := 123456789123.0 + 809.0 / 65536.0
 const TINY := 2.0e-13
+const INTEGER_TIME := 9007199254740993
 
 
 func _exact(id: String, value: float, expected: float) -> void:
@@ -173,6 +174,153 @@ func _immediate() -> void:
 		_exact(key + ".settled", desk.ui.number("Epoch"), literal.to_float())
 
 
+func _key(code: Key, character: int, modifier: Key) -> InputEventKey:
+	var key := InputEventKey.new()
+	key.keycode = code
+	key.unicode = character
+	key.ctrl_pressed = modifier == KEY_CTRL
+	key.alt_pressed = modifier == KEY_ALT
+	key.meta_pressed = modifier == KEY_META
+	key.shift_pressed = modifier == KEY_SHIFT
+	key.pressed = true
+	return key
+
+
+func _stroke(code: Key, character := 0, modifier := KEY_NONE) -> void:
+	for down in [true, false]:
+		var key := _key(code, character, modifier)
+		key.pressed = down
+		root.push_input(key, true)
+
+
+func _select_digit() -> void:
+	_stroke(KEY_END)
+	_stroke(KEY_LEFT, 0, KEY_SHIFT)
+
+
+func _one_digit() -> void:
+	# A single keystroke can replace a selection without ever exposing
+	# intermediate text. Compare an immediate submit to the next frame.
+	for source in ["enter", "keypad", "settled"]:
+		await _start()
+		desk.new_burn(PIN)
+		await settle()
+		var field: LineEdit = control("Epoch")
+		field.grab_focus()
+		_select_digit()
+		var tag := "epoch.digit." + str(source)
+		check(tag + ".selection", field.has_focus() and field.get_selected_text() == "4", true)
+		_stroke(KEY_KP_4 if source == "keypad" else KEY_4, "4".unicode_at(0))
+		check(tag + ".replaced", not field.has_selection() and field.text == VISIBLE, true)
+		if source == "settled":
+			await settle()
+		check(tag + ".read", desk.ui.read_edit().epoch_s == VISIBLE.to_float(), true)
+		if source == "enter":
+			_stroke(KEY_ENTER)
+		else:
+			tap("Apply")
+		var rows: Array = burns.snapshot().nodes
+		check(tag + ".stored", rows.size() == 1 and rows[0].epoch_s == VISIBLE.to_float(), true)
+		await settle()
+		check(tag + ".settled", actions == ["add"] and not desk.dirty
+			and desk.ui.number("Epoch") == VISIBLE.to_float(), true)
+		field.release_focus()
+
+
+func _navigation() -> void:
+	await _start()
+	command("add", {"epoch_s":PIN, "forward_mps":1.0, "outward_mps":0.0, "normal_mps":0.0})
+	await settle()
+	var field: LineEdit = control("Epoch")
+	field.grab_focus()
+	_select_digit()
+	_exact("selection_only", desk.ui.number("Epoch"), PIN)
+	_stroke(KEY_LEFT)
+	_stroke(KEY_END)
+	_exact("navigation", desk.ui.number("Epoch"), PIN)
+	var modifiers := {"ctrl":KEY_CTRL, "alt":KEY_ALT, "meta":KEY_META}
+	for name in modifiers:
+		_select_digit()
+		# A shortcut carrying printable Unicode must not be counted by the
+		# observer. An actual insertion still has its own text_changed signal.
+		field.gui_input.emit(_key(KEY_4, "4".unicode_at(0), modifiers[name]))
+		_stroke(KEY_4, 0, modifiers[name])
+		_exact("modified." + name, desk.ui.number("Epoch"), PIN)
+	await settle()
+	check("epoch.navigation.clean", not desk.dirty and actions == ["add"] and field.text == VISIBLE, true)
+	field.release_focus()
+
+
+func _integer() -> void:
+	# The queue also accepts exact integers beyond the binary64 range of
+	# consecutive integers. A float comparison cannot catch this lost unit.
+	await _start()
+	command("add", {"epoch_s":INTEGER_TIME, "forward_mps":1.0, "outward_mps":0.0, "normal_mps":0.0})
+	await settle()
+	var saved := burns.snapshot()
+	check("epoch.integer.accepted", is_same(saved.nodes[0].epoch_s, INTEGER_TIME), true)
+	check("epoch.integer.display", control("Epoch").text, str(INTEGER_TIME))
+	check("epoch.integer.field", is_same(desk.ui.number("Epoch"), INTEGER_TIME), true)
+	enter("Normal", "-1.25")
+	await settle()
+	check("epoch.integer.model", is_same(desk.editing.epoch_s, INTEGER_TIME), true)
+	check("epoch.integer.preview", is_same(desk.proposed()[0].epoch_s, INTEGER_TIME), true)
+	tap("Apply")
+	await settle()
+	var row: Dictionary = burns.snapshot().nodes[0]
+	check("epoch.integer.updated", row.id == saved.nodes[0].id and row.normal_mps == -1.25, true)
+	check("epoch.integer.stored", is_same(row.epoch_s, INTEGER_TIME), true)
+	check("epoch.integer.reloaded", is_same(desk.ui.read_edit().epoch_s, INTEGER_TIME), true)
+	tap("Undo")
+	await settle()
+	check("epoch.integer.undo", is_same(burns.snapshot().nodes[0].epoch_s, INTEGER_TIME), true)
+	desk.set_epoch(float(INTEGER_TIME))
+	check("epoch.integer.ruler", is_same(desk.ui.number("Epoch"), float(INTEGER_TIME)), true)
+	enter("Epoch", "45.625")
+	tap("Apply")
+	await settle()
+	_exact("integer.changed", burns.snapshot().nodes[0].epoch_s, 45.625)
+
+
+func _integer_input() -> void:
+	await _start()
+	# The last case is just below the queue's tick boundary at 120 Hz.
+	var edits := {
+		"plain":["9007199254740993", INTEGER_TIME],
+		"plus":["+009007199254740995", INTEGER_TIME + 2],
+		"late":["76861433640456449", 76861433640456449],
+	}
+	for id in edits:
+		var tag := "epoch.whole." + str(id)
+		enter("Epoch", edits[id][0])
+		check(tag + ".read", is_same(desk.ui.number("Epoch"), edits[id][1]), true)
+		tap("Apply")
+		await settle()
+		var rows: Array = burns.snapshot().nodes
+		check(tag + ".stored", rows.size() == 1 and is_same(rows[0].epoch_s, edits[id][1]), true)
+
+	# Reading exact digits must not override the queue's schedule rules.
+	var saved := burns.snapshot()
+	var edges := {"max":9223372036854775807, "negative":-9223372036854775807}
+	for id in edges:
+		var tag := "epoch.whole." + str(id)
+		enter("Epoch", str(edges[id]))
+		check(tag + ".read", is_same(desk.ui.number("Epoch"), edges[id]), true)
+		tap("Apply")
+		await settle()
+		check(tag + ".rejected", not desk.warning.is_empty() and burns.snapshot() == saved, true)
+
+	# Outside signed integer range, keep the accepted number syntax and
+	# parser. Compare bytes to distinguish a negative zero from zero.
+	var other := {"positive_overflow":"9223372036854775808", "negative_overflow":"-9223372036854775809",
+		"exponent":"+9.007199254740993e15", "decimal":"9007199254740993.0", "minus_zero":"-0"}
+	for id in other:
+		enter("Epoch", other[id])
+		var value: Variant = desk.ui.number("Epoch")
+		check("epoch.whole." + str(id), var_to_bytes(value), var_to_bytes(other[id].to_float()))
+	await settle()
+
+
 func _timeline() -> void:
 	await _start()
 	enter("Horizon", "1234.567891234567")
@@ -249,6 +397,35 @@ func _literal() -> void:
 	field.release_focus()
 
 
+func _caption_fit(menu: OptionButton, guide: Label) -> bool:
+	var available := menu.size.x - menu.get_theme_icon("arrow").get_width() \
+		- menu.get_theme_constant("h_separation") - menu.get_theme_stylebox("normal").get_minimum_size().x
+	var width := menu.get_theme_font("font").get_string_size(menu.text, HORIZONTAL_ALIGNMENT_LEFT,
+		-1, menu.get_theme_font_size("font_size")).x
+	var size := guide.get_theme_font("font").get_multiline_string_size(guide.text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, guide.get_theme_font_size("font_size"))
+	return width <= available and size.x <= guide.size.x and size.y <= guide.size.y
+
+
+func _integer_captions() -> void:
+	for seconds in [INTEGER_TIME, 76861433640456449, 60]:
+		await _start()
+		command("add", {"epoch_s":seconds, "forward_mps":120.123, "outward_mps":0.0, "normal_mps":0.0})
+		await settle()
+		var tag := "epoch.caption." + str(seconds)
+		var menu: OptionButton = desk.ui.nodes
+		var guide: Label = desk.ui.labels.guidance
+		var when := "T+60.00 s" if seconds == 60 else "T+%s s" % str(seconds)
+		var full := "Burn 01    ·    " + when
+		check(tag + ".menu", menu.text.contains(when), true)
+		check(tag + ".first", guide.text.get_slice("\n", 0).contains("First scheduled") and guide.text.contains(when), true)
+		check(tag + ".detail", menu.get_popup().get_item_tooltip(0), "" if seconds == 60 else full)
+		check(tag + ".access", desk.ui.buttons.Arm.accessibility_description.contains(when), true)
+		check(tag + ".fit", _caption_fit(menu, guide), true)
+		if seconds == 60:
+			check(tag + ".ordinary", [menu.text, control("Epoch").text], [full, String.num(60.0, 12)])
+
+
 func _small_captions() -> void:
 	var below := 0.005 - pow(2.0, -60.0)
 	for t in [below, 0.005]:
@@ -269,13 +446,7 @@ func _small_captions() -> void:
 		var detail := "T+%s s" % String.num_scientific(t) if t == below else ""
 		check("epoch." + tag + ".tooltip", menu.get_popup().get_item_tooltip(0), detail)
 		_exact(tag + ".scheduled", burns.view(ship).nodes[0].epoch_s, t)
-		var available := menu.size.x - menu.get_theme_icon("arrow").get_width() \
-			- menu.get_theme_constant("h_separation") - menu.get_theme_stylebox("normal").get_minimum_size().x
-		var width := menu.get_theme_font("font").get_string_size(menu.text, HORIZONTAL_ALIGNMENT_LEFT,
-			-1, menu.get_theme_font_size("font_size")).x
-		var size := guide.get_theme_font("font").get_multiline_string_size(guide.text,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, guide.get_theme_font_size("font_size"))
-		check("epoch." + tag + ".fit", width <= available and size.x <= guide.size.x and size.y <= guide.size.y, true)
+		check("epoch." + tag + ".fit", _caption_fit(menu, guide), true)
 
 
 func _unfinished() -> void:
@@ -334,8 +505,13 @@ func run() -> void:
 	await _typed()
 	await _invalid()
 	await _immediate()
+	await _one_digit()
+	await _navigation()
+	await _integer()
+	await _integer_input()
 	await _timeline()
 	await _literal()
+	await _integer_captions()
 	await _small_captions()
 	await _unfinished()
 	await _extremes()
