@@ -1,0 +1,20 @@
+{
+  "suite": "world_keys",
+  "script": "sandbox/world_keys.gd",
+  "phases": [
+    {
+      "id": "world_keys",
+      "checks": 250
+    }
+  ],
+  "rendered": [
+    "PROGRAM.world_keys.reading.ink",
+    "PROGRAM.world_keys.reading.button"
+  ],
+  "screenshots": {
+    "PROGRAM.render.world_keys_help": "world_keys_help.png",
+    "PROGRAM.render.world_keys_wide": "world_keys_wide.png",
+    "PROGRAM.render.world_keys_return": "world_keys_return.png",
+    "PROGRAM.render.world_keys_transfer": "world_keys_transfer.png"
+  }
+}

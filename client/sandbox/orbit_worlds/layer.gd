@@ -221,7 +221,7 @@ func _retire(link: Button) -> void:
 
 func _visibility() -> void:
 	if is_instance_valid(_tracks):
-		_tracks.visible = is_visible_in_tree()
+		_tracks.visible = is_visible_in_tree() and not points.is_empty()
 	if not is_visible_in_tree():
 		cancel_press()
 		_end_drag()
@@ -255,8 +255,11 @@ func refresh() -> void:
 	# A wheel gesture can move the entire framed body offscreen.
 	# Keep the pivot until an explicit camera change so reversing the
 	# wheel still works from another primary's reference frame.
-	if not frame or not is_finite(factor) or factor <= 0.0 \
-			or (not _pivot and factor * System.BODIES[frame].radius_m > 108.0):
+	# In close orbit, Help offers the same camera button without
+	# projecting planets, tracks or labels over the local forecast.
+	var valid := not frame.is_empty() and is_finite(factor) and factor > 0.0
+	var close: bool = valid and not _pivot and factor * System.BODIES[frame].radius_m > 108.0
+	if not valid or (close and not _view._show_help):
 		hide()
 		points.clear()
 		return
@@ -275,9 +278,12 @@ func refresh() -> void:
 		_sources[id] = System.state(id, _chart.coast.world_s, frame)
 	if _pivot:
 		_follow()
-	for id in _sources:
-		points[id] = (_chart.project(_sources[id]) - _chart.PLOT.position) * _view._factor
-	_wide = _density * System.BODIES.orra.orbit_m <= size.y * 0.5 and _resolved("orra")
+	_tracks.visible = not close
+	points.clear()
+	if not close:
+		for id in _sources:
+			points[id] = (_chart.project(_sources[id]) - _chart.PLOT.position) * _view._factor
+	_wide = not close and _density * System.BODIES.orra.orbit_m <= size.y * 0.5 and _resolved("orra")
 	$Scale.text = "Vela system" if _wide else "All worlds"
 	$Scale.tooltip_text = "Frame " + ("Vela and Skein" if _wide else "the star and planets") + " without changing the pin or the clock."
 	$Scale.accessibility_description = $Scale.tooltip_text
@@ -315,6 +321,7 @@ func _reframe() -> void:
 	if _pivot:
 		_zoom = 0.0
 		_follow()
+	_view._update()
 
 
 func _direct(id: String) -> bool:
@@ -328,6 +335,7 @@ func _open(id: String) -> void:
 	if not _links[id].is_visible_in_tree() or _frame() != _primary or _ship != _chart._ship \
 			or _view._deck.busy() or _offer():
 		return
+	var focused: bool = _links[id].has_focus(true)
 	var deck = _view._deck
 	deck._atlas()
 	var page = deck.pages.current
@@ -336,6 +344,26 @@ func _open(id: String) -> void:
 	page.choose_target(id)
 	page.focus("moons" if "skein" in [id, _primary] else "system")
 	page.console.tab("Transfer")
+	if focused:
+		# Transfer has no starting focus of its own. Keep this visit
+		# navigable without changing pointer entry or other Atlas pages.
+		var back: Button = page.console.get_node("Back")
+		back.grab_focus()
+		var handle := _back_input.bind(back)
+		back.gui_input.connect(handle)
+		# Gravity study hides the Console within the same Atlas visit.
+		page.visibility_changed.connect(func(): back.gui_input.disconnect(handle), CONNECT_ONE_SHOT)
+
+
+func _back_input(event: InputEvent, back: Button) -> void:
+	# Leave mapped presses to the native button. A raw A or B works
+	# only here, with visible focus on this visit's return action.
+	if not event is InputEventJoypadButton or not event.pressed or event.button_index not in [JOY_BUTTON_A, JOY_BUTTON_B]:
+		return
+	if event.is_action_pressed("ui_accept") or not back.has_focus(true) or not back.is_visible_in_tree() or back.disabled:
+		return
+	back.accept_event()
+	back.pressed.emit()
 
 
 func _overlaps(p: Vector2, radius: float) -> bool:
@@ -358,10 +386,26 @@ func _place_scale(blocked: Array[Rect2]) -> void:
 	# and event buttons. Its position must not depend on Plan burn,
 	# which uses this rectangle to decide whether to dock.
 	var scale_button: Button = $Scale
-	for x in [18.0, size.x - scale_button.size.x - 18.0]:
+	var columns := [18.0, size.x - scale_button.size.x - 18.0]
+	# A zoomed-in orbit can cross every slot on both edges. Only
+	# close-up Help needs the extra columns over the map interior.
+	if points.is_empty():
+		# When the orbit blocks the right edge, event readings use the
+		# top-left corner up to the notification strip. Keep it clear
+		# even before hover so the button never jumps under the pointer.
+		blocked.append(Rect2(14, 14, 318, 38).grow(6))
+		var stride := scale_button.size.x + 20.0
+		var offset := stride
+		while columns[0] + offset < columns[1] - offset:
+			columns.append(columns[0] + offset)
+			columns.append(columns[1] - offset)
+			offset += stride
+	for x in columns:
 		for y in range(16, int(size.y - scale_button.size.y), ceili(scale_button.size.y) + 12):
 			var box := Rect2(Vector2(x, y), scale_button.size)
 			if blocked.any(func(r): return r.intersects(box)):
+				continue
+			if points.is_empty() and not _view.Site.allows_reading(box, _chart, _view._events):
 				continue
 			if scale_button.position != box.position:
 				cancel_press()
@@ -390,7 +434,7 @@ func _labels(prior: bool) -> void:
 	for id in ["orra", "vela", "skein", "star"]:
 		var link: Button = _links.get(id)
 		var interactive: bool = link and _direct(id) and not prior and not _view._deck.busy()
-		if _resolved(id):
+		if points.has(id) and _resolved(id):
 			var extent := link.size if interactive else Vector2(70, 26)
 			var box := _place(points[id], extent, _radius(id) + 14.0, room, blocked)
 			if box.has_area():

@@ -15,6 +15,8 @@ var _events := Events.new()
 var _plan := Plan.new()
 var _last_pin := ""
 var _show_help := false
+var _help_route := false
+var _displayed_tracking := false
 var _atlas_style := {}
 var _positions := []
 var _reason := ""
@@ -114,6 +116,9 @@ func _guard() -> void:
 	# Fleet may open and close before the next process frame.
 	if _report.visible or not is_visible_in_tree():
 		_cancel_selection_press()
+		if _help_route:
+			_scale_focus(false)
+			_worlds.hide()
 	super._guard()
 
 
@@ -147,6 +152,7 @@ func _instructions() -> void:
 	_cancel_selection_press()
 	_show_help = not _show_help
 	_hints()
+	_update()
 
 
 func _hints() -> void:
@@ -155,7 +161,7 @@ func _hints() -> void:
 	var explain: bool = _plan.disabled and _plan.has_focus(true)
 	$Help.text = "Done" if _show_help else "Help"
 	$MotionHelp.visible = (_show_help or explain) and _chart.coast != null
-	$ForecastHelp.visible = $MotionHelp.visible and $Ruler.visible and not explain
+	$ForecastHelp.visible = $MotionHelp.visible and ($Ruler.visible or _help_route) and not explain
 	$Clear.visible = not $MotionHelp.visible and _chart.pinned and not _chart.probe.is_empty()
 	if explain:
 		$MotionHelp.size.y = 48
@@ -164,12 +170,21 @@ func _hints() -> void:
 	elif _show_help:
 		$MotionHelp.autowrap_mode = TextServer.AUTOWRAP_OFF
 		$MotionHelp.size.y = 24
-		$MotionHelp.text = "Drag to pan     ·     Wheel to zoom"
+		var pointer := PackedStringArray(["Drag to pan", "Wheel to zoom"])
 		if not _chart.tracking:
-			$MotionHelp.text += "     ·     Right-drag to rotate"
-		if $Ruler.visible:
-			$MotionHelp.text += "     ·     Shift + wheel changes forecast"
-		$ForecastHelp.text = "Click path or drag ruler     ·     Tab or D-pad moves focus     ·     Enter or A selects"
+			pointer.append("Right-drag to rotate")
+		var keys := "Tab or D-pad moves focus     ·     Enter or A selects"
+		if _help_route:
+			if $Ruler.visible:
+				pointer.append("Shift + wheel for forecast")
+				pointer.append("Click path or drag ruler")
+			$MotionHelp.text = " · ".join(pointer)
+			$ForecastHelp.text = keys + "     ·     From Done, press Tab or Down for All worlds"
+		else:
+			if $Ruler.visible:
+				pointer.append("Shift + wheel changes forecast")
+			$MotionHelp.text = "     ·     ".join(pointer)
+			$ForecastHelp.text = "Click path or drag ruler     ·     " + keys
 	if _show_help and not explain:
 		$Help.accessibility_description = $MotionHelp.text + (". " + $ForecastHelp.text if $ForecastHelp.visible else "")
 	else:
@@ -230,10 +245,18 @@ func _forget() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# C and the next Tab or click can arrive before the next frame.
+	# Retire the old camera's controls before GUI focus or hit testing.
+	if _available() and _displayed_tracking != _chart.tracking:
+		_update()
 	# Reframing can move a held label away from the pointer. Let the
 	# existing chart handle the input after retiring the old press.
 	if event.is_pressed() and not event.is_echo() and _available():
 		if event is InputEventKey and event.keycode == KEY_C:
+			# A second key can reach FlightView before C is released.
+			# Move focus before the deck retires the world controls.
+			if not _chart.tracking:
+				_return_world_focus()
 			_cancel_selection_press()
 		elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			_cancel_selection_press()
@@ -295,6 +318,32 @@ func _selection(event: String) -> void:
 	_events.queue_redraw()
 
 
+func _scale_focus(via_help: bool) -> bool:
+	if _help_route == via_help:
+		return false
+	_help_route = via_help
+	# Only the close-up shortcut belongs between Done and Open atlas.
+	# The atlas button is shared with the detailed flight desk.
+	var scale_button: Button = $Worlds/Scale
+	$Help.focus_next = $Help.get_path_to(scale_button) if via_help else NodePath()
+	$Help.focus_neighbor_bottom = $Help.focus_next
+	scale_button.focus_previous = scale_button.get_path_to($Help) if via_help else NodePath()
+	scale_button.focus_neighbor_top = scale_button.focus_previous
+	scale_button.focus_next = scale_button.get_path_to(_atlas) if via_help else NodePath()
+	scale_button.focus_neighbor_bottom = scale_button.focus_next
+	_atlas.focus_previous = _atlas.get_path_to(scale_button) if via_help else NodePath()
+	_atlas.focus_neighbor_top = _atlas.focus_previous
+	return true
+
+
+func _return_world_focus() -> void:
+	# Keep a visible keyboard selection so Enter cannot fall through to Stage.
+	if _worlds.is_visible_in_tree():
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused and focused.has_focus(true) and _worlds.is_ancestor_of(focused):
+			($Help if _show_help else $Ship).grab_focus()
+
+
 func _world_controls() -> bool:
 	# At system scale the altitude markers can be closer to the primary
 	# than the ship glyph is wide. Keep the time, ruler and hazard markers.
@@ -306,19 +355,24 @@ func _world_controls() -> bool:
 				var radius: float = _chart.coast.radius_m + _chart.markers[id].altitude_m
 				if radius * density <= 28.0:
 					_events._retire(mark)
+	if _chart.tracking:
+		_return_world_focus()
 	_worlds.refresh()
 	var controls := []
-	if _worlds.is_visible_in_tree():
+	var showing := _worlds.is_visible_in_tree()
+	var changed := _scale_focus(showing and _worlds.points.is_empty())
+	if showing and not _help_route:
 		for button in _worlds.get_children():
 			if button is Button and button.visible and not button.disabled:
 				controls.append(button)
 	if controls == _world_stops:
-		return false
+		return changed
 	_world_stops = controls
 	return true
 
 
 func _update() -> void:
+	_displayed_tracking = _chart.tracking
 	var stamp := _stamp
 	super._update()
 	# Panning and rotating may move a marker without changing the forecast.
