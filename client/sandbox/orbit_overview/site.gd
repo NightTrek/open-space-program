@@ -45,6 +45,9 @@ static func _clear(rect: Rect2, point: Vector2, events, chart) -> bool:
 	# and both ends of a ground track that crosses the date line.
 	var scale: float = events.size.x / chart.PLOT.size.x
 	var room := Rect2(chart.PLOT.position + rect.position / scale, rect.size / scale).grow(16)
+	# Keep the visible launch square or pad corners clear of the panel.
+	if chart.tracking and room.has_point(chart._plot._launch_position()):
+		return false
 	for trace in chart.traces:
 		var path: PackedVector2Array = trace.screen
 		for i in range(1, path.size()):
