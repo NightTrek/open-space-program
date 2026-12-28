@@ -17,6 +17,8 @@ const CAPTIONS := {"AP": "Apoapsis", "PE": "Periapsis", "AN": "Ascending", "DN":
 var plot
 var _labels := []
 var _hits := []
+var _leaders := []
+var _symbols := []
 var _keep_clear := []
 var _route := PackedVector2Array()
 var _overview := false
@@ -51,14 +53,43 @@ func _over_plan(box: Rect2) -> bool:
 	return false
 
 
-func _badge(p: Vector2, title: String, tint: Color, key: Variant = null, reach := 15.0) -> void:
+func _crosses(a: Vector2, b: Vector2, box: Rect2) -> bool:
+	# Test the box axes first, then the normal to the segment.
+	if not Rect2(a, Vector2.ZERO).expand(b).intersects(box, true):
+		return false
+	var normal := (b - a).orthogonal()
+	return absf(normal.dot(box.get_center() - a)) <= normal.abs().dot(box.size) * 0.5
+
+
+func _clear_leader(p: Vector2, anchor: Vector2, box: Rect2) -> bool:
+	for other in _labels:
+		if _crosses(p, anchor, other.grow(2)):
+			return false
+	for link in _leaders:
+		if _crosses(link[0], link[1], box.grow(2)) \
+				or Geometry2D.segment_intersects_segment(p, anchor, link[0], link[1]) != null:
+			return false
+	for symbol in _symbols:
+		var center: Vector2 = symbol[0]
+		var radius: float = symbol[1]
+		var closest := Geometry2D.get_closest_point_to_segment(center, p, anchor)
+		if box.grow(radius).has_point(center) or closest.distance_to(center) < radius:
+			return false
+	return true
+
+
+func _badge(p: Vector2, title: String, tint: Color, key: Variant = null, reach := 15.0, extend := false) -> bool:
 	var width := ThemeDB.fallback_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 17
 	var center: Vector2 = plot.project(F.ZERO) if _overview else size * 0.5
 	var right := 1.0 if p.x >= center.x else -1.0
 	var side := 1.0 if _overview and p.y > center.y else -1.0
+	var lifts := [27.0, -27.0, 0.0, 55.0, -55.0]
+	if extend:
+		reach += width
+		lifts = [55.0, -55.0, 27.0, -27.0, 0.0]
 	for direction in [right, -right]:
-		for lift in [side * 27.0, -side * 27.0, 0.0, side * 55.0, -side * 55.0]:
-			var anchor := p + Vector2(direction * reach, lift)
+		for lift in lifts:
+			var anchor := p + Vector2(direction * reach, side * lift)
 			var box := Rect2(anchor - Vector2(width if direction < 0 else 0, 11.5), Vector2(width, 23.0))
 			if not Rect2(Vector2.ZERO, size).grow(-6).encloses(box):
 				continue
@@ -66,13 +97,18 @@ func _badge(p: Vector2, title: String, tint: Color, key: Variant = null, reach :
 				continue
 			if _overview and (_keep_clear.any(func(point): return box.grow(10).has_point(point)) or _over_plan(box.grow(4))):
 				continue
+			if extend and not _clear_leader(p, anchor, box):
+				continue
 			draw_line(p, anchor, Color(tint, 0.65), 1.0, true)
 			draw_style_box(UI.box(SHADOW, 5, Color(tint, 0.35)), box)
 			_text(box.position + Vector2(8, 16), title, tint)
 			_labels.append(box)
+			if _overview:
+				_leaders.append([p, anchor])
 			if key != null:
 				_hits.append({"key": key, "rect": box})
-			return
+			return true
+	return false
 
 
 func _arrow(at: Vector2, dir: Vector2, tint: Color, radius: float) -> void:
@@ -159,6 +195,8 @@ func diamond_time(at: Vector2) -> float:
 
 
 func _overview_layout() -> void:
+	_leaders.clear()
+	_symbols.clear()
 	_keep_clear.clear()
 	_route.clear()
 	var active = plot.atlas
@@ -189,6 +227,7 @@ func _highlight(mark: Dictionary) -> bool:
 
 
 func _world_labels() -> void:
+	var missing := {}
 	for body in plot.bodies:
 		if not _inside(body.at, 5):
 			continue
@@ -201,7 +240,16 @@ func _world_labels() -> void:
 			continue
 		var tint := PLAN if selected else MAP
 		if body.radius < 105.0:
-			_badge(body.at, body.id.capitalize(), tint, body.id, maxf(19.0, body.radius + 10.0))
+			var placed := _badge(body.at, body.id.capitalize(), tint, body.id, maxf(19.0, body.radius + 10.0))
+			if not placed and selected and _overview and not _distant and plot.atlas.solution:
+				missing = body
+	# Try one badge width farther out only after all the usual positions
+	# and hit targets have been reserved.
+	if missing:
+		for body in plot.bodies:
+			if body.id != missing.id:
+				_symbols.append([body.at, maxf(10.0, body.radius)])
+		_badge(missing.at, missing.id.capitalize(), PLAN, missing.id, maxf(19.0, missing.radius + 10.0), true)
 
 
 func _segment(a: Vector2, b: Vector2, tint: Color, width: float) -> void:
@@ -270,6 +318,8 @@ func _ships() -> void:
 	if row:
 		var at: Vector2 = plot.project(row.position_m)
 		if _inside(at, 10.0):
+			if _overview:
+				_symbols.append([at, 14.0])
 			var dir := Vector2(F.dot(row.velocity_mps, plot.x_axis), -F.dot(row.velocity_mps, plot.y_axis)).normalized()
 			draw_circle(at, 14, Color("78f3cd40"), true, -1.0, true)
 			_arrow(at, dir, UI.TEXT, 9.0)
@@ -283,6 +333,8 @@ func _ships() -> void:
 			continue
 		var p: Vector2 = plot.project(other.position_m)
 		if _inside(p, 9.0):
+			if _overview:
+				_symbols.append([p, 8.0])
 			draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), SHADOW)
 			draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), PEER, false, 1.8)
 			_badge(p, "%02d   %s" % [active.flight_number(i), str(active.peers[i].state.name).left(16)], PEER, i)
@@ -298,6 +350,8 @@ func _marks() -> void:
 		var burn: bool = mark.kind == "BURN"
 		if _overview and not _overview_mark(mark):
 			continue
+		if _overview:
+			_symbols.append([p, DIAMOND + 1.0])
 		var selected: bool = _overview and _highlight(mark)
 		var title: String = mark.get("title", CAPTIONS.get(mark.kind, mark.kind))
 		var tint := BLUE
@@ -323,6 +377,8 @@ func _marks() -> void:
 	if probe:
 		var p: Vector2 = plot.project(probe.position_m)
 		if _inside(p):
+			if _overview:
+				_symbols.append([p, 10.0])
 			draw_circle(p, 9.0, SHADOW)
 			draw_arc(p, 7.6, 0.0, TAU, 24, PLAN, 2.25, true)
 			draw_circle(p, 3.2, PLAN, true, -1.0, true)
