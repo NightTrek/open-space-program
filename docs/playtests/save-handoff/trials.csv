@@ -1,0 +1,15 @@
+commit,series,trial,dispatch_after_s,driver_elapsed_s,s_down,s_echo,s_up,save_commands,loaded_backup,restored
+5df4c321,paired,stall,1.40068,1.80108,19,10,1,19,guided,guided
+2b0a818e,paired,stall,1.40326,1.80352,19,10,1,1,manual,guided
+b05523ad,control,stall,1.40056,1.8011,25,0,1,25,guided,guided
+b05523ad,control,repeat_off,1.40814,1.89168,1,0,1,1,manual,guided
+b05523ad,control,prompt,0.01231,1.80599,1,23,1,1,manual,guided
+b05523ad,control,short,1.4059,1.40612,1,0,1,1,manual,guided
+b05523ad,control,deliberate,1.40069,1.4008,2,0,2,2,guided,guided
+b05523ad,control,stall_again,1.40339,1.81891,24,0,1,24,guided,guided
+2b0a818e,control,stall,1.40655,1.8059,24,5,1,1,manual,guided
+2b0a818e,control,repeat_off,1.40097,1.80108,1,0,1,1,manual,guided
+2b0a818e,control,prompt,0.00119,1.80363,1,27,1,1,manual,guided
+2b0a818e,control,short,1.40147,1.40152,1,0,1,1,manual,guided
+2b0a818e,control,deliberate,1.40105,1.40113,2,0,2,2,guided,guided
+2b0a818e,control,stall_again,1.40045,1.8156,25,2,1,1,manual,guided
