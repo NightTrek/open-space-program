@@ -9,8 +9,9 @@ const LIGHT := Vector3(0.69, 0.59, 0.42)
 var desk
 var track: Image
 var globe: Image
-var origin: Vector2
+var track_origin: Vector2
 var track_scale: float
+var globe_origin: Vector2
 var globe_radius: float
 
 
@@ -24,6 +25,14 @@ func _take(tag: String) -> Image:
 	DirAccess.make_dir_recursive_absolute("res://reports")
 	check("burn_surface.png." + tag, frame.save_png("res://reports/burn_surface_" + tag + ".png"), OK)
 	return frame
+
+
+# Ground track reserves space for its scale. Its centre can differ from
+# the inertial globe, so keep each image with its own sampling geometry.
+func _take_track(tag: String) -> void:
+	track_origin = _centre()
+	track_scale = _radius()
+	track = await _take(tag)
 
 
 # For this equatorial orbit, the plane view faces +X. Apply the two
@@ -60,10 +69,10 @@ func _compare(tag: String, frame: Image, basis: Basis) -> void:
 				continue
 			var at := here + Vector2(eye.x, -eye.y) * radius
 			var value := _relief(frame, at)
-			pairs.append(Vector2(value, _relief(track, origin + uv*track_scale)))
-			mirrored.append(Vector2(value, _relief(track, origin + Vector2(-uv.x,uv.y)*track_scale)))
+			pairs.append(Vector2(value, _relief(track, track_origin + uv*track_scale)))
+			mirrored.append(Vector2(value, _relief(track, track_origin + Vector2(-uv.x,uv.y)*track_scale)))
 			if n.x > 0.5:
-				pole.append(Vector2(value, _relief(globe, origin + Vector2(-n.z,-n.y)*globe_radius)))
+				pole.append(Vector2(value, _relief(globe, globe_origin + Vector2(-n.z,-n.y)*globe_radius)))
 			if n.dot(light) > 0.22:
 				day += _sample(frame, at).get_luminance()
 				lit_count += 1
@@ -123,7 +132,7 @@ func _switch_worlds() -> void:
 	chart.show()
 	chart.present(ship)
 	chart.cycle_camera()
-	track = await _take("spin_track")
+	await _take_track("spin_track")
 	chart.hide()
 	desk.show()
 	desk.present(ship, Queue.new())
@@ -147,9 +156,7 @@ func run() -> void:
 	chart.present(ship)
 	_wide()
 	check("burn_surface.flat", chart.cycle_camera(), "Ground track")
-	origin = _centre()
-	track_scale = _radius()
-	track = await _take("track")
+	await _take_track("track")
 	check("burn_surface.inertial", chart.cycle_camera(), "Inertial")
 	var pin: Vector2 = chart.SCRUB.position + chart.SCRUB.size * Vector2(0.25,0.5)
 	button(pin, MOUSE_BUTTON_LEFT, true)
@@ -157,6 +164,7 @@ func run() -> void:
 	check("burn_surface.pin", chart.pinned and chart.probe.time_s == chart.end_s * 0.25, true)
 	var selected: Dictionary = chart.probe.duplicate(true)
 	var epoch: float = chart.coast.epoch_s + selected.time_s
+	globe_origin = _centre()
 	globe_radius = _radius()
 	globe = await _take("map")
 	chart.hide()
