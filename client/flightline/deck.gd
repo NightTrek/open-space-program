@@ -3,6 +3,7 @@ extends Control
 ## epochs and events. Time spent drawing only affects how soon we show them.
 const Caption = preload("res://client/controls/caption.gd")
 const Workshop = preload("res://core/flightline/workshop.gd")
+const Drive = preload("res://core/maneuvers/drive.gd")
 const HomeBearing = preload("res://core/flightline/home_bearing.gd")
 const UI = preload("res://client/program/palette.gd")
 const Exterior = preload("res://client/sky/view.gd")
@@ -27,6 +28,7 @@ const SHORTCUTS := {KEY_Z:"Full", KEY_X:"Cut", KEY_G:"Gear", KEY_B:"Brake",
 signal navigate(page: String)
 signal message(text: String)
 var survey_pilot := false
+var ignition_hint := ""
 var _oriel
 var session: Workshop
 var rate := 0.0
@@ -332,8 +334,12 @@ func refresh(backlog := false) -> void:
 	_gauges.present(craft)
 	_power.present(line)
 	_transport.present(craft, rate, _goal, line.clock_s)
-	if _oriel:
-		_transport.survey(_oriel.callout(line))
+	if survey_pilot:
+		var hint := _ignition_hint(line, craft)
+		if _oriel or hint != ignition_hint:
+			var watch: String = _oriel.callout(line) if _oriel else ""
+			_transport.survey(hint if watch.is_empty() else watch)
+		ignition_hint = hint
 	var log: Array = line.current().events
 	if _last_event != log.size():
 		_last_event = log.size()
@@ -343,6 +349,26 @@ func refresh(backlog := false) -> void:
 		if log.size() == 1 and s.tick == 0:
 			_transport.note("Choose Guide to orbit or set throttle and stage. Select 1× to start the clock." if s.bay == "vertical"
 				else "Stage, apply power and select 1×. Pull up with W once the wings have lift.")
+
+
+# Staging can light a motor without advancing the flight clock. Keep the
+# event strip free for Stage and command errors while the pilot is paused.
+func _ignition_hint(line, craft) -> String:
+	var s: Dictionary = craft.state
+	if rate or busy() or s.tick or s.partial_tick or s.phase != "pad" or s.bay != "vertical" \
+			or s.secured or s.controls.throttle != 1.0 or line.pieces().size() != 1 \
+			or line.control_owner() != "manual" or _power._flight.text != "Manual":
+		return ""
+	# The first group may light several engines and need not be numbered 0.
+	var group := -1
+	for part in s.parts:
+		if part.enabled and part.lit:
+			if group != -1 and group != part.stage:
+				return ""
+			group = part.stage
+	if group == -1 or Drive.read(craft).usable_kg <= 0.0:
+		return ""
+	return "Engine lit. Select 1× beside Pause to start the clock."
 
 
 func busy() -> bool:
