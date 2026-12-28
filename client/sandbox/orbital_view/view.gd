@@ -252,6 +252,10 @@ func _draw() -> void:
 
 
 func _ruler(time: float, tint: Color) -> void:
+	# Restore can replace the coast after the map is shown but before
+	# _update hides the old ruler. A grounded forecast has no time axis.
+	if _chart.end_s <= 0.0:
+		return
 	var left := Vector2(ruler_rect.position.x, ruler_rect.get_center().y)
 	var right := left + Vector2.RIGHT * ruler_rect.size.x
 	draw_line(left, right, Color("546171"), 3)

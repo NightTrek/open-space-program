@@ -1,0 +1,6 @@
+{
+  "suite": "forecast_restore",
+  "script": "sandbox/forecast_restore.gd",
+  "phases": [{"id": "forecast_restore", "checks": 12}],
+  "rendered": ["PROGRAM.forecast_restore.amber_pin"]
+}
