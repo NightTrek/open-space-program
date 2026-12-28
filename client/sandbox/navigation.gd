@@ -2,6 +2,7 @@ extends Control
 ## Global tools live above the editor and flight desk. Both share one clock.
 const UI = preload("res://client/program/palette.gd")
 signal action(id: String)
+signal save_shortcut
 const BAR := Color("202326")
 const RULE := Color("454c52")
 const STEEL := Color("30353a")
@@ -176,7 +177,9 @@ func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or not event.is_command_or_control_pressed():
 		return
 	match event.keycode:
-		KEY_S: action.emit("Save")
+		KEY_S:
+			save_shortcut.emit()
+			action.emit("Save")
 		KEY_O: action.emit("Backup" if event.shift_pressed else "Restore")
 		KEY_N:
 			if _active != "Workshop":
