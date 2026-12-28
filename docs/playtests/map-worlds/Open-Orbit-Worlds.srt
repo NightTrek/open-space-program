@@ -1,0 +1,59 @@
+1
+00:00:00,000 --> 00:00:02,500
+Before · Spire orbits Vela at 150 km.
+
+2
+00:00:02,500 --> 00:00:06,000
+Zoom out. The other worlds are missing.
+
+3
+00:00:06,000 --> 00:00:08,250
+After · Pin AP again in the same orbit.
+
+4
+00:00:08,250 --> 00:00:10,083
+Twelve steps out. Skein appears.
+
+5
+00:00:10,083 --> 00:00:13,125
+Zoom farther to see Orra and the star.
+
+6
+00:00:13,125 --> 00:00:15,375
+Vela system frames the planet and moon.
+
+7
+00:00:15,375 --> 00:00:16,917
+All worlds fits both paths.
+
+8
+00:00:16,917 --> 00:00:19,250
+Right-drag to tilt the view.
+
+9
+00:00:19,250 --> 00:00:22,250
+Select Orra to plan a transfer.
+
+10
+00:00:22,250 --> 00:00:24,458
+Compare tests 70 paths. Wait shortened.
+
+11
+00:00:24,458 --> 00:00:27,042
+Choose row five, column four. Prograde.
+
+12
+00:00:27,042 --> 00:00:29,500
+Preview three burns for 2,006 m/s.
+
+13
+00:00:29,500 --> 00:00:31,667
+Capture at Orra is 126 days away.
+
+14
+00:00:31,667 --> 00:00:33,667
+Esc restores the pin and tilt.
+
+15
+00:00:33,667 --> 00:00:35,000
+Fit returns to Spire.

@@ -1,6 +1,7 @@
 extends "res://client/sandbox/orbital_view/view.gd"
 ## Standalone flight map. The chart remains responsible for its reference
 ## frame, flight, camera, selected time and current coast solution.
+const Worlds = preload("res://client/sandbox/orbit_worlds/layer.gd")
 const Events = preload("res://client/sandbox/orbit_events/layer.gd")
 const Plan = preload("res://client/sandbox/orbit_plan/action.gd")
 const Site = preload("res://client/sandbox/orbit_overview/site.gd")
@@ -8,6 +9,8 @@ const SURFACE := Color("111d29")
 const DIVIDER := Color("344554")
 const BUTTON := Color("243441")
 const HOVER := Color("364b5b")
+var _worlds := Worlds.new()
+var _world_stops := []
 var _events := Events.new()
 var _plan := Plan.new()
 var _last_pin := ""
@@ -29,6 +32,7 @@ func mount(deck: Control) -> void:
 	_events.show_pinned_reading = false
 	_events.delay_text = _delay
 	_events.reading_filter = Site.allows_reading.bind(_chart, _events)
+	_worlds.mount(self)
 	_events.mount(deck)
 	_plan.mount(self, deck, Site.DOCK)
 	_plan.pressed.connect(_opened)
@@ -98,6 +102,8 @@ func deactivate() -> void:
 
 func _cancel_selection_press() -> void:
 	# A release over a different forecast must not commit the old click.
+	if _worlds.is_inside_tree():
+		_worlds.cancel_press()
 	for button in _actions:
 		if not button.disabled and button.is_pressed():
 			button.disabled = true
@@ -175,6 +181,7 @@ func _action_focus(selected: String) -> void:
 	# Keep each visible marker in the Tab cycle, including the one after
 	# a paired action. The D-pad can go directly down from a chosen event.
 	var stops: Array[Control] = [$Fit]
+	stops.append_array(_world_stops)
 	var anchor: Button
 	var marks: Array[Button] = []
 	for mark in _events.get_children():
@@ -277,6 +284,8 @@ func _selection(event: String) -> void:
 	ring.set_border_width_all(2)
 	_plan.add_theme_stylebox_override("focus", ring)
 	var rect := Site.locate(_chart, _events, event) if not _plan.disabled else Site.DOCK
+	if rect != Site.DOCK and _worlds.obstructs(rect):
+		rect = Site.DOCK
 	if rect == Site.DOCK and not _plan.disabled and event in ["AP", "PE"]:
 		_plan.text += " · " + event
 	_plan.position = rect.position
@@ -286,15 +295,39 @@ func _selection(event: String) -> void:
 	_events.queue_redraw()
 
 
+func _world_controls() -> bool:
+	# At system scale the altitude markers can be closer to the primary
+	# than the ship glyph is wide. Keep the time, ruler and hazard markers.
+	if _chart.coast and not _chart.tracking:
+		var density: float = _chart._scale * _chart.zoom * _factor
+		for id in ["AP", "PE"]:
+			var mark: Button = _events.get_node(id)
+			if mark.visible and _chart.markers.has(id):
+				var radius: float = _chart.coast.radius_m + _chart.markers[id].altitude_m
+				if radius * density <= 28.0:
+					_events._retire(mark)
+	_worlds.refresh()
+	var controls := []
+	if _worlds.is_visible_in_tree():
+		for button in _worlds.get_children():
+			if button is Button and button.visible and not button.disabled:
+				controls.append(button)
+	if controls == _world_stops:
+		return false
+	_world_stops = controls
+	return true
+
+
 func _update() -> void:
 	var stamp := _stamp
 	super._update()
 	# Panning and rotating may move a marker without changing the forecast.
 	_events._refresh()
+	var worlds_changed := _world_controls()
 	var event := _events.event_at_pin()
 	var moving: bool = _chart._drag != MOUSE_BUTTON_NONE
 	var paused: bool = _deck.rate == 0.0 and not _deck.busy()
-	if is_same(stamp, _stamp) and is_same(_positions, _events._stamp) and _last_pin == event \
+	if not worlds_changed and is_same(stamp, _stamp) and is_same(_positions, _events._stamp) and _last_pin == event \
 			and _reason == _plan.tooltip_text and _moving == moving and _paused == paused:
 		return
 	_moving = moving

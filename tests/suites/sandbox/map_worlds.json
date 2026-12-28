@@ -1,0 +1,30 @@
+{
+  "suite": "map_worlds",
+  "script": "sandbox/map_worlds.gd",
+  "phases": [
+    {
+      "id": "map_worlds",
+      "checks": 125
+    }
+  ],
+  "rendered": [
+    "PROGRAM.worlds.orra.near.ink",
+    "PROGRAM.worlds.orra.edge.ink",
+    "PROGRAM.worlds.orra.outside.ink",
+    "PROGRAM.worlds.orra.back.ink",
+    "PROGRAM.worlds.orra.large.ink",
+    "PROGRAM.worlds.star.near.ink",
+    "PROGRAM.worlds.star.edge.ink",
+    "PROGRAM.worlds.star.outside.ink",
+    "PROGRAM.worlds.star.back.ink",
+    "PROGRAM.worlds.star.large.ink"
+  ],
+  "screenshots": {
+    "PROGRAM.render.map_worlds_moon": "map_worlds_moon.png",
+    "PROGRAM.render.map_worlds_orra": "map_worlds_orra.png",
+    "PROGRAM.render.map_worlds_system": "map_worlds_system.png",
+    "PROGRAM.render.map_worlds_fit": "map_worlds_fit.png",
+    "PROGRAM.render.map_worlds_turn": "map_worlds_turn.png",
+    "PROGRAM.render.map_worlds_skein": "map_worlds_skein.png"
+  }
+}
