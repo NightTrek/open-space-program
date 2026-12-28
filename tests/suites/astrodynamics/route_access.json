@@ -1,0 +1,10 @@
+{
+  "suite": "route_access",
+  "script": "astrodynamics/route_access.gd",
+  "phases": [{"id": "route_access", "checks": 66}],
+  "rendered": ["ATLAS.visible.route_focus", "ATLAS.visible.route_sparse"],
+  "screenshots": {
+    "ATLAS.png.route_focus": "atlas_route_focus.png",
+    "ATLAS.png.route_sparse": "atlas_route_sparse.png"
+  }
+}
