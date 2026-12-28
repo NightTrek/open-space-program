@@ -1,0 +1,21 @@
+{
+  "suite": "atlas_selection",
+  "script": "astrodynamics/atlas_selection.gd",
+  "phases": [{"id": "atlas_selection", "checks": 147}],
+  "rendered": [
+    "ATLAS_DAY.selection.atlas_pick_depart.legible.0",
+    "ATLAS_DAY.selection.atlas_pick_depart.legible.1",
+    "ATLAS_DAY.selection.atlas_pick_depart.legible.2",
+    "ATLAS_DAY.selection.atlas_pick_correct.legible.0",
+    "ATLAS_DAY.selection.atlas_pick_correct.legible.1",
+    "ATLAS_DAY.selection.atlas_pick_correct.legible.2",
+    "ATLAS_DAY.selection.atlas_pick_capture.legible.0",
+    "ATLAS_DAY.selection.atlas_pick_capture.legible.1",
+    "ATLAS_DAY.selection.atlas_pick_capture.legible.2"
+  ],
+  "screenshots": {
+    "ATLAS_DAY.selection.render.atlas_pick_depart": "atlas_pick_depart.png",
+    "ATLAS_DAY.selection.render.atlas_pick_correct": "atlas_pick_correct.png",
+    "ATLAS_DAY.selection.render.atlas_pick_capture": "atlas_pick_capture.png"
+  }
+}

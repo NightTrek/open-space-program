@@ -414,8 +414,11 @@ func _sample() -> void:
 			var mark: Dictionary = forecast.at(event.time_s, focus_id)
 			if mark:
 				mark.kind = event.kind
-				if event.kind == "BURN" and solution:
-					mark.title = "Depart" if event.index == 0 else ("Capture" if event.index + 1 == solution.nodes.size() else "Correct")
+				if event.kind == "BURN":
+					# Two scheduled burns can share one instant.
+					mark.burn_index = event.index
+					if solution:
+						mark.title = "Depart" if event.index == 0 else ("Capture" if event.index + 1 == solution.nodes.size() else "Correct")
 				mark.destination = event.get("destination", "")
 				marks.append(mark)
 		nearest = Relative.closest(forecast, target(), series) if forecast.end_s > 0.0 and can_scan() else {}
