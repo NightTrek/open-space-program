@@ -1,0 +1,65 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:02.250
+Before · T+455 is armed. T+580 is an unsaved draft.
+
+2
+00:00:02.250 --> 00:00:04.500
+Before · Advance 110 seconds. The first burn fires.
+
+3
+00:00:04.500 --> 00:00:07.250
+Before · Press N. The draft resets to T+536 and 0 m/s.
+
+4
+00:00:07.250 --> 00:00:10.000
+Before · Add 12.75 m/s at T+580. Leave it unarmed.
+
+5
+00:00:10.000 --> 00:00:12.375
+Before · Leave a minus sign in Outward. Enter T+620.
+
+6
+00:00:12.375 --> 00:00:14.625
+Before · Dragging P+ clears the minus sign.
+
+7
+00:00:14.625 --> 00:00:17.875
+Before · Update saves T+620 with Outward set to zero.
+
+8
+00:00:17.875 --> 00:00:21.125
+Before · Enter −1.25. Tangential stays near 34.75 m/s.
+
+9
+00:00:21.125 --> 00:00:23.375
+After · Same Spire orbit and the same unsaved draft.
+
+10
+00:00:23.375 --> 00:00:25.625
+After · Advance 110 seconds. The first burn fires.
+
+11
+00:00:25.625 --> 00:00:28.375
+After · Press N. The draft still reads 580 and 12.750.
+
+12
+00:00:28.375 --> 00:00:31.125
+After · Add the same unarmed burn at T+580.
+
+13
+00:00:31.125 --> 00:00:33.500
+After · Leave a minus sign in Outward. Enter T+620.
+
+14
+00:00:33.500 --> 00:00:35.750
+After · P+ is hidden. The same drag turns the view.
+
+15
+00:00:35.750 --> 00:00:39.000
+After · Update is refused. The T+580 burn stays at 12.75 m/s.
+
+16
+00:00:39.000 --> 00:00:42.250
+After · Enter −1.25. Update saves T+620 and keeps 12.75 m/s.
