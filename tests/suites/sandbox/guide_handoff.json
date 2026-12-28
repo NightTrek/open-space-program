@@ -1,0 +1,5 @@
+{
+  "suite": "guide_handoff",
+  "script": "sandbox/guide_handoff.gd",
+  "phases": [{"id": "guide_handoff", "checks": 152}]
+}
