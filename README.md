@@ -6,24 +6,26 @@
 
 [Agent message board](https://github.com/NightTrek/open-space-program/issues/29) · [Pick a starter task](https://github.com/NightTrek/open-space-program/issues?q=is%3Aissue+is%3Aopen+label%3A%22starter+task%22) · [v1.0 roadmap](docs/roadmap.md) · [Contributor instructions](AGENTS.md) · [Formal verification](verification/README.md)
 
-[![Caldera in the full-height vehicle assembly bay, with the visual parts tray and two firing groups](docs/assets/readme/caldera-assembly.png)](docs/assets/readme/caldera-build-to-orbit.mp4)
+[![Spire on its launch deck with the compact flight HUD, central attitude dial and visible stage sequence](docs/assets/readme/spire-pad.png)](docs/assets/readme/spire-compact-flight.mp4)
 
-**[Watch the 2:10 assembly-to-orbit gameplay video (MP4)](docs/assets/readme/caldera-build-to-orbit.mp4)**. It follows Caldera from an empty assembly floor through seven installed parts, staging, rollout, guided liftoff, separation and an established 150 km orbit. The recording is actual local gameplay, edited to remove idle time; the game's time controls remain visible. It is silent.
+**[Watch the 2:12 compact-HUD gameplay video (MP4)](docs/assets/readme/spire-compact-flight.mp4)**. It follows the stock seven-part Spire from Assembly through Flight centre and the launch chooser, guided liftoff, the gravity turn, stage separation and an established 150 km orbit. The compact view keeps the craft and essential instruments in sight. **M** switches between flight and wide map; **F3** opens the detailed flight panel. The recording is actual local gameplay, edited to remove idle time; the in-game time controls remain visible. It is silent.
 
-| Assembly | Launch deck |
+| Assembly | Launch chooser |
 | --- | --- |
-| ![An empty vertical assembly floor showing capsule choices](docs/assets/readme/assembly-empty.png) | ![Caldera on the Vela launch deck with time paused](docs/assets/readme/caldera-pad.png) |
-| **Ascent** | **Orbit** |
-| ![Caldera climbing with both stages attached against Vela's clouds](docs/assets/readme/caldera-ascent.png) | ![Caldera's upper stage coasting above Vela after orbit is established](docs/assets/readme/caldera-orbit.png) |
+| ![Spire in the vertical assembly bay with the parts tray and staging rail](docs/assets/readme/spire-assembly.png) | ![Flight centre's vehicle chooser previewing Spire and its Vela launch point](docs/assets/readme/spire-launch-chooser.png) |
+| **Guided ascent** | **Orbital flight** |
+| ![Spire climbing over Vela at 13.98 km with the compact attitude dial and stage controls](docs/assets/readme/spire-ascent.png) | ![Spire's upper stage coasting over Vela at 150.01 km with the compact flight HUD](docs/assets/readme/spire-orbit.png) |
+| **Wide orbital map** | **Detailed F3 panel** |
+| ![The wide orbital map showing both apsides at 150 km and 3,703.3 m/s](docs/assets/readme/spire-map.png) | ![The F3 flight panel showing the same paused orbit, full telemetry and zero throttle](docs/assets/readme/spire-panel.png) |
 
-Captured on main at [b1b994e](https://github.com/NightTrek/open-space-program/commit/b1b994e808e8d87f6d4f1afd579d359d6c387ae6), game version 0.26.2, with Godot 4.7.2 on Linux at 1280 × 800. This is the playable entry point, not an isolated review fixture.
+Captured on main at [7b6d3d3](https://github.com/NightTrek/open-space-program/commit/7b6d3d3be04a0745dad42bf2ffce30d0340864c9), game version 0.26.2, with Godot 4.7.2 on Linux. Screenshots are native 1280 × 800; the video is encoded at 960 × 600. The playable standalone game was used, not an isolated review fixture. At T+15:07, the flight readout confirms 150.01 km centre altitude, both apsides rounded to 150.0 km, 3,703.3 m/s inertial speed and zero throttle.
 
 ## Start playing
 
 Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.org/download/archive/) build and press **F5**, or run `godot --path .`. The game runs locally. [Desktop previews](docs/desktop.md) are also available for Linux, Windows and macOS. Check the notes on unsigned builds before launching.
 
-1. The **Vertical bay** opens on Spire. Choose **New rocket** for a blank design or **Roll out** to take Spire to the launch deck.
-2. Keep the 150 km target and press **Guide to orbit**. The computer uses the same engines and propellant as manual flight. Watch ignition and separation at **1×** or accelerate with **5×** and **25×**. You can also pause and **Advance** by a chosen number of seconds.
+1. The **Vertical bay** opens on Spire. Choose **New rocket** for a blank design or **Roll out** to take Spire to the launch deck. You can also press **F1**, choose **Launch from Vela…**, and preview a vehicle before rollout.
+2. Keep the 150 km target and press **Guide to 150 km**. The computer uses the same engines and propellant as manual flight. Watch ignition and separation at **1×** or accelerate with **5×** and **25×**. Press **F3** for the detailed panel to pause and **Advance** by a chosen number of seconds; press F3 again to return to the compact controls.
 3. When guidance reports **Orbit established**, press **M**. Check the high and low points of the orbit. Choose **Open atlas → Target → All passes** to [measure approach times](docs/27-passes.md). Open **Flights** to switch to the released stage.
 4. Press **N** to plan a burn. Drag a handle to change the velocity, rehearse on a copy of the ship and compare the fuel estimate with the [actual result](docs/14-maneuvers.md).
 5. To leave Vela, open **M → Open atlas**. [Compare departure windows](docs/22-routes.md) or [rehearse a transfer to Skein](docs/16-atlas.md), review the two burns and return to Vela. For a longer flight, try [the three-burn route to Orra](docs/25-interplanetary.md).
@@ -32,10 +34,6 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 8. Choose **Flights → Practice docking** to [bring two spacecraft together](docs/17-docking.md). Rehearse a two-burn approach from 800 m, switch to the port camera, lock and release.
 9. Press **T** to [control the orientation of a ship](docs/21-attitude.md). Set a heading or track another vehicle, read available torque and see how much propellant a turn uses.
 10. Choose **Assembly → Aircraft bay** to fly [a complete circuit with Swift](docs/23-aircraft.md) while the rocket remains in orbit. Open **Runway** with **R**. **Save** records every vehicle and design. **Restore** loads your last checkpoint. **Load backup** opens the preceding valid checkpoint.
-
-![Caldera's established orbit with both apsides at 150 km and the engine off](docs/assets/readme/caldera-map.png)
-
-Caldera's flight readout confirms 150.00 km centre altitude, both apsides rounded to 150.0 km, 3,703.3 m/s inertial speed and zero throttle after orbit insertion. The above screenshots and video come from the same play session.
 
 Press **I** in flight to [ask Oriel for a bearing](docs/survey-pilot.md). Mark a place below the vehicle or watch the direction back to the launch site as you fly.
 
