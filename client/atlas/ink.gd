@@ -33,9 +33,30 @@ func pick(at: Vector2, include_disks := true) -> Variant:
 		return null
 	for i in range(plot.bodies.size() - 1, -1, -1):
 		var body: Dictionary = plot.bodies[i]
-		if at.distance_to(body.at) <= maxf(10.0, body.radius - 6.0):
-			return body.id
+		if not _disk_hit(at, body):
+			continue
+		# Keep depth order except where an unnamed compact moon shares
+		# its named parent's disk. A zoom can precede the next redraw.
+		var world: Dictionary = System.BODIES[body.id]
+		if _compact_satellite(world, plot.atlas.selects_body(body.id)) and _stellar_view() \
+				and _named(world.parent) and not _named(body.id) \
+				and plot.bodies.any(func(other): return other.id == world.parent and _disk_hit(at, other)):
+			continue
+		return body.id
 	return null
+
+
+func _disk_hit(at: Vector2, body: Dictionary) -> bool:
+	return at.distance_to(body.at) <= maxf(10.0, body.radius - 6.0)
+
+
+func _named(id: String) -> bool:
+	return _hits.any(func(hit): return hit.key is String and hit.key == id)
+
+
+func _compact_satellite(world: Dictionary, selected: bool) -> bool:
+	return _overview and not selected and world.parent and world.parent != plot.atlas.focus_id \
+		and world.orbit_m * plot.scale_px < 20.0
 
 
 func _inside(p: Vector2, edge := 0.0) -> bool:
@@ -235,8 +256,7 @@ func _world_labels() -> void:
 		var world: Dictionary = System.BODIES[body.id]
 		if _distant and not world.parent and not selected:
 			continue
-		if _overview and not selected and world.parent and world.parent != plot.atlas.focus_id \
-				and world.orbit_m * plot.scale_px < 20.0:
+		if _compact_satellite(world, selected):
 			continue
 		var tint := PLAN if selected else MAP
 		if body.radius < 105.0:

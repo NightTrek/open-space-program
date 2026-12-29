@@ -1,0 +1,14 @@
+{
+  "suite": "epoch_cue",
+  "script": "maneuvers/epoch_cue.gd",
+  "phases": [
+    {
+      "id": "epoch_cue",
+      "checks": 68
+    }
+  ],
+  "screenshots": {
+    "BURN_DAY.epoch.render.epoch_expired": "epoch_expired.png",
+    "BURN_DAY.epoch.render.epoch_fresh": "epoch_fresh.png"
+  }
+}
