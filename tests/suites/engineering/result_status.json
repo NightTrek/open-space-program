@@ -1,0 +1,15 @@
+{
+  "suite": "result_status",
+  "script": "maneuvers/result_status.gd",
+  "phases": [
+    {"id": "result_status", "checks": 52}
+  ],
+  "rendered": [
+    "BURNUI.results.detail.firing_popup",
+    "BURNUI.results.detail.complete_popup"
+  ],
+  "screenshots": {
+    "BURNUI.results.png.firing_popup": "maneuver_firing_popup.png",
+    "BURNUI.results.png.complete_popup": "maneuver_complete_popup.png"
+  }
+}
