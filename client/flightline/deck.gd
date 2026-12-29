@@ -356,7 +356,7 @@ func refresh(backlog := false) -> void:
 func _ignition_hint(line, craft) -> String:
 	var s: Dictionary = craft.state
 	if rate or busy() or s.tick or s.partial_tick or s.phase != "pad" or s.bay != "vertical" \
-			or s.secured or s.controls.throttle != 1.0 or line.pieces().size() != 1 \
+			or s.secured or s.controls.throttle <= 0.0 or line.pieces().size() != 1 \
 			or line.control_owner() != "manual" or _power._flight.text != "Manual":
 		return ""
 	# The first group may light several engines and need not be numbered 0.
