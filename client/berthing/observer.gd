@@ -1,6 +1,7 @@
 extends Control
 ## A metre-scale floating origin at the chaser's exposed face. Use the same
-## assemblies and atmospheric shell as flight. Only the optics move.
+## assemblies and atmospheric shell as flight. Keep the physical pair
+## independent of any change to the view.
 const Pair = preload("res://core/berthing/pair.gd")
 const F = Pair.F
 const World = preload("res://client/sky/world.gd")
@@ -12,6 +13,7 @@ const Glass = preload("res://client/berthing/glass.gd")
 const MODES := ["Exterior","Port","Instruments","Chase"]
 const ANGLE := Vector2(-0.792,0.479)
 const SLOPE := 0.364
+const DEPTH_RESERVE := 16.0 / 8388608.0
 var camera := Camera3D.new()
 var mode := 0
 var state := {}
@@ -29,6 +31,8 @@ var _effects := Effects.new()
 var _lamp := OmniLight3D.new()
 var _drag := MOUSE_BUTTON_NONE
 var _stamp := []
+var _receiver_pose := Transform3D.IDENTITY
+var _receiver_face := Transform3D.IDENTITY
 
 
 func _ready() -> void:
@@ -127,6 +131,8 @@ func sync(pair, reading: Dictionary) -> void:
 		var port: Dictionary = reading.a if i==0 else reading.b
 		var point := frame*F.vector(F.add(port.position_m,origin,-1.0))
 		faces[i] = Transform3D(frame*F.basis(port.rotation),point)
+	_receiver_pose = hulls[1].transform
+	_receiver_face = faces[1]
 	_world.sync(pair.primary.state, frame, origin, hulls[0].hull.size.length(), World.Surfaces.at(pair.primary))
 	# The close-approach solver can omit surface collisions in vacuum.
 	# Its reference body's physical limb is still visible from orbit.
@@ -159,7 +165,10 @@ func _fit() -> void:
 			right = right.max(Vector2(p.x,p.y)+upper*p.z)
 			near_edge = maxf(near_edge,p.z)
 	var limit := (right-left)/(lower+upper)
-	var depth := maxf(maxf(limit.x,limit.y),near_edge+state.a.radius_m)
+	# End-on, reserve enough room to represent the foreground offset in
+	# float32. A receiver far behind the chaser needs no extra setback.
+	var gap := maxf(state.a.radius_m, absf(near_edge) * DEPTH_RESERVE)
+	var depth := maxf(maxf(limit.x,limit.y),near_edge+gap)
 	var center := (left+right+(lower-upper)*depth)*0.5
 	camera.basis = orient
 	camera.position = orient*Vector3(center.x,center.y,depth)
@@ -206,10 +215,78 @@ func _optic() -> void:
 	camera.fov = clampf(rad_to_deg(2.0*half),1.0,170.0)
 
 
+func _clearance() -> float:
+	return maxf(0.001, 0.003 * state.a.radius_m)
+
+
+func _near_plane(far_m: float) -> float:
+	var base := _clearance()
+	# At large separations the two depth coefficients can round to the
+	# same float, leaving the shadow culler with no far plane. Allow
+	# sixteen float32 steps at unity when the foreground permits it.
+	var target := far_m * DEPTH_RESERVE
+	if target <= base:
+		return base
+	var view := camera.transform.affine_inverse()
+	var lens := camera.get_camera_projection()
+	var closest := far_m
+	for i in 2:
+		var actor := hulls[i]
+		if not actor.visible:
+			continue
+		# Include the tilted collar. A hull crossing the eye can still be
+		# kilometres outside the lens. Test the widest slice of the box.
+		var radius: float = state.a.radius_m if i == 0 else state.b.radius_m
+		var face: Transform3D = faces[i]
+		var half := Vector3.ONE * radius
+		var box: AABB = (view * actor.transform) * actor.bounds
+		box = box.merge(AABB(view * face.origin - half, 2.0 * half))
+		var back := -box.position.z
+		if back < base:
+			continue
+		var width := back / lens.x.x
+		var height := back / lens.y.y
+		if box.position.x > width or box.end.x < -width or box.position.y > height or box.end.y < -height:
+			continue
+		closest = minf(closest, -box.end.z)
+	return maxf(base, minf(target, closest * 0.5))
+
+
+func _frame_range() -> float:
+	# Chase and end-on Exterior views can put the chaser a few metres
+	# away and the receiver tens of gigametres beyond. If the projection
+	# cannot span both, bring only the distant model and its markings
+	# along their sight lines, shrinking by the same factor.
+	var p := camera.get_camera_projection()
+	var depth := camera.basis.z.dot(camera.position - _receiver_face.origin)
+	var radius: float = hulls[1].bounds.size.length() + state.b.radius_m
+	if p.z.w != p.z.z and (p.w.w - p.w.z) / (p.z.w - p.z.z) > depth + radius:
+		return 1.0
+	var far_m := camera.near / DEPTH_RESERVE
+	# Size the range along the viewing axis. Scaling by the full
+	# separation can pull a distant, sideways target through the lens.
+	var pilot: float = camera.basis.z.dot(camera.position) + hulls[0].bounds.size.length() + state.a.radius_m
+	var span := 2.0 * maxf(pilot, depth + radius)
+	if span <= far_m:
+		camera.far = far_m
+		return 1.0
+	var scale_by := far_m / span
+	if (depth - radius) * scale_by <= camera.near:
+		return 1.0
+	var toward := Transform3D(Basis.from_scale(Vector3.ONE * scale_by), camera.position * (1.0 - scale_by))
+	hulls[1].transform = toward * _receiver_pose
+	faces[1] = toward * _receiver_face
+	camera.far = far_m
+	return scale_by
+
+
 func _look() -> void:
 	if not state or not is_node_ready() or size.y<=0:
 		return
 	_glass.queue_redraw()
+	# Fit every view from the metre-scale poses, including repeated zooms.
+	hulls[1].transform = _receiver_pose
+	faces[1] = _receiver_face
 	if mode==2:
 		return
 	hulls[0].visible = mode!=1
@@ -220,18 +297,21 @@ func _look() -> void:
 	else:
 		_fit()
 	var extent: float = state.distance_m+hulls[0].hull.size.length()+hulls[1].hull.size.length()
-	camera.near = maxf(0.001,0.003*state.a.radius_m)
-	camera.far = maxf(50.0,camera.position.length()+extent*2.0)
+	var far_m := maxf(50.0, camera.position.length() + extent * 2.0)
+	camera.set_perspective(camera.fov, _near_plane(far_m), far_m)
+	var scale_by := _frame_range() if mode in [0, 3] else 1.0
 	var port: Transform3D = faces[1]
 	_lamp.position = port.origin+port.basis*Vector3(0.18,1.33,0.55)*state.b.radius_m
-	_lamp.omni_range = state.b.radius_m*3.1
-	_world.observe(camera,camera.position.length()+extent)
+	_lamp.omni_range = state.b.radius_m*3.1*scale_by
+	_world.observe(camera,camera.position.length()+extent*scale_by)
 	_scene.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func project(index: int, local := Vector3.ZERO) -> Vector2:
 	var point: Vector3 = faces[index]*local
-	if camera.is_position_behind(point):
+	# Sights are drawn on the glass. Port can project the hidden chaser's
+	# axis even when the 3D near plane is beyond that face.
+	if (point - camera.position).dot(-camera.basis.z) < _clearance():
 		return Vector2.INF
 	return camera.unproject_position(point)
 
