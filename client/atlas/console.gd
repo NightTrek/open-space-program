@@ -197,8 +197,23 @@ func revert(edit: LineEdit) -> void:
 		edit.text = _previous[id]
 
 
+func _sync_delay() -> void:
+	var field: LineEdit = _labels.Time
+	if field.has_focus() or atlas.delay_error:
+		return
+	var text := _decimal(atlas.cursor_s)
+	if field.text != text:
+		field.text = text
+
+
 func _commit(id: String) -> void:
-	if not atlas.ship or not is_visible_in_tree() or _previous.get(id) == _labels[id].text:
+	if not atlas.ship or not is_visible_in_tree():
+		return
+	if _previous.get(id) == _labels[id].text:
+		# A rehearsal or hover can move the cursor during editing.
+		# Show its current time without committing the rounded display.
+		if id == "Time":
+			_sync_delay()
 		return
 	var value := _number(id)
 	if id == "Span":
@@ -422,8 +437,7 @@ func refresh() -> void:
 	if atlas.solution.get("finite", false):
 		label = "Rehearsed" if atlas.solution.converged else "Off target"
 	_buttons.Refine.text = "Cancel trial" if busy else label
-	if not _labels.Time.has_focus() and not atlas.delay_error:
-		_labels.Time.text = _decimal(atlas.cursor_s)
+	_sync_delay()
 	if not _labels.Span.has_focus():
 		_labels.Span.text = _decimal(atlas.span_s)
 	queue_redraw()
