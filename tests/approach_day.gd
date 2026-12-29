@@ -2,6 +2,7 @@ extends "res://tests/docking_day.gd"
 ## Start with the workshop and use the same three desks as a player.
 ## Every operation routes through a visible button, field or key binding.
 const ARC := ROOT + "Approach/"
+const Commands = preload("res://tests/berthing_commands.gd")
 
 
 func check(id: String, actual: Variant, expected: Variant) -> void:
@@ -143,7 +144,53 @@ func _lock() -> void:
 	check("persistent", line.berthing().view().locked, true)
 	await click("Range/Flights")
 	await click("Range/Report/Resume")
+	var flight = app.get_node(ROOT + "Flight")
+	var hint: Label = flight.ui.labels.Hint
+	var joint: Dictionary = line.berthing().view()
+	var saved := FileAccess.get_file_as_bytes(app.slot + ".workshop")
+	var at := line.clock_s
+	check("restored.lock", joint.gap_m < 0.0 and flight.reading == joint and hint.text.begins_with("Locked")
+		and not flight.ui.buttons.Release.disabled and not saved.is_empty(), true)
+	await capture("approach_locked")
 	await click(PILOT + "Release")
+	var spring: Dictionary = line.berthing().view()
+	check("spring", spring.status == "Released" and spring.events.back().kind == "Released"
+		and spring.mode == "manual" and not spring.locked and spring.closure_mps < 0.0
+		and spring.gap_m == joint.gap_m and spring.used_kg == joint.used_kg and line.clock_s == at, true)
+	check("spring.hint", hint.text, Commands.OPENING)
+	check("spring.labels", Commands.spring_labels(flight.ui.labels, spring.gap_m), true)
+	check("spring.help", hint.is_visible_in_tree() and hint.tooltip_text == hint.text
+		and hint.accessibility_description == hint.text and hint.get_theme_color("font_color") == Commands.UI.SEA, true)
+	var before: Dictionary = app.session.snapshot()
+	await capture("approach_released")
+	if DisplayServer.get_name() != "headless":
+		check("spring.banner", await Commands.banner(flight.eye._glass, "SEPARATING", Commands.UI.SEA), true)
+	check("spring.passive", before == app.session.snapshot() and flight.eye.state == spring and flight.reading == spring
+		and flight.ui.buttons.Release.disabled and deck.rate == 0.0 and not deck.busy(), true)
 	await _step("4")
 	check("released", line.berthing().view().gap_m > 0.0, true)
 	check("both", line.flights.size(), 3)
+	check("clear.drift", flight.reading.status == "Released" and flight.reading.closure_mps < 0.0
+		and line.clock_s == at + 4.0 and FileAccess.get_file_as_bytes(app.slot + ".workshop") == saved, true)
+	check("clear.hint", hint.text, "Manual steering. Set inputs or choose Guide in, then Play or Advance.")
+	await capture("approach_clear")
+	if DisplayServer.get_name() != "headless":
+		check("clear.banner", await Commands.banner(flight.eye._glass, ""), true)
+
+	# Repeat from the same paid lock without drifting before Clear commands.
+	await click("Nav/Restore")
+	line = app.session.line
+	await click("Range/Flights")
+	await click("Range/Report/Resume")
+	await click(PILOT + "Release")
+	check("repeat.spring", line.berthing().view() == spring and line.clock_s == at, true)
+	await click(PILOT + "Zero")
+	flight = app.get_node(ROOT + "Flight")
+	hint = flight.ui.labels.Hint
+	check("zero.motion", Commands.same_release(spring, flight.reading, flight.ui.labels) and flight.reading == line.berthing().view()
+		and line.clock_s == at and not flight.running and FileAccess.get_file_as_bytes(app.slot + ".workshop") == saved, true)
+	check("zero.hint", [hint.text, hint.tooltip_text, hint.accessibility_description],
+		[Commands.OPENING, Commands.OPENING, Commands.OPENING])
+	await capture("approach_zero")
+	if DisplayServer.get_name() != "headless":
+		check("zero.banner", await Commands.banner(flight.eye._glass, "SEPARATING", Commands.UI.SEA), true)

@@ -22,7 +22,7 @@ At this point, choose either route.
 
 ![The locked pair with no steering checkmark and Release available](locked.png)
 
-Choose **Release** while paused. Closure turns negative at the same clock reading. The event reads **Released** and Manual is checked again. The warning about passing the receiving face takes priority over the steering hint.
+Choose **Release** while paused. Closure turns negative at the same clock reading. The event reads **Released** and Manual is checked again. **Separating** means the gap is opening. Choose **Play** or **Advance** to watch the collars move apart. [Compare a normal release with a missed approach](../berth-release/README.md).
 
 See [Bring two spacecraft together](../../17-docking.md) for the cameras, steering keys and safety warnings.
 
