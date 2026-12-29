@@ -1,0 +1,10 @@
+{
+  "suite": "range_repeat",
+  "script": "flightline/range_repeat.gd",
+  "phases": [
+    {
+      "id": "range_repeat",
+      "checks": 90
+    }
+  ]
+}
