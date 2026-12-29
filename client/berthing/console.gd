@@ -209,19 +209,7 @@ func _offset(label: Label, axis: String, metres: float) -> void:
 	if absf(metres)<1000.0 or not is_finite(metres):
 		label.text = full
 		return
-	# Keep the sign and leave the adjacent drift column in place.
-	# Promote again if rounding would print 1000 in the smaller unit.
-	var value := metres
-	for unit in ["km","Mm","Gm","Tm"]:
-		value /= 1000.0
-		if absf(value)<999.9995:
-			label.text = "%+.3f %s"%[value,unit]
-			return
-	var exponent := 12
-	while absf(value)>=9.9995:
-		value /= 10.0
-		exponent += 1
-	label.text = "%+.3fe%d m"%[value,exponent]
+	label.text = ("+" if metres>0.0 else "") + Glass.length_text(metres)
 
 
 func refresh() -> void:
