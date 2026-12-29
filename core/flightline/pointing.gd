@@ -7,6 +7,7 @@ const Craft = Flight.Craft
 var _vehicles := {}
 var _tracking: Array[Flight] = []
 var _samples := {}
+var _checked_s := -1.0
 
 
 func _init(flights: Array) -> void:
@@ -24,15 +25,23 @@ func active() -> bool:
 
 func until(finish_s: float) -> float:
 	var boundary := finish_s
+	var reachable := true
 	_samples.clear()
 	for flight in _tracking:
 		var body: Craft = flight.bodies[0]
 		var pilot := flight.attitude
 		if not pilot.active():
 			continue
-		boundary = minf(boundary, flight.epoch_s + pilot.next_sample_s(body))
+		# Each pilot must check the original stop, even if another pilot
+		# has already shortened this slice.
+		var stop := pilot.sample_limit_s(body, flight.epoch_s, finish_s, finish_s > _checked_s)
+		if stop <= flight.epoch_s:
+			reachable = false
+		boundary = minf(boundary, stop)
 		if pilot.due(body):
 			_samples[flight.id] = Controller.tracker(body, _vehicles.get(pilot.target_id))
+	if reachable:
+		_checked_s = finish_s
 	return boundary
 
 

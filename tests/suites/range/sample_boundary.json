@@ -1,0 +1,10 @@
+{
+  "suite": "sample_boundary",
+  "script": "flightline/sample_boundary.gd",
+  "phases": [
+    {
+      "id": "sample_boundary",
+      "checks": 79
+    }
+  ]
+}

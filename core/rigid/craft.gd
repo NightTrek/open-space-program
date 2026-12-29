@@ -336,18 +336,23 @@ func _step(max_dt: float, observer: Callable, at: float, measure: Callable,
 	if crossing:
 		_rebase(crossing, observer, accounting)
 	Contact.solve(s, _rows, _mass, dt, _reach, trace)
+	# The final substep and any restraint share the solved tick's clock.
+	# Keep split-step times inside that tick even if the sum rounds past it.
+	var finish: float = (s.tick + 1) / float(s.hz)
+	if dt < max_dt:
+		finish = clampf(at + dt, s.tick / float(s.hz), finish)
 	if sample:
-		sample.finish(s, _rows, trace, initial_rates, dt, at + dt)
+		sample.finish(s, _rows, trace, initial_rates, dt, finish)
 	if s.analysis.enabled:
-		Analysis.step(s, _rows, trace, air, initial_rates, dt, at + dt, not grounded and s.contact_count > 0)
+		Analysis.step(s, _rows, trace, air, initial_rates, dt, finish, not grounded and s.contact_count > 0)
 	_retry_coast = _retry_coast or burn.depleted or (air.rho > 0.0 and F.norm(s.position_m) >= s.environment.radius_m + O.Flight.ATMOSPHERE_M)
 	if not _retry_coast and near_surface:
 		_retry_coast = F.norm(s.position_m) >= s.environment.radius_m + _reach
 	if observer.is_valid():
 		if burn.depleted:
-			observer.call("Fuel depleted", at + dt)
+			observer.call("Fuel depleted", finish)
 		if grounded != (s.contact_count > 0):
-			observer.call("Touchdown" if s.contact_count else "Liftoff", at + dt)
+			observer.call("Touchdown" if s.contact_count else "Liftoff", finish)
 	return dt
 
 
@@ -413,7 +418,7 @@ func advance_to_tick(target: int, phase := 0.0, on_event := Callable(), on_trans
 		if s.secure_on_contact and s.contact_count > 0 and not _can_burn():
 			Support.engage(s, _mass)
 			if on_event.is_valid():
-				on_event.call("Secured", s.tick * quantum)
+				on_event.call("Secured", s.tick / float(s.hz))
 	_readouts()
 	reason = ""
 	return true

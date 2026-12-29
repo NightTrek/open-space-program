@@ -144,27 +144,80 @@ func due(craft: Craft) -> bool:
 	return active() and craft != null and not craft.state.is_empty() and _run.next_tick == craft.state.tick
 
 
-## The strictly future chaser AGE of the next target sample. Add the
-## flight's launch epoch before comparing it with the range clock.
+func _next_tick(craft: Craft) -> int:
+	var tick: int = _run.next_tick
+	if due(craft):
+		tick += mini(Record.stride(craft.state), 0x7fffffffffffffff - tick)
+	return tick
+
+
+# All clock readings passed here are positive binary64 values.
+static func _adjacent(value: float, step: int) -> float:
+	var bits := PackedByteArray()
+	bits.resize(8)
+	bits.encode_double(0, value)
+	bits.encode_s64(0, bits.decode_s64(0) + step)
+	return bits.decode_double(0)
+
+
+# Work on the range clock. A rounded sum and its immediate successor
+# can both subtract back to the very same unsolved age.
+static func _range_time(epoch: float, tick: int, hz: int) -> float:
+	var at := epoch + tick / float(hz)
+	while (at - epoch) * hz < tick:
+		at = _adjacent(at, 1)
+	# A large solved age can round ahead by an entire tick. If so, the
+	# same receiver pose can be available at several earlier instants.
+	if Craft.absolute_tick((at - epoch) * hz) > tick:
+		var prior := _adjacent(at, -1)
+		while prior >= epoch and Craft.absolute_tick((prior - epoch) * hz) >= tick:
+			at = prior
+			prior = _adjacent(at, -1)
+	return at
+
+
+## Return a flight AGE for callers that add the launch epoch themselves.
 func next_sample_s(craft: Craft) -> float:
 	if mode != "target" or not craft or not craft.state:
 		return INF
-	var tick: int = _run.next_tick
-	if due(craft):
-		tick += Record.stride(craft.state)
-	var age := tick / float(craft.state.hz)
-	var epoch := craft.reference.launch_epoch_s if craft.reference else 0.0
-	var world := epoch + age
-	# A large launch epoch can round the sum below this tick. Present
-	# the adjacent later world instant, or a scheduler can repeatedly
-	# stop on the very same unsolved boundary after finish_interval().
-	if (world - epoch) * craft.state.hz < tick:
-		var bits := PackedByteArray()
-		bits.resize(8)
-		bits.encode_double(0, world)
-		bits.encode_s64(0, bits.decode_s64(0) + (1 if world >= 0.0 else -1))
-		age = bits.decode_double(0) - epoch
+	var tick := _next_tick(craft)
+	var hz: int = craft.state.hz
+	var epoch := craft.launch_epoch_s()
+	var at := _range_time(epoch, tick, hz)
+	var age := tick / float(hz)
+	if epoch + age != at:
+		# The earliest range instant may have no matching flight age.
+		age = at - epoch
+		if epoch + age < at:
+			age = _adjacent(age, 1)
 	return age
+
+
+## Return the next sample on the range clock, clipped to the requested stop.
+## On coarse clocks check the whole request before the first craft moves.
+func sample_limit_s(craft: Craft, epoch: float, finish: float, preflight: bool) -> float:
+	var tick := _next_tick(craft)
+	var hz: int = craft.state.hz
+	var first := _range_time(epoch, tick, hz)
+	if first > finish:
+		return finish
+	if preflight and (_adjacent(finish, 1) - finish) * hz > 0.25:
+		var end := Craft.absolute_tick((finish - epoch) * hz)
+		if end < tick:
+			return epoch
+		# Start at the last required sample. Earlier clocks have at least
+		# as much precision. With four range steps per tick even rounding
+		# the age, the range time and its inverse cannot skip a sample.
+		var stride := Record.stride(craft.state)
+		var sample := end - (end - tick) % stride
+		while sample >= tick:
+			var at := _range_time(epoch, sample, hz)
+			if at > finish or Craft.absolute_tick((at - epoch) * hz) != sample:
+				return epoch # Trigger the no-progress guard before any slice.
+			if (_adjacent(at, 1) - at) * hz <= 0.25:
+				break
+			sample -= stride
+	return first
 
 
 func _sample(craft: Craft, target: Callable) -> bool:
