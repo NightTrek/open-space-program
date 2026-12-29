@@ -17,6 +17,7 @@ var _percent: Label
 var _thrust: Label
 var _fuel: Label
 var _throttle: HSlider
+var _shown_throttle := 0.0
 var _guiding := false
 var _sync := false
 var _state := {}
@@ -188,12 +189,15 @@ func cancel_drag() -> void:
 
 
 func _request_throttle(value: float) -> void:
-	if _sync or _state.is_empty():
+	# Pressing the current stop can emit value_changed. Compare slider stops,
+	# since the pilot's actual command can lie between them.
+	if _sync or _state.is_empty() or _throttle.value == _shown_throttle:
 		return
 	request.emit("throttle", value)
 	# The deck refreshes synchronously on acceptance. On rejection (e.g. a
 	# locked docking joint), the last displayed command remains authoritative.
 	_throttle.set_value_no_signal(_state.controls.throttle)
+	_shown_throttle = _throttle.value
 
 
 func activate(key: String) -> void:
@@ -326,6 +330,7 @@ func present(line) -> void:
 		$Target.text = String.num(pilot.state.target_m / 1000.0)
 	_buttons(s, station)
 	_throttle.value = s.controls.throttle
+	_shown_throttle = _throttle.value
 	_percent.text = "%d %%" % roundi(_throttle.value * 100)
 	_thrust.text = "%.2f kN   •   %.1f kg/s" % [s.thrust_n * 0.001, s.flow_kg_s]
 	_fuel.text = "%.1f kg propellant" % s.fuel_kg
