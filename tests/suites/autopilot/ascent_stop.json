@@ -1,0 +1,7 @@
+{
+  "suite": "ascent_stop",
+  "script": "autopilot/ascent_stop.gd",
+  "phases": [
+    {"id": "ascent_stop", "checks": 40}
+  ]
+}

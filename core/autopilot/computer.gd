@@ -212,26 +212,47 @@ func _update(craft: Craft, observer: Callable, on_stage: Callable) -> void:
 
 
 func advance(craft: Craft, seconds: float, observer := Callable(), on_stage := Callable()) -> bool:
+	return _advance(craft, seconds, false, observer, on_stage)
+
+
+## Keep an absolute stop in the launch clock. Converting the remaining ticks
+## to seconds and back can issue a pilot command just beyond the stop.
+func advance_to(craft: Craft, age_s: float, observer := Callable(), on_stage := Callable()) -> bool:
+	# A failed stage leaves a stopped pilot with its reason as the saved
+	# status. An invalid later age must not replace that stop reason.
+	var stopped := not active() and status == reason
+	var ok := _advance(craft, age_s, true, observer, on_stage)
+	if stopped and not ok:
+		reason = status
+	return ok
+
+
+func _advance(craft: Craft, seconds: float, absolute: bool, observer: Callable, on_stage: Callable) -> bool:
 	if not craft or craft.state.is_empty():
 		return _reject("Prepare a vehicle first.")
-	if not active():
+	if not absolute and not active():
 		return craft.advance(seconds, observer)
 	var s: Dictionary = craft.state
-	if state.tick != s.tick or state.hz != s.hz:
+	if active() and (state.tick != s.tick or state.hz != s.hz):
 		return _reject("Guidance and flight clocks disagree.")
 	var span: float = seconds * s.hz
 	if not is_finite(span) or span < 0.0 or span >= 9223372036854775808.0:
 		return _reject("Use a representable nonnegative flight interval.")
-	# Match the craft clock's accumulation. An absolute end tick prevents
-	# repeated command intervals from rounding away the fractional remainder.
-	var ticks := floori(span)
-	var fraction: float = span - ticks + s.partial_tick
+	# Only relative advances inherit the starting phase. Match finish_interval
+	# at the upper edge and preserve even the smallest positive phase.
+	var end := floori(span)
+	var fraction := span - end
+	if not absolute:
+		fraction += s.partial_tick
 	if fraction >= 1.0 or 1.0 - fraction <= 1e-10:
-		ticks += 1
+		end += 1
 		fraction = maxf(0.0, fraction - 1.0)
-	if ticks > 0x7fffffffffffffff - s.tick:
-		return _reject("The resulting epoch exceeds the flight clock.")
-	var end: int = s.tick + ticks
+	if not absolute:
+		if end > 0x7fffffffffffffff - s.tick:
+			return _reject("The resulting epoch exceeds the flight clock.")
+		end += s.tick
+	elif end < s.tick or (end == s.tick and fraction < s.partial_tick):
+		return _reject("Flight time cannot move backwards.")
 	while active() and (craft.state.tick < end or (fraction > craft.state.partial_tick \
 			and craft.state.tick >= state.next_tick)):
 		if craft.state.tick >= state.next_tick:
@@ -240,7 +261,7 @@ func advance(craft: Craft, seconds: float, observer := Callable(), on_stage := C
 				break
 		s = craft.state
 		var boundary := mini(state.next_tick, end)
-		if state.phase in Airless.PHASES:
+		if absolute or state.phase in Airless.PHASES:
 			if not craft.advance_to_tick(boundary, 0.0, observer):
 				return _reject(craft.reason)
 		else:
@@ -251,6 +272,10 @@ func advance(craft: Craft, seconds: float, observer := Callable(), on_stage := C
 		if state.tick != boundary:
 			return _reject("Guidance could not reach the next flight tick.")
 	s = craft.state
+	if absolute:
+		if end == s.tick and fraction == s.partial_tick:
+			return true
+		return craft.advance_to_tick(end, fraction, observer) or _reject(craft.reason)
 	var left: float = (end - s.tick + fraction - s.partial_tick) / float(s.hz)
 	return craft.advance(left, observer) if left > 0.0 else true
 

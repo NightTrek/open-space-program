@@ -341,7 +341,10 @@ func _advance_to(piece: int, age_s: float, tracking: Callable) -> bool:
 	var craft: Craft = bodies[piece]
 	var s := craft.state
 	var remaining: float = age_s * s.hz - s.tick - s.partial_tick
-	if remaining > 0.0 and not _drive(piece, remaining / s.hz, tracking):
+	if remaining > 0.0 and piece == 0 and pilot.active():
+		if not pilot.advance_to(craft, age_s, _record.bind(piece), _stage.bind(0)):
+			return _reject(pilot.reason)
+	elif remaining > 0.0 and not _drive(piece, remaining / s.hz, tracking):
 		return false
 	if not craft.finish_interval(age_s):
 		# A large interval can round just below its final boundary. Integrate
