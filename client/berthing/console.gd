@@ -207,6 +207,8 @@ func refresh() -> void:
 		advise("No active jets. Use Flights to activate fitted jets or change the chaser.", UI.SUN)
 	elif s.fuel_kg == 0.0:
 		advise("No usable monopropellant. Open Flights → End approach and switch chasers for a rescue.", UI.SUN)
+	elif Glass.separating(s):
+		advise("Ports separating." if panel.running else "Ports separating. Play or Advance to open the gap.", UI.SEA)
 	elif s.gap_m<0.0:
 		advise("Past the receiving face. Retreat to a positive gap or guide around for another approach.",UI.SUN)
 	elif s.closure_mps>0.0 and (s.brake_distance_m==null or s.brake_distance_m>=s.gap_m):

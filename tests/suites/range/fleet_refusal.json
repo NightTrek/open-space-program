@@ -1,0 +1,10 @@
+{
+  "suite": "fleet_refusal",
+  "script": "flightline/fleet_refusal.gd",
+  "phases": [
+    {
+      "id": "fleet_refusal",
+      "checks": 246
+    }
+  ]
+}

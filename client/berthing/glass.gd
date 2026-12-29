@@ -21,6 +21,12 @@ static func motion_text(value: float) -> String:
 	return "0.000" if text in ["+0.000", "-0.000"] else text
 
 
+static func separating(s: Dictionary) -> bool:
+	# Manual and Clear change the status without adding a new event.
+	var last: String = s.events.back().kind if s.events else s.status
+	return not s.locked and last == "Released" and s.gap_m < 0.0 and s.closure_mps < 0.0
+
+
 static func length_text(m: float) -> String:
 	if absf(m)>=1000.0:
 		return "%.3f km"%(m*0.001)
@@ -75,9 +81,13 @@ func _readings(s: Dictionary) -> void:
 	elif closure.begins_with("-"):
 		ink = UI.SUN
 	_word(Vector2(size.x-26,58),closure + " m/s",ink,22,2)
-	var prompt := "Locked" if s.locked else ("Behind port" if s.gap_m<0.0 else "")
-	if prompt:
-		_word(Vector2(size.x*0.5,38),prompt.to_upper(),UI.SEA if s.locked else UI.SUN,16,1)
+	var center := Vector2(size.x*0.5,38)
+	if s.locked:
+		_word(center,"LOCKED",UI.SEA,16,1)
+	elif separating(s):
+		_word(center,"SEPARATING",UI.SEA,16,1)
+	elif s.gap_m<0.0:
+		_word(center,"BEHIND PORT",UI.SUN,16,1)
 
 
 func _hull_bounds() -> Array:

@@ -8,7 +8,7 @@
     },
     {
       "id": "approach_lock",
-      "checks": 12
+      "checks": 23
     }
   ],
   "rendered": [
@@ -17,10 +17,17 @@
     "APPROACH_DAY.approach_review.legible.2",
     "APPROACH_DAY.approach_arrival.legible.0",
     "APPROACH_DAY.approach_arrival.legible.1",
-    "APPROACH_DAY.approach_arrival.legible.2"
+    "APPROACH_DAY.approach_arrival.legible.2",
+    "APPROACH_DAY.spring.banner",
+    "APPROACH_DAY.clear.banner",
+    "APPROACH_DAY.zero.banner"
   ],
   "screenshots": {
     "APPROACH_DAY.render.approach_review": "approach_review.png",
-    "APPROACH_DAY.render.approach_arrival": "approach_arrival.png"
+    "APPROACH_DAY.render.approach_arrival": "approach_arrival.png",
+    "APPROACH_DAY.render.approach_locked": "approach_locked.png",
+    "APPROACH_DAY.render.approach_released": "approach_released.png",
+    "APPROACH_DAY.render.approach_clear": "approach_clear.png",
+    "APPROACH_DAY.render.approach_zero": "approach_zero.png"
   }
 }

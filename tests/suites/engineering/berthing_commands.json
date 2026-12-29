@@ -4,8 +4,14 @@
   "phases": [
     {
       "id": "berthing_commands",
-      "checks": 91
+      "checks": 111
     }
+  ],
+  "rendered": [
+    "DOCK_DAY.commands.locked.banner",
+    "DOCK_DAY.commands.released.banner",
+    "DOCK_DAY.commands.released_manual.banner",
+    "DOCK_DAY.commands.miss.banner"
   ],
   "screenshots": {
     "DOCK_DAY.commands.render.berthing_commands_ready": "berthing_commands_ready.png",
@@ -15,6 +21,8 @@
     "DOCK_DAY.commands.render.berthing_commands_playing": "berthing_commands_playing.png",
     "DOCK_DAY.commands.render.berthing_commands_paused": "berthing_commands_paused.png",
     "DOCK_DAY.commands.render.berthing_commands_locked": "berthing_commands_locked.png",
-    "DOCK_DAY.commands.render.berthing_commands_released": "berthing_commands_released.png"
+    "DOCK_DAY.commands.render.berthing_commands_released": "berthing_commands_released.png",
+    "DOCK_DAY.commands.render.berthing_commands_released_manual": "berthing_commands_released_manual.png",
+    "DOCK_DAY.commands.render.berthing_commands_missed": "berthing_commands_missed.png"
   }
 }
