@@ -28,6 +28,7 @@ var warning := ""
 var dirty := false
 var span_s := 0.0
 var _forecast := false
+var _forecast_rejected := false
 var _recenter := false
 var _refresh := false
 var _workers := []
@@ -90,19 +91,38 @@ func _process(_delta: float) -> void:
 		_predict()
 
 
+# A Review or Use can replace the offer one input batch before the path.
+# Describe the retained plot consistently in its legend and the readings.
+func forecast_note() -> String:
+	if not trace:
+		return "Waiting for a forecast" if solution and _forecast else ""
+	if not plot.result:
+		return "Forecast unavailable"
+	if trace.get("measured", false) and (_forecast or not solution.get("finite", false)):
+		return "Previous trial"
+	if _forecast_rejected or (_forecast and solution.get("finite", false)):
+		return "Previous forecast"
+	return ""
+
+
 func _visibility_tag() -> String:
 	if running:
-		return "Live positions   /   paths frozen at T+%.1f s"%_forecast_at if trace else "Live positions   /   pause to forecast"
+		if trace and plot.result:
+			return "Live positions   /   paths frozen at T+%.1f s" % _forecast_at
+		return "Live positions   /   pause to forecast"
 	if physical:
 		return "Finite thrust    /    physical rehearsal"
-	if solution:
-		return "Rehearsed transfer    /    measured burns" if trace.get("measured", false) else "Transfer proposal    /    impulsive estimate"
 	if on_deck():
 		return "On deck    /    no free trajectory"
+	var note := forecast_note()
+	if note:
+		return note
 	if _invalid_burn():
 		if _hold_epoch():
 			return "Last valid forecast    /    finish the epoch"
 		return "Scheduled burns only    /    check the burn fields"
+	if solution:
+		return "Rehearsed transfer    /    measured burns" if trace.get("measured", false) else "Transfer proposal    /    impulsive estimate"
 	if firing() and not dirty:
 		return "Remaining impulse    /    gravity only between burns"
 	if dirty:
@@ -404,13 +424,16 @@ func _predict() -> void:
 
 
 func _accept(result: Dictionary, finite: bool) -> void:
-	if not result.get("ok",false):
+	# A failed estimate can leave a chart from an earlier edit. Keep the
+	# warning separate so another input message cannot relabel that chart.
+	_forecast_rejected = not result.get("ok",false)
+	if _forecast_rejected:
 		warning = result.get("reason","Could not compute the orbit.")
 		physical = false
 		if _recenter:
 			plot.receive(ship.state,{},selected_id,true,true)
 			_recenter = false
-		ui.refresh()
+		_show()
 		return
 	trace = result
 	physical = finite

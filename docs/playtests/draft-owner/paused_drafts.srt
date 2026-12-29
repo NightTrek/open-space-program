@@ -1,0 +1,73 @@
+1
+00:00:00,000 --> 00:00:02,250
+Before. Plan opens a draft.
+
+2
+00:00:02,250 --> 00:00:04,250
+After. Same draft. No new burn.
+
+3
+00:00:04,250 --> 00:00:06,500
+Before. N opens a draft on ascent.
+
+4
+00:00:06,500 --> 00:00:08,500
+Plan is blocked. The pin stays.
+
+5
+00:00:08,500 --> 00:00:10,250
+After. Same draft with N.
+
+6
+00:00:10,250 --> 00:00:12,750
+AP assumes no more thrust or drag.
+
+7
+00:00:12,750 --> 00:00:15,000
+Plan opens at the predicted peak.
+
+8
+00:00:15,000 --> 00:00:17,500
+N reopens it.
+Edit Tangential, then Esc.
+
+9
+00:00:17,500 --> 00:00:19,500
+Discard clears the local edit.
+
+10
+00:00:19,500 --> 00:00:21,500
+The ascent pilot keeps control.
+
+11
+00:00:21,500 --> 00:00:23,750
+Before. N shows one armed burn.
+
+12
+00:00:23,750 --> 00:00:25,750
+Plan is blocked. The burn waits.
+
+13
+00:00:25,750 --> 00:00:27,500
+After. Same burn with N.
+
+14
+00:00:27,500 --> 00:00:30,000
+The map omits the armed burn.
+
+15
+00:00:30,000 --> 00:00:32,500
+New draft. One burn stays armed.
+
+16
+00:00:32,500 --> 00:00:34,750
+Set Normal. Esc.
+Enter would disarm.
+
+17
+00:00:34,750 --> 00:00:37,250
+Pick the saved burn on the ruler.
+
+18
+00:00:37,250 --> 00:00:39,500
+Same pin. Still armed and paused.

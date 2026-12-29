@@ -1,0 +1,5 @@
+{
+  "suite": "throttle_focus",
+  "script": "sandbox/throttle_focus.gd",
+  "phases": [{"id": "throttle_focus", "checks": 45}]
+}

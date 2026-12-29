@@ -343,6 +343,22 @@ func advance_to(epoch_s: float) -> bool:
 	return _step(epoch_s - clock_s, epoch_s, true)
 
 
+# A primary advanced outside the range can cross a tick boundary while its
+# age is still within one tick of the clock. Compare the owner's local stamp.
+func _same_pilot_tick(flight: Flight) -> bool:
+	var stamp: Dictionary
+	if flight.pilot.active():
+		stamp = flight.pilot.state
+	elif flight.attitude.active():
+		stamp = flight.attitude.snapshot().stamp
+	elif flight.burns.active():
+		stamp = flight.burns.snapshot().run
+	else:
+		return true
+	var s: Dictionary = flight.bodies[0].state
+	return stamp.tick == s.tick and stamp.hz == s.hz
+
+
 func _step(seconds: float, finish: float, absolute: bool) -> bool:
 	if not is_finite(seconds) or seconds < 0 or not is_finite(finish):
 		return _reject("Check the elapsed time.")
@@ -364,8 +380,15 @@ func _step(seconds: float, finish: float, absolute: bool) -> bool:
 				else body.state.tick + seconds * body.state.hz
 			if end_tick >= 9223372036854775808.0:
 				return _reject("The flight clock cannot represent that instant.")
+		if seconds == 0.0 and not _same_pilot_tick(flight):
+			return _reject("Guidance and flight clocks disagree.")
+	# A repeated absolute stop still needs the checks above. Rebuilding a
+	# flight age from the range clock can turn rounding into a pilot command.
+	if seconds == 0.0:
+		reason = ""
+		return true
 	var tracking := Pointing.new(flights)
-	if not tracking.active() or seconds == 0.0:
+	if not tracking.active():
 		return _slice(seconds, finish, absolute, tracking)
 	# Absolute stops keep all controllers on the same solved epoch, even
 	# when the new launch started halfway through a companion's tick.

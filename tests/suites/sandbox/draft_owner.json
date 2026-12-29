@@ -1,0 +1,8 @@
+{
+  "suite": "draft_owner",
+  "script": "sandbox/draft_owner.gd",
+  "phases": [
+    {"id": "draft_owner_ascent", "checks": 25},
+    {"id": "draft_owner_waiting", "checks": 31}
+  ]
+}

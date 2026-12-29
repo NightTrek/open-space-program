@@ -426,6 +426,8 @@ func _transfer() -> void:
 	var count: int = desk.solution.get("nodes", []).size()
 	buttons.UsePair.text = "Use %d burns" % count if count > 2 else "Use both burns"
 	var detail := "Replace the schedule with the proposed burns. Undo restores the previous schedule."
+	if world and desk.solution.finite:
+		detail += "\nThe chart then assumes instant burns. Flight still uses engine thrust over time."
 	for i in range(1, count - 1):
 		var mid: Dictionary = desk.solution.nodes[i]
 		detail += "\nCorrection %d   T+%.2f s    /    %.2f m/s" % [i, mid.epoch_s, _magnitude(mid)]
@@ -478,7 +480,14 @@ func _magnitude(row: Dictionary) -> float:
 func _totals() -> void:
 	var r: Dictionary = desk.reading
 	var plan: Dictionary = desk.trace.get("orbit",{})
-	var status := "Waiting for a forecast"
+	var burns: Array = desk.proposed()
+	var note: String = desk.forecast_note()
+	var status := note if note else "Waiting for a forecast"
+	# A rejected Review clears the chart but can leave the last successful
+	# trace in memory. Only the live budget still applies.
+	var unavailable: bool = desk.plot.result.is_empty() and not desk.trace.is_empty()
+	if unavailable:
+		plan = {}
 	if desk.on_deck():
 		plan = {}
 		status = "On deck   /   No free trajectory"
@@ -487,7 +496,15 @@ func _totals() -> void:
 		if desk.physical:
 			status = "Rehearsed   /   "+desk.trace.status
 		elif desk.running:
-			status = "Frozen forecast   /   "+plan.kind
+			# Play can overtake the first estimate after Use.
+			var frozen := "Frozen trial" if desk.trace.get("measured", false) else "Frozen forecast"
+			status = frozen + "   /   " + plan.kind
+		elif note:
+			status = note + "   /   " + plan.kind
+		elif desk.trace.get("measured", false):
+			status = "Engine trial   /   " + plan.kind
+		elif burns and desk.trace.has("measured"):
+			status = "Impulse estimate   /   " + plan.kind
 		if plan.has("primary"):
 			status += "   /   " + plan.primary.capitalize()
 		labels.pe.text = Titles.distance(plan.peri_m) if plan.peri_m!=null else "—"
@@ -497,11 +514,14 @@ func _totals() -> void:
 		for key in ["pe","ap","tilt"]:
 			labels[key].text = "—"
 	var needed := 0.0
-	for node in desk.proposed():
+	for node in burns:
 		needed += r.progress.left_mps if desk.firing() and node.id==r.active_id else _magnitude(node)
 	labels.assessment.text = status
 	var over: bool = needed>r.available_mps
-	labels.fuel.text = "Fuel   %.2f kg forecast    /    %.2f kg usable"%[desk.trace.get("fuel_kg",0.0),r.usable_kg]
+	if unavailable:
+		labels.fuel.text = "Fuel   %.2f kg usable" % r.usable_kg
+	else:
+		labels.fuel.text = "Fuel   %.2f kg forecast    /    %.2f kg usable"%[desk.trace.get("fuel_kg",0.0),r.usable_kg]
 	labels.budget.text = "Plan   %.2f m/s    /    %.2f m/s available"%[needed,r.available_mps]
 	labels.budget.add_theme_color_override("font_color",UI.RED if over else UI.SUB)
 	labels.power.text = "Thrust   %.1f kN     ·     Wheels   %.1f N·m"%[r.thrust_n/1000.0,r.wheel_nm]
@@ -598,7 +618,10 @@ func refresh() -> void:
 		labels.hint.text = "Engine firing. The forecast uses the remaining impulse. Disarm to interrupt this burn."
 	if desk.solution:
 		var count: int = desk.solution.nodes.size()
-		labels.hint.text = "Review the %d burns before replacing your plan. You can edit or undo before arming." % count
+		if desk.solution.has("destination") and desk.solution.finite and not desk.firing():
+			labels.hint.text = "Accepting %d burns replaces your plan. The chart then assumes instant burns. Undo restores the previous schedule." % count
+		else:
+			labels.hint.text = "Review the %d burns before replacing your plan. You can edit or undo before arming." % count
 	if desk.running:
 		labels.hint.text = "The vessel positions are live. Pause for a new forecast."
 	if active:

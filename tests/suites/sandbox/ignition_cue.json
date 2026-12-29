@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "ignition_cue",
-      "checks": 116
+      "checks": 192
     }
   ],
   "screenshots": {
@@ -13,6 +13,10 @@
     "PROGRAM.render.ignition_lit_compact": "ignition_lit_compact.png",
     "PROGRAM.render.ignition_lit_panel": "ignition_lit_panel.png",
     "PROGRAM.render.ignition_cut_compact": "ignition_cut_compact.png",
-    "PROGRAM.render.ignition_cut_panel": "ignition_cut_panel.png"
+    "PROGRAM.render.ignition_cut_panel": "ignition_cut_panel.png",
+    "PROGRAM.render.ignition_partial_compact": "ignition_partial_compact.png",
+    "PROGRAM.render.ignition_partial_panel": "ignition_partial_panel.png",
+    "PROGRAM.render.ignition_minimum_compact": "ignition_minimum_compact.png",
+    "PROGRAM.render.ignition_minimum_panel": "ignition_minimum_panel.png"
   }
 }

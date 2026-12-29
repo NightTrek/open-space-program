@@ -1,0 +1,21 @@
+{
+  "suite": "rehearsal_label",
+  "script": "relaunch/rehearsal_label.gd",
+  "phases": [{"id": "rehearsal_label", "checks": 93}],
+  "rendered": [
+    "ATLAS_DAY.rehearsal.rehearsal_review.legible.0",
+    "ATLAS_DAY.rehearsal.rehearsal_review.legible.1",
+    "ATLAS_DAY.rehearsal.rehearsal_review.legible.2",
+    "ATLAS_DAY.rehearsal.rehearsal_use.legible.0",
+    "ATLAS_DAY.rehearsal.rehearsal_use.legible.1",
+    "ATLAS_DAY.rehearsal.rehearsal_use.legible.2",
+    "ATLAS_DAY.rehearsal.rehearsal_arm.legible.0",
+    "ATLAS_DAY.rehearsal.rehearsal_arm.legible.1",
+    "ATLAS_DAY.rehearsal.rehearsal_arm.legible.2"
+  ],
+  "screenshots": {
+    "ATLAS_DAY.rehearsal.render.rehearsal_review": "rehearsal_review.png",
+    "ATLAS_DAY.rehearsal.render.rehearsal_use": "rehearsal_use.png",
+    "ATLAS_DAY.rehearsal.render.rehearsal_arm": "rehearsal_arm.png"
+  }
+}
