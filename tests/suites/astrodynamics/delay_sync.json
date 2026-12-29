@@ -1,0 +1,16 @@
+{
+  "suite": "delay_sync",
+  "script": "astrodynamics/delay_sync.gd",
+  "phases": [{"id": "delay_sync", "checks": 87}],
+  "rendered": [
+    "ATLAS_DAY.selection.fields.sync.tab.ink",
+    "ATLAS_DAY.selection.fields.sync.enter.ink",
+    "ATLAS_DAY.selection.fields.sync.edit_tab.ink",
+    "ATLAS_DAY.selection.fields.sync.edit_enter.ink"
+  ],
+  "screenshots": {
+    "ATLAS_DAY.selection.fields.sync.render.delay_sync_focused": "delay_sync_focused.png",
+    "ATLAS_DAY.selection.fields.sync.render.delay_sync_tab": "delay_sync_tab.png",
+    "ATLAS_DAY.selection.fields.sync.render.delay_sync_enter": "delay_sync_enter.png"
+  }
+}

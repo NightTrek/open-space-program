@@ -1,0 +1,30 @@
+{
+  "suite": "docking_offset",
+  "script": "docking_offset.gd",
+  "phases": [
+    {"id": "docking_offset", "checks": 228}
+  ],
+  "rendered": [
+    "DOCK_DAY.offset.far.editor",
+    "DOCK_DAY.offset.far.right.popup",
+    "DOCK_DAY.offset.far.right.bounds",
+    "DOCK_DAY.offset.far.right.focus",
+    "DOCK_DAY.offset.far.right.changed.reading",
+    "DOCK_DAY.offset.far.right.changed.popup",
+    "DOCK_DAY.offset.far.right.restored.reading",
+    "DOCK_DAY.offset.far.right.restored.popup",
+    "DOCK_DAY.offset.far.right.away",
+    "DOCK_DAY.offset.far.up.popup",
+    "DOCK_DAY.offset.far.up.bounds",
+    "DOCK_DAY.offset.far.up.focus",
+    "DOCK_DAY.offset.far.up.changed.reading",
+    "DOCK_DAY.offset.far.up.changed.popup",
+    "DOCK_DAY.offset.far.up.restored.reading",
+    "DOCK_DAY.offset.far.up.restored.popup",
+    "DOCK_DAY.offset.far.up.away"
+  ],
+  "screenshots": {
+    "DOCK_DAY.offset.render.docking_offset_port": "docking_offset_port.png",
+    "DOCK_DAY.offset.render.docking_offset_instruments": "docking_offset_instruments.png"
+  }
+}

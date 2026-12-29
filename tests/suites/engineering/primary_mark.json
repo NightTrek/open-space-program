@@ -1,0 +1,21 @@
+{
+  "suite": "primary_mark",
+  "script": "projection/primary_mark.gd",
+  "phases": [
+    {"id": "primary_mark", "checks": 48}
+  ],
+  "rendered": [
+    "PROJUI.primary.fit.letters",
+    "PROJUI.primary.zoom.letters",
+    "PROJUI.primary.pan.letters",
+    "PROJUI.primary.hover.letters",
+    "PROJUI.primary.wheel.letters"
+  ],
+  "screenshots": {
+    "PROJUI.primary.fit.png": "primary_mark_fit.png",
+    "PROJUI.primary.zoom.png": "primary_mark_zoom.png",
+    "PROJUI.primary.pan.png": "primary_mark_pan.png",
+    "PROJUI.primary.hover.png": "primary_mark_hover.png",
+    "PROJUI.primary.wheel.png": "primary_mark_wheel.png"
+  }
+}

@@ -390,14 +390,28 @@ func _pick(index: int) -> void:
 
 func _progress() -> void:
 	var r: Dictionary = desk.reading
-	var count: int = r.history.size()+int(not r.progress.is_empty())
-	if count!=_history or (r.progress.is_empty() and outcomes.text.ends_with("live")):
+	var flown: int = r.history.size()
+	var count := flown+int(not r.progress.is_empty())
+	var rebuild := count!=_history
+	if rebuild:
 		_history = count
 		outcomes.clear()
-		for event in r.history:
-			outcomes.add_item(event.id+"    /    "+event.outcome)
-		if r.progress:
-			outcomes.add_item(r.progress.id+"    /    live")
+	# A cutoff or a restored flight can change a row without changing the
+	# count. Update it in place to keep both the selection and the open menu.
+	for index in count:
+		var row: Dictionary = r.history[index] if index<flown else r.progress
+		var status: String = row.outcome if index<flown else "live"
+		if not rebuild:
+			var prior: Array = outcomes.get_item_metadata(index)
+			if prior[0]==row.id and prior[1]==status:
+				continue
+		var caption: String = row.id+"    /    "+status
+		if rebuild:
+			outcomes.add_item(caption)
+		else:
+			outcomes.set_item_text(index,caption)
+		outcomes.set_item_metadata(index,[row.id,status])
+	if rebuild:
 		if count==0:
 			outcomes.add_item("No burns flown yet")
 		outcomes.disabled = count==0
@@ -407,7 +421,7 @@ func _progress() -> void:
 			labels[key].text = "—"
 		return
 	var i := outcomes.selected
-	var item: Dictionary = r.history[i] if i<r.history.size() else r.progress
+	var item: Dictionary = r.history[i] if i<flown else r.progress
 	var ignition := "Waiting" if item.started_s<0 else "%.2f s"%item.started_s
 	labels.period.text = ignition+"  →  %.2f s"%item.get("ended_s",r.now_s)
 	labels.goal.text = "%.3f m/s"%item.goal_mps
