@@ -1,0 +1,15 @@
+{
+  "suite": "atlas_parent",
+  "script": "astrodynamics/atlas_parent.gd",
+  "phases": [{"id": "atlas_parent", "checks": 94}],
+  "rendered": [
+    "ATLAS.visible.parent_overview",
+    "ATLAS.visible.parent_pin",
+    "ATLAS.visible.parent_focus"
+  ],
+  "screenshots": {
+    "ATLAS.png.parent_overview": "atlas_parent_overview.png",
+    "ATLAS.png.parent_pin": "atlas_parent_pin.png",
+    "ATLAS.png.parent_focus": "atlas_parent_focus.png"
+  }
+}
