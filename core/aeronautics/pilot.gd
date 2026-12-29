@@ -132,13 +132,17 @@ func _sample(craft: Craft) -> bool:
 	return true
 
 
+func _same_stage(s: Dictionary) -> bool:
+	return s.tick == _run.stamp.tick and s.hz == _run.stamp.hz and s.stage == _run.stamp.stage
+
+
 func advance(craft: Craft, seconds: float, observer := Callable()) -> bool:
 	if not craft or not craft.state or not is_finite(seconds) or seconds < 0:
 		return _reject("Choose a prepared aircraft and a finite nonnegative duration.")
 	if not active():
 		return craft.advance(seconds, observer)
 	var s := craft.state
-	if s.tick != _run.stamp.tick or s.hz != _run.stamp.hz or s.stage != _run.stamp.stage:
+	if not _same_stage(s):
 		return _reject("Return to manual control before changing the stage or the aircraft clock.")
 	if seconds == 0.0:
 		_run.stamp.phase = s.partial_tick
@@ -155,6 +159,26 @@ func advance(craft: Craft, seconds: float, observer := Callable()) -> bool:
 	if whole > 0x7fffffffffffffff - s.tick:
 		return _reject("The requested age exceeds the solver clock representation.")
 	var end: int = s.tick + whole
+	return _integrate(craft, end, phase, observer)
+
+
+func advance_to_tick(craft: Craft, end: int, phase: float, observer := Callable()) -> bool:
+	if not craft or not craft.can_advance_to_tick(end, phase):
+		return _reject("Choose a valid forward flight tick.")
+	reason = ""
+	if not active():
+		return craft.advance_to_tick(end, phase, observer)
+	var s := craft.state
+	if not _same_stage(s):
+		return _reject("Return to manual control before changing the stage or the aircraft clock.")
+	if end == s.tick and phase == s.partial_tick:
+		return advance(craft, 0.0, observer)
+	return _integrate(craft, end, phase, observer)
+
+
+func _integrate(craft: Craft, end: int, phase: float, observer: Callable) -> bool:
+	var s := craft.state
+	var whole: int = end - s.tick
 	while s.tick < end:
 		if s.tick >= _run.next_tick and not _sample(craft):
 			return false

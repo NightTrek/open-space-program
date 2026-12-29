@@ -64,7 +64,15 @@ static func _relabel(s: Dictionary, whole: int) -> void:
 		s.tick = whole
 
 
+static func can_align(body: Craft, tick: int, phase: float, hz: int, offset_s: float) -> bool:
+	return _align(body, tick, phase, hz, offset_s, false)
+
+
 static func align(body: Craft, tick: int, phase: float, hz: int, offset_s: float) -> bool:
+	return _align(body, tick, phase, hz, offset_s, true)
+
+
+static func _align(body: Craft, tick: int, phase: float, hz: int, offset_s: float, apply: bool) -> bool:
 	var s := body.state
 	var whole := tick
 	if hz == s.hz:
@@ -82,6 +90,8 @@ static func align(body: Craft, tick: int, phase: float, hz: int, offset_s: float
 		phase = maxf(0.0, phase - 1.0)
 	if whole < 0:
 		return false
+	if not apply:
+		return true
 	_relabel(s, whole)
 	s.partial_tick = phase
 	s.elapsed_s = (whole + phase) / float(s.hz)

@@ -399,7 +399,28 @@ func _step(seconds: float, finish: float, absolute: bool) -> bool:
 	return true
 
 
+# Check every clock before the first controller moves. Paired primaries
+# use the lead clock. Their released stages still integrate independently.
+func _reachable(seconds: float, finish: float, absolute: bool) -> bool:
+	for flight in flights:
+		var link := _formation(flight.id)
+		if link and flight == link.lead and not link.can_advance(seconds, finish, absolute):
+			if not absolute:
+				return _reject("Check the receiving vehicle's clock.")
+			return _reject("The flight clock cannot represent the requested interval.")
+		if not absolute:
+			continue
+		var age: float = finish - flight.epoch_s
+		for i in range(1 if link else 0, flight.bodies.size()):
+			var s: Dictionary = flight.bodies[i].state
+			if Craft.absolute_tick(age * s.hz) < s.tick:
+				return _reject("The physical vehicle has not reached that tick.")
+	return true
+
+
 func _slice(seconds: float, finish: float, absolute: bool, tracking: Pointing) -> bool:
+	if (absolute or not _berths.by_id.is_empty()) and not _reachable(seconds, finish, absolute):
+		return false
 	for flight in flights:
 		var link := _formation(flight.id)
 		if link and flight == link.lead and not link.advance(seconds, finish, absolute):

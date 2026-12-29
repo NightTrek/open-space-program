@@ -319,6 +319,14 @@ func command(piece: int, control: String, value: float) -> bool:
 	return true
 
 
+func _attitude_step(ok: bool) -> bool:
+	if not ok:
+		return _reject(attitude.reason)
+	if not attitude.active():
+		_record(AIM + "Released", attitude.released_s, 0)
+	return true
+
+
 func _drive(piece: int, seconds: float, tracking: Callable) -> bool:
 	var craft: Craft = bodies[piece]
 	var observer := _record.bind(piece)
@@ -329,34 +337,34 @@ func _drive(piece: int, seconds: float, tracking: Callable) -> bool:
 	if piece == 0 and burns.active():
 		return burns.advance(craft, seconds, observer) or _reject(burns.reason)
 	if piece == 0 and attitude.active():
-		if not attitude.advance(craft, seconds, observer, tracking):
-			return _reject(attitude.reason)
-		if not attitude.active():
-			_record(AIM + "Released", attitude.released_s, 0)
-		return true
+		return _attitude_step(attitude.advance(craft, seconds, observer, tracking))
 	return craft.advance(seconds, observer) or _reject(craft.reason)
 
 
 func _advance_to(piece: int, age_s: float, tracking: Callable) -> bool:
 	var craft: Craft = bodies[piece]
 	var s := craft.state
-	var remaining: float = age_s * s.hz - s.tick - s.partial_tick
-	if remaining > 0.0 and piece == 0 and pilot.active():
-		if not pilot.advance_to(craft, age_s, _record.bind(piece), _stage.bind(0)):
-			return _reject(pilot.reason)
-	elif remaining > 0.0 and not _drive(piece, remaining / s.hz, tracking):
-		return false
+	var span: float = age_s * s.hz
+	var end := Craft.absolute_tick(span)
+	if end < s.tick:
+		return _reject("The physical vehicle has not reached that tick.")
+	var phase := maxf(0.0, span - end)
+	# A remaining fraction converted through seconds can carry a tick
+	# past the absolute stop. Give each owner the same physical endpoint.
+	if end > s.tick or phase > s.partial_tick:
+		var observer := _record.bind(piece)
+		if piece == 0 and aircraft.active():
+			return aircraft.advance_to_tick(craft, end, phase, observer) or _reject(aircraft.reason)
+		if piece == 0 and pilot.active():
+			return pilot.advance_to(craft, age_s, observer, _stage.bind(0)) or _reject(pilot.reason)
+		if piece == 0 and burns.active():
+			return burns.advance_to_tick(craft, end, phase, observer) or _reject(burns.reason)
+		if piece == 0 and attitude.active():
+			return _attitude_step(attitude.advance_to_tick(craft, end, phase, observer, tracking))
+		return craft.advance_to_tick(end, phase, observer) or _reject(craft.reason)
+	# The same solved tick can have a slightly smaller reconstructed phase.
 	if not craft.finish_interval(age_s):
-		# A large interval can round just below its final boundary. Integrate
-		# any outstanding tick with the same controller before reconciliation.
-		s = craft.state
-		remaining = age_s * s.hz - s.tick - s.partial_tick
-		if remaining <= 0.0:
-			return _reject(craft.reason)
-		if not _drive(piece, remaining / s.hz, tracking):
-			return false
-		if not craft.finish_interval(age_s):
-			return _reject(craft.reason)
+		return _reject(craft.reason)
 	if piece == 0 and aircraft.active():
 		return aircraft.advance(craft, 0.0) or _reject(aircraft.reason)
 	if piece == 0 and attitude.active():
