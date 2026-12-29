@@ -1,0 +1,23 @@
+{
+  "suite": "atlas_legend",
+  "script": "astrodynamics/atlas_legend.gd",
+  "phases": [{"id": "atlas_legend", "checks": 99}],
+  "rendered": [
+    "ATLAS_DAY.selection.legend.coast.swatch.0",
+    "ATLAS_DAY.selection.legend.coast.swatch.1",
+    "ATLAS_DAY.selection.legend.coast.letters",
+    "ATLAS_DAY.selection.legend.estimate.swatch.0",
+    "ATLAS_DAY.selection.legend.estimate.swatch.1",
+    "ATLAS_DAY.selection.legend.estimate.swatch.2",
+    "ATLAS_DAY.selection.legend.estimate.letters",
+    "ATLAS_DAY.selection.legend.saved.swatch.0",
+    "ATLAS_DAY.selection.legend.saved.swatch.1",
+    "ATLAS_DAY.selection.legend.saved.swatch.2",
+    "ATLAS_DAY.selection.legend.saved.letters"
+  ],
+  "screenshots": {
+    "ATLAS_DAY.selection.legend.render.coast": "atlas_legend_coast.png",
+    "ATLAS_DAY.selection.legend.render.estimate": "atlas_legend_estimate.png",
+    "ATLAS_DAY.selection.legend.render.saved": "atlas_legend_saved.png"
+  }
+}

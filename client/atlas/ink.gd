@@ -404,13 +404,17 @@ func _reference() -> void:
 		_text(origin + v * 33 + Vector2(-4, 4), item[1], item[2], 11)
 	draw_circle(origin, 2.5, UI.TEXT)
 	var x := size.x - 20
-	for key in ["Target", "Plan", "Coast"]:
-		var role: String = "peer" if key == "Target" else key.to_lower()
-		if not active.rows.any(func(path): return path.role == role):
+	for role in ["peer", "plan", "coast"]:
+		var label := ""
+		if role == "plan":
+			label = plot.burn_label
+		elif active.rows.any(func(path): return path.role == role):
+			label = "Flights" if role == "peer" else "Coast"
+		if label.is_empty():
 			continue
-		var tint := UI.SEA if key == "Coast" else (PLAN if key == "Plan" else PEER)
+		var tint := UI.SEA if role == "coast" else (PLAN if role == "plan" else PEER)
 		x -= 55
-		_text(Vector2(x, p.y + 4), "Flights" if key == "Target" else key, tint)
+		_text(Vector2(x, p.y + 4), label, tint)
 		draw_line(Vector2(x - 24, p.y), Vector2(x - 6, p.y), tint, 2.0, true)
 		x -= 40
 
