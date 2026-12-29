@@ -5,9 +5,16 @@ const Titles = preload("res://client/projection/legend.gd")
 const F = preload("res://core/rigid/frame.gd")
 const PEER := Color("cb9aff")
 const PALE := Color("9abfdb")
+const ACTIVE := "Active vessel"
+const COMPANION := "Companion now"
+const CARD_PX := 13
+const MIN_TEXT := 134.0
+const DOT_RADIUS := 5.0
+const CLEARANCE := 3.0
 const SHADOW := Color("020812cb")
 var plot
 var _taken := []
+var _dots: Array[Vector2] = []
 
 
 func _label(at: Vector2, value: String, px: int, tint: Color, width := -1.0, right := false) -> void:
@@ -38,38 +45,74 @@ func _route(rows: Array, hue: Color, main := false) -> void:
 		last = p
 
 
+func _occupied(rect: Rect2) -> bool:
+	var padded := rect.grow(CLEARANCE)
+	if _taken.any(func(box): return box.intersects(padded)):
+		return true
+	# A label can clear a round marker at a corner even when their boxes overlap.
+	var radius := DOT_RADIUS + CLEARANCE
+	for point in _dots:
+		if point.distance_squared_to(point.clamp(rect.position, rect.end)) < radius * radius:
+			return true
+	return false
+
+
+func _slot(p: Vector2, dims: Vector2, gap: float) -> Rect2:
+	var preferred := 1.0 if p.x>=plot.center.x else -1.0
+	var bounds := Rect2(Vector2(9,43),size-Vector2(18,76))
+	for offset: float in [0,-54,54,-108,108]:
+		for side: float in [preferred,-preferred]:
+			var corner := p+Vector2(gap if side>0.0 else -gap-dims.x,offset-22.0)
+			var rect := Rect2(corner,dims)
+			if bounds.encloses(rect) and not _occupied(rect):
+				return rect
+	return Rect2()
+
+
 func _card(p: Vector2, title: String, detail: String, hue: Color) -> void:
 	if not Rect2(Vector2.ZERO,size).has_point(p):
 		return
-	var preferred := 1.0 if p.x>=plot.center.x else -1.0
-	var dims := Vector2(151,44)
-	for offset: float in [0,-54,54,-108,108]:
-		for side: float in [preferred,-preferred]:
-			var corner := p+Vector2(29.0 if side>0.0 else -29.0-dims.x,offset-22.0)
-			var rect := Rect2(corner,dims)
-			if not Rect2(Vector2(9,43),size-Vector2(18,76)).encloses(rect):
-				continue
-			if _taken.any(func(box): return box.intersects(rect.grow(3))):
-				continue
-			_taken.append(rect)
-			var tip := rect.get_center()-Vector2(dims.x*0.5*side,0)
-			draw_line(p,tip,Color(hue,0.67),1.2,true)
-			draw_style_box(UI.box(Color("081725eb"),6,UI.EDGE),rect)
-			draw_line(corner+Vector2(2,7),corner+Vector2(2,37),hue,2.3,true)
-			_label(corner+Vector2(10,17),title,13,hue,134)
-			_label(corner+Vector2(10,35),detail,13,UI.TEXT,134)
-			return
+	# User-named vessels keep their compact cards. Reserve the full time
+	# and distance before checking an event against the other markers.
+	var width := MIN_TEXT
+	if detail != ACTIVE and detail != COMPANION:
+		for text in [title, detail]:
+			var advance := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, CARD_PX).x
+			width = maxf(width, ceilf(advance))
+	var dims := Vector2(width + 17, 44)
+	var rect := _slot(p,dims,29.0)
+	if not rect.has_area() and width > MIN_TEXT:
+		# Panning can leave room for the text but not the usual connector.
+		# Keep the node's 11 px radius and the same clearance on the retry.
+		rect = _slot(p,dims,11.0 + CLEARANCE)
+	if not rect.has_area():
+		return
+	_taken.append(rect)
+	var corner := rect.position
+	var side := 1.0 if corner.x > p.x else -1.0
+	var tip := rect.get_center()-Vector2(dims.x*0.5*side,0)
+	draw_line(p,tip,Color(hue,0.67),1.2,true)
+	draw_style_box(UI.box(Color("081725eb"),6,UI.EDGE),rect)
+	draw_line(corner+Vector2(2,7),corner+Vector2(2,37),hue,2.3,true)
+	_label(corner+Vector2(10,17),title,CARD_PX,hue,width)
+	_label(corner+Vector2(10,35),detail,CARD_PX,UI.TEXT,width)
 
 
 func _events() -> void:
+	# Each card must leave room for events that have not been painted yet.
+	var events: Array = plot.result.get("events", [])
+	_dots.clear()
+	for event in events:
+		_dots.append(plot.project(event.position_m))
 	if plot.probe:
 		var s: Dictionary = plot.probe
 		_card(s.at,"T+%.2f s"%s.epoch_s,Titles.distance(s.altitude_m),UI.SUN)
 	var captions := {}
-	for row in plot.result.get("events",[]):
+	for i in events.size():
+		var row: Dictionary = events[i]
 		var hue: Color = Titles.COLORS.get(row.kind,UI.SEA)
-		var p: Vector2 = plot.project(row.position_m)
-		draw_circle(p,5,UI.DARK)
+		var p := _dots[i]
+		draw_circle(p,DOT_RADIUS,UI.DARK)
 		draw_circle(p,3.55,hue)
 		var altitude: float = row.get("altitude_m", F.norm(row.position_m) - plot.coast.radius_m)
 		var name: String = row.kind.split("/")[0].strip_edges().replace("Maneuver complete","Cutoff")
@@ -133,7 +176,7 @@ func _ships() -> void:
 		draw_circle(location,8.0,UI.DARK)
 		draw_arc(location,7.0,0,TAU,32,PEER,2.2,true)
 		draw_circle(location,3.3,PEER)
-		_card(location,plot.desk.target.state.name,"Companion now",PEER)
+		_card(location,plot.desk.target.state.name,COMPANION,PEER)
 	if plot.present_pos:
 		var here: Vector2 = plot.project(plot.present_pos)
 		var forward: Vector2 = plot.project_axis(plot.desk.ship.state.velocity_mps).normalized()
@@ -146,7 +189,7 @@ func _ships() -> void:
 		draw_colored_polygon(arrow,UI.TEXT)
 		arrow.append(arrow[0])
 		draw_polyline(arrow,UI.DARK,1.4,true)
-		_card(here,plot.desk.ship.state.name,"Active vessel",UI.TEXT)
+		_card(here,plot.desk.ship.state.name,ACTIVE,UI.TEXT)
 
 
 func _key(at: Vector2, tint: Color, label: String, dashed := false) -> void:

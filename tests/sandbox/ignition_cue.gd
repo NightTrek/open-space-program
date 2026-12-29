@@ -29,7 +29,7 @@ func _fits(label: Label, expected: Vector2, points: int) -> bool:
 		and label.get_theme_font_size("font_size") == points and occupied.x <= room.x and occupied.y <= room.y
 
 
-func _pad(tag: String, flight: int, epoch: float, lit: bool, full: bool) -> void:
+func _pad(tag: String, flight: int, epoch: float, lit: bool, demand: float) -> void:
 	var s: Dictionary = line.active().state
 	check(tag + "vehicle", [line.current().id, line.focus, line.pieces().size(), line.primary_id(), s.name, s.phase],
 		[flight, 0, 1, "vela", "Spire", "pad"])
@@ -38,7 +38,7 @@ func _pad(tag: String, flight: int, epoch: float, lit: bool, full: bool) -> void
 	check(tag + "owner", [line.control_owner(), line.computer().active(), line.burns().snapshot() == queue],
 		["manual", false, true])
 	check(tag + "power", [s.controls.throttle, s.thrust_n, s.flow_kg_s, s.fuel_kg],
-		[1.0 if full else 0.0, 0.0, 0.0, 25700.0])
+		[demand, 0.0, 0.0, 25700.0])
 	var motors := []
 	for part in s.parts:
 		if part.part_id in ["towline", "kite"]:
@@ -66,20 +66,21 @@ func _panel(tag: String, text: String) -> void:
 
 
 # Keep both photographs even if either presentation has lost the cue.
-func _inspect(step: String, lit: bool, full: bool, photos: bool, flight := 1, epoch := 0.0) -> void:
+func _inspect(step: String, lit: bool, demand: float, photos: bool, flight := 1, epoch := 0.0) -> void:
 	var tag := "ignition." + step + "."
 	var before: Dictionary = app.session.snapshot().duplicate(true)
-	_pad(tag, flight, epoch, lit, full)
+	_pad(tag, flight, epoch, lit, demand)
 	var stage: Button = app.get_node(OUT + "Stage")
 	check(tag + "free", [root.gui_get_focus_owner() == null, hint.is_visible_in_tree(),
 		stage.is_visible_in_tree(), stage.disabled, stage.text], [true, false, true, false, "Stage 01" if lit else "Stage 00"])
-	_compact(tag, FULL if not lit else (LIT if full else "Manual"))
+	var cue := lit and demand > 0.0
+	_compact(tag, LIT if cue else (FULL if not lit and demand == 1.0 else "Manual"))
 	if photos:
 		await capture("ignition_" + step + "_compact")
 	await press(KEY_F3)
 	check(tag + "panel", [root.gui_get_focus_owner() == null, status.is_visible_in_tree(),
 		deck.get_node("Power")._flight.text], [true, false, "Manual"])
-	_panel(tag, HINT if lit and full else IDLE)
+	_panel(tag, HINT if cue else IDLE)
 	if lit:
 		check(tag + "event_strip", deck.get_node("Time")._status.text, "Primary    /    T+ 0.00 s    /    Stage 0")
 	if photos:
@@ -138,7 +139,7 @@ func _second_flight() -> void:
 	await press(KEY_Z)
 	await press(KEY_ENTER)
 	await press(KEY_F3)
-	await _inspect("second", true, true, false, 2, epoch)
+	await _inspect("second", true, 1.0, false, 2, epoch)
 	check("ignition.first_preserved", line.flights[0].snapshot() == first, true)
 	_tap(OUT + "Guide")
 	check("ignition.accepted", [deck.rate, line.control_owner()], [1.0, "ascent"])
@@ -150,6 +151,54 @@ func _second_flight() -> void:
 	_compact("ignition.guided.", "Vertical departure")
 	await press(KEY_F3)
 	_panel("ignition.guided.", IDLE)
+
+
+# Select power before staging. Enter must leave the slider without staging.
+func _partial_flight() -> void:
+	var epoch: float = line.clock_s
+	var guided: Dictionary = line.current().snapshot().duplicate(true)
+	var start := commands.size()
+	await press(KEY_F3)
+	await click("Nav/Workshop")
+	await click("AssemblyFloor/Toolbar/Fly")
+	await process_frame
+	check("ignition.third", [app.page, line.current().id, line.active().state.controls.throttle], ["Range", 3, 0.0])
+	await press(KEY_F3)
+	var slider: HSlider = deck.get_node("Power/Throttle")
+	for down in [true, false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.position = slider.get_global_rect().get_center()
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		mouse.pressed = down
+		root.push_input(mouse, true)
+	await process_frame
+	check("ignition.midpoint", [slider.has_focus(), slider.value], [true, 0.497])
+	if not slider.has_focus():
+		return
+	await press(KEY_ENTER)
+	await press(KEY_F3)
+	await _inspect("unlit", false, 0.497, false, 3, epoch)
+	await press(KEY_ENTER)
+	await _inspect("partial", true, 0.497, true, 3, epoch)
+	await press(KEY_X)
+	await _inspect("partial_cut", true, 0.0, false, 3, epoch)
+	# A single step above Cut still rounds to 0% on the dial.
+	await press(KEY_F3)
+	for i in 60:
+		if slider.has_focus():
+			break
+		await press(KEY_TAB)
+	check("ignition.step", [slider.has_focus(), slider.value, slider.step], [true, 0.0, 0.001])
+	if not slider.has_focus():
+		return
+	await press(KEY_RIGHT)
+	await press(KEY_ENTER)
+	await press(KEY_F3)
+	await _inspect("minimum", true, 0.001, true, 3, epoch)
+	check("ignition.slider_commands", commands.slice(start),
+		[["throttle", 0.497], ["stage", 0.0], ["cut", 0.0], ["throttle", 0.001]])
+	check("ignition.guide_preserved", line.flights[1].snapshot() == guided, true)
 
 
 func run() -> void:
@@ -175,16 +224,17 @@ func run() -> void:
 	check("ignition.empty", [queue.nodes, queue.run], [[], {}])
 	deck.get_node("Power").request.connect(func(key, value): commands.append([key, value]))
 	await press(KEY_Z)
-	await _inspect("full", false, true, true)
+	await _inspect("full", false, 1.0, true)
 	await press(KEY_ENTER)
-	await _inspect("lit", true, true, true)
+	await _inspect("lit", true, 1.0, true)
 	await press(KEY_X)
-	await _inspect("cut", true, false, true)
+	await _inspect("cut", true, 0.0, true)
 	await press(KEY_Z)
-	await _inspect("restored", true, true, false)
+	await _inspect("restored", true, 1.0, false)
 	await _play()
 	await _second_flight()
 	check("ignition.commands", commands, [["throttle", 1.0], ["stage", 0.0], ["cut", 0.0],
 		["throttle", 1.0], ["throttle", 1.0], ["stage", 0.0]])
+	await _partial_flight()
 	print("DONE ", count)
 	quit(1 if failed else 0)

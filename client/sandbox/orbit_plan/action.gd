@@ -140,7 +140,9 @@ func _reason() -> String:
 	var queue = line.burns()
 	if not ship or not queue or ship != chart._ship:
 		return "Select the primary vehicle and pin its path."
-	if line.control_owner() != "manual" or _deck._held:
+	# A draft belongs to the editor. Opening it leaves the current pilot
+	# and schedule alone, but opening a page releases held steering keys.
+	if _deck._held:
 		return "Finish the current flight command before planning."
 	var delay: float = _sample.time_s
 	var epoch: float = _coast.epoch_s + delay

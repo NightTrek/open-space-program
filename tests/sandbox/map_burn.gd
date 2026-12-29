@@ -429,6 +429,32 @@ func _transfer_fields() -> void:
 	await process_frame
 
 
+func _waiting(row: Dictionary) -> void:
+	var flight: Dictionary = app.session.snapshot()
+	var queue = line.burns()
+	var epoch: float = chart.coast.epoch_s + chart.probe.time_s
+	await _refresh_help()
+	check("map_burn.waiting.source", chart.pinned and chart.probe.time_s > 0.0 and epoch != row.epoch_s
+		and deck.rate == 0.0 and not deck.busy() and deck._held.is_empty() and queue.snapshot().run.get("phase") == "waiting"
+		and planner.ship == line.active() and planner.queue == queue and not planner.has_burn_edit(), true)
+	check("map_burn.waiting.offer", action.is_visible_in_tree() and not action.disabled
+		and action.tooltip_text.contains("draft") and action.accessibility_description == action.tooltip_text, true)
+	_tap(action.get_global_rect().get_center())
+	check("map_burn.waiting.draft", deck.pages.current == planner and planner.dirty and planner.selected_id.is_empty()
+		and planner.editing.epoch_s == epoch and planner.ui.number("Epoch") == epoch and planner.proposed().has(row)
+		and line.control_owner() == "burn" and app.session.snapshot() == flight, true)
+	# Return to the saved tick without applying the draft or disarming.
+	if deck.pages.current == planner:
+		await _refresh_help()
+		var ruler: Rect2 = planner.ui.ruler.get_global_rect()
+		var fraction: float = (row.epoch_s - planner.reading.now_s) / planner.span_s
+		_tap(ruler.position + Vector2(13.0 + (ruler.size.x - 26.0) * fraction, 36.0))
+		_key(KEY_ESCAPE)
+	check("map_burn.waiting.restore", not deck.pages.current and not planner.has_burn_edit()
+		and planner.selected_id == row.id and planner.editing == row and planner.ui.fields.Depart.text == "345.250"
+		and queue.active() and line.control_owner() == "burn" and app.session.snapshot() == flight, true)
+
+
 func _scheduled() -> void:
 	# Only an explicit Add burn can change the schedule.
 	var before: Dictionary = app.session.library.snapshot()
@@ -442,7 +468,7 @@ func _scheduled() -> void:
 	_key(KEY_ESCAPE)
 	check("map_burn.arm", queue.active() and line.control_owner() == "burn", true)
 	_tap(wide.ruler_rect.get_center())
-	_blocked("armed")
+	await _waiting(nodes[0])
 	check("map_burn.disarm", line.burn("cancel"), true)
 	deck.refresh()
 	# A clock update changes the coast. Chart retains the selected *delay*.
@@ -496,12 +522,17 @@ func _other_flights() -> void:
 	_tap(wide.ruler_rect.get_center())
 	check("map_burn.powered", chart.pinned and line.control_owner() == "ascent", true)
 	_blocked("ascent")
+	# The guided Spire cannot replace the Plover editor's pending literals.
+	check("map_burn.ascent.pending", _return_hint() and planner.ship == line.flights[0].bodies[0]
+		and planner.queue == line.flights[0].burns and planner.ui.fields.Forward.text == "13.750"
+		and planner.ui.fields.Depart.text == "345.250" and not deck.pages.current, true)
 	check("map_burn.separate", line.command("manual") and line.command("stage") and line.advance(0.125), true)
 	check("map_burn.detached", line.select(line.selected, 1), true)
 	deck.refresh()
 	_tap(wide.ruler_rect.get_center())
 	check("map_burn.stage", chart.pinned and line.burns() == null, true)
 	_blocked("stage")
+	check("map_burn.stage.primary", line.control_owner() == "detached" and action.tooltip_text.contains("primary vehicle"), true)
 
 
 func _changed_queue() -> void:

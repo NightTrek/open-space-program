@@ -1,0 +1,10 @@
+{
+  "suite": "event_units",
+  "script": "maneuvers/event_units.gd",
+  "phases": [
+    {
+      "id": "event_units",
+      "checks": 27
+    }
+  ]
+}
