@@ -1,0 +1,7 @@
+{
+  "suite": "return_epoch",
+  "script": "rigid/return_epoch.gd",
+  "phases": [
+    {"id": "return_epoch", "checks": 186}
+  ]
+}

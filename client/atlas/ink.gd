@@ -19,10 +19,26 @@ var _labels := []
 var _hits := []
 var _leaders := []
 var _symbols := []
+var _requests: Array[Dictionary] = []
+var _paint_order: Array[Callable] = []
 var _keep_clear := []
 var _route := PackedVector2Array()
 var _overview := false
 var _distant := false
+var _pointer := Vector2.INF
+
+
+func _ready() -> void:
+	plot.gui_input.connect(_track_pointer)
+	plot.mouse_exited.connect(func(): _pointer = Vector2.INF)
+
+
+# Use the same plot-local position as the preview and release handlers.
+func _track_pointer(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_pointer = event.position
+	elif event is InputEventMouseButton:
+		_pointer = event.position if event.button_index == MOUSE_BUTTON_LEFT and not plot._moved else Vector2.INF
 
 
 func pick(at: Vector2, include_disks := true) -> Variant:
@@ -99,8 +115,159 @@ func _clear_leader(p: Vector2, anchor: Vector2, box: Rect2) -> bool:
 	return true
 
 
+# Local marks can share a point. Keep the line out of captions and markers
+# on either side of the draw order. Prefer a clear line, then a centred
+# origin within each group. A blocked route is never a fallback.
+func _local_cost(p: Vector2, start: Vector2, anchor: Vector2, box: Rect2) -> int:
+	for symbol: Array in _symbols:
+		var center: Vector2 = symbol[0]
+		var radius: float = symbol[1]
+		if center.distance_to(center.clamp(box.position, box.end)) <= radius:
+			return -1
+		if p.distance_to(center) > radius:
+			var closest := Geometry2D.get_closest_point_to_segment(center, start, anchor)
+			if closest.distance_to(center) <= radius:
+				return -1
+	for other: Rect2 in _labels:
+		var padded := other.grow(2)
+		if not padded.has_point(p) and _crosses(start, anchor, padded):
+			return -1
+	var crossed := false
+	for link: Array in _leaders:
+		if _crosses(link[0], link[1], box.grow(2)):
+			return -1
+		if start != link[0] and Geometry2D.segment_intersects_segment(start, anchor, link[0], link[1]) != null:
+			crossed = true
+	return 2 * int(crossed) + int(start != p)
+
+
+# Local captions reserve space before painting. Keep the original order
+# of glyphs, leaders and hit regions even when the reservation order changes.
+func _paint(action: Callable) -> void:
+	if _overview:
+		action.call()
+	else:
+		_paint_order.append(action)
+
+
+func _reserve(slot: Dictionary) -> void:
+	_labels.append(slot.box)
+	_leaders.append([slot.start, slot.anchor])
+
+
+func _layout(order: Array, fixed: Dictionary = {}) -> Dictionary:
+	var reserved := _labels.size()
+	var leaders := _leaders.size()
+	for i: int in fixed:
+		if i not in order:
+			_reserve(fixed[i])
+	var slots := {}
+	var retry := []
+	for i: int in order:
+		var request := _requests[i]
+		var slot := _place(request.point, request.width, request.key, request.reach, false)
+		if slot:
+			slots[i] = slot
+			_reserve(slot)
+		if not slot or slot.crossed:
+			retry.append(i)
+	_labels.resize(reserved)
+	_leaders.resize(leaders)
+	return {"slots": slots, "retry": retry}
+
+
+# Only the non-interactive NOW caption can move after the final layout.
+# If its leader still crosses another, keep every clickable slot fixed.
+func _repair_now(slots: Dictionary) -> void:
+	if not slots.has(0) or _requests[0].key != null:
+		return
+	var now: Dictionary = slots[0]
+	for other: Dictionary in slots.values():
+		if other.crossed and other.start != now.start and Geometry2D.segment_intersects_segment(
+				other.start, other.anchor, now.start, now.anchor) != null:
+			var trial := _layout([0], slots)
+			if trial.retry.is_empty():
+				slots[0] = trial.slots[0]
+			return
+
+
+# A hover can move a world before the click is released. Keep the
+# painted caption under the pointer while its own marker stays put.
+func _hovered_caption() -> Dictionary:
+	if _overview or plot.atlas.pinned or get_viewport().gui_get_hovered_control() != plot:
+		return {}
+	var pointer := _pointer
+	if plot._pressed:
+		if plot._pressed != MOUSE_BUTTON_LEFT or plot._moved:
+			return {}
+		pointer = plot._start
+	for hit in _hits:
+		if hit.rect.has_point(pointer):
+			return hit if hit.has("slot") else {}
+	return {}
+
+
+func _paint_local(held: Dictionary) -> void:
+	var order := range(_requests.size())
+	var fixed := {}
+	if held:
+		for i in _requests.size():
+			var request := _requests[i]
+			if is_same(request.key, held.key) and request.point == held.slot.point and request.width == held.rect.size.x:
+				fixed[i] = held.slot
+				order.erase(i)
+				break
+	var plan := _layout(order, fixed)
+	if plan.retry:
+		# Keep NOW first for crossed leaders. A missing caption may
+		# need its space, so try that caption first and keep all labels.
+		var priority: Array = plan.retry.duplicate()
+		if _requests[0].key == null and priority.front() != 0 and plan.slots.has_all(priority):
+			priority.push_front(0)
+		var reordered: Array = priority + order.filter(func(i): return i not in priority)
+		if reordered != order:
+			var trial := _layout(reordered, fixed)
+			if trial.slots.has_all(plan.slots.keys()) and (trial.slots.size() > plan.slots.size() \
+					or trial.retry.size() < plan.retry.size()):
+				plan = trial
+	plan.slots.merge(fixed)
+	if plan.retry:
+		_repair_now(plan.slots)
+	for i: int in plan.slots:
+		_requests[i].slot = plan.slots[i]
+	for action: Callable in _paint_order:
+		action.call()
+	_requests.clear()
+	_paint_order.clear()
+
+
+func _caption(slot: Dictionary, title: String, tint: Color, key: Variant) -> bool:
+	if not slot:
+		return false
+	var box: Rect2 = slot.box
+	draw_line(slot.start, slot.anchor, Color(tint, 0.65), 1.0, true)
+	draw_style_box(UI.box(SHADOW, 5, Color(tint, 0.35)), box)
+	_text(box.position + Vector2(8, 16), title, tint)
+	_reserve(slot)
+	if key != null:
+		var hit := {"key": key, "rect": box}
+		if not _overview:
+			hit.slot = slot
+		_hits.append(hit)
+	return true
+
+
 func _badge(p: Vector2, title: String, tint: Color, key: Variant = null, reach := 15.0, extend := false) -> bool:
 	var width := ThemeDB.fallback_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 17
+	if _overview:
+		return _caption(_place(p, width, key, reach, extend), title, tint, key)
+	var request := {"point": p, "width": width, "key": key, "reach": reach, "slot": {}}
+	_requests.append(request)
+	_paint_order.append(func(): _caption(request.slot, title, tint, key))
+	return true
+
+
+func _place(p: Vector2, width: float, key: Variant, reach: float, extend: bool) -> Dictionary:
 	var center: Vector2 = plot.project(F.ZERO) if _overview else size * 0.5
 	var right := 1.0 if p.x >= center.x else -1.0
 	var side := 1.0 if _overview and p.y > center.y else -1.0
@@ -108,28 +275,42 @@ func _badge(p: Vector2, title: String, tint: Color, key: Variant = null, reach :
 	if extend:
 		reach += width
 		lifts = [55.0, -55.0, 27.0, -27.0, 0.0]
-	for direction in [right, -right]:
-		for lift in lifts:
-			var anchor := p + Vector2(direction * reach, side * lift)
+	var attempts := [[right, reach, lifts], [-right, reach, lifts]]
+	var starts := [p]
+	if not _overview:
+		for direction in [right, -right]:
+			attempts.append([direction, reach, [83.0, -83.0]])
+		for direction in [right, -right]:
+			attempts.append([direction, reach + width, [55.0, -55.0, 27.0, -27.0, 0.0]])
+		# Near the viewport edge a neighbouring marker can block every
+		# line from the centre. Also try the edges of the peer square.
+		if key is int:
+			starts.append_array([p + Vector2.UP * 5.0, p + Vector2.DOWN * 5.0])
+	var best := 4
+	var fallback := {}
+	for attempt: Array in attempts:
+		var direction: float = attempt[0]
+		for lift: float in attempt[2]:
+			var anchor := p + Vector2(direction * attempt[1], side * lift)
 			var box := Rect2(anchor - Vector2(width if direction < 0 else 0, 11.5), Vector2(width, 23.0))
 			if not Rect2(Vector2.ZERO, size).grow(-6).encloses(box):
 				continue
 			if _labels.any(func(rect): return rect.grow(3).intersects(box)):
 				continue
-			if _overview and (_keep_clear.any(func(point): return box.grow(10).has_point(point)) or _over_plan(box.grow(4))):
-				continue
-			if extend and not _clear_leader(p, anchor, box):
-				continue
-			draw_line(p, anchor, Color(tint, 0.65), 1.0, true)
-			draw_style_box(UI.box(SHADOW, 5, Color(tint, 0.35)), box)
-			_text(box.position + Vector2(8, 16), title, tint)
-			_labels.append(box)
 			if _overview:
-				_leaders.append([p, anchor])
-			if key != null:
-				_hits.append({"key": key, "rect": box})
-			return true
-	return false
+				if _keep_clear.any(func(point): return box.grow(10).has_point(point)) or _over_plan(box.grow(4)):
+					continue
+				if not extend or _clear_leader(p, anchor, box):
+					return {"start": p, "anchor": anchor, "box": box}
+				continue
+			for start: Vector2 in starts:
+				var cost := _local_cost(p, start, anchor, box)
+				if cost >= 0 and cost < best:
+					best = cost
+					fallback = {"point": p, "start": start, "anchor": anchor, "box": box, "crossed": cost >= 2}
+					if cost == 0:
+						return fallback
+	return fallback
 
 
 func _arrow(at: Vector2, dir: Vector2, tint: Color, radius: float) -> void:
@@ -250,6 +431,8 @@ func _highlight(mark: Dictionary) -> bool:
 func _world_labels() -> void:
 	var missing := {}
 	for body in plot.bodies:
+		if not _overview and _inside(body.at):
+			_symbols.append([body.at, 10.0])
 		if not _inside(body.at, 5):
 			continue
 		var selected: bool = plot.atlas.selects_body(body.id)
@@ -333,45 +516,57 @@ func _trail() -> void:
 
 
 func _ships() -> void:
-	var active = plot.atlas
+	var active: Variant = plot.atlas
 	var row: Dictionary = active.coast.at(0.0, active.focus_id) if active.plots_ship() else {}
 	if row:
 		var at: Vector2 = plot.project(row.position_m)
 		if _inside(at, 10.0):
-			if _overview:
-				_symbols.append([at, 14.0])
+			_symbols.append([at, 14.0])
 			var dir := Vector2(F.dot(row.velocity_mps, plot.x_axis), -F.dot(row.velocity_mps, plot.y_axis)).normalized()
-			draw_circle(at, 14, Color("78f3cd40"), true, -1.0, true)
-			_arrow(at, dir, UI.TEXT, 9.0)
+			_paint(func():
+				draw_circle(at, 14, Color("78f3cd40"), true, -1.0, true)
+				_arrow(at, dir, UI.TEXT, 9.0)
+			)
 			_badge(at, str(active.ship.state.name).left(21) + "   ·   NOW", UI.TEXT, null, 25.0)
-	for i in active.peer_paths.size():
-		var peer = active.peer_paths[i]
+	for i: int in active.peer_paths.size():
 		if not active.plots_peer(i):
 			continue
-		var other: Dictionary = peer.at(0.0, active.focus_id)
+		var other: Dictionary = active.peer_paths[i].at(0.0, active.focus_id)
 		if not other:
 			continue
 		var p: Vector2 = plot.project(other.position_m)
-		if _inside(p, 9.0):
-			if _overview:
-				_symbols.append([p, 8.0])
+		if not _inside(p, 9.0):
+			continue
+		# A 12 px radius encloses the peer's 16 px square hit target.
+		_symbols.append([p, 8.0 if _overview else 12.0])
+		_paint(func():
 			draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), SHADOW)
 			draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), PEER, false, 1.8)
-			_badge(p, "%02d   %s" % [active.flight_number(i), str(active.peers[i].state.name).left(16)], PEER, i)
-			_hits.append({"rect": Rect2(p - Vector2(8, 8), Vector2(16, 16)), "key": i})
+		)
+		_badge(p, "%02d   %s" % [active.flight_number(i), str(active.peers[i].state.name).left(16)], PEER, i)
+		_paint(func(): _hits.append({"rect": Rect2(p - Vector2(8, 8), Vector2(16, 16)), "key": i}))
+
+
+func _cursor_position() -> Vector2:
+	var active: Variant = plot.atlas
+	if active.cursor_s > 0.0 and active.plots_ship():
+		var probe: Dictionary = active.prediction().at(active.cursor_s, active.focus_id)
+		if probe:
+			var p: Vector2 = plot.project(probe.position_m)
+			if _inside(p):
+				if not _overview and active.pinned:
+					_symbols.append([p, 9.0])
+				return p
+	return Vector2.INF
 
 
 func _marks() -> void:
-	var active = plot.atlas
-	for mark in active.marks:
+	for mark: Dictionary in plot.atlas.marks:
 		var p: Vector2 = plot.project(mark.position_m)
-		if not _inside(p, 8.0):
+		if not _inside(p, 8.0) or (_overview and not _overview_mark(mark)):
 			continue
 		var burn: bool = mark.kind == "BURN"
-		if _overview and not _overview_mark(mark):
-			continue
-		if _overview:
-			_symbols.append([p, DIAMOND + 1.0])
+		_symbols.append([p, DIAMOND + 1.0 if _overview else DIAMOND])
 		var selected: bool = _overview and _highlight(mark)
 		var title: String = mark.get("title", CAPTIONS.get(mark.kind, mark.kind))
 		var tint := BLUE
@@ -387,21 +582,21 @@ func _marks() -> void:
 			title = "%s   %s" % [title, mark.destination.capitalize()]
 		var vertices := PackedVector2Array([p + Vector2.UP * DIAMOND, p + Vector2.RIGHT * DIAMOND,
 			p + Vector2.DOWN * DIAMOND, p + Vector2.LEFT * DIAMOND, p + Vector2.UP * DIAMOND])
-		draw_colored_polygon(vertices.slice(0, 4), SHADOW)
-		draw_polyline(vertices, tint, 1.7, true)
+		_paint(func():
+			draw_colored_polygon(vertices.slice(0, 4), SHADOW)
+			draw_polyline(vertices, tint, 1.7, true)
+		)
 		if not (_distant and burn) or selected:
 			_badge(p, title, tint, mark, 26.0)
-	if active.cursor_s <= 0.0 or not active.plots_ship():
-		return
-	var probe: Dictionary = active.prediction().at(active.cursor_s, active.focus_id)
-	if probe:
-		var p: Vector2 = plot.project(probe.position_m)
-		if _inside(p):
-			if _overview:
-				_symbols.append([p, 10.0])
-			draw_circle(p, 9.0, SHADOW)
-			draw_arc(p, 7.6, 0.0, TAU, 24, PLAN, 2.25, true)
-			draw_circle(p, 3.2, PLAN, true, -1.0, true)
+
+
+func _cursor(cursor: Vector2) -> void:
+	if cursor.is_finite():
+		if _overview:
+			_symbols.append([cursor, 10.0])
+		draw_circle(cursor, 9.0, SHADOW)
+		draw_arc(cursor, 7.6, 0.0, TAU, 24, PLAN, 2.25, true)
+		draw_circle(cursor, 3.2, PLAN, true, -1.0, true)
 
 
 func _reference() -> void:
@@ -442,6 +637,7 @@ func _reference() -> void:
 func _draw() -> void:
 	if not plot or not plot.atlas.ship or plot.x_axis.is_empty():
 		return
+	var held := _hovered_caption()
 	_labels = [Rect2(0, 0, 211, 38), Rect2(size.x - 88, 0, 88, 98), Rect2(0, size.y - 39, size.x, 40)]
 	_hits.clear()
 	_overview_layout()
@@ -449,8 +645,23 @@ func _draw() -> void:
 	_trail()
 	for path in plot.atlas.rows:
 		_path(path)
+	var cursor: Vector2 = _cursor_position()
+	# A moving preview must not relocate or obscure a clickable caption.
+	var preview: bool = not _overview and not plot.atlas.pinned
+	if preview:
+		_cursor(cursor)
 	_ships()
 	_marks()
+	if not preview:
+		_paint(_cursor.bind(cursor))
+	# Only moving worlds may pass behind a held caption. Check the
+	# current ships and event diamonds before adding world clearances.
+	if held:
+		var slot: Dictionary = held.slot
+		if _local_cost(slot.point, slot.start, slot.anchor, slot.box) < 0:
+			held = {}
 	_world_labels()
+	if not _overview:
+		_paint_local(held)
 	_reference()
 	draw_rect(Rect2(Vector2.ZERO, size), UI.EDGE, false, 1.4)
