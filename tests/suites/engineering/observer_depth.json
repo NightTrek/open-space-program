@@ -1,0 +1,22 @@
+{
+  "suite": "observer_depth",
+  "script": "observer_depth.gd",
+  "phases": [
+    {
+      "id": "observer_far",
+      "checks": 28
+    },
+    {
+      "id": "observer_near",
+      "checks": 28
+    },
+    {
+      "id": "observer_port",
+      "checks": 25
+    },
+    {
+      "id": "observer_shoulder",
+      "checks": 56
+    }
+  ]
+}
