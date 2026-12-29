@@ -304,6 +304,10 @@ func _scrub(event: InputEvent) -> void:
 		if _drag and _labels.Time.has_focus():
 			revert(_labels.Time)
 			_labels.Time.release_focus()
+		elif _drag and _labels.Span.has_focus():
+			# Commit Span before mapping the press. An invalid edit keeps
+			# the previous scale and its warning stays visible.
+			_labels.Span.release_focus()
 	if _drag and event is InputEventMouse:
 		atlas.inspect(clampf(event.position.x / SLIDER.size.x, 0, 1) * atlas.end_s, true)
 
