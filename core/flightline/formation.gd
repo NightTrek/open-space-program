@@ -91,12 +91,19 @@ func command(action: String, args: Dictionary) -> bool:
 	return true
 
 
+func _stop_age(finish: float) -> float:
+	# A solved fractional age converted from ticks can round a few ulps
+	# above the repeated absolute endpoint. Never try to reverse a tick.
+	return maxf(finish - lead.epoch_s, pair.primary.state.elapsed_s)
+
+
+func can_advance(seconds: float, finish: float, absolute: bool) -> bool:
+	return pair.can_advance(_stop_age(finish), true) if absolute else pair.can_advance(seconds)
+
+
 func advance(seconds: float, finish: float, absolute: bool) -> bool:
 	if absolute:
-		# A solved fractional age converted from ticks can round a few ulps
-		# above the repeated absolute endpoint. Never try to reverse a tick.
-		var age := maxf(finish - lead.epoch_s, pair.primary.state.elapsed_s)
-		return pair.advance_to(age, _event, lead.berth_event, receiver.berth_event)
+		return pair.advance_to(_stop_age(finish), _event, lead.berth_event, receiver.berth_event)
 	return pair.advance(seconds, _event, lead.berth_event, receiver.berth_event)
 
 
