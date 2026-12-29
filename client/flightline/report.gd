@@ -27,6 +27,17 @@ var _confirmation := false
 var _opener: Button
 
 
+# An idle pad can supply contact impulses without a touchdown. Each
+# detached stage shares the log but has its own contact history.
+static func supported_return(body: Dictionary, events: Array, piece: int) -> bool:
+	return (body.secured or body.contact_count > 0) and events.any(
+		func(event): return event.body == piece and event.kind == "Touchdown")
+
+
+static func phase(body: Dictionary, returned: bool) -> String:
+	return "on surface" if returned and not body.secured else body.phase
+
+
 func _ready() -> void:
 	size = Vector2(1280, 800)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -177,8 +188,9 @@ func present(line, tab: String) -> void:
 				var pair = line.berthing(flight.id) if i == 0 else null
 				if pair:
 					part = "Chaser" if flight.bodies[0] == pair.primary else "Receiver"
+				var status := phase(body, not body.secured and supported_return(body, flight.events, i))
 				# Keep the vehicle identity and phase ahead of a long design name.
-				_choices.append({"label": "%02d  ·  %s  /  %s    •    %s" % [flight.id, part, body.phase, body.name],
+				_choices.append({"label": "%02d  ·  %s  /  %s    •    %s" % [flight.id, part, status, body.name],
 					"flight": f, "body": i})
 	elif tab == "propellants":
 		_choices = _mixtures.choices(line.active())

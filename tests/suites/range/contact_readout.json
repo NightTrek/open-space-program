@@ -1,0 +1,14 @@
+{
+  "suite": "contact_readout",
+  "script": "flightline/contact_readout.gd",
+  "phases": [{"id": "contact_readout", "checks": 81}],
+  "screenshots": {
+    "CONTACT_READOUT.render.contact_idle": "contact_idle.png",
+    "CONTACT_READOUT.render.contact_primary": "contact_primary.png",
+    "CONTACT_READOUT.render.contact_help": "contact_help.png",
+    "CONTACT_READOUT.render.contact_flights": "contact_flights.png",
+    "CONTACT_READOUT.render.contact_stage": "contact_stage.png",
+    "CONTACT_READOUT.render.contact_secured": "contact_secured.png",
+    "CONTACT_READOUT.render.contact_restored": "contact_restored.png"
+  }
+}
