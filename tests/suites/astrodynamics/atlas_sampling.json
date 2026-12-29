@@ -1,0 +1,5 @@
+{
+  "suite": "atlas_sampling",
+  "script": "astrodynamics/atlas_sampling.gd",
+  "phases": [{"id": "atlas_sampling", "checks": 103}]
+}
