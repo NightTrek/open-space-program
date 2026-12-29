@@ -208,6 +208,18 @@ func _poses(map: bool) -> void:
 	deck.present(app.session)
 
 
+func _hover_area() -> Rect2:
+	_point(height.get_global_rect().get_center())
+	await create_timer(float(ProjectSettings.get_setting("gui/timers/tooltip_delay_sec", 0.5))).timeout
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	for child in height.get_children():
+		if child is PopupPanel and child.visible:
+			return Rect2(child.position, child.size)
+	return Rect2()
+
+
 func _wide_hover() -> void:
 	var trial := Workshop.new()
 	var line := trial.line
@@ -245,15 +257,7 @@ func _wide_hover() -> void:
 	check("height.map.wide.pin", chart.tracking and chart.pinned and chart.probe == chart.markers.get("CONTACT") \
 		and mark.has_focus(true) and mark.is_visible_in_tree() and mark.text.begins_with("Ground crossing") \
 		and _popup() == "<closed>", true)
-	_point(height.get_global_rect().get_center())
-	await create_timer(float(ProjectSettings.get_setting("gui/timers/tooltip_delay_sec", 0.5))).timeout
-	await process_frame
-	await process_frame
-	await RenderingServer.frame_post_draw
-	var area := Rect2()
-	for child in height.get_children():
-		if child is PopupPanel and child.visible:
-			area = Rect2(child.position, child.size)
+	var area := await _hover_area()
 	check("height.map.wide.popup", area.has_area() and root.gui_get_hovered_control() == height \
 		and _popup() == "%.1f m" % line.active().state.altitude_m, true)
 	check("height.map.wide.both", Rect2(Vector2(12, 64), area.size).intersects(face) \
@@ -279,6 +283,110 @@ func _wide_hover() -> void:
 	deck.present(app.session)
 
 
+# Read the actual screen footprints, including the outline. The plot
+# subtracts its own position when drawing in the chart's coordinates.
+func _in_orbit() -> void:
+	var trial := Workshop.new()
+	var line := trial.line
+	var launched := trial.rollout() and line.guide(150000.0) and line.advance_to(420.0)
+	var deck = app.panels.Range
+	deck.present(trial)
+	var chart = deck.chart
+	var pause: Button = top.get_node("Pause")
+	pause.grab_focus()
+	_point(Vector2(455, 30))
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var before := trial.snapshot()
+	var plot: Control = chart._plot
+	var frame := root.get_texture().get_image()
+	var boxes: Array[Rect2] = []
+	for i in chart.traces.size():
+		var point: Vector2 = chart.project(chart.traces[i].coast.initial)
+		if chart.PLOT.grow(-8.0).has_point(point):
+			var radius := 14.0 if i == 0 else 8.0
+			boxes.append(plot.get_global_transform_with_canvas() * Rect2(point - plot.position, Vector2.ZERO).grow(radius))
+	check("height.map.coast.launch", launched and line.active().state.phase == "orbit"
+		and not chart.tracking and plot.is_visible_in_tree() and _popup() == "<closed>", true)
+	check("height.map.coast.markers", boxes.size() >= 2 and boxes.size() == chart.traces.size(), true)
+	var area := await _hover_area()
+	check("height.map.coast.popup", area.has_area() and root.gui_get_hovered_control() == height
+		and _popup() == "%.1f m" % line.active().state.altitude_m and _covered().is_empty(), true)
+	check("height.map.coast.ring", not boxes.is_empty() and not area.intersects(boxes[0]), true)
+	check("height.map.coast.stage", boxes.size() > 1 and boxes.slice(1).all(func(box): return not area.intersects(box)), true)
+	var opened := root.get_texture().get_image()
+	var changed := 0
+	for box in boxes:
+		var region := Rect2i(box).intersection(Rect2i(Vector2i.ZERO, frame.get_size()))
+		for y in range(region.position.y, region.end.y):
+			for x in range(region.position.x, region.end.x):
+				if frame.get_pixel(x, y) != opened.get_pixel(x, y):
+					changed += 1
+	check("height.map.coast.pixels", changed, 0)
+	_point(Vector2(455, 30))
+	await process_frame
+	check("height.map.coast.return", pause.has_focus() and _popup() == "<closed>" and deck.rate == 0.0
+		and line.clock_s == 420.0 and trial.snapshot() == before, true)
+	await _edge_pin(chart, pause, trial)
+	pause.release_focus()
+	deck.present(app.session)
+
+
+func _left(at: Vector2, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = at
+	event.global_position = at
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	event.pressed = down
+	root.push_input(event, true)
+
+
+# At the upper edge of the map a pin can still circle the ship even
+# after panning just far enough to hide the ship's arrow.
+func _edge_pin(chart, pause: Button, trial: Workshop) -> void:
+	var before := trial.snapshot()
+	var start := Vector2(600, 430)
+	var finish := Vector2(493, 365)
+	_point(start)
+	await process_frame
+	_left(start, true)
+	var drag := InputEventMouseMotion.new()
+	drag.position = finish
+	drag.global_position = finish
+	drag.relative = finish - start
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(drag, true)
+	await process_frame
+	_left(finish, false)
+	var ruler := Vector2(25, 720)
+	_point(ruler)
+	await process_frame
+	_left(ruler, true)
+	await process_frame
+	_left(ruler, false)
+	_point(Vector2(455, 30))
+	pause.grab_focus()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var here: Vector2 = chart.project(chart.coast.initial)
+	var sample: Dictionary = chart.probe.duplicate(true)
+	var frame: Rect2 = chart.PLOT
+	check("height.map.edge.pin", chart.pinned and not sample.is_empty()
+		and not frame.grow(-8.0).has_point(here) and frame.grow(-6.0).has_point(chart.project(sample))
+		and here.distance_to(chart.project(sample)) < 4.0, true)
+	var plot: Control = chart._plot
+	var ring := plot.get_global_transform_with_canvas() * Rect2(here - plot.position, Vector2.ZERO).grow(17.0)
+	var area := await _hover_area()
+	check("height.map.edge.popup", area.has_area() and _covered().is_empty() and _popup() == "%.1f m" % trial.line.active().state.altitude_m, true)
+	check("height.map.edge.ring", not area.intersects(ring), true)
+	_point(Vector2(455, 30))
+	await process_frame
+	check("height.map.edge.return", pause.has_focus() and _popup() == "<closed>"
+		and chart.pinned and chart.probe == sample and trial.snapshot() == before, true)
+
+
 func run() -> void:
 	check("height.boot", change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene")), OK)
 	await scene_changed
@@ -296,6 +404,7 @@ func run() -> void:
 		await _poses(map)
 		if map and DisplayServer.get_name() != "headless":
 			await _wide_hover()
+			await _in_orbit()
 		await press(KEY_M)
 	check("height.return", [height.text, app.panels.Range.chart.visible, app.session.snapshot() == before],
 		["6.0 m", false, true])

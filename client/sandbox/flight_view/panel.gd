@@ -214,6 +214,41 @@ func _height_child(child: Node) -> void:
 		child.size_changed.connect(_place_height_tip.bind(child))
 
 
+# Keep the whole symbol clear, including its outline and any coincident
+# pin. Plot coordinates scale with the chart, then with the viewport.
+func _map_obstacles(boxes: Array[Rect2]) -> void:
+	var chart = _deck.chart
+	if not chart.visible or not chart.coast:
+		return
+	var view: Control = chart.get_node("OrbitalView")
+	var surface: Control = view.get_node("Plot")
+	var frame: Rect2 = chart.PLOT
+	var factor := surface.size.x / frame.size.x
+	var canvas := surface.get_global_transform_with_canvas()
+	for i in chart.traces.size():
+		var at: Vector2 = chart.project(chart.traces[i].coast.initial)
+		if frame.grow(-8.0).has_point(at):
+			var radius := 14.0 if i == 0 else 8.0
+			boxes.append(canvas * Rect2((at - frame.position) * factor, Vector2.ZERO).grow(radius * factor))
+	if not chart.probe.is_empty():
+		var pin: Vector2 = chart.project(chart.probe)
+		if frame.grow(-6.0).has_point(pin):
+			# At the edge the arrow can be clipped while the pin is
+			# still visible. A coincident pin circles the ship itself.
+			var ship: Vector2 = chart.project(chart.coast.initial)
+			var radius := 11.0
+			if pin.distance_to(ship) < 4.0:
+				pin = ship
+				radius = 17.0
+			boxes.append(canvas * Rect2((pin - frame.position) * factor, Vector2.ZERO).grow(radius * factor))
+	var events: Control = view.get_node("Events")
+	for button in view.find_children("*", "Button", true, false):
+		if button.is_visible_in_tree():
+			boxes.append(button.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, button.size).grow(4.0))
+			if button.get_parent() == events:
+				boxes.append(canvas * Rect2(button.point, Vector2.ZERO).grow(18.0))
+
+
 # Keep the shared readouts and any active flight messages visible. Embedded
 # popups use viewport units even when the desktop window is scaled.
 func _place_height_tip(tip: PopupPanel) -> void:
@@ -223,22 +258,30 @@ func _place_height_tip(tip: PopupPanel) -> void:
 	for message in [$Notice, $Watch]:
 		if message.visible:
 			y = maxf(y, message.get_rect().end.y + 8.0)
-	# Leave the pad marker at the centre of the chart in view. A panned
-	# event can sit on the right, so protect the keyboard focus too.
-	var canvas := get_global_transform_with_canvas()
-	var at := Vector2i(canvas * Vector2(1268, y)) - Vector2i(tip.size.x, 0)
+	var boxes: Array[Rect2] = []
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus:
-		var bounds := focus.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, focus.size)
-		if Rect2(at, tip.size).intersects(bounds.grow(4.0)):
-			var left := Vector2i(canvas * Vector2(12, y))
-			if Rect2(left, tip.size).intersects(bounds.grow(4.0)):
-				# A long event caption can reach both edges of the tooltip.
-				at.y = ceili(bounds.end.y) + 8
-			else:
-				at = left
-	if at != tip.position and get_viewport().get_visible_rect().encloses(Rect2(at, tip.size)):
-		tip.position = at
+		boxes.append(focus.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, focus.size).grow(4.0))
+	_map_obstacles(boxes)
+	# Try both sides at the top. A long event can span both anchors,
+	# so move down only as far as the first clear row on either side.
+	var canvas := get_global_transform_with_canvas()
+	var right := Vector2i(canvas * Vector2(1268, y)) - Vector2i(tip.size.x, 0)
+	var left := Vector2i(canvas * Vector2(12, y))
+	var screen := get_viewport().get_visible_rect()
+	var best := Vector2i(0, ceili(screen.end.y))
+	for corner: Vector2i in [right, left]:
+		var at := corner
+		while at.y < best.y and screen.encloses(Rect2(at, tip.size)):
+			var top := at.y
+			for box in boxes:
+				if Rect2(at, tip.size).intersects(box):
+					at.y = ceili(box.end.y) + 4
+			if at.y == top:
+				best = at
+				break
+	if best != tip.position and screen.encloses(Rect2(best, tip.size)):
+		tip.position = best
 
 
 # Godot copies the tooltip when it opens. Update that copy in place so

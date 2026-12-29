@@ -19,6 +19,20 @@ The actual height is 19,722,871,833.17 m. One gigametre is a billion metres. At 
 2. Move the pointer away, press **M**, then focus **Pause** again and hover. On the [map](pad-map.png), check the ship marker directly below the middle of the instrument strip. Move the pointer away. **Pause** should keep focus throughout the hover.
 3. If the navigation watch or a save message is visible, the tooltip should stay below it. If a focused map event is in the way, the tooltip moves left. If the event label spans both positions, the tooltip moves below the label.
 
+## Check the ship and detached stage in low orbit
+
+| Clean map | [85eef5cb](https://github.com/NightTrek/open-space-program/commit/85eef5cb15656470a9d0a42747b0f99b3a58e36b) on hover | Revised on hover |
+| --- | --- | --- |
+| [No tooltip](orbit-clean.png) | [Covered symbols](orbit-before.png) | [Clear symbols](orbit-after.png) |
+
+At T+00:07:00 the selected ship is on the upper right of Vela. The mint ring surrounds its arrow. The small purple diamond immediately to the left marks its detached stage. Both should stay in view when you hover over **150.00 km**.
+
+1. For a quick check, launch Spire with the 150 km ascent guide. Pause at seven minutes, press **M**, choose **Fit** and focus **Pause**.
+2. Hover over centre altitude, then move away. Compare the ship and the diamond before and after. Panning the ship up to the edge of the chart and pinning an instant near **Now** can leave a gold circle above the arrow. Check that circle too.
+3. To match the pictures, use the [receiver and chaser designs](https://github.com/NightTrek/open-space-program/blob/774e17e6660cf1f90a4325b7ffe95b41b3d8f0ca/docs/playtests/two-launch-rendezvous/README.md). Give each flight 420 s under the guide. Leave the eight jets on the chaser unstaged. Check Flight 02 at range time 840 s, before any rendezvous.
+
+For these 1280 × 800 frames I fitted the parts through the assembly commands and used Guide, Pause and the flight clock to reach the same instant on each build. The chaser’s exact readout was **150000.5 m**. Before the change the popup covered 38 of 139 sampled ring pixels and 4 of 109 diamond pixels. The revised popup moved to the left and changed none of those pixels. Dismissing it restored the identical clean frame. The popup can still cross part of the orbit line.
+
 ## Fly the comparison
 
 1. In a fresh Workshop, follow the [Spire parking flight](../../25-interplanetary.md). Start at T+420 s over Vela. For Orra choose a 120 km capture, zero delay, 50% correction and the prograde path in the fourth cell of the bottom row.
@@ -36,10 +50,12 @@ python3 tools/check.py --suite flight_height --phase-timeout 0 --jobs 1
 python3 tools/check.py --suite flight_height --rendered --phase-timeout 0 --jobs 1
 ```
 
-The [altitude regression](../../../tests/sandbox/flight_height.gd) runs 116 checks headlessly and 142 with a display. It checks the type size, units and control bounds on the pad, in orbit, at stellar distances and beyond ten trillion metres. A wider reference sphere allows negative heights.
+The [altitude regression](../../../tests/sandbox/flight_height.gd) runs 116 checks headlessly and 153 with a display. It checks the type size, units and control bounds on the pad, in orbit, at stellar distances and beyond ten trillion metres. A wider reference sphere allows negative heights.
 
 On a display, the test leaves the pointer still while the height changes from 119,980 to 119,981 m. The tooltip and accessible name should update even though both readings round to **119.98 km**. These checks cover Godot’s accessibility properties. Linux screen reader delivery is tracked in [#283](https://github.com/NightTrek/open-space-program/issues/283).
 
-A second flight runs Spire’s 150 km ascent guide for 60 s. The test zooms out, uses Tab and Enter to pin **Ground crossing**, then hovers over the altitude. Both the ship and the event should remain visible. Moving the pointer away should dismiss the tooltip without changing the selection, steering or clock.
+A separate flight runs Spire’s 150 km ascent guide for 60 s. The test zooms out, uses Tab and Enter to pin **Ground crossing**, then hovers over the altitude. Both the ship and the event should remain visible. Moving the pointer away should dismiss the tooltip without changing the selection, steering or clock.
 
-For the pictured comparison I used the [four-session transfer](../../../tests/astrodynamics/parking_day.gd) on [67ac91f4](https://github.com/NightTrek/open-space-program/commit/67ac91f4db85131981b5f98f44b3283c64226ee5), reopening independent copies of the departure and arrival saves on each build. At Star the earlier build failed all three width checks. The revised flight → map → flight controls passed at both stops with unchanged clocks, schedules and save files.
+A final flight continues to T+420 s. The test compares the rendered pixels inside the ship and stage bounds while the tooltip opens. It then drags the map, pins the ruler near **Now** and checks the selection circle at the top edge.
+
+For the Orra comparison I used the [four-session transfer](../../../tests/astrodynamics/parking_day.gd) on [67ac91f4](https://github.com/NightTrek/open-space-program/commit/67ac91f4db85131981b5f98f44b3283c64226ee5), reopening independent copies of the departure and arrival saves on each build. At Star the earlier build failed all three width checks. The revised flight → map → flight controls passed at both stops with unchanged clocks, schedules and save files.
