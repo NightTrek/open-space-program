@@ -161,8 +161,10 @@ func _results(page: Control) -> void:
 	var titles := ["Flight clock","Requested Δv","Delivered Δv","Vector residual","Engine Δv","Pointing error","Propellant used"]
 	for i in keys.size():
 		var y := 178+32*i
-		_label(page,"",Rect2(891,y,151,28),titles[i])
-		_label(page,keys[i],Rect2(1042,y,210,28),"",15,UI.TEXT,true)
+		# The clock needs room for two epochs on interplanetary flights.
+		var split := 983 if keys[i] == "period" else 1042
+		_label(page,"",Rect2(891,y,split-891,28),titles[i])
+		_label(page,keys[i],Rect2(split,y,1252-split,28),"",15,UI.TEXT,true)
 
 
 func _summary() -> void:
