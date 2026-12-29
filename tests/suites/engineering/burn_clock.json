@@ -1,0 +1,7 @@
+{
+  "suite": "burn_clock",
+  "script": "maneuvers/burn_clock.gd",
+  "phases": [
+    {"id": "burn_clock", "checks": 24}
+  ]
+}

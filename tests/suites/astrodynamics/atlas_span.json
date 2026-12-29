@@ -1,0 +1,10 @@
+{
+  "suite": "atlas_span",
+  "script": "astrodynamics/atlas_span.gd",
+  "phases": [{"id": "atlas_span", "checks": 110}],
+  "screenshots": {
+    "ATLAS_DAY.selection.delay.span.render.atlas_span_midpoint": "atlas_span_midpoint.png",
+    "ATLAS_DAY.selection.delay.span.render.atlas_span_held": "atlas_span_held.png",
+    "ATLAS_DAY.selection.delay.span.render.atlas_span_settled": "atlas_span_settled.png"
+  }
+}
