@@ -12,6 +12,8 @@ const System = preload("res://core/astrodynamics/system.gd")
 const TABS := ["Orbit", "Target", "Transfer"]
 const REVIEW_KEYS := "Enter reviews the burns. Space resumes flight and clears the proposal."
 const REVIEW_HELP := "Inspect the proposed burns in the burn planner before changing the schedule"
+const ADVANCE_HELP := "Advance the live range clock to the pin."
+const DELAY_HELP := "Correct Delay or choose a new pin to advance. Now clears the pin."
 const WIDTH := 307.0
 const SLIDER := Rect2(31, 611, 862, 29)
 var atlas
@@ -25,6 +27,7 @@ var _labels := {}
 var _previous := {}
 var _buttons := {}
 var _inspection: Label
+var _delay_hint: Label
 var _live: Label
 var _elements := Control.new()
 var _orbit_note: Label
@@ -139,13 +142,13 @@ func _ready() -> void:
 	add_child(_ruler)
 	_inspection = UI.text(self, Rect2(31, 581, 206, 26), "", 15, UI.SEA)
 	_inspection.name = "Inspection"
-	UI.text(self, Rect2(31, 638, 220, 20), "Inspect forecast", 13, UI.SUB)
+	_delay_hint = UI.text(self, Rect2(31, 638, 220, 20), "Inspect forecast", 13, UI.SUB)
 	_live = UI.text(self, Rect2(547, 638, 346, 20), "", 13, UI.SUB)
 	_live.name = "Live"
 	_edit("Time", Rect2(93, 661, 128, 35), "0", "Inspect a precise time in seconds from the last flight tick")
-	_button("Now", Rect2(227, 661, 66, 35), "Now", atlas.inspect.bind(0.0, false))
+	_button("Now", Rect2(227, 661, 66, 35), "Now", atlas.now)
 	_edit("Span", Rect2(394, 661, 128, 35), "3600", "Forecast duration in seconds")
-	_button("Advance", Rect2(547, 661, 199, 35), "Advance to pin", atlas.jump, "Advance the live range clock to the pin.")
+	_button("Advance", Rect2(547, 661, 199, 35), "Advance to pin", atlas.jump, ADVANCE_HELP)
 	_button("Play", Rect2(754, 661, 139, 35), "Play   Space", func(): atlas.play_requested.emit(not atlas.running))
 	visibility_changed.connect(func(): _drag = false)
 	tab("Orbit")
@@ -203,7 +206,7 @@ func _commit(id: String) -> void:
 			atlas.duration(value)
 	elif id == "Time":
 		if not is_finite(value) or value < 0:
-			atlas.warning = "Enter a nonnegative inspection time."
+			atlas.delay_error = "Enter a nonnegative inspection time."
 		else:
 			if value > atlas.span_s:
 				atlas.duration(value)
@@ -296,6 +299,11 @@ func _solve() -> void:
 func _scrub(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_drag = event.pressed
+		# The ruler does not take focus. Supersede the draft now so a later
+		# click on Advance cannot commit it over the newly selected pin.
+		if _drag and _labels.Time.has_focus():
+			revert(_labels.Time)
+			_labels.Time.release_focus()
 	if _drag and event is InputEventMouse:
 		atlas.inspect(clampf(event.position.x / SLIDER.size.x, 0, 1) * atlas.end_s, true)
 
@@ -389,7 +397,13 @@ func refresh() -> void:
 	_live.text = "Live flight   ·   " + ("Running" if atlas.running else "Paused")
 	_inspection.text = mode + "    " + Titles.delay(atlas.cursor_s)
 	_inspection.add_theme_color_override("font_color", UI.SUN if atlas.pinned else UI.SEA)
-	_buttons.Advance.disabled = not atlas.pinned or atlas.delay_s() <= 0.0
+	_buttons.Advance.disabled = not atlas.can_jump()
+	if _labels.Time.accessibility_description != atlas.delay_error:
+		_labels.Time.accessibility_description = atlas.delay_error
+		_delay_hint.text = "Enter 0 or more seconds" if atlas.delay_error else "Inspect forecast"
+		_delay_hint.add_theme_color_override("font_color", UI.RED if atlas.delay_error else UI.SUB)
+		_buttons.Advance.tooltip_text = DELAY_HELP if atlas.delay_error else ADVANCE_HELP
+		_buttons.Advance.accessibility_description = _buttons.Advance.tooltip_text
 	_buttons.Nearest.disabled = atlas.nearest.is_empty()
 	_buttons.Passes.disabled = busy or not atlas.can_scan()
 	for key in ["AN", "DN"]:
@@ -404,7 +418,7 @@ func refresh() -> void:
 	if atlas.solution.get("finite", false):
 		label = "Rehearsed" if atlas.solution.converged else "Off target"
 	_buttons.Refine.text = "Cancel trial" if busy else label
-	if not _labels.Time.has_focus():
+	if not _labels.Time.has_focus() and not atlas.delay_error:
 		_labels.Time.text = _decimal(atlas.cursor_s)
 	if not _labels.Span.has_focus():
 		_labels.Span.text = _decimal(atlas.span_s)
@@ -594,4 +608,8 @@ func _draw() -> void:
 		notice = "The map shows an impulse estimate. Review opens the burn planner."
 	elif atlas.ship.state.thrust_n > 0.0 or atlas.ship.state.density_kg_m3 > 0.0:
 		notice = "Gravity only after cutoff. Drag, lift and steering can change this path."
-	_note(666, atlas.warning if atlas.warning else notice, UI.RED if atlas.warning else UI.SUB, 3)
+	# Delay already has an inline prompt. Keep other forecast errors visible here.
+	if atlas.delay_error and atlas.warning == atlas.delay_error:
+		_note(666, DELAY_HELP, UI.SUB, 3)
+	else:
+		_note(666, atlas.warning if atlas.warning else notice, UI.RED if atlas.warning else UI.SUB, 3)
