@@ -282,26 +282,34 @@ func selects_body(id: String) -> bool:
 	return target_index < 0 and target_id == id
 
 
-func choose_target(value: Variant) -> void:
+func choose_target(value: Variant, focus_now := false) -> void:
+	if _set_target(value):
+		_cancel()
+		solution = {}
+		warning = ""
+		_rebuild(false, focus_now)
+	elif focus_now:
+		# A repeated or stale pick still refits the current target.
+		focus("target")
+
+
+func _set_target(value: Variant) -> bool:
 	# A flight index and a body's string ID occupy separate namespaces.
 	# Preserve the legacy display token without ever parsing it as input.
 	if value is int:
 		if value < 0 or value >= peers.size() or target_index == value:
-			return
+			return false
 		target_index = value
 		target_id = "peer-%d" % value
 	else:
 		if not destinations.has(value) or selects_body(value):
-			return
+			return false
 		target_index = -1
 		target_id = value
-	_cancel()
-	solution = {}
-	warning = ""
-	_rebuild(false)
+	return true
 
 
-func _rebuild(reframe: bool) -> void:
+func _rebuild(reframe: bool, focus_now := false) -> void:
 	_close_gravity()
 	_close_passes()
 	# Finished forecasts can still be in use by a pass worker. Replace
@@ -344,6 +352,11 @@ func _rebuild(reframe: bool) -> void:
 	elif other is String and System.BODIES.has(other) and System.BODIES[other].parent == primary:
 		pole = Elements.NORTH
 	nodes = Elements.nodes(coast.legs.front().coast, pole) if pole else {}
+	if focus_now:
+		# Resolve the frame from the new peer paths. Focus samples and
+		# fits that view, so the old frame needs no intermediate sample.
+		focus("target")
+		return
 	_sample()
 	if reframe:
 		plot.fit(frame_mode)
