@@ -20,6 +20,12 @@
 
 Captured on main at [7b6d3d3](https://github.com/NightTrek/open-space-program/commit/7b6d3d3be04a0745dad42bf2ffce30d0340864c9), game version 0.26.2, with Godot 4.7.2 on Linux. Screenshots are native 1280 × 800; the video is encoded at 960 × 600. The playable standalone game was used, not an isolated review fixture. At T+15:07, the flight readout confirms 150.01 km centre altitude, both apsides rounded to 150.0 km, 3,703.3 m/s inertial speed and zero throttle.
 
+### Two separately launched vehicles
+
+[![Two player-built Spires during the real guided docking attempt; 14.19 m between collars](docs/playtests/two-launch-rendezvous/guided-14m.png)](docs/playtests/two-launch-rendezvous/Two-Launch-Rendezvous.mp4)
+
+**[Watch the 2:11 two-launch gameplay video (MP4)](docs/playtests/two-launch-rendezvous/Two-Launch-Rendezvous.mp4)** · [Full native replay, controls, measurements and limitations](docs/playtests/two-launch-rendezvous/README.md). Two independently assembled and launched craft reach 150 km orbit; a real phasing burn and two-burn approach reduce their separation from 1,515.857 km to a paid 314.85 m handoff. Guide in brings the collars within an observed 14.19 m. The final alignment misses rather than locks, and the same missed state is saved and restored. The successful [Practice docking journey](docs/playtests/docking-journey/README.md) is separate. This is actual silent gameplay, shortened to show the important steps, captured on [67ac91f4](https://github.com/NightTrek/open-space-program/commit/67ac91f4db85131981b5f98f44b3283c64226ee5), version 0.26.2.
+
 ### Explore the wider system
 
 [![Spire's paused orbit with the apoapsis pinned, Vela and Orra around the star, and a 10 Gm scale](docs/assets/readme/spire-system-map.png)](docs/playtests/map-worlds/Open-Orbit-Worlds.mp4)
