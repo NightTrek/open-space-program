@@ -317,7 +317,9 @@ func refresh(backlog := false) -> void:
 	if line.focus:
 		_title.text += " · %d" % line.focus
 	_title.tooltip_text = _title.text
-	_phase.text = s.phase.to_upper()
+	var log: Array = line.current().events
+	var returned := Report.supported_return(s, log, line.focus)
+	_phase.text = Report.phase(s, returned).to_upper()
 	_clock.text = "T+ " + UI.clock(s.elapsed_s)
 	$Camera.text = chart.camera_name() if chart.visible else sky.camera_name()
 	$Flights.text = "Flights  %d" % line.flights.size()
@@ -331,7 +333,7 @@ func refresh(backlog := false) -> void:
 		if backlog and not _drawing and DisplayServer.get_name() != "headless":
 			_drawing = true
 			RenderingServer.frame_pre_draw.connect(_before_picture, CONNECT_ONE_SHOT)
-	_gauges.present(craft)
+	_gauges.present(craft, returned)
 	_power.present(line)
 	_transport.present(craft, rate, _goal, line.clock_s)
 	if survey_pilot:
@@ -340,7 +342,6 @@ func refresh(backlog := false) -> void:
 			var watch: String = _oriel.callout(line) if _oriel else ""
 			_transport.survey(hint if watch.is_empty() else watch)
 		ignition_hint = hint
-	var log: Array = line.current().events
 	if _last_event != log.size():
 		_last_event = log.size()
 		var latest: Dictionary = log.back()

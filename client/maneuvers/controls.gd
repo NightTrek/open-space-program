@@ -614,6 +614,9 @@ func refresh() -> void:
 			labels.hint.text = "This burn is beyond the forecast. Increase the duration to see its effect."
 		elif desk.editing.epoch_s<r.now_s:
 			labels.hint.text = "This epoch has passed. An armed schedule will attempt the burn when time advances."
+	elif current=="Burn" and not desk.solution and not r.nodes and desk.editing.epoch_s<r.now_s:
+		# A coast can overtake the default. Keep Add bound to the displayed time.
+		labels.hint.text = "This epoch has passed. Set a future time or choose + New burn for 60 s from now."
 	if desk.firing() and desk.selected_id==r.active_id:
 		labels.hint.text = "Engine firing. The forecast uses the remaining impulse. Disarm to interrupt this burn."
 	if desk.solution:
