@@ -1,0 +1,21 @@
+{
+  "suite": "atlas_occlusion",
+  "script": "astrodynamics/atlas_occlusion.gd",
+  "phases": [{"id": "atlas_occlusion", "checks": 51}],
+  "rendered": [
+    "ATLAS.visible.occlusion_flyby",
+    "ATLAS.visible.occlusion_pin",
+    "ATLAS.visible.occlusion_draft",
+    "ATLAS.visible.occlusion_hover",
+    "ATLAS.visible.occlusion_moon",
+    "ATLAS.visible.occlusion_globe"
+  ],
+  "screenshots": {
+    "ATLAS.png.occlusion_flyby": "atlas_occlusion_flyby.png",
+    "ATLAS.png.occlusion_pin": "atlas_occlusion_pin.png",
+    "ATLAS.png.occlusion_draft": "atlas_occlusion_draft.png",
+    "ATLAS.png.occlusion_hover": "atlas_occlusion_hover.png",
+    "ATLAS.png.occlusion_moon": "atlas_occlusion_moon.png",
+    "ATLAS.png.occlusion_globe": "atlas_occlusion_globe.png"
+  }
+}
