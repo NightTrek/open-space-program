@@ -71,6 +71,16 @@ func _ready() -> void:
 		_text("",Rect2(931,y,80,24),["Right","Up","Tilt","Speed","Mono"][i])
 		_text("Value%d"%i,Rect2(1002,y,100,24),"",15,UI.TEXT,true)
 		_text("Detail%d"%i,Rect2(1105,y,145,24),"",14,UI.SUB,true)
+	var hints := Theme.new()
+	var surface := UI.box(UI.PANEL,5,UI.RIM)
+	surface.set_content_margin_all(8)
+	hints.set_stylebox("panel","TooltipPanel",surface)
+	hints.set_color("font_color","TooltipLabel",UI.TEXT)
+	hints.set_font_size("font_size","TooltipLabel",15)
+	for item: Label in [labels.Value0,labels.Value1]:
+		item.mouse_filter = Control.MOUSE_FILTER_PASS
+		item.theme = hints
+		item.child_entered_tree.connect(_offset_child)
 	labels.Detail3.tooltip_text = "Ideal stop uses available reverse thrust. Excludes actuator delay and rotation."
 	UI.panel(self,Rect2(916,328,350,278))
 	_text("",Rect2(931,337,151,23),"TRANSLATE",13,UI.SEA)
@@ -157,6 +167,63 @@ func _commands(s: Dictionary) -> void:
 	_paint("Release",Color("49372a") if s.locked else UI.EDGE,UI.SUN if s.locked else UI.TEXT)
 
 
+# A cursor-relative tooltip covers the next offset and its drift.
+# Keep the standard dwell and dismissal, then place it below Closure.
+func _offset_child(child: Node) -> void:
+	if child is PopupPanel and child.theme_type_variation == &"TooltipPanel":
+		child.visibility_changed.connect(_show_offset.bind(child),CONNECT_ONE_SHOT)
+
+
+func _show_offset(tip: PopupPanel) -> void:
+	if not tip.visible or not tip.is_embedded():
+		return
+	tip.size_changed.connect(_place_offset.bind(tip))
+	_place_offset(tip)
+
+
+func _place_offset(tip: PopupPanel) -> void:
+	# Embedded windows use logical coordinates even on scaled displays.
+	var corner := get_global_transform_with_canvas() * Vector2(908,144)
+	var at := Vector2i(corner) - Vector2i(tip.size.x,0)
+	if get_viewport().get_visible_rect().encloses(Rect2(at,tip.size)):
+		tip.position = at
+
+
+func _refresh_offset_tip(label: Label, full: String) -> void:
+	# Godot copies the text on opening. The metres can change while
+	# the pointer is still and the rounded number stays the same.
+	for child in label.get_children():
+		if child is PopupPanel and child.visible and child.theme_type_variation == &"TooltipPanel":
+			var caption := child.get_child(0) as Label if child.get_child_count()==1 else null
+			if caption and caption.text!=full:
+				caption.text = full
+				child.reset_size()
+
+
+func _offset(label: Label, axis: String, metres: float) -> void:
+	var full := Glass.motion_text(metres) + " m"
+	if label.accessibility_description != full:
+		_describe(label,axis + " offset",full)
+		if label.get_child_count()>0:
+			_refresh_offset_tip(label,full)
+	if absf(metres)<1000.0 or not is_finite(metres):
+		label.text = full
+		return
+	# Keep the sign and leave the adjacent drift column in place.
+	# Promote again if rounding would print 1000 in the smaller unit.
+	var value := metres
+	for unit in ["km","Mm","Gm","Tm"]:
+		value /= 1000.0
+		if absf(value)<999.9995:
+			label.text = "%+.3f %s"%[value,unit]
+			return
+	var exponent := 12
+	while absf(value)>=9.9995:
+		value /= 10.0
+		exponent += 1
+	label.text = "%+.3fe%d m"%[value,exponent]
+
+
 func refresh() -> void:
 	var s: Dictionary = panel.reading
 	for i in MODES.size():
@@ -174,8 +241,8 @@ func refresh() -> void:
 	labels.GapTitle.text = "COMPRESSION" if compressed else "AXIAL GAP"
 	labels.Gap.text = Glass.length_text(absf(s.gap_m) if compressed else s.gap_m)
 	labels.Offset.text = Glass.length_text(s.lateral_m)
-	labels.Value0.text = Glass.motion_text(s.right_m) + " m"
-	labels.Value1.text = Glass.motion_text(s.up_m) + " m"
+	_offset(labels.Value0,"Right",s.right_m)
+	_offset(labels.Value1,"Up",s.up_m)
 	labels.Value2.text = "%.2f°"%s.alignment_deg
 	labels.Value3.text = "%.3f m/s"%s.speed_mps
 	labels.Value4.text = "%.2f kg"%s.fuel_kg
