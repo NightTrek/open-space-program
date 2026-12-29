@@ -24,6 +24,23 @@ func _key(code: Key, down: bool, shift := false) -> void:
 	await process_frame
 
 
+func _fits_lens(pilot: Button) -> bool:
+	var font := pilot.get_theme_font("font")
+	var points := pilot.get_theme_font_size("font_size")
+	var full := font.get_string_size(pilot.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points)
+	var words := font.get_string_size(pilot.text.lstrip(" "), HORIZONTAL_ALIGNMENT_LEFT, -1, points)
+	for state in ["normal", "hover", "pressed"]:
+		var face := pilot.get_theme_stylebox(state)
+		var room := pilot.size - face.get_minimum_size()
+		if full.x > room.x or full.y > room.y:
+			return false
+		# Centre the complete caption, including the spaces beside the lens at x = 20.
+		var left := face.get_margin(SIDE_LEFT) + floorf((room.x - full.x) * 0.5)
+		if left + full.x - words.x <= 20.0 + 10.0:
+			return false
+	return pilot.alignment == HORIZONTAL_ALIGNMENT_CENTER
+
+
 func run() -> void:
 	app = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
 	app.slot = "user://oriel-ui.json"
@@ -42,6 +59,16 @@ func run() -> void:
 	check("on_demand", ResourceLoader.has_cached(script), false)
 	check("clear_of_advance", not pilot.get_global_rect().intersects(app.get_node("Range/Time/Jump").get_global_rect()), true)
 	check("public_name", pilot.accessibility_name.contains("Oriel"), true)
+	check("track_face", " ".join(pilot.text.split(" ", false)), "Oriel / Track I")
+	var title := pilot.accessibility_name.to_lower()
+	check("track_name", title.contains("ground track") and title.contains("bearing"), true)
+	var help := pilot.tooltip_text.to_lower()
+	check("track_help", help.contains("ground speed") and help.contains("direction of travel")
+		and help.contains("bearing") and help.contains("launch point") and help.contains("mark"), true)
+	check("track_key", pilot.tooltip_text.contains("Press I"), true)
+	check("track_description", pilot.accessibility_description == pilot.tooltip_text, true)
+	check("track_size", [pilot.size, pilot.get_theme_font_size("font_size")], [Vector2(196, 36), 14])
+	check("track_fit", _fits_lens(pilot), true)
 	var hint := app.get_node("Range/Time/Hint") as Label
 	var idle := hint.text
 	app.get_node("Range/Time/Interval").grab_focus()
@@ -129,4 +156,19 @@ func run() -> void:
 	await click("Nav/Range")
 	check("view_lifetime", not page.watching and hint.text == idle, true)
 	check("functioning", app.get_node("Range/Power/Stage").disabled, false)
+	_check_tooltip(app.get_node(PILOT))
 	await _finish()
+
+
+func _check_tooltip(pilot: Button) -> void:
+	var surface := pilot.get_theme_stylebox("panel", "TooltipPanel")
+	var interval: LineEdit = app.get_node("Range/Time/Interval")
+	check("tooltip.local", surface != interval.get_theme_stylebox("panel", "TooltipPanel"), true)
+	# The hint sits over both the bright Pause button and the dark clock controls.
+	var box := surface as StyleBoxFlat
+	var fill := box.bg_color if box and box.draw_center else Color.TRANSPARENT
+	var ink := pilot.get_theme_color("font_color", "TooltipLabel")
+	var a := fill.blend(ink).srgb_to_linear().get_luminance()
+	var b := fill.srgb_to_linear().get_luminance()
+	var ratio := (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
+	check("tooltip.contrast", fill.a == 1.0 and ratio >= 4.5, true)

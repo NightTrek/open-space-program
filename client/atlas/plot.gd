@@ -6,7 +6,12 @@ const F = System.F
 const Globes = preload("res://client/atlas/globes.gd")
 const Ink = preload("res://client/atlas/ink.gd")
 const INITIAL := Vector2(0.18, 0.47)
+const BURN_DESCRIPTIONS := {
+	"Proposal": "Transfer proposal shown. Schedule unchanged.",
+	"Schedule": "Scheduled burns shown.",
+}
 var atlas
+var burn_label := ""
 var scale_px := 1.0
 var bodies := []
 var basis := Basis.IDENTITY
@@ -137,6 +142,14 @@ func _sunlight(frame: String, epoch_s: float, p := F.ZERO) -> Dictionary:
 func refresh() -> void:
 	if not is_visible_in_tree() or not atlas.ship or x_axis.is_empty():
 		return
+	# A transfer replaces the scheduled path on the plot, even if the
+	# camera and epoch are unchanged. An isolated view can hide both.
+	var label := ""
+	if atlas.rows.any(func(path): return path.role == "plan"):
+		label = "Proposal" if atlas.solution.has("nodes") else "Schedule"
+	if label != burn_label:
+		burn_label = label
+		accessibility_description = BURN_DESCRIPTIONS.get(label, "")
 	var epoch: float = atlas.coast.world_s + atlas.cursor_s
 	var active: String = atlas.focus_id
 	bodies.clear()

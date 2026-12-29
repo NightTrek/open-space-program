@@ -55,7 +55,10 @@ var nodes := {}
 var nearest := {}
 var reading := {}
 var solution := {}
-var warning := ""
+var delay_error := ""
+var warning := "":
+	get:
+		return warning if warning else delay_error
 var trail := []
 var _stamp := []
 var _jobs := []
@@ -230,6 +233,7 @@ func present(craft, others: Array, epoch_s: float, burns, playing: bool,
 		trail = []
 		_manual_span = false
 		pinned = false
+		delay_error = ""
 		cursor_s = 0.0
 	elif changed and old_target:
 		target_index = peers.find(old_target)
@@ -471,8 +475,15 @@ func focus(mode: String) -> void:
 	console.refresh()
 
 
+func now() -> void:
+	delay_error = ""
+	inspect(0.0, false)
+
+
 func inspect(t: float, lock: bool) -> void:
 	var past := cursor_s
+	if lock or pinned:
+		delay_error = ""
 	pinned = lock and end_s > 0.0
 	cursor_s = clampf(t, 0.0, end_s)
 	for path in [coast, proposed]:
@@ -506,10 +517,14 @@ func delay_s() -> float:
 	return cursor_s - coast.pending_s
 
 
+func can_jump() -> bool:
+	return pinned and delay_error.is_empty() and delay_s() > 0.0
+
+
 func jump() -> void:
-	var delay := delay_s()
-	if delay > 0.0:
-		advance.emit(delay)
+	# Focus loss may reject an edit during the very click that asks to advance.
+	if can_jump():
+		advance.emit(delay_s())
 
 
 func _sibling() -> bool:
@@ -675,6 +690,7 @@ func _display(offer: Dictionary) -> void:
 		var period := TAU * sqrt(r * r * r / System.BODIES[target_id].mu)
 		span_s = solution.arrival_s - coast.elapsed_s + period
 		pinned = true
+		delay_error = ""
 		cursor_s = solution.arrival_s - coast.elapsed_s
 		focus_id = _transfer_frame()
 		frame_mode = "transfer"

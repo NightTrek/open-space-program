@@ -59,9 +59,18 @@ func _ready() -> void:
 func offer_pilot(open: Callable) -> void:
 	$Hint.size.x = 385
 	survey("")
-	pilot = UI.button(self, "Pilot", Rect2(1039, 91, 196, 36), "      Oriel   /   Bearing   I", open, false, 14)
-	pilot.accessibility_name = "Oriel, survey pilot. Home bearing."
-	pilot.tooltip_text = "Pause to sight the launch point or a temporary mark. Press I."
+	pilot = UI.button(self, "Pilot", Rect2(1039, 91, 196, 36), "      Oriel   /   Track   I", open, false, 14)
+	pilot.accessibility_name = "Oriel, ground track and bearing"
+	pilot.tooltip_text = "Press I to pause and see ground speed and direction of travel.\nCheck the bearing to your launch point or a mark."
+	pilot.accessibility_description = pilot.tooltip_text
+	# Keep the clock buttons from showing through Oriel's hint.
+	var hints := Theme.new()
+	var surface := UI.box(UI.PANEL, 5, UI.RIM)
+	surface.set_content_margin_all(9)
+	hints.set_stylebox("panel", "TooltipPanel", surface)
+	hints.set_color("font_color", "TooltipLabel", UI.TEXT)
+	hints.set_font_size("font_size", "TooltipLabel", 15)
+	pilot.theme = hints
 	UI.paint(pilot, Color("173a47"), UI.SEA)
 	pilot.draw.connect(_aperture)
 

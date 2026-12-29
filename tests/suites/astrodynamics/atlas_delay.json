@@ -1,0 +1,5 @@
+{
+  "suite": "atlas_delay",
+  "script": "astrodynamics/atlas_delay.gd",
+  "phases": [{"id": "atlas_delay", "checks": 129}]
+}
