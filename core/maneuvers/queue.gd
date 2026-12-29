@@ -30,6 +30,12 @@ func active() -> bool:
 	return not _run.is_empty()
 
 
+## Let the range check the armed program without copying its draft or burn history.
+func matches_clock(craft: Craft) -> bool:
+	return active() and craft != null and not craft.state.is_empty() \
+		and _run.tick == craft.state.tick and _run.hz == craft.state.hz
+
+
 func _arm(craft: Craft) -> bool:
 	if not _draft.nodes:
 		return _reject("Schedule a maneuver before arming.")
@@ -209,7 +215,7 @@ func advance(craft: Craft, seconds: float, observer := Callable()) -> bool:
 	if not active():
 		return craft.advance(seconds, observer)
 	var s := craft.state
-	if _run.tick != s.tick or _run.hz != s.hz:
+	if not matches_clock(craft):
 		return _reject("Guidance and flight clocks disagree.")
 	var span: float = seconds * s.hz
 	if not is_finite(span) or span < 0.0 or span >= 9223372036854775808.0:

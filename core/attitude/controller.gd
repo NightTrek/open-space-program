@@ -26,6 +26,12 @@ func active() -> bool:
 	return not _run.is_empty()
 
 
+## Let the range check this pilot before sampling targets or moving a companion.
+func matches_clock(craft: Craft) -> bool:
+	return active() and craft != null and not craft.state.is_empty() \
+		and _run.stamp.tick == craft.state.tick and _run.stamp.hz == craft.state.hz
+
+
 func _reject(message: String) -> bool:
 	reason = message
 	return false
@@ -119,7 +125,7 @@ func _monitor(bank: Authority) -> void:
 func refresh(craft: Craft) -> bool:
 	if not active():
 		return true
-	if not craft or not craft.state or craft.state.tick != _run.stamp.tick or craft.state.hz != _run.stamp.hz:
+	if not matches_clock(craft):
 		return _reject("Refresh the active vehicle at its recorded solver tick.")
 	var bank := _bank(craft, _run.jets)
 	if bank.gimbal_nm > 0.0 and craft.state.controls.throttle != _run.stamp.controls[4]:
@@ -192,7 +198,7 @@ func advance(craft: Craft, seconds: float, observer := Callable(), target := Cal
 	if not active():
 		return craft.advance(seconds, observer)
 	var s := craft.state
-	if s.tick != _run.stamp.tick or s.hz != _run.stamp.hz:
+	if not matches_clock(craft):
 		return _reject("Only one controller may advance the vehicle clock.")
 	if seconds == 0.0:
 		_run.stamp.phase = s.partial_tick
