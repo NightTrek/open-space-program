@@ -59,6 +59,12 @@ func build(state: Dictionary, clock_s: float, span_s: float, nodes: Array = [], 
 	return _plan(state, clock_s, span_s, nodes, progress, [])
 
 
+## Keep the offered capture age even when summing the legs, or
+## adding an origin back to the duration, loses one representable step.
+func build_transfer(state: Dictionary, clock_s: float, span_s: float, nodes: Array) -> bool:
+	return _plan(state, clock_s, span_s, nodes, {}, [], true)
+
+
 ## Rehearsed commands have a measured duration and do not create an
 ## instantaneous velocity jump. Their flight ages follow the solver ticks.
 func rehearse(state: Dictionary, clock_s: float, span_s: float, offer: Dictionary) -> bool:
@@ -71,7 +77,8 @@ func rehearse(state: Dictionary, clock_s: float, span_s: float, offer: Dictionar
 	return _plan(state, clock_s, span_s, offer.nodes, {}, offer.firings)
 
 
-func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progress: Dictionary, firings: Array) -> bool:
+func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progress: Dictionary, firings: Array,
+		transfer := false) -> bool:
 	_reset()
 	var c := Coast.new()
 	if not is_finite(clock_s + span_s) or span_s < 0.0:
@@ -122,7 +129,8 @@ func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progr
 		var trigger := INF
 		if index < nodes.size():
 			trigger = firings[index].front().epoch_s if firings else nodes[index].epoch_s
-		var upcoming := index < nodes.size() and trigger <= elapsed_s + span_s
+		var terminal := transfer and index == nodes.size() - 1 and trigger - elapsed_s <= span_s
+		var upcoming := index < nodes.size() and (terminal or trigger <= elapsed_s + span_s)
 		var stop := maxf(end_s, trigger - elapsed_s) if upcoming else span_s
 		var extent := c.horizon(stop - end_s) if stop > end_s else 0.0
 		var transition := {}
@@ -131,7 +139,12 @@ func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progr
 		if transition:
 			extent = transition.time_s
 		var start := end_s
-		end_s += extent
+		# Summing the two coast durations can also move a reached
+		# endpoint. Never extend a clipped leg or a gravity transition.
+		if transfer and (terminal or not upcoming) and not transition and extent == stop - start:
+			end_s = stop
+		else:
+			end_s += extent
 		var leg := {"primary": body, "coast": c, "start_s": start, "finish_s": end_s, "duration_s": extent}
 		legs.append(leg)
 		_mark_events(leg)
@@ -154,7 +167,8 @@ func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progr
 		var at_burn := c.at(extent)
 		if not at_burn:
 			return _reset("A singular orbit ends before this maneuver.")
-		var mark := G.marker(nodes[index], G.sample(at_burn.position_m, at_burn.velocity_mps, elapsed_s + end_s, elapsed_s))
+		var age := trigger if terminal else elapsed_s + end_s
+		var mark := G.marker(nodes[index], G.sample(at_burn.position_m, at_burn.velocity_mps, age, elapsed_s))
 		mark.primary = body
 		var dv := G.vector(mark.axes, nodes[index])
 		if progress and progress.started_s >= 0.0 and progress.id == nodes[index].get("id"):
@@ -163,6 +177,9 @@ func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progr
 		total_delta_mps += F.norm(dv)
 		burns.append(mark)
 		var event := _sample(leg, at_burn, "")
+		if terminal:
+			event.time_s = end_s
+			event.epoch_s = world_s + end_s
 		event.merge({"kind": "BURN", "index": index})
 		events.append(event)
 		var p_after: Array = mark.position_m
