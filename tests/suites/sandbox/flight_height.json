@@ -1,0 +1,33 @@
+{
+  "suite": "flight_height",
+  "script": "sandbox/flight_height.gd",
+  "phases": [{"id": "flight_height", "checks": 116}],
+  "rendered": [
+    "PROGRAM.height.flight.upper.text",
+    "PROGRAM.height.flight.upper.bounds",
+    "PROGRAM.height.flight.upper.focus",
+    "PROGRAM.height.flight.upper.dismiss",
+    "PROGRAM.height.flight.star.popup",
+    "PROGRAM.height.flight.orbit.stationary",
+    "PROGRAM.height.flight.orbit.bounds",
+    "PROGRAM.height.flight.orbit.accessible",
+    "PROGRAM.height.flight.orbit.dismissed",
+    "PROGRAM.height.flight.orbit.popup",
+    "PROGRAM.height.flight.same.stationary",
+    "PROGRAM.height.flight.same.bounds",
+    "PROGRAM.height.flight.same.accessible",
+    "PROGRAM.height.flight.same.dismissed",
+    "PROGRAM.height.map.upper.text",
+    "PROGRAM.height.map.upper.bounds",
+    "PROGRAM.height.map.upper.ship",
+    "PROGRAM.height.map.upper.focus",
+    "PROGRAM.height.map.upper.dismiss",
+    "PROGRAM.height.map.wide.launch",
+    "PROGRAM.height.map.wide.pin",
+    "PROGRAM.height.map.wide.popup",
+    "PROGRAM.height.map.wide.both",
+    "PROGRAM.height.map.wide.clear",
+    "PROGRAM.height.map.wide.neighbours",
+    "PROGRAM.height.map.wide.return"
+  ]
+}
