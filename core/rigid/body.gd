@@ -37,6 +37,20 @@ func _reject(message: String) -> bool:
 	return false
 
 
+## Resolve an absolute span in ticks using the same upper boundary as
+## a relative advance. A negative result signals an invalid span.
+static func absolute_tick(span: float) -> int:
+	if not is_finite(span) or span < 0.0 or span >= 9223372036854775808.0:
+		return -1
+	var tick := floori(span)
+	return tick + 1 if 1.0 - (span - tick) <= 1e-10 else tick
+
+
+func can_advance_to_tick(tick: int, phase: float) -> bool:
+	return not state.is_empty() and is_finite(phase) and phase >= 0.0 and phase < 1.0 \
+		and (tick > state.tick or (tick == state.tick and phase >= state.partial_tick))
+
+
 ## Reconcile a requested absolute age after integrating all of its whole
 ## ticks. The phase represents time waiting for the next physical step.
 ## This cannot move the solver to another tick or change any forces.
@@ -44,14 +58,10 @@ func finish_interval(age_s: float) -> bool:
 	if state.is_empty() or not is_finite(age_s) or age_s < 0.0:
 		return _reject("Choose a finite nonnegative flight age.")
 	var span: float = age_s * state.hz
-	if not is_finite(span) or span >= 9223372036854775808.0:
+	var tick := absolute_tick(span)
+	if tick < 0:
 		return _reject("This age exceeds the integer tick representation.")
-	var tick := floori(span)
-	var phase := span - tick
-	# Use the same near-boundary convention as Craft.advance.
-	if 1.0 - phase <= 1e-10:
-		tick += 1
-		phase = 0.0
+	var phase := maxf(0.0, span - tick)
 	if tick != state.tick:
 		return _reject("The physical vehicle has not reached that tick.")
 	state.partial_tick = phase

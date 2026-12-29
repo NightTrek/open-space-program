@@ -1,0 +1,7 @@
+{
+  "suite": "range_stop",
+  "script": "flightline/range_stop.gd",
+  "phases": [
+    {"id": "range_stop", "checks": 362}
+  ]
+}

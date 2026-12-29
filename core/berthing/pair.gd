@@ -344,14 +344,24 @@ func advance(seconds: float, observer := Callable(), primary_events := Callable(
 	return _advance(seconds, false, observer, primary_events, target_events)
 
 
-func _advance(seconds: float, absolute: bool, observer: Callable, primary_events: Callable,
-		target_events: Callable) -> bool:
+func can_advance(seconds: float, absolute := false) -> bool:
+	return not _endpoint(seconds, absolute).is_empty()
+
+
+# A relative step cannot be reconstructed from its rounded range time.
+# Resolve the same endpoint for the fleet check and for the pair itself.
+func _endpoint(seconds: float, absolute: bool) -> Dictionary:
+	if not primary or not target or not is_finite(seconds):
+		return {}
 	var s := primary.state
+	if absolute and Craft.absolute_tick(seconds * s.hz) < s.tick:
+		return {}
 	var delta: float = seconds - s.elapsed_s if absolute else seconds
+	if delta < 0.0:
+		return {}
 	for body in [primary, target]:
 		if body.state.tick + delta * body.state.hz >= 9223372036854775808.0:
-			return _reject("The flight clock cannot represent the requested interval.")
-	# Determine the absolute end tick before subtracting elapsed time.
+			return {}
 	# For fractional relative intervals, preserve the original accumulation
 	# order. An integral warp can keep the saved fraction untouched.
 	var ticks: float = seconds * s.hz
@@ -365,6 +375,25 @@ func _advance(seconds: float, absolute: bool, observer: Callable, primary_events
 	if 1.0 - phase <= 1e-10:
 		finish += 1
 		phase = maxf(0.0, phase - 1.0)
+	# Phase.follow labels the first physical step before applying the
+	# fractional offset. A newly launched receiver can start at -1.
+	if finish > s.tick and _mode != "locked" and s.hz == target.state.hz \
+			and ceili(_clock_offset_s * s.hz) < -s.tick:
+		return {}
+	# Even a fraction of one tick has to reconcile both final ages.
+	if not Phase.can_align(target, finish, phase, s.hz, _clock_offset_s):
+		return {}
+	return {"tick": finish, "phase": phase}
+
+
+func _advance(seconds: float, absolute: bool, observer: Callable, primary_events: Callable,
+		target_events: Callable) -> bool:
+	var endpoint := _endpoint(seconds, absolute)
+	if endpoint.is_empty():
+		return _reject("The flight clock cannot represent the requested interval.")
+	var s := primary.state
+	var finish: int = endpoint.tick
+	var phase: float = endpoint.phase
 	while s.tick < finish:
 		if _mode == "locked":
 			if not Constraint.advance(_joint, primary, target, finish, prescribed,

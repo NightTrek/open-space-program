@@ -214,6 +214,25 @@ func advance(craft: Craft, seconds: float, observer := Callable(), target := Cal
 	if whole > 0x7fffffffffffffff - s.tick:
 		return _reject("The resulting epoch exceeds the integer tick representation.")
 	var finish: int = s.tick + whole
+	return _integrate(craft, finish, phase, observer, target)
+
+
+func advance_to_tick(craft: Craft, finish: int, phase: float, observer := Callable(), target := Callable()) -> bool:
+	if not craft or not craft.can_advance_to_tick(finish, phase):
+		return _reject("Choose a valid forward flight tick.")
+	reason = ""
+	if not active():
+		return craft.advance_to_tick(finish, phase, observer)
+	var s := craft.state
+	if not matches_clock(craft):
+		return _reject("Only one controller may advance the vehicle clock.")
+	if finish == s.tick and phase == s.partial_tick:
+		return advance(craft, 0.0, observer, target)
+	return _integrate(craft, finish, phase, observer, target)
+
+
+func _integrate(craft: Craft, finish: int, phase: float, observer: Callable, target: Callable) -> bool:
+	var s := craft.state
 	var drive := Drive.new(craft)
 	reason = ""
 	# Consume the initial sample even when this display frame advances

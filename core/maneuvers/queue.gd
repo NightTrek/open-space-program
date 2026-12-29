@@ -228,6 +228,22 @@ func advance(craft: Craft, seconds: float, observer := Callable()) -> bool:
 	if ticks > Schedule.LIMIT - s.tick:
 		return _reject("The resulting epoch exceeds the flight clock.")
 	var end: int = s.tick + ticks
+	return _integrate(craft, end, fraction, observer)
+
+
+func advance_to_tick(craft: Craft, end: int, fraction: float, observer := Callable()) -> bool:
+	if not craft or not craft.can_advance_to_tick(end, fraction):
+		return _reject("Choose a valid forward flight tick.")
+	reason = ""
+	if not active():
+		return craft.advance_to_tick(end, fraction, observer)
+	if not matches_clock(craft):
+		return _reject("Guidance and flight clocks disagree.")
+	return _integrate(craft, end, fraction, observer)
+
+
+func _integrate(craft: Craft, end: int, fraction: float, observer: Callable) -> bool:
+	var s := craft.state
 	var bank := Drive.Bank.new(craft._library)
 	while active() and s.tick < end:
 		if s.tick >= _run.next_tick:
