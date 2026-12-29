@@ -237,10 +237,8 @@ func _pick(p: Vector2, twice := false) -> void:
 			return
 		key = _ink.pick(p)
 	if key != null:
-		atlas.choose_target(key)
-		if twice:
-			atlas.focus("target")
-		else:
+		atlas.choose_target(key, twice)
+		if not twice:
 			atlas.console.tab("Target")
 	elif twice:
 		atlas.focus(atlas.frame_mode)
