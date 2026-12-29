@@ -28,8 +28,19 @@ static func separating(s: Dictionary) -> bool:
 
 
 static func length_text(m: float) -> String:
-	if absf(m)>=1000.0:
-		return "%.3f km"%(m*0.001)
+	if absf(m)>=1000.0 and is_finite(m):
+		# The console and both camera labels share the same scale. Promote
+		# again if rounding would print 1000 in the smaller unit.
+		var value := m
+		for unit in ["km","Mm","Gm","Tm"]:
+			value /= 1000.0
+			if absf(value)<999.9995:
+				return "%.3f %s"%[value,unit]
+		var exponent := 12
+		while absf(value)>=9.9995:
+			value /= 10.0
+			exponent += 1
+		return "%.3fe%d m"%[value,exponent]
 	if absf(m)>=1.0:
 		return "%.2f m"%m
 	if absf(m)>=0.1:
