@@ -203,8 +203,9 @@ func run() -> void:
 	check("floor.empty_help", floor_ui._hint.text, "Choose first part")
 	check("floor.wait_to_fly", "part" in app.get_node(BAR + "Fly").tooltip_text, true)
 	var new_button: Button = app.get_node(BAR + "New")
-	check("floor.empty_save_hint", "Save design" in new_button.tooltip_text and
-		"Engineering" in new_button.tooltip_text and new_button.accessibility_description == new_button.tooltip_text, true)
+	check("floor.empty_save_hint", "Library" in new_button.tooltip_text and
+		"Save a new copy" in new_button.tooltip_text and
+		"Engineering" not in new_button.tooltip_text and new_button.accessibility_description == new_button.tooltip_text, true)
 	await press(KEY_F2)
 	check("floor.empty_desk", not bay.inspector.visible and bay._metrics.all(func(item): return not item.visible), true)
 	check("floor.empty_studio", studio.get_global_rect(), Rect2(312, 138, 968, 518))
@@ -323,6 +324,7 @@ func run() -> void:
 	await _keyboard_start("horizontal", "swift_cockpit", 1)
 	await _revisit_bays()
 	await _save_in_library()
+	await _empty_file()
 
 	for suffix in ["", ".bak", ".tmp", ".bak.tmp"]:
 		var path: String = app.slot + ".workshop" + suffix
@@ -827,3 +829,47 @@ func _save_in_library() -> void:
 	for suffix in ["", ".bak", ".tmp", ".bak.tmp"]:
 		if FileAccess.file_exists(path + suffix):
 			DirAccess.remove_absolute(path + suffix)
+
+# Preserve a named empty draft without leaving the compact floor. The
+# earlier flights and existing filed designs belong to the same workshop.
+func _empty_file() -> void:
+	var flight_before: Dictionary = app.session.line.snapshot()
+	await click(BAR + "New")
+	await text_in(BAR + "Title", "Empty template")
+	await press(KEY_ENTER)
+	var library = bay.library
+	var before: Dictionary = library.bench.snapshot()
+	var filed: int = library.next
+	var n: int = library.files.size()
+	check("floor.empty_file.blank", before.name == "Empty template" and before.parts.is_empty()
+		and library.current == 0 and app.get_node(BAR + "Fly").disabled, true)
+	await click(BAR + "Files")
+	var copy: Button = bay.popup.get_node("Duplicate")
+	check("floor.empty_file.copy", copy.is_visible_in_tree() and not copy.disabled
+		and copy.text == "Save a new copy", true)
+	await click("Workshop/Overlay/Duplicate")
+	check("floor.empty_file.filed", library.current == filed and library.files.size() == n + 1
+		and library.files.get(filed, {}) == before and not bay.popup.visible, true)
+	await click(BAR + "Save")
+	var saved: Dictionary = app.session.snapshot()
+	await click(BAR + "New")
+	check("floor.empty_file.new", library.current == 0 and library.files.get(filed, {}) == before, true)
+	await click(BAR + "Files")
+	var row: Button
+	while true:
+		for node in bay.popup.get_children():
+			if node is Button and node.accessibility_name.begins_with("Open Empty template, %02d" % filed):
+				row = node
+				break
+		var next: Button = bay.popup.get_node_or_null("NextPage")
+		if row or not next or next.disabled:
+			break
+		await click("Workshop/Overlay/NextPage")
+	check("floor.empty_file.listed", row != null and row.is_visible_in_tree() and "0 parts" in row.accessibility_name, true)
+	if row:
+		await click("Workshop/Overlay/" + str(row.name))
+	check("floor.empty_file.recalled", library.current == filed and library.bench.snapshot() == before
+		and floor_ui.visible and app.get_node(BAR + "Fly").disabled, true)
+	check("floor.empty_file.live", app.session.line.snapshot() == flight_before, true)
+	await _history(KEY_O)
+	check("floor.empty_file.restored", app.session.snapshot() == saved and app.session.line.snapshot() == flight_before, true)

@@ -104,7 +104,7 @@ func _toolbar() -> void:
 	destination.clip_text = true
 	destination.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_key(toolbar, "New", Rect2(955, 4, 43, 38), "New vehicle",
-		"New vehicle   Ctrl + N\nTo keep an empty draft, choose Engineering → Save design first.",
+		"New vehicle   Ctrl + N\nKeep an empty draft: Library → Save a new copy.",
 		host._action.bind("New"), cool)
 	_key(toolbar, "Files", Rect2(1000, 4, 43, 38), "Library", "Open the design library",
 		_panel.bind("Files"), Color("edbd58"))
