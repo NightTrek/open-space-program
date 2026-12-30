@@ -28,6 +28,8 @@ var _moved := false
 var _globes := Globes.new()
 var _ink := Ink.new()
 var _scene := []
+var _painted_scene := []
+var _painted_target := ""
 
 
 func _ready() -> void:
@@ -39,13 +41,21 @@ func _ready() -> void:
 	_ink.plot = self
 	_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ink.size = size
+	_ink.draw.connect(_remember_labels)
 	add_child(_ink)
 	visibility_changed.connect(_release)
 	mouse_exited.connect(_leave)
 
 
+func _remember_labels() -> void:
+	_painted_scene = _scene
+	_painted_target = atlas.target_id
+
+
 func _release() -> void:
 	_pressed = MOUSE_BUTTON_NONE
+	if not is_visible_in_tree():
+		_painted_scene = []
 
 
 func _leave() -> void:
@@ -246,6 +256,13 @@ func _pick(p: Vector2, twice := false) -> void:
 		atlas.inspect(0.0, false)
 
 
+# Keep the inspection time steady over a visible world name. A camera
+# change or a new target can move labels before Ink draws again.
+func _over_world_name(p: Vector2) -> bool:
+	return is_same(_painted_scene, _scene) and _painted_target == atlas.target_id \
+		and _ink._stellar_view() and _ink.pick(p, false) is String
+
+
 func _gui_input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not atlas.ship or not event is InputEventMouse:
 		return
@@ -262,7 +279,7 @@ func _gui_input(event: InputEvent) -> void:
 					_center = F.add(_center, _offset(delta, -1.0 / scale_px))
 				refresh()
 			_last = p
-		elif not atlas.pinned:
+		elif not atlas.pinned and not _over_world_name(p):
 			var eta := _nearest(p)
 			atlas.inspect(maxf(0.0, eta), false)
 	elif event is InputEventMouseButton:

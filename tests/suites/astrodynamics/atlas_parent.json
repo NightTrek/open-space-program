@@ -1,7 +1,7 @@
 {
   "suite": "atlas_parent",
   "script": "astrodynamics/atlas_parent.gd",
-  "phases": [{"id": "atlas_parent", "checks": 94}],
+  "phases": [{"id": "atlas_parent", "checks": 106}],
   "rendered": [
     "ATLAS.visible.parent_overview",
     "ATLAS.visible.parent_pin",
