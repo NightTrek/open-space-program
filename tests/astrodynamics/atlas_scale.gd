@@ -196,3 +196,91 @@ func _route() -> void:
 	check("scale.reopen_moon", _box("skein").has_area(), true)
 	await click("Local")
 	check("scale.local", atlas.focus_id, "vela")
+	await _burn_names(nodes)
+
+
+# Run the chart's draw code offscreen and associate each printed word with
+# its live hit. Two numbered labels can have exactly the same width.
+class BurnWords:
+	extends "res://client/atlas/ink.gd"
+	var words := {}
+
+	func _draw() -> void:
+		words.clear()
+		super._draw()
+
+	func _text(at: Vector2, copy: String, tint: Color, px := 13) -> void:
+		if tint == PLAN and px == 13:
+			words[at] = copy
+		super._text(at, copy, tint, px)
+
+
+func _expect_burn_names(tag: String, names: Array, queued: int) -> void:
+	var ink = atlas.plot._ink
+	var sample := BurnWords.new()
+	sample.plot = atlas.plot
+	sample.size = ink.size
+	sample.position = -sample.size
+	sample.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(sample)
+	await process_frame
+	await process_frame
+	var menu: OptionButton = atlas.get_node("Console/Events")
+	var path = atlas.prediction()
+	var drawn := []
+	var listed := []
+	var source := "Proposal" if queued == 0 else "Schedule"
+	var valid: bool = path == atlas.proposed and path.burns.size() == names.size() and atlas.reading.nodes.size() == queued \
+		and atlas.plot.burn_label == source and menu.item_count == atlas.marks.size() + 1 \
+		and menu.get_popup().item_count == menu.item_count
+	for i in atlas.marks.size():
+		var m: Dictionary = atlas.marks[i]
+		if m.kind != "BURN":
+			continue
+		var ordinal := listed.size()
+		if ordinal >= names.size() or i + 1 >= menu.item_count:
+			valid = false
+			continue
+		var custom: Variant = names[ordinal] if queued == 0 else null
+		var key := [path.get_instance_id(), m.time_s, "BURN", ordinal, custom, ""]
+		var entry := menu.get_item_text(i + 1)
+		listed.append(entry.get_slice("   ·   ", 0))
+		valid = valid and menu.get_item_metadata(i + 1) == key and menu.get_popup().get_item_text(i + 1) == entry \
+			and entry == "%s   ·   +%.2f d" % [names[ordinal], m.time_s / 86400.0]
+		var hits: Array = ink._hits.filter(func(h): return is_same(h.key, m))
+		if hits.size() == 1:
+			drawn.append(sample.words.get(hits[0].rect.position + Vector2(8, 16), ""))
+	check(tag + ".events", [valid, listed], [true, names])
+	check(tag + ".chart", [sample._hits == ink._hits, drawn], [true, names])
+	sample.free()
+
+
+# Reuse the solved Orra route. Keep the test flight's original queue intact.
+func _burn_names(nodes: Array) -> void:
+	var ship: Craft = atlas.ship
+	var ages := nodes.map(func(n): return n.epoch_s - ship.state.elapsed_s)
+	var one := floori((ages[0] + ages[1]) * 0.5)
+	var two := floori((ages[1] + ages[2]) * 0.5)
+	await click("System")
+	await click("ViewPlane")
+	await click("Now")
+	await _expect_burn_names("scale.offer", ["Depart", "Correct", "Capture"], 0)
+	await type_number("Span", str(two))
+	await _expect_burn_names("scale.offer_short", ["Depart", "Correct"], 0)
+	await type_number("Span", str(one))
+	var draft := Queue.new()
+	check("scale.single_order", draft.command(ship, "replace", {"nodes": [nodes.front()]}), true)
+	atlas.present(ship, [], 420.0, draft, false)
+	await _expect_burn_names("scale.single", ["Burn"], 1)
+	var reversed := nodes.duplicate(true)
+	reversed.reverse()
+	check("scale.orders", draft.command(ship, "replace", {"nodes": reversed}), true)
+	var before := draft.snapshot()
+	atlas.present(ship, [], 420.0, draft, false)
+	await _expect_burn_names("scale.first", ["Burn"], 3)
+	await type_number("Span", str(two))
+	await _expect_burn_names("scale.pair", ["Burn 1", "Burn 2"], 3)
+	await type_number("Span", str(ceili(ages[2]) + 120))
+	await _expect_burn_names("scale.all", ["Burn 1", "Burn 2", "Burn 3"], 3)
+	check("scale.draft", atlas.reading.nodes == before.nodes and draft.snapshot() == before and not draft.active() \
+		and atlas.clock_s == 420.0 and not atlas.running and not atlas.pinned and atlas.cursor_s == 0.0, true)

@@ -173,6 +173,63 @@ func _wheel(p: Vector2, steps: int) -> void:
 	await _settle()
 
 
+# The same coast sample is under Skein in Plane and under Vela after
+# a short rotation. Selecting Vela hides Skein and can move Vela into
+# the vacated row. Neither case should consume the first route motion.
+func _retiring_name(rotated: bool) -> void:
+	var tag := "parent.shift." if rotated else "parent.retire."
+	var coast := Queue.new()
+	var initial := coast.snapshot()
+	atlas = Atlas.new()
+	atlas.position = Vector2(0, 76)
+	root.add_child(atlas)
+	atlas.present(actor, [], CLOCK, coast, false)
+	await process_frame
+	await type_number("Span", "900000")
+	await click("System")
+	await click("ViewPlane")
+	await _settle()
+	var plot = atlas.plot
+	if rotated:
+		drag(plot.get_global_rect().get_center(), Vector2(6, 0), MOUSE_BUTTON_RIGHT)
+		await _settle()
+	var p := Vector2(481, 98)
+	var camera := [plot._center, plot.basis, plot.scale_px]
+	var name_box := _name_box("vela")
+	var cover := "vela" if rotated else "skein"
+	var click_at := (name_box.end - Vector2(5, 18)).round() if rotated else name_box.get_center().round()
+	check(tag + "names", name_box.has_area() and atlas.selects_body("skein") and plot._ink._overview \
+		and atlas.focus_id == "star" and _name_box("skein").has_area() and _name_box(cover).grow(-3).has_point(p) \
+		and is_same(plot._ink.pick(p, false), cover) and name_box.has_point(click_at) \
+		and (not rotated or plot._nearest(click_at) < 0.0), true)
+	var draws := []
+	plot._ink.draw.connect(func(): draws.append(true), CONNECT_ONE_SHOT)
+	var aim: Vector2 = plot.global_position + click_at
+	move(aim)
+	button(aim, MOUSE_BUTTON_LEFT, true)
+	button(aim, MOUSE_BUTTON_LEFT, false)
+	check(tag + "target", atlas.selects_body("vela") and atlas.cursor_s == 0.0 and not atlas.pinned \
+		and [plot._center, plot.basis, plot.scale_px] == camera and not plot._pressed, true)
+	var eta: float = plot._nearest(p)
+	var mid: Dictionary = atlas.coast.at(450000.0, "star")
+	check(tag + "coast", atlas.rows.size() == 1 and atlas.rows[0].role == "coast" and mid \
+		and plot.project(mid.position_m).distance_to(p) < 0.5 and eta > 0.0 \
+		and not atlas.marks.any(func(m): return plot.project(m.position_m).distance_to(p) < 12.0), true)
+	move(plot.global_position + p)
+	check(tag + "immediate", draws.is_empty() and root.gui_get_hovered_control() == plot \
+		and not atlas.pinned and atlas.cursor_s == eta, true)
+	await _settle()
+	check(tag + "clear", draws == [true] and not _name_box("skein").has_area() \
+		and plot._ink.pick(p, false) == null and plot._nearest(p) == eta \
+		and (not rotated or _name_box("vela").has_area() and _name_box("vela") != name_box), true)
+	move(plot.global_position + p)
+	check(tag + "replay", atlas.cursor_s == eta and not atlas.pinned and atlas.selects_body("vela") \
+		and [plot._center, plot.basis, plot.scale_px] == camera and atlas.clock_s == CLOCK and not atlas.running \
+		and [actor.snapshot(), schedule.snapshot()] == before and coast.snapshot() == initial, true)
+	atlas.queue_free()
+	await process_frame
+
+
 func _run() -> void:
 	if DisplayServer.get_name() != "headless":
 		root.size = root.content_scale_size
@@ -226,5 +283,7 @@ func _run() -> void:
 	check("parent.commands", receipts, [])
 	atlas.queue_free()
 	await process_frame
+	await _retiring_name(false)
+	await _retiring_name(true)
 	print("DONE ", count)
 	quit(1 if failed else 0)

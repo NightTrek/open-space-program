@@ -293,9 +293,17 @@ func _place(p: Vector2, width: float, key: Variant, reach: float, extend: bool) 
 		lifts = [55.0, -55.0, 27.0, -27.0, 0.0]
 	var attempts := [[right, reach, lifts], [-right, reach, lifts]]
 	var starts := [p]
+	# A nearby flight can block two rows of a schedule at once.
+	# Exhaust both sides at each distance before lengthening the lines.
+	var outer := []
 	if not _overview:
+		outer = [83.0]
+	elif key is Dictionary and _numbered(key, plot.atlas.prediction().burns.size()):
+		outer = [83.0, 111.0, 139.0]
+	for offset: float in outer:
 		for direction in [right, -right]:
-			attempts.append([direction, reach, [83.0, -83.0]])
+			attempts.append([direction, reach, [offset, -offset]])
+	if not _overview:
 		for direction in [right, -right]:
 			attempts.append([direction, reach + width, [55.0, -55.0, 27.0, -27.0, 0.0]])
 		# Near the viewport edge a neighbouring marker can block every
@@ -316,6 +324,11 @@ func _place(p: Vector2, width: float, key: Variant, reach: float, extend: bool) 
 			if _overview:
 				if _keep_clear.any(func(point): return box.grow(10).has_point(point)) or _over_plan(box.grow(4)):
 					continue
+				if absf(lift) in outer:
+					# Ignore crossings inside the burn diamond itself.
+					var edge := p.move_toward(anchor, DIAMOND)
+					if _local_cost(p, edge, anchor, box) not in [0, 1]:
+						continue
 				if extend:
 					# A nearby ship can block the middle of a schedule label.
 					# Meet the nearer edge inside its rounded corners.
@@ -552,6 +565,7 @@ func _ships() -> void:
 				_arrow(at, dir, UI.TEXT, 9.0)
 			)
 			_badge(at, str(active.ship.state.name).left(21) + "   ·   NOW", UI.TEXT, null, 25.0)
+	var peers := []
 	for i: int in active.peer_paths.size():
 		if not active.plots_peer(i):
 			continue
@@ -561,6 +575,8 @@ func _ships() -> void:
 		var p: Vector2 = plot.project(other.position_m)
 		if not _inside(p, 9.0):
 			continue
+		if _overview:
+			peers.append(p)
 		# A 12 px radius encloses the peer's 16 px square hit target.
 		_symbols.append([p, 8.0 if _overview else 12.0])
 		_paint(func():
@@ -569,6 +585,8 @@ func _ships() -> void:
 		)
 		_badge(p, "%02d   %s" % [active.flight_number(i), str(active.peers[i].state.name).left(16)], PEER, i)
 		_paint(func(): _hits.append({"rect": Rect2(p - Vector2(8, 8), Vector2(16, 16)), "key": i}))
+	# Reserve peer squares for burns and worlds after placing all flight names.
+	_keep_clear.append_array(peers)
 
 
 func _cursor_position() -> Vector2:
@@ -584,7 +602,21 @@ func _cursor_position() -> Vector2:
 	return Vector2.INF
 
 
+static func _numbered(mark: Dictionary, burn_count: int) -> bool:
+	return mark.has("burn_index") and not mark.has("title") and burn_count > 1
+
+
+# Number only the burns in the current forecast. The view can hide
+# diamonds and the queue can still contain burns beyond this span.
+static func event_caption(mark: Dictionary, burn_count: int) -> String:
+	var title: String = mark.get("title", CAPTIONS.get(mark.kind, mark.kind))
+	if _numbered(mark, burn_count):
+		title += " %d" % (mark.burn_index + 1)
+	return title
+
+
 func _marks() -> void:
+	var burn_count: int = plot.atlas.prediction().burns.size()
 	for mark: Dictionary in plot.atlas.marks:
 		var p: Vector2 = plot.project(mark.position_m)
 		if not _inside(p, 8.0) or (_overview and not _overview_mark(mark)):
@@ -592,7 +624,7 @@ func _marks() -> void:
 		var burn: bool = mark.kind == "BURN"
 		_symbols.append([p, DIAMOND + 1.0 if _overview else DIAMOND])
 		var selected: bool = _overview and _highlight(mark)
-		var title: String = mark.get("title", CAPTIONS.get(mark.kind, mark.kind))
+		var title := event_caption(mark, burn_count)
 		var tint := BLUE
 		if mark.kind in ["AN", "DN"]:
 			tint = PEER

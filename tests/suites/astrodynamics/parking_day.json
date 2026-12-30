@@ -11,6 +11,10 @@
       "checks": 16
     },
     {
+      "id": "parking_hover",
+      "checks": 39
+    },
+    {
       "id": "parking_live",
       "checks": 25
     },
@@ -40,7 +44,15 @@
     "VOYAGE.parking_cruise_planet.legible.2",
     "VOYAGE.parking_cruise_orbit.legible.0",
     "VOYAGE.parking_cruise_orbit.legible.1",
-    "VOYAGE.parking_cruise_orbit.legible.2"
+    "VOYAGE.parking_cruise_orbit.legible.2",
+    "VOYAGE.parking_vela_hover.legible.0",
+    "VOYAGE.parking_vela_hover.legible.1",
+    "VOYAGE.parking_vela_hover.legible.2",
+    "VOYAGE.hover.vela_hover.ink",
+    "VOYAGE.parking_vela_target.legible.0",
+    "VOYAGE.parking_vela_target.legible.1",
+    "VOYAGE.parking_vela_target.legible.2",
+    "VOYAGE.hover.vela_target.ink"
   ],
   "screenshots": {
     "VOYAGE.render.parking_compare": "parking_compare.png",
@@ -48,6 +60,8 @@
     "VOYAGE.render.parking_cruise_stellar": "parking_cruise_stellar.png",
     "VOYAGE.render.parking_orra_name": "parking_orra_name.png",
     "VOYAGE.render.parking_cruise_planet": "parking_cruise_planet.png",
-    "VOYAGE.render.parking_cruise_orbit": "parking_cruise_orbit.png"
+    "VOYAGE.render.parking_cruise_orbit": "parking_cruise_orbit.png",
+    "VOYAGE.render.parking_vela_hover": "parking_vela_hover.png",
+    "VOYAGE.render.parking_vela_target": "parking_vela_target.png"
   }
 }

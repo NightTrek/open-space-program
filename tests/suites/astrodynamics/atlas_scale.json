@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "atlas_scale",
-      "checks": 42
+      "checks": 57
     }
   ],
   "rendered": [

@@ -1,7 +1,7 @@
 {
   "suite": "atlas_occlusion",
   "script": "astrodynamics/atlas_occlusion.gd",
-  "phases": [{"id": "atlas_occlusion", "checks": 51}],
+  "phases": [{"id": "atlas_occlusion", "checks": 76}],
   "rendered": [
     "ATLAS.visible.occlusion_flyby",
     "ATLAS.visible.occlusion_pin",
