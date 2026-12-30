@@ -197,6 +197,67 @@ func _samples(flight) -> void:
 	copy.free()
 
 
+# The two displayed angles answer different questions about the collars.
+func _angle_rows(tag: String, labels: Dictionary, reading: Dictionary) -> void:
+	var title: Label = labels.get("TiltTitle")
+	var tilt: Label = labels.Value2
+	var roll: Label = labels.Detail2
+	var tilt_text := "%.2f°" % reading.alignment_deg
+	var roll_text := "Collar roll  %+.2f°" % reading.roll_deg
+	var tilt_help := "0° = face-to-face collar axes."
+	var roll_help := "0° = matched collar twist."
+	check(tag + ".angle.title", title != null and title.text == "Axis tilt" and _fits(title, 14), true)
+	check(tag + ".angle.values", tilt.text == tilt_text and roll.text == roll_text
+		and _fits(tilt, 15) and _fits(roll, 14)
+		and tilt.get_global_rect().end.x <= roll.global_position.x, true)
+	check(tag + ".angle.description", [tilt.accessibility_name, roll.accessibility_name,
+		tilt.accessibility_description, roll.accessibility_description],
+		["Axis tilt, " + tilt_text, "Collar roll, %+.2f°" % reading.roll_deg, tilt_help, roll_help])
+	check(tag + ".angle.tilt_hover", _hover(tilt, tilt_help), true)
+	check(tag + ".angle.roll_hover", _hover(roll, roll_help), true)
+
+
+func _angle_help(ui: Console, tag: String) -> void:
+	var field := ui.interval
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = field.get_global_rect().get_center()
+		event.pressed = down
+		root.push_input(event, true)
+		await process_frame
+	await press(KEY_END)
+	var state: Dictionary = app.session.snapshot().duplicate(true)
+	var panel: Panel
+	for child in ui.get_children():
+		if child is Panel and child.get_global_rect().encloses(ui.labels.Value2.get_global_rect()):
+			panel = child
+	for i in 2:
+		var id := tag + (".tilt" if i == 0 else ".roll")
+		var value: Label = ui.labels.Value2 if i == 0 else ui.labels.Detail2
+		var copy: String = ["0° = face-to-face collar axes.", "0° = matched collar twist."][i]
+		var hovered := _hover(value, copy)
+		await create_timer(float(ProjectSettings.get_setting("gui/timers/tooltip_delay_sec", 0.5)) + 0.1).timeout
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var tip: PopupPanel
+		for child in value.get_children():
+			if child is PopupPanel and child.visible and child.theme_type_variation == &"TooltipPanel":
+				tip = child
+		var caption := tip.get_child(0) as Label if tip and tip.get_child_count() == 1 else null
+		var area := Rect2(tip.position, tip.size) if tip else Rect2()
+		check(id + ".popup", hovered and tip and tip.is_embedded() and caption and caption.text == copy
+			and _fits(caption, 1) and Rect2(Vector2.ZERO, area.size).encloses(caption.get_global_rect()), true)
+		check(id + ".bounds", area.has_area() and root.get_visible_rect().encloses(area)
+			and panel and not area.intersects(panel.get_global_rect()) and not area.intersects(field.get_global_rect()), true)
+		check(id + ".focus", _editing(field) and commands.is_empty() and app.session.snapshot() == state, true)
+		await capture(tag + ("_tilt" if i == 0 else "_roll"))
+		_point(Vector2(640, 380))
+		await process_frame
+		check(id + ".away", (not is_instance_valid(tip) or not tip.visible)
+			and root.gui_get_hovered_control() != value and _editing(field), true)
+
+
 func run() -> void:
 	if DisplayServer.get_name() != "headless":
 		root.size = root.content_scale_size
@@ -229,6 +290,9 @@ func run() -> void:
 		if mode in ["Port", "Instruments"]:
 			await capture("docking_offset_" + tag)
 		_rows(tag, flight.ui.labels, reading)
+		_angle_rows(tag, flight.ui.labels, reading)
+		if mode == "Port" and DisplayServer.get_name() != "headless":
+			await _angle_help(flight.ui, "docking_angle")
 		check(tag + ".passive", line.berthing() == pair and flight.pair == pair and pair.view() == reading \
 			and flight.reading == reading and flight.eye.state == reading and app.session.snapshot() == before \
 			and commands.is_empty() and line.control_owner() == "berthing" and not flight.running \
