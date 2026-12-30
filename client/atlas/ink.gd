@@ -98,6 +98,22 @@ func _crosses(a: Vector2, b: Vector2, box: Rect2) -> bool:
 	return absf(normal.dot(box.get_center() - a)) <= normal.abs().dot(box.size) * 0.5
 
 
+# The last chance to name a scheduled destination can put the box
+# between widely spaced samples or across a different flight's coast.
+func _over_track(box: Rect2) -> bool:
+	for path in plot.atlas.rows:
+		var points: Array = path.points
+		if points.size() < 2:
+			continue
+		var previous: Vector2 = plot.project(points[0].position_m)
+		for i in range(1, points.size()):
+			var next: Vector2 = plot.project(points[i].position_m)
+			if _crosses(previous, next, box):
+				return true
+			previous = next
+	return false
+
+
 func _clear_leader(p: Vector2, anchor: Vector2, box: Rect2) -> bool:
 	for other in _labels:
 		if _crosses(p, anchor, other.grow(2)):
@@ -300,9 +316,16 @@ func _place(p: Vector2, width: float, key: Variant, reach: float, extend: bool) 
 			if _overview:
 				if _keep_clear.any(func(point): return box.grow(10).has_point(point)) or _over_plan(box.grow(4)):
 					continue
-				if not extend or _clear_leader(p, anchor, box):
-					return {"start": p, "anchor": anchor, "box": box}
-				continue
+				if extend:
+					# A nearby ship can block the middle of a schedule label.
+					# Meet the nearer edge inside its rounded corners.
+					if not plot.atlas.solution:
+						anchor.y = clampf(p.y, box.position.y + 5.0, box.end.y - 5.0)
+					if not _clear_leader(p, anchor, box):
+						continue
+					if not plot.atlas.solution and _over_track(box.grow(2)):
+						continue
+				return {"start": p, "anchor": anchor, "box": box}
 			for start: Vector2 in starts:
 				var cost := _local_cost(p, start, anchor, box)
 				if cost >= 0 and cost < best:
@@ -444,7 +467,8 @@ func _world_labels() -> void:
 		var tint := PLAN if selected else MAP
 		if body.radius < 105.0:
 			var placed := _badge(body.at, body.id.capitalize(), tint, body.id, maxf(19.0, body.radius + 10.0))
-			if not placed and selected and _overview and not _distant and plot.atlas.solution:
+			if not placed and selected and _overview and not _distant \
+					and (plot.atlas.solution or plot.atlas.proposed.burns):
 				missing = body
 	# Try one badge width farther out only after all the usual positions
 	# and hit targets have been reserved.
