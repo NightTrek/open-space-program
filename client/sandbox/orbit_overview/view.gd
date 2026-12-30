@@ -33,7 +33,7 @@ func mount(deck: Control) -> void:
 	super.mount(deck)
 	_events.show_pinned_reading = false
 	_events.delay_text = _delay
-	_events.reading_filter = Site.allows_reading.bind(_chart, _events)
+	_events.reading_filter = _allows_reading
 	_worlds.mount(self)
 	_events.mount(deck)
 	_plan.mount(self, deck, Site.DOCK)
@@ -65,6 +65,17 @@ func mount(deck: Control) -> void:
 	_plan.focus_entered.connect(_hints)
 	_plan.focus_exited.connect(_hints)
 	visibility_changed.connect(_hints)
+
+
+# Check the controls where they are. Hover must never move a button
+# out from under the pointer or cover a button that still accepts input.
+func _allows_reading(rect: Rect2) -> bool:
+	if _worlds.is_visible_in_tree():
+		var area := Rect2(_events.global_position + rect.position, rect.size).grow(6)
+		for control in _worlds.get_children():
+			if control is Button and control.is_visible_in_tree() and area.intersects(control.get_global_rect()):
+				return false
+	return Site.allows_reading(rect, _chart, _events)
 
 
 func _quiet(button: Button) -> void:
@@ -436,7 +447,7 @@ func _draw() -> void:
 	if $Ruler.visible:
 		_ruler(sample.time_s, tint)
 	_value(24, label, _delay(sample.time_s), 201, tint)
-	_value(236, "CENTRE ALTITUDE", Titles.distance(sample.altitude_m), 156)
+	_value(236, "CENTRE ALTITUDE", Titles.map_distance(sample.altitude_m), 156)
 	_value(402, "INERTIAL SPEED", "%.1f m/s" % sample.speed_mps, 166)
 	var location := Titles.coordinate(sample.lat_rad, "NS") + "   " + Titles.coordinate(sample.lon_rad, "EW")
 	if $MotionHelp.visible:

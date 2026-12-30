@@ -282,7 +282,7 @@ func _refresh() -> void:
 		blocked.append(Rect2(mark.point, Vector2.ZERO).grow(EDGE))
 		var title: String = Titles.NAMES[id]
 		var delay: String = delay_text.call(event.time_s)
-		var detail := delay + " from now. Centre altitude " + Titles.distance(event.altitude_m)
+		var detail := delay + " from now. Centre altitude " + Titles.map_distance(event.altitude_m)
 		mark.follow(_chart, detail)
 		mark.text = id if id in ["AP", "PE"] else title + "   " + delay
 		mark.accessibility_name = title
@@ -355,15 +355,17 @@ func _reading_rect(width: float) -> Rect2:
 		if mark.visible:
 			boxes.append(mark.get_rect().grow(6))
 			boxes.append(Rect2(mark.point, Vector2.ZERO).grow(18))
-	for y in range(int(size.y) - 52, 10, -48):
-		var box := Rect2(size.x - width - 14, y, width, 38)
-		if not boxes.any(func(r): return box.intersects(r)) \
-				and (not reading_filter.is_valid() or reading_filter.call(box)):
-			return box
-	var other := Rect2(14, 14, width, 38)
-	if reading_filter.is_valid() and not reading_filter.call(other):
-		return Rect2()
-	return other
+	# Long delays and Gm values can outgrow the upper-left gap.
+	# Try the right edge first, then work down the other side.
+	for side in 2:
+		var x := size.x - width - 14 if side == 0 else 14.0
+		for step in range(0, int(size.y) - 62, 48):
+			var y := int(size.y) - 52 - step if side == 0 else 14 + step
+			var box := Rect2(x, y, width, 38)
+			if not boxes.any(func(r): return box.intersects(r)) \
+					and (not reading_filter.is_valid() or reading_filter.call(box)):
+				return box
+	return Rect2()
 
 
 func _draw() -> void:
@@ -401,7 +403,7 @@ func _draw() -> void:
 		return
 	if key and _marks[key].visible and _chart.markers.has(key):
 		var row: Dictionary = _chart.markers[key]
-		var reading: String = Titles.NAMES[key] + "    " + delay_text.call(row.time_s) + "    ·    " + Titles.distance(row.altitude_m)
+		var reading: String = Titles.NAMES[key] + "    " + delay_text.call(row.time_s) + "    ·    " + Titles.map_distance(row.altitude_m)
 		if key == selected:
 			reading += "    ·    Pinned"
 		var font := ThemeDB.fallback_font
