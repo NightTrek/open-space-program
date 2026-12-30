@@ -29,6 +29,17 @@ static func delay(t: float) -> String:
 	return "+%.2f d"%(t/86400.0)
 
 
+# Use the Gm scale of the flight map. Below 10 Gm keep the 10 km
+# resolution previously shown by two decimal places in Mm.
+static func map_distance(m: float) -> String:
+	var magnitude := absf(m)
+	if magnitude >= 1.0e9 and magnitude < 1.0e13:
+		if magnitude < 1.0e10:
+			return String.num(m / 1.0e9, 5).trim_suffix(".0") + " Gm"
+		return "%.3f Gm" % (m / 1.0e9)
+	return distance(m)
+
+
 static func distance(m: float, precise := true) -> String:
 	if absf(m) >= 1e10:
 		return compact(m)+" m"
