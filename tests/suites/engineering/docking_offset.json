@@ -2,7 +2,7 @@
   "suite": "docking_offset",
   "script": "docking_offset.gd",
   "phases": [
-    {"id": "docking_offset", "checks": 228}
+    {"id": "docking_offset", "checks": 248}
   ],
   "rendered": [
     "DOCK_DAY.offset.far.editor",
@@ -21,10 +21,20 @@
     "DOCK_DAY.offset.far.up.changed.popup",
     "DOCK_DAY.offset.far.up.restored.reading",
     "DOCK_DAY.offset.far.up.restored.popup",
-    "DOCK_DAY.offset.far.up.away"
+    "DOCK_DAY.offset.far.up.away",
+    "DOCK_DAY.offset.docking_angle.tilt.popup",
+    "DOCK_DAY.offset.docking_angle.tilt.bounds",
+    "DOCK_DAY.offset.docking_angle.tilt.focus",
+    "DOCK_DAY.offset.docking_angle.tilt.away",
+    "DOCK_DAY.offset.docking_angle.roll.popup",
+    "DOCK_DAY.offset.docking_angle.roll.bounds",
+    "DOCK_DAY.offset.docking_angle.roll.focus",
+    "DOCK_DAY.offset.docking_angle.roll.away"
   ],
   "screenshots": {
     "DOCK_DAY.offset.render.docking_offset_port": "docking_offset_port.png",
-    "DOCK_DAY.offset.render.docking_offset_instruments": "docking_offset_instruments.png"
+    "DOCK_DAY.offset.render.docking_offset_instruments": "docking_offset_instruments.png",
+    "DOCK_DAY.offset.render.docking_angle_tilt": "docking_angle_tilt.png",
+    "DOCK_DAY.offset.render.docking_angle_roll": "docking_angle_roll.png"
   }
 }

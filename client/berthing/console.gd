@@ -68,7 +68,7 @@ func _ready() -> void:
 	_text("Offset",Rect2(1090,128,160,31),"",23,UI.TEXT,true)
 	for i in 5:
 		var y := 167+i*28
-		_text("",Rect2(931,y,80,24),["Right","Up","Tilt","Speed","Mono"][i])
+		_text("TiltTitle" if i==2 else "",Rect2(931,y,80,24),["Right","Up","Axis tilt","Speed","Mono"][i])
 		_text("Value%d"%i,Rect2(1002,y,100,24),"",15,UI.TEXT,true)
 		_text("Detail%d"%i,Rect2(1105,y,145,24),"",14,UI.SUB,true)
 	var hints := Theme.new()
@@ -77,10 +77,14 @@ func _ready() -> void:
 	hints.set_stylebox("panel","TooltipPanel",surface)
 	hints.set_color("font_color","TooltipLabel",UI.TEXT)
 	hints.set_font_size("font_size","TooltipLabel",15)
-	for item: Label in [labels.Value0,labels.Value1]:
+	for item: Label in [labels.Value0,labels.Value1,labels.Value2,labels.Detail2]:
 		item.mouse_filter = Control.MOUSE_FILTER_PASS
 		item.theme = hints
 		item.child_entered_tree.connect(_offset_child)
+	labels.Value2.accessibility_description = "0° = face-to-face collar axes."
+	labels.Value2.tooltip_text = labels.Value2.accessibility_description
+	labels.Detail2.accessibility_description = "0° = matched collar twist."
+	labels.Detail2.tooltip_text = labels.Detail2.accessibility_description
 	labels.Detail3.tooltip_text = "Ideal stop uses available reverse thrust. Excludes actuator delay and rotation."
 	UI.panel(self,Rect2(916,328,350,278))
 	_text("",Rect2(931,337,151,23),"TRANSLATE",13,UI.SEA)
@@ -167,7 +171,7 @@ func _commands(s: Dictionary) -> void:
 	_paint("Release",Color("49372a") if s.locked else UI.EDGE,UI.SUN if s.locked else UI.TEXT)
 
 
-# A cursor-relative tooltip covers the next offset and its drift.
+# A cursor-relative tooltip covers neighboring readouts.
 # Keep the standard dwell and dismissal, then place it below Closure.
 func _offset_child(child: Node) -> void:
 	if child is PopupPanel and child.theme_type_variation == &"TooltipPanel":
@@ -236,7 +240,13 @@ func refresh() -> void:
 	labels.Value4.text = "%.2f kg"%s.fuel_kg
 	labels.Detail0.text = Glass.motion_text(s.right_mps) + " m/s"
 	labels.Detail1.text = Glass.motion_text(s.up_mps) + " m/s"
-	labels.Detail2.text = "Roll  %+.2f°"%s.roll_deg
+	labels.Detail2.text = "Collar roll  %+.2f°"%s.roll_deg
+	var tilt_name: String = "Axis tilt, " + labels.Value2.text
+	var roll_name := "Collar roll, %+.2f°"%s.roll_deg
+	if labels.Value2.accessibility_name != tilt_name:
+		labels.Value2.accessibility_name = tilt_name
+	if labels.Detail2.accessibility_name != roll_name:
+		labels.Detail2.accessibility_name = roll_name
 	labels.Detail3.text = "No braking" if s.brake_distance_m==null else "Stop  "+Glass.length_text(s.brake_distance_m)
 	labels.Detail4.text = "%.3f kg used"%s.used_kg
 	labels.Hands.text = "Hold arrows or keys to steer." if panel.running else "Click to set inputs for the next step."
