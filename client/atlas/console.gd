@@ -277,9 +277,7 @@ func events() -> void:
 	_event.clear()
 	_event.add_item("Inspect event   /   %d" % atlas.marks.size())
 	for mark in atlas.marks:
-		var copy: String = mark.get("title", Ink.CAPTIONS.get(mark.kind, mark.kind))
-		if mark.has("burn_index") and not mark.has("title") and forecast.burns.size() > 1:
-			copy += " %d" % (mark.burn_index + 1)
+		var copy := Ink.event_caption(mark, forecast.burns.size())
 		if mark.get("destination", ""):
 			copy += "  " + mark.destination.capitalize()
 		_event.add_item("%s   ·   %s" % [copy, Titles.delay(mark.time_s)])
