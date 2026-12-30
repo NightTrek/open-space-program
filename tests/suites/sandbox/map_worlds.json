@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "map_worlds",
-      "checks": 125
+      "checks": 151
     }
   ],
   "rendered": [
@@ -13,6 +13,12 @@
     "PROGRAM.worlds.orra.outside.ink",
     "PROGRAM.worlds.orra.back.ink",
     "PROGRAM.worlds.orra.large.ink",
+    "PROGRAM.worlds.height.now.strip",
+    "PROGRAM.worlds.height.now.panel",
+    "PROGRAM.worlds.height.pinned.strip",
+    "PROGRAM.worlds.height.pinned.panel",
+    "PROGRAM.worlds.height.later.strip",
+    "PROGRAM.worlds.height.later.panel",
     "PROGRAM.worlds.star.near.ink",
     "PROGRAM.worlds.star.edge.ink",
     "PROGRAM.worlds.star.outside.ink",
@@ -25,6 +31,9 @@
     "PROGRAM.render.map_worlds_system": "map_worlds_system.png",
     "PROGRAM.render.map_worlds_fit": "map_worlds_fit.png",
     "PROGRAM.render.map_worlds_turn": "map_worlds_turn.png",
-    "PROGRAM.render.map_worlds_skein": "map_worlds_skein.png"
+    "PROGRAM.render.map_worlds_skein": "map_worlds_skein.png",
+    "PROGRAM.render.map_worlds_now": "map_worlds_now.png",
+    "PROGRAM.render.map_worlds_pinned": "map_worlds_pinned.png",
+    "PROGRAM.render.map_worlds_later": "map_worlds_later.png"
   }
 }

@@ -4,12 +4,13 @@ extends "res://tests/sandbox/orbit_overview.gd"
 const System = preload("res://core/astrodynamics/system.gd")
 
 
-func _wheel(steps: int, at := Vector2.INF, left_held := false) -> void:
+func _wheel(steps: int, at := Vector2.INF, left_held := false, shift := false) -> void:
 	var p: Vector2 = view.plot_rect.get_center() if at == Vector2.INF else at
 	for i in absi(steps):
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_WHEEL_DOWN if steps < 0 else MOUSE_BUTTON_WHEEL_UP
 		event.position = p
+		event.shift_pressed = shift
 		event.button_mask = MOUSE_BUTTON_MASK_LEFT if left_held else 0
 		for held in [true, false]:
 			event.pressed = held
@@ -470,6 +471,154 @@ func _scale_hit(tag: String, primary: String) -> void:
 	check(tag + ".scale.passive", not deck.busy() and deck.rate == 0.0 and app.session.snapshot() == before, true)
 
 
+# Render the expected word into a transparent mask. Check both the
+# strokes and the gaps so another number with similar width cannot pass.
+func _legible(frame: Image, text: String, origin: Vector2, width: int, points: int) -> bool:
+	var font := ThemeDB.fallback_font
+	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > width:
+		return false
+	var area := Rect2i(Vector2i(origin) - Vector2i(0, 18), Vector2i(width, 24))
+	if not Rect2i(Vector2i.ZERO, frame.get_size()).encloses(area):
+		return false
+	var layer := SubViewport.new()
+	layer.size = area.size
+	layer.transparent_bg = true
+	layer.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var ink := Control.new()
+	ink.size = area.size
+	ink.draw.connect(func(): ink.draw_string(font, Vector2(0, 18), text, HORIZONTAL_ALIGNMENT_LEFT, width, points))
+	layer.add_child(ink)
+	root.add_child(layer)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var mask := layer.get_texture().get_image()
+	layer.free()
+	var strokes := 0
+	for y in area.size.y:
+		for x in area.size.x:
+			var alpha := mask.get_pixel(x, y).a
+			var bright := frame.get_pixelv(area.position + Vector2i(x, y)).get_luminance() > 0.5
+			if alpha >= 0.9:
+				if not bright:
+					return false
+				strokes += 1
+			elif alpha == 0.0 and bright:
+				return false
+	return strokes > 20
+
+
+func _stellar_hover(id: String, mode: String, sample: String, event: String) -> void:
+	var tag := "worlds.height." + mode
+	var events = view.get_node("Events")
+	var scale: Button = view.get_node("Worlds/Scale")
+	var face := scale.get_global_rect()
+	var button: Button = events.get_node(id)
+	await _point(button.get_global_rect().get_center())
+	var title := "Apoapsis" if id == "AP" else "Periapsis"
+	var delay := "+%.2f d" % (chart.markers[id].time_s / 86400.0)
+	check(tag + ".hover", root.gui_get_hovered_control() == button and button.is_hovered() and button.accessibility_name == title, true)
+	check(tag + ".detail", button.accessibility_description, delay + " from now. Centre altitude " + event + ". Pin this forecast event")
+	check(tag + ".live", app.get_node(TOP + "Height").text, "19.995 Gm")
+	var text := title + "    " + delay + "    ·    " + event
+	var width := ceili(ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
+	var box: Rect2 = events._reading_rect(width + 32)
+	if mode != "later":
+		# A fractional baseline can disappear in the integer image crop.
+		check(tag + ".baseline", box, Rect2(1280 - width - 32 - 14, 541, width + 32, 38))
+	var panel := Rect2(events.global_position + box.position, box.size)
+	check(tag + ".room", box.has_area() and events.get_global_rect().encloses(panel)
+		and scale.is_visible_in_tree() and scale.get_global_rect() == face and not face.grow(6).intersects(panel), true)
+	if DisplayServer.get_name() == "headless":
+		return
+	await capture("map_worlds_" + mode)
+	var frame := root.get_texture().get_image()
+	check(tag + ".strip", await _legible(frame, sample, Vector2(236, 783), 156, 19), true)
+	var at: Vector2 = events.global_position + box.position + Vector2(16, 25)
+	check(tag + ".panel", box.has_area() and await _legible(frame, text, at, width, 16), true)
+
+
+# Exercise the event description across unit boundaries. Only the
+# throwaway marker is synthetic. Restore the real forecast before input.
+func _height_units() -> void:
+	var events = view.get_node("Events")
+	var mark: Button = events.get_node("AP")
+	var original: Dictionary = chart.markers
+	var description := mark.accessibility_description
+	var readings := []
+	for metres: float in [-1234.0, 999990000.0, 1.0e9, 1234560000.0, 1234570000.0, -9999990000.0, -1.0e10]:
+		chart.markers = original.duplicate(true)
+		chart.markers.AP.altitude_m = metres
+		events._refresh()
+		readings.append(mark.accessibility_description.get_slice("Centre altitude ", 1).get_slice(". Pin", 0))
+	chart.markers = original
+	events._refresh()
+	check("worlds.height.units", readings, ["-1.23 km", "999.99 Mm", "1 Gm", "1.23456 Gm", "1.23457 Gm", "-9.99999 Gm", "-10.000 Gm"])
+	check("worlds.height.undisturbed", mark.accessibility_description == description and is_same(chart.markers, original), true)
+
+
+func _stellar_readings() -> void:
+	var before: Dictionary = app.session.snapshot().duplicate(true)
+	var camera := _camera()
+	var ap: Dictionary = chart.coast.events.AP
+	var pe: Dictionary = chart.coast.events.PE
+	var sample: Dictionary = chart.coast.at(chart.end_s * 0.25)
+	check("worlds.height.orbit", [chart.coast.initial.altitude_m, sample.altitude_m, ap.altitude_m, pe.altitude_m].map(
+		func(m): return "%.3f Gm" % (m / 1.0e9)), ["19.995 Gm", "24.988 Gm", "26.884 Gm", "19.681 Gm"])
+	check("worlds.height.now", chart.probe.is_empty() and not chart.pinned, true)
+	_height_units()
+	await _stellar_hover("AP", "now", "19.995 Gm", "26.884 Gm")
+	var ruler: Rect2 = view.get_node("Ruler").get_global_rect()
+	var at := ruler.get_center() - Vector2(ruler.size.x * 0.25, 0)
+	await _point(at)
+	check("worlds.height.preview", not chart.pinned and chart.probe == sample, true)
+	await _mouse(at, true)
+	await _mouse(at, false)
+	await _stellar_hover("PE", "pinned", "24.988 Gm", "19.681 Gm")
+	check("worlds.height.pin", chart.pinned and chart.probe == sample, true)
+	await click(WIDE + "Clear")
+	await _point(Vector2(10, 748))
+	check("worlds.height.return", _camera() == camera and chart.probe.is_empty() and deck.rate == 0.0
+		and not deck.busy() and app.session.snapshot() == before, true)
+
+
+# Inspect the 47th pass. The right edge is busy and the delay is
+# long enough that the reading no longer fits beside the top strip.
+func _later_pass() -> void:
+	var before: Dictionary = app.session.snapshot().duplicate(true)
+	var camera := _camera()
+	await click(WIDE + "Help")
+	var ruler: Rect2 = view.get_node("Ruler").get_global_rect()
+	var at := ruler.get_center()
+	await _point(at)
+	await _wheel(21, at, false, true)
+	var fraction: float = 46.25 * chart.coast.period_s / chart.end_s
+	at.x = roundf(ruler.position.x + ruler.size.x * fraction)
+	await _point(at)
+	await _mouse(at, true)
+	await _mouse(at, false)
+	var pinned: Dictionary = chart.probe.duplicate(true)
+	check("worlds.height.lap", chart.pinned and chart.pass_index == 46 and not pinned.is_empty()
+		and chart.markers.has("AP") and view.get_node("Help").text == "Done", true)
+	var delta := Vector2(255, 0)
+	at = view.plot_rect.position + Vector2(250, 200)
+	await _point(at)
+	await _mouse(at, true)
+	await _move(at + delta, delta)
+	await _mouse(at + delta, false)
+	check("worlds.height.pan", (chart._pan * view._factor).distance_to(delta) < 1.0
+		and chart._drag == MOUSE_BUTTON_NONE and chart.pass_index == 46, true)
+	var ap: Dictionary = chart.markers.AP
+	check("worlds.height.delay", "+%.2f d" % (ap.time_s / 86400.0), "+9632.67 d")
+	await _stellar_hover("AP", "later", "%.3f Gm" % (pinned.altitude_m / 1.0e9), "26.884 Gm")
+	check("worlds.height.solved", chart.pinned and chart.probe == pinned and chart.markers.AP == ap, true)
+	await click(WIDE + "Fit")
+	await click(WIDE + "Help")
+	await _point(Vector2(10, 748))
+	check("worlds.height.restored", _camera() == camera and chart.probe.is_empty() and deck.rate == 0.0
+		and not deck.busy() and app.session.snapshot() == before and chart.end_s == chart.coast.period_s
+		and chart.pass_index == 0 and view.get_node("Help").text == "Help", true)
+
+
 func _distant(primary: String) -> void:
 	var tag := "worlds." + primary
 	check(tag + ".start", change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene")), OK)
@@ -502,6 +651,9 @@ func _distant(primary: String) -> void:
 	await press(KEY_M)
 	var layer = view.get_node("Worlds")
 	var scale: Button = layer.get_node("Scale")
+	if primary == "star":
+		await _stellar_readings()
+		await _later_pass()
 	if primary == "orra":
 		await _wheel(-12)
 		await click(WIDE + "Worlds/Scale")
