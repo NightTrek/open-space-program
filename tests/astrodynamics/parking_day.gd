@@ -23,6 +23,7 @@ func run() -> void:
 	match OS.get_cmdline_user_args()[0]:
 		"parking_find": await _compare()
 		"parking_depart": await _escape()
+		"parking_hover": await _parking_hover()
 		"parking_live":
 			await _course_correction()
 			if not failed:
@@ -150,11 +151,7 @@ func _after_correction() -> void:
 	var before: Dictionary = app.session.snapshot().duplicate(true)
 	if not await _chart("name"):
 		return
-	var commands := []
-	atlas.advance.connect(func(_delay): commands.append("advance"))
-	atlas.play_requested.connect(func(_play): commands.append("play"))
-	atlas.plan_requested.connect(func(_epoch, _peer): commands.append("plan"))
-	atlas.proposal_requested.connect(func(_offer): commands.append("review"))
+	var commands := _track_commands()
 	if not await _target_orra():
 		return
 	await click(PANEL + "System")
@@ -312,22 +309,220 @@ func _pick_name(box: Rect2) -> bool:
 	if not box.has_area():
 		return false
 	var at := box.get_center().round()
-	var motion := InputEventMouseMotion.new()
-	motion.position = atlas.plot.global_position + at
-	motion.global_position = motion.position
-	root.push_input(motion, true)
-	await process_frame
-	await process_frame
+	await _plot_pointer(at)
 	if root.gui_get_hovered_control() != atlas.plot or _badge("orra") != box or not is_same(atlas.plot._ink.pick(at, false), "orra") \
 			or atlas.console.section != "Orbit":
 		return false
 	for down in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.position = motion.position
-		event.global_position = motion.position
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
-		event.pressed = down
-		root.push_input(event, true)
-		await process_frame
+		await _plot_pointer(at, MOUSE_BUTTON_LEFT, down, 1)
 	return atlas.console.section == "Target"
+
+
+func _track_commands() -> Array:
+	var commands := []
+	atlas.advance.connect(func(_delay): commands.append("advance"))
+	atlas.play_requested.connect(func(_play): commands.append("play"))
+	atlas.plan_requested.connect(func(_epoch, _peer): commands.append("plan"))
+	atlas.proposal_requested.connect(func(_offer): commands.append("review"))
+	return commands
+
+
+# Reopen the same departure in a new process. Leave it intact for parking_live.
+func _parking_hover() -> void:
+	var inputs := [app.slot, app.slot + ".workshop", CRUISE]
+	var saved := inputs.map(func(path): return FileAccess.get_sha256(path))
+	if not await _restore("hover"):
+		return
+	var ship = line.active()
+	var before: Dictionary = app.session.snapshot().duplicate(true)
+	var orders: Dictionary = line.burns().snapshot().duplicate(true)
+	check("hover.departure", ship.state.name == "Spire" and line.clock_s == ceilf(_numbers().escape + 3600.0)
+		and line.control_owner() == "burn" and orders.nodes.size() == 2, true)
+	if not await _chart("hover"):
+		return
+	var commands := _track_commands()
+	if not await _target_orra():
+		return
+	await click(PANEL + "Target")
+	var plot = atlas.plot
+	var clear := Vector2(106, 88)
+	var scale := await _hover_pose(clear)
+	var context := _hover_context()
+	check("hover.view", atlas.primary == "star" and atlas.focus_id == "star" and atlas.frame_mode == "system"
+		and plot._ink._overview and not plot._ink._distant and plot.burn_label == "Schedule"
+		and plot.project(System.F.ZERO) == plot.size * 0.5 and absf(plot.scale_px / scale * 1.22 * 1.22 - 1.0) < 1e-10
+		and plot._nearest(clear) < 0.0 and _hover_state("orra", 0.0, false), true)
+
+	# Exiting the name onto the exposed path must still preview the route.
+	var box := _badge("vela")
+	await _zoom_over_name(box)
+	await click(PANEL + "Now")
+	await _hover_pose(clear)
+	check("hover.reset", _hover_state("orra", 0.0, false) and _hover_context() == context
+		and _badge("vela") == box, true)
+
+	# The route crosses the lower edge of Vela's name. Aim just outside it.
+	var point := box.end.round() + Vector2(-7, 2)
+	check("hover.edge", box.has_area() and not box.has_point(point) and box.grow(2.5).has_point(point)
+		and plot._ink.pick(point) == null and not plot._ink._labels.any(func(r): return r.has_point(point))
+		and not atlas.marks.any(func(m): return plot.project(m.position_m).distance_to(point) < 12.0), true)
+	var delay: float = plot._nearest(point)
+	await _plot_pointer(box.get_center().round())
+	await _plot_pointer(point)
+	check("hover.path", delay > 0.0 and plot._ink.pick(point) == null and root.gui_get_hovered_control() == plot
+		and _hover_state("orra", delay, false), true)
+	await _plot_pointer(clear)
+	check("hover.clear", _hover_state("orra", 0.0, false) and _badge("vela") == box, true)
+	await _plot_pointer(point)
+	for down in [true, false]:
+		await _plot_pointer(point, MOUSE_BUTTON_LEFT, down)
+	check("hover.path_pin", _hover_state("orra", delay, true) and _hover_context() == context, true)
+	await click(PANEL + "Now")
+	await _choose_vela("hover.now", 0.0, false, context)
+
+	for mode in ["preview", "pin"]:
+		var tag: String = "hover." + mode
+		await click(PANEL + "Now")
+		var picker: OptionButton = app.get_node(PANEL + "Destination")
+		await click(PANEL + "Destination")
+		var menu := picker.get_popup()
+		var opened := menu.visible
+		if opened:
+			for i in menu.item_count:
+				var index := menu.get_focused_item()
+				if index >= 0 and is_same(picker.get_item_metadata(index), "orra"):
+					break
+				await press(KEY_DOWN)
+			await press(KEY_ENTER)
+		var marks: Array = atlas.marks.filter(func(m): return m.kind == "BURN" and m.burn_index == 0)
+		var aim: Vector2 = plot.project(marks[0].position_m).round() if marks.size() == 1 else clear
+		var eta: float = marks[0].time_s if marks.size() == 1 else -1.0
+		check(tag + ".correction", opened and not menu.visible and _hover_state("orra", 0.0, false) and eta > 0.0
+			and absf(atlas.coast.elapsed_s + eta - _numbers().correction) < 1e-5
+			and plot._ink.diamond_time(aim) == eta and plot._ink.pick(aim, false) == null, true)
+		await _plot_pointer(aim)
+		check(tag + ".seed", root.gui_get_hovered_control() == plot and _hover_state("orra", eta, false), true)
+		if mode == "pin" and eta > 0.0:
+			for down in [true, false]:
+				await _plot_pointer(aim, MOUSE_BUTTON_LEFT, down)
+		await _choose_vela(tag, eta, mode == "pin", context)
+
+	await click(PANEL + "Now")
+	check("hover.passive", deck.pages.current == atlas and _hover_state("vela", 0.0, false)
+		and _hover_context() == context and commands.is_empty()
+		and app.session.line == line and atlas.ship == ship and line.active() == ship and line.control_owner() == "burn"
+		and atlas.clock_s == line.clock_s and app.session.snapshot() == before and line.burns().snapshot() == orders
+		and deck.rate == 0.0 and not deck.busy(), true)
+	check("hover.inputs", not saved.has("") and inputs.map(func(path): return FileAccess.get_sha256(path)) == saved, true)
+
+
+func _hover_pose(clear: Vector2) -> float:
+	for id in ["System", "ViewPlane"]:
+		await click(PANEL + id)
+	var plot = atlas.plot
+	var scale: float = plot.scale_px
+	for tick in 2:
+		for down in [true, false]:
+			await _plot_pointer(plot.size * 0.5, MOUSE_BUTTON_WHEEL_DOWN, down)
+	await _plot_pointer(clear)
+	return scale
+
+
+# Zoom five steps about a point that places the correction diamond
+# under the old Vela label. Move there before the first new draw.
+func _zoom_over_name(box: Rect2) -> void:
+	var plot = atlas.plot
+	var pivot := Vector2(506, 55)
+	var aim := box.get_center().round()
+	await _plot_pointer(pivot)
+	var named := is_same(plot._ink.pick(aim, false), "vela")
+	var drawn := []
+	plot._ink.draw.connect(func(): drawn.append(true), CONNECT_ONE_SHOT)
+	for down in [true, false]:
+		await _plot_pointer(pivot, MOUSE_BUTTON_WHEEL_DOWN, down, 0, 5.0)
+	var correction: float = plot._ink.diamond_time(aim)
+	check("hover.zoom", named and _hover_state("orra", 0.0, false) and correction > 0.0
+		and absf(atlas.coast.elapsed_s + correction - _numbers().correction) < 1e-5, true)
+	await _plot_pointer(aim, MOUSE_BUTTON_NONE, false, 0)
+	check("hover.fresh", drawn.is_empty() and _hover_state("orra", correction, false), true)
+	await process_frame
+	await process_frame
+	check("hover.redrawn", drawn == [true] and plot._ink.pick(aim, false) == null
+		and plot._ink.diamond_time(aim) == correction and _hover_state("orra", correction, false), true)
+
+
+func _hover_context() -> Array:
+	var plot = atlas.plot
+	return [plot.basis, plot.scale_px, plot.project(System.F.ZERO), atlas.focus_id, atlas.frame_mode,
+		atlas.span_s, atlas.end_s, line.clock_s, atlas.clock_s, line.active(), line.control_owner()]
+
+
+func _plot_pointer(p: Vector2, button := MOUSE_BUTTON_NONE, down := false, frames := 2, factor := 1.0) -> void:
+	var event: InputEventMouse = InputEventMouseMotion.new()
+	if button != MOUSE_BUTTON_NONE:
+		var edge := InputEventMouseButton.new()
+		edge.button_index = button
+		edge.pressed = down
+		edge.factor = factor
+		edge.button_mask = MOUSE_BUTTON_MASK_LEFT if down and button == MOUSE_BUTTON_LEFT else 0
+		event = edge
+	event.position = atlas.plot.global_position + p
+	event.global_position = event.position
+	root.push_input(event, true)
+	for i in frames:
+		await process_frame
+
+
+func _hover_state(id: String, eta: float, locked: bool) -> bool:
+	const Titles = preload("res://client/projection/legend.gd")
+	var picker: OptionButton = app.get_node(PANEL + "Destination")
+	var time: LineEdit = app.get_node(PANEL + "Time")
+	var readout: Label = app.get_node(PANEL + "Inspection")
+	var mode := "PIN" if locked else ("PREVIEW" if eta > 0.0 else "NOW")
+	return atlas.console.section == "Target" and atlas.selects_body(id) and picker.is_visible_in_tree() \
+		and picker.selected >= 0 and is_same(picker.get_item_metadata(picker.selected), id) \
+		and atlas.cursor_s == eta and atlas.pinned == locked and time.is_visible_in_tree() and time.text == String.num(eta, 4) \
+		and readout.is_visible_in_tree() and readout.text == mode + "    " + Titles.delay(eta)
+
+
+func _choose_vela(tag: String, eta: float, locked: bool, context: Array) -> void:
+	var plot = atlas.plot
+	var box := _badge("vela")
+	var p := box.get_center().round()
+	var at: Vector2 = plot.project(System.state("vela", atlas.coast.world_s + eta, "star").position_m)
+	var word := ThemeDB.fallback_font.get_string_size("Vela", HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+	var owns := func(): return _badge("vela") == box and box.has_point(p) and is_same(plot._ink.pick(p, false), "vela")
+	check(tag + ".aim", owns.call() and box.size == Vector2(word.x + 17, 23)
+		and _hover_state("orra", eta, locked) and maxf(0.0, plot._nearest(p)) != eta
+		and plot._ink._leaders.any(func(link): return link[0] == at and box.grow(0.5).has_point(link[1])), true)
+	# Never re-aim after hover. A moving caption leaves the same pixel over the route.
+	await _plot_pointer(p)
+	check(tag + ".motion", root.gui_get_hovered_control() == plot and not plot._pressed and owns.call()
+		and _hover_state("orra", eta, locked) and _hover_context() == context, true)
+	if tag == "hover.now":
+		await _vela_frame("vela_hover", box, false)
+	if box.has_area():
+		await _plot_pointer(p, MOUSE_BUTTON_LEFT, true)
+	check(tag + ".down", plot._pressed == MOUSE_BUTTON_LEFT and plot._start == p and not plot._moved
+		and owns.call() and _hover_state("orra", eta, locked) and _hover_context() == context, true)
+	if box.has_area():
+		await _plot_pointer(p, MOUSE_BUTTON_LEFT, false)
+	check(tag + ".up", not plot._pressed and _hover_state("vela", eta, locked) and _hover_context() == context, true)
+	if tag == "hover.now":
+		await _vela_frame("vela_target", _badge("vela"), true)
+
+
+# Look inside both halves of the lettering, clear of the border and leader.
+func _vela_frame(tag: String, box: Rect2, selected: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	await inspect(tag)
+	var image := root.get_texture().get_image()
+	var origin: Vector2 = atlas.plot.global_position + box.position
+	var strokes := [0, 0]
+	for y in range(ceili(origin.y + 4), floori(origin.y + 18)):
+		for x in range(ceili(origin.x + 7), floori(origin.x + box.size.x - 7)):
+			var pixel := image.get_pixel(x, y)
+			if pixel.get_luminance() > 0.45 and (pixel.r > pixel.b if selected else pixel.b > pixel.r):
+				strokes[int(x >= origin.x + box.size.x * 0.5)] += 1
+	check("hover." + tag + ".ink", image.get_size() == Vector2i(1280, 800) and strokes[0] >= 4 and strokes[1] >= 4, true)

@@ -247,6 +247,157 @@ func _moving_moon(tag: String) -> void:
 		and before == [actor.snapshot(), peer.snapshot(), queue.snapshot()], true)
 
 
+func _stellar_peer(p: Array) -> Craft:
+	var library := Library.new()
+	library.example("dart")
+	var env := Atlas.System.environment("star")
+	var radius := F.norm(p)
+	var n := sqrt(env.mu / radius) / radius
+	var peer := Craft.new()
+	if not peer.configure(library.bench.resolved(), {"environment": env, "position_m": p,
+			"velocity_mps": [0.0, n * p[2], -n * p[1]]}):
+		return null
+	peer.stage()
+	return peer
+
+
+# In All worlds the first numbered label would extend into Flight 42.
+# Observe the unoccupied slot before introducing the other flight.
+func _burn_beside_peer() -> void:
+	var actor := vehicle(3000000.0, 0.0)
+	var peer := _stellar_peer([0.0, 1.651e10, -1.066e10])
+	check("stellar.peer", peer != null, true)
+	if not peer:
+		return
+	var queue := Queue.new()
+	var nodes := []
+	for epoch in [40.0, 80.0, 120.0, 160.0, 200.0, 240.0, 280.0, 320.0, 1666.0, 4998.0]:
+		nodes.push_front({"epoch_s": epoch, "forward_mps": 0.1, "outward_mps": 0.0, "normal_mps": 0.0})
+	check("stellar.draft", queue.command(actor, "replace", {"nodes": nodes}) and not queue.active(), true)
+	var before := [actor.snapshot(), peer.snapshot(), queue.snapshot()]
+	atlas.present(actor, [], 0.0, queue, false)
+	await _settle()
+	await click("Orbit")
+	await type_number("Span", "5400")
+	await click("System")
+	await click("ViewPlane")
+	await click("Now")
+	await _settle()
+	var plot = atlas.plot
+	var ink = plot._ink
+	var first := func(m): return m.kind == "BURN" and m.get("burn_index") == 0
+	var index: int = atlas.marks.find_custom(first)
+	var solo := _caption(atlas.marks[index]) if index >= 0 else Rect2()
+	var font := ThemeDB.fallback_font
+	var width := font.get_string_size("Burn 1", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 17
+	var bare := font.get_string_size("Burn", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 17
+	check("stellar.solo", solo.size == Vector2(width, 23) and width > bare and atlas.peers.is_empty(), true)
+	# Measure the overlap with the required width even on the bare-label control.
+	var numbered := Rect2(solo.position, Vector2(width, 23))
+	var conflict := Vector2(roundf(numbered.end.x - 1), roundf(numbered.get_center().y))
+	atlas.present(actor, [peer], 0.0, queue, false, {actor: 23, peer: 42})
+	await _settle()
+	index = atlas.marks.find_custom(first)
+	var mark: Dictionary = atlas.marks[index] if index >= 0 else {}
+	var menu: OptionButton = atlas.console.get_node("Events")
+	check("stellar.start", ink._overview and not ink._distant and atlas.focus_id == "star" and atlas.span_s == 5400.0 \
+		and atlas.frame_mode == "system" and plot.burn_label == "Schedule" and atlas.solution.is_empty() \
+		and atlas.selects_body("skein") and atlas.console.section == "Orbit" and not atlas.pinned and atlas.cursor_s == 0.0 \
+		and atlas.prediction().burns.size() == nodes.size() and mark.get("time_s") == 40.0 and index >= 0 \
+		and index + 1 < menu.item_count and menu.get_item_text(index + 1).begins_with("Burn 1   ·   "), true)
+	var square := Rect2(plot.project(peer.state.position_m) - Vector2(8, 8), Vector2(16, 16))
+	check("stellar.conflict", ink._hits.any(func(h): return is_same(h.key, 0) and h.rect.is_equal_approx(square)) \
+		and square.has_point(conflict) and numbered.has_point(conflict) \
+		and not Rect2(solo.position, Vector2(bare, 23)).intersects(square), true)
+	var seen := []
+	var usable := []
+	for hit in ink._hits:
+		if hit.key is Dictionary and hit.key.kind == "BURN":
+			seen.append(hit.key.burn_index + 1)
+			if not square.intersects(hit.rect) and _caption(hit.key) == hit.rect:
+				usable.append(hit.key.burn_index + 1)
+	check("stellar.visible", usable, seen)
+	# Report omitted ordinals separately from a badge whose centre is blocked.
+	var omitted := []
+	for m in atlas.marks:
+		if m.kind == "BURN" and not _caption(m).has_area():
+			omitted.append(m.burn_index + 1)
+	check("stellar.omitted", [seen, omitted], [range(1, nodes.size() + 1), []])
+	var box := _caption(mark)
+	var right: bool = not mark.is_empty() and box.get_center().x > plot.project(mark.position_m).x
+	var edge := Vector2(box.end.x - 1 if right else box.position.x + 1, box.get_center().y).round()
+	check("stellar.edge", box.size == Vector2(width, 23) and seen.has(1) and seen.size() >= 2 \
+		and box.has_point(edge) and is_same(ink.pick(edge, false), mark), true)
+	if not box.has_area():
+		return
+	move(plot.global_position + edge)
+	await _settle()
+	await _release("stellar.burn", plot.global_position + edge)
+	check("stellar.pin", atlas.pinned and atlas.cursor_s == 40.0 \
+		and atlas.selects_body("skein") and atlas.console.section == "Orbit", true)
+	# A misrouted edge may already have selected Flight 42. Start fresh.
+	atlas.choose_target("skein")
+	await click("Orbit")
+	await click("Now")
+	await _settle()
+	move(plot.global_position + conflict)
+	await _settle()
+	check("stellar.square", not atlas.pinned and atlas.cursor_s == 0.0 and is_same(ink.pick(conflict, false), 0) \
+		and not ink._labels.any(func(rect): return rect.has_point(conflict)), true)
+	await _release("stellar.flight", plot.global_position + conflict)
+	check("stellar.target", atlas.target_peer() == peer and atlas.console.section == "Target" and not atlas.pinned, true)
+	check("stellar.unchanged", before == [actor.snapshot(), peer.snapshot(), queue.snapshot()] and not queue.active() \
+		and atlas.ship == actor and atlas.clock_s == 0.0 and not atlas.running and not atlas.working() and receipts.is_empty(), true)
+
+
+# Flight 42's ordinary name clears Flight 41's square by one pixel.
+# Moving that name down a row can steal a click on Flight 43.
+func _peer_squares() -> void:
+	var actor := vehicle(3000000.0, 0.0)
+	var queue := Queue.new()
+	atlas.present(actor, [], 0.0, queue, false)
+	await _settle()
+	for id in ["Orbit", "System", "ViewPlane", "Now"]:
+		await click(id)
+	var plot = atlas.plot
+	var points := [Vector2(656, 163), Vector2(650, 190), Vector2(685, 217)]
+	var peers := []
+	var ids := {actor: 23}
+	for point: Vector2 in points:
+		# In Plane the screen axes are -Z and -Y. Start real circular orbits.
+		var d: Vector2 = plot.project(F.ZERO) - point
+		var peer := _stellar_peer([0.0, d.y / plot.scale_px, d.x / plot.scale_px])
+		if not peer:
+			break
+		ids[peer] = 41 + peers.size()
+		peers.append(peer)
+	check("formation.orbits", peers.size(), 3)
+	if peers.size() != 3:
+		return
+	var state := func(): return [actor.snapshot(), queue.snapshot(), peers.map(func(other): return other.snapshot())]
+	var before: Array = state.call()
+	atlas.present(actor, peers, 0.0, queue, false, ids)
+	await _settle()
+	var ink = plot._ink
+	var at: Vector2 = points[2]
+	var square := Rect2(at - Vector2(8, 8), Vector2(16, 16))
+	move(plot.global_position + at)
+	await _settle()
+	check("formation.view", ink._overview and not ink._distant and atlas.frame_mode == "system" \
+		and atlas.selects_body("skein") and atlas.console.section == "Orbit" and plot.burn_label.is_empty() \
+		and peers.map(func(other): return plot.project(other.state.position_m)) == points, true)
+	check("formation.names", _caption(0).has_area() and _caption(1).has_area() and _caption(2).has_area(), true)
+	check("formation.clear", ink._hits.any(func(h): return is_same(h.key, 2) and h.rect == square) \
+		and not ink._labels.any(func(rect): return rect.intersects(square)), true)
+	check("formation.owner", ink.pick(at, false), 2)
+	await _release("formation", plot.global_position + at)
+	check("formation.target", atlas.target_peer() == peers[2] and atlas.console.section == "Target" \
+		and atlas.console.get_node("Destination").text == "Flight 43   /   Dart", true)
+	check("formation.passive", state.call() == before and atlas.ship == actor and atlas.peers == peers \
+		and not queue.active() and not atlas.running and not atlas.working() and atlas.clock_s == 0.0 \
+		and not atlas.pinned and atlas.cursor_s == 0.0 and receipts.is_empty(), true)
+
+
 func _run() -> void:
 	if DisplayServer.get_name() != "headless":
 		root.size = root.content_scale_size
@@ -266,6 +417,8 @@ func _run() -> void:
 	check("occlusion.commands", receipts, [])
 	await _moving_moon("moon")
 	await _moving_moon("globe")
+	await _burn_beside_peer()
+	await _peer_squares()
 	atlas.queue_free()
 	await process_frame
 	print("DONE ", count)
