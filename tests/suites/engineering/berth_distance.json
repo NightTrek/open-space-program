@@ -1,0 +1,12 @@
+{
+  "suite": "berth_distance",
+  "script": "berth_distance.gd",
+  "phases": [
+    {"id": "berth_distance", "checks": 198}
+  ],
+  "screenshots": {
+    "DOCK_DAY.distance.render.berth_distance_ordinary": "berth_distance_ordinary.png",
+    "DOCK_DAY.distance.render.berth_distance_side": "berth_distance_side.png",
+    "DOCK_DAY.distance.render.berth_distance_axial": "berth_distance_axial.png"
+  }
+}

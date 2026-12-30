@@ -134,7 +134,10 @@ func _top(toggle: Callable) -> void:
 	_case($Top, Rect2(462, -9, 356, 64))
 	_case($Top, Rect2(469, 1, 342, 48), INK, Color("455463"))
 	_text($Top, "Datum", Rect2(473, 0, 182, 20), 12, SUB, "CENTRE ALTITUDE")
-	_text($Top, "Height", Rect2(473, 15, 182, 34), 24, MINT)
+	var height := _text($Top, "Height", Rect2(473, 15, 182, 34), 24, MINT)
+	height.mouse_filter = MOUSE_FILTER_PASS
+	height.child_entered_tree.connect(_height_child)
+	height.accessibility_description = "Height of the vehicle’s centre of mass above the world’s reference sphere."
 	_text($Top, "Vertical", Rect2(655, 0, 150, 20), 12, SUB, "CLIMB")
 	_text($Top, "Climb", Rect2(655, 15, 150, 33), 19, PAPER)
 	# Reserve a separate cutoff target to the left of Map. A pointer
@@ -205,6 +208,120 @@ func _map_help(map: bool) -> void:
 		frame.accessibility_description = frame.tooltip_text
 
 
+func _height_child(child: Node) -> void:
+	if child is PopupPanel and child.theme_type_variation == &"TooltipPanel":
+		child.visibility_changed.connect(_place_height_tip.bind(child), CONNECT_ONE_SHOT)
+		child.size_changed.connect(_place_height_tip.bind(child))
+
+
+# Keep the whole symbol clear, including its outline and any coincident
+# pin. Plot coordinates scale with the chart, then with the viewport.
+func _map_obstacles(boxes: Array[Rect2]) -> void:
+	var chart = _deck.chart
+	if not chart.visible or not chart.coast:
+		return
+	var view: Control = chart.get_node("OrbitalView")
+	var surface: Control = view.get_node("Plot")
+	var frame: Rect2 = chart.PLOT
+	var factor := surface.size.x / frame.size.x
+	var canvas := surface.get_global_transform_with_canvas()
+	for i in chart.traces.size():
+		var at: Vector2 = chart.project(chart.traces[i].coast.initial)
+		if frame.grow(-8.0).has_point(at):
+			var radius := 14.0 if i == 0 else 8.0
+			boxes.append(canvas * Rect2((at - frame.position) * factor, Vector2.ZERO).grow(radius * factor))
+	if not chart.probe.is_empty():
+		var pin: Vector2 = chart.project(chart.probe)
+		if frame.grow(-6.0).has_point(pin):
+			# At the edge the arrow can be clipped while the pin is
+			# still visible. A coincident pin circles the ship itself.
+			var ship: Vector2 = chart.project(chart.coast.initial)
+			var radius := 11.0
+			if pin.distance_to(ship) < 4.0:
+				pin = ship
+				radius = 17.0
+			boxes.append(canvas * Rect2((pin - frame.position) * factor, Vector2.ZERO).grow(radius * factor))
+	var events: Control = view.get_node("Events")
+	for button in view.find_children("*", "Button", true, false):
+		if button.is_visible_in_tree():
+			boxes.append(button.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, button.size).grow(4.0))
+			if button.get_parent() == events:
+				boxes.append(canvas * Rect2(button.point, Vector2.ZERO).grow(18.0))
+
+
+# Keep the shared readouts and any active flight messages visible. Embedded
+# popups use viewport units even when the desktop window is scaled.
+func _place_height_tip(tip: PopupPanel) -> void:
+	if not tip.visible or not tip.is_embedded():
+		return
+	var y := 64.0
+	for message in [$Notice, $Watch]:
+		if message.visible:
+			y = maxf(y, message.get_rect().end.y + 8.0)
+	var boxes: Array[Rect2] = []
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus:
+		boxes.append(focus.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, focus.size).grow(4.0))
+	_map_obstacles(boxes)
+	# Try both sides at the top. A long event can span both anchors,
+	# so move down only as far as the first clear row on either side.
+	var canvas := get_global_transform_with_canvas()
+	var right := Vector2i(canvas * Vector2(1268, y)) - Vector2i(tip.size.x, 0)
+	var left := Vector2i(canvas * Vector2(12, y))
+	var screen := get_viewport().get_visible_rect()
+	var best := Vector2i(0, ceili(screen.end.y))
+	for corner: Vector2i in [right, left]:
+		var at := corner
+		while at.y < best.y and screen.encloses(Rect2(at, tip.size)):
+			var top := at.y
+			for box in boxes:
+				if Rect2(at, tip.size).intersects(box):
+					at.y = ceili(box.end.y) + 4
+			if at.y == top:
+				best = at
+				break
+	if best != tip.position and screen.encloses(Rect2(best, tip.size)):
+		tip.position = best
+
+
+# Godot copies the tooltip when it opens. Update that copy in place so
+# a stationary pointer keeps showing the live metres without a new dwell.
+func _refresh_height_tip(label: Label) -> void:
+	for child in label.get_children():
+		if child is PopupPanel and child.visible and child.theme_type_variation == &"TooltipPanel":
+			var caption := child.get_child(0) as Label if child.get_child_count() == 1 else null
+			if caption and caption.theme_type_variation == &"TooltipLabel" and caption.text != label.tooltip_text:
+				caption.text = label.tooltip_text
+				child.reset_size()
+			_place_height_tip(child)
+
+
+# Keep metre precision available even when the compact display changes
+# scale. Both the exterior and the map show the live vehicle here.
+func _height(metres: float) -> void:
+	var label: Label = $Top/Height
+	var distance := absf(metres)
+	var exact := "%.1f m" % metres
+	if exact == "-0.0 m":
+		exact = "0.0 m"
+	if distance >= 1.0e13:
+		# Keep at least four significant digits beyond the Gm scale.
+		var power := floorf(log(distance) / log(10.0))
+		label.text = "%.3fe%.0f m" % [metres / pow(10.0, power), power]
+	elif distance >= 1.0e9:
+		label.text = "%.3f Gm" % (metres / 1.0e9)
+	elif distance >= 1.0e7:
+		label.text = "%.3f Mm" % (metres / 1.0e6)
+	elif distance >= 10000.0:
+		label.text = "%.2f km" % (metres / 1000.0)
+	else:
+		label.text = exact
+	var name_text := "Centre altitude, " + exact
+	if label.accessibility_name != name_text:
+		label.accessibility_name = name_text
+		label.tooltip_text = exact + "\n" + label.accessibility_description
+
+
 func present(message: Label) -> void:
 	var line = _deck.session.line
 	var craft = line.active()
@@ -236,7 +353,7 @@ func present(message: Label) -> void:
 	$Top/Phase.tooltip_text = $Top/Phase.text
 	$Top/Fleet.accessibility_name = "Flights, %s, %s, %s" % [vehicle, body, pilot]
 	$Top/Fleet.tooltip_text = vehicle + "   ·   " + body + "   ·   " + pilot + "\nPause to select a flight, inspect parts or dock."
-	$Top/Height.text = "%.2f km" % (s.altitude_m / 1000.0) if absf(s.altitude_m) >= 10000 else "%.1f m" % s.altitude_m
+	_height(s.altitude_m)
 	$Top/Climb.text = "%+.1f m/s" % s.vertical_mps
 	if message.visible:
 		if not $Notice.visible or $Notice.text != message.text:
@@ -247,6 +364,8 @@ func present(message: Label) -> void:
 	if $Watch.visible:
 		$Watch.text = _deck.get_node("Time/Hint").text
 		$Watch.position.y = 106 if $Notice.visible else 63
+	if $Top/Height.get_child_count() > 0:
+		_refresh_height_tip($Top/Height)
 	$Exterior/Rail.present(craft, $Exterior/Stage, locked)
 	$Top/Propulsion.visible = map
 	if map:
