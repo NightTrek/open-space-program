@@ -42,7 +42,6 @@ static func _orbit(path: Forecast) -> Dictionary:
 # rendezvous must still describe both impulses, including their ages.
 static func _capture(state: Dictionary, peer: Dictionary, nodes: Array, span: float, offer: Dictionary) -> float:
 	if not offer.get("ok", false) or not offer.has_all(["trials", "distance_m", "speed_mps"]) \
-			or offer.has("arrival_s") or offer.has("destination") or offer.has("firings") \
 			or not offer.get("nodes") is Array or offer.nodes.size() != 2 or nodes.size() != 2:
 		return -1.0
 	for i in nodes.size():
@@ -61,10 +60,11 @@ static func _capture(state: Dictionary, peer: Dictionary, nodes: Array, span: fl
 	var age: float = nodes.back().epoch_s
 	if span < age - state.elapsed_s:
 		return -1.0
-	# A longer preview of two flights already on the same grid needs
-	# no adjustment. Keep it identical to projecting the two nodes.
+	# At the same range clock, matching rates and pending fractions put
+	# both poses on the same grid even if the flights launched apart.
+	# A longer preview then uses the ordinary two-node path.
 	if span > age - state.tick / float(state.hz) and state.hz == peer.hz \
-			and state.tick == peer.tick and state.partial_tick == peer.partial_tick:
+			and state.partial_tick == peer.partial_tick:
 		return -1.0
 	return age
 
@@ -78,13 +78,20 @@ static func predict(craft, nodes: Array, span_s: float, steps: int, companion,
 	var clock: float = launch_epoch_s + craft.state.elapsed_s
 	var measured: bool = offer.get("finite", false) and offer.has("firings")
 	var capture := -1.0
-	if companion and not progress and not measured:
-		capture = _capture(craft.state, companion.state, nodes, span_s, offer)
-	if capture >= 0.0:
-		# The first point is the last solved tick. Include the capture
-		# without shortening a longer forecast.
-		span_s = maxf(span_s, capture - craft.state.tick / float(craft.state.hz))
-		if not path.build_transfer(craft.state, clock, span_s, nodes):
+	# A command outside the window must not change the current coast.
+	# Pair empty drafts and remaining impulses on that clock too.
+	# Measured and interplanetary offers retain their own paths.
+	var paired: bool = companion and not offer.has("firings") \
+		and not offer.has("arrival_s") and not offer.has("destination") \
+		and companion.state.has_all(["tick", "hz", "partial_tick", "elapsed_s"])
+	if paired:
+		if not progress:
+			capture = _capture(craft.state, companion.state, nodes, span_s, offer)
+		if capture >= 0.0:
+			# The first point is the last solved tick. Include the capture
+			# without shortening a longer forecast.
+			span_s = maxf(span_s, capture - craft.state.tick / float(craft.state.hz))
+		if not path.build_pair(craft.state, clock, span_s, nodes, capture >= 0.0, progress):
 			return G.reject(path.reason)
 		if path.burns.size() != nodes.size():
 			capture = -1.0 # Contact cut the coast short.
@@ -104,21 +111,27 @@ static func predict(craft, nodes: Array, span_s: float, steps: int, companion,
 	if companion:
 		# Either craft can have the older pose. Build through the same
 		# instant we will sample, even at different simulation rates.
-		if capture >= 0.0:
+		if paired:
 			var peer: Dictionary = companion.state
+			if not G.F.number(peer.partial_tick) or not G.F.number(peer.hz) or peer.hz <= 0.0:
+				return G.reject("Invalid solver phase.")
 			var pending: float = peer.partial_tick / peer.hz
 			offset = pending - path.pending_s
-			# Evaluate the command from its age, even when it is now
-			# inside the forecast. Shifting the rounded actor time can
-			# move this sample by a representable step.
-			if peer.elapsed_s == craft.state.elapsed_s:
-				peer_capture = capture - peer.tick / float(peer.hz)
-			else:
-				peer_capture = (capture - craft.state.elapsed_s) + pending
-			peer_span = maxf(peer_capture, span_s + offset)
-		if not target.build(companion.state, clock, maxf(0.0, peer_span)):
-			return G.reject(target.reason)
-		if capture < 0.0:
+			peer_span = maxf(span_s, path.end_s) + offset
+			if capture >= 0.0:
+				# Evaluate the command from its age, even when it is now
+				# inside the forecast. Shifting the rounded actor time can
+				# move this sample by a representable step.
+				if peer.elapsed_s == craft.state.elapsed_s:
+					peer_capture = capture - peer.tick / float(peer.hz)
+				else:
+					peer_capture = (capture - craft.state.elapsed_s) + pending
+				peer_span = maxf(peer_capture, peer_span)
+			if not target.build_pair(peer, clock, maxf(0.0, peer_span), [], false):
+				return G.reject(target.reason)
+		else:
+			if not target.build(companion.state, clock, span_s):
+				return G.reject(target.reason)
 			offset = path.world_s - target.world_s
 	var out := G.trace("Measured transfer" if measured else "Impulsive estimate")
 	out.measured = measured
@@ -126,7 +139,7 @@ static func predict(craft, nodes: Array, span_s: float, steps: int, companion,
 		var value := path.at(t, path.primary)
 		if not value:
 			return G.reject("No orbital solution at this time.")
-		if capture >= 0.0:
+		if paired:
 			# Re-adding the leg start can move the actor's time by one
 			# representable step. Both points came from this grid time.
 			value.time_s = t

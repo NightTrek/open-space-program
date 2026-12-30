@@ -59,10 +59,11 @@ func build(state: Dictionary, clock_s: float, span_s: float, nodes: Array = [], 
 	return _plan(state, clock_s, span_s, nodes, progress, [])
 
 
-## Keep the offered capture age even when summing the legs, or
-## adding an origin back to the duration, loses one representable step.
-func build_transfer(state: Dictionary, clock_s: float, span_s: float, nodes: Array) -> bool:
-	return _plan(state, clock_s, span_s, nodes, {}, [], true)
+## Give both tracks the same requested endpoint. Only a matching offer
+## can anchor an impulse to the commanded age inside that interval.
+func build_pair(state: Dictionary, clock_s: float, span_s: float, nodes: Array,
+		capture: bool, progress: Dictionary = {}) -> bool:
+	return _plan(state, clock_s, span_s, nodes, progress, [], true, capture)
 
 
 ## Rehearsed commands have a measured duration and do not create an
@@ -78,7 +79,7 @@ func rehearse(state: Dictionary, clock_s: float, span_s: float, offer: Dictionar
 
 
 func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progress: Dictionary, firings: Array,
-		transfer := false) -> bool:
+		paired := false, capture := false) -> bool:
 	_reset()
 	var c := Coast.new()
 	if not is_finite(clock_s + span_s) or span_s < 0.0:
@@ -129,9 +130,16 @@ func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progr
 		var trigger := INF
 		if index < nodes.size():
 			trigger = firings[index].front().epoch_s if firings else nodes[index].epoch_s
-		var terminal := transfer and index == nodes.size() - 1 and trigger - elapsed_s <= span_s
-		var upcoming := index < nodes.size() and (terminal or trigger <= elapsed_s + span_s)
-		var stop := maxf(end_s, trigger - elapsed_s) if upcoming else span_s
+		# Adding the span to a solved age may round up to a command
+		# whose delay is still one step outside the paired interval.
+		var delay := trigger - elapsed_s
+		var terminal := capture and index == nodes.size() - 1 and delay <= span_s
+		var upcoming := index < nodes.size() and (terminal or trigger <= elapsed_s + span_s) \
+			and (not paired or delay <= span_s)
+		# A manual command already inside the interval may be its exact
+		# endpoint, even if another command is scheduled later.
+		terminal = terminal or (paired and upcoming and delay == span_s)
+		var stop := maxf(end_s, delay) if upcoming else span_s
 		var extent := c.horizon(stop - end_s) if stop > end_s else 0.0
 		var transition := {}
 		if body != "local" and extent > 0.0:
@@ -139,9 +147,10 @@ func _plan(state: Dictionary, clock_s: float, span_s: float, nodes: Array, progr
 		if transition:
 			extent = transition.time_s
 		var start := end_s
-		# Summing the two coast durations can also move a reached
-		# endpoint. Never extend a clipped leg or a gravity transition.
-		if transfer and (terminal or not upcoming) and not transition and extent == stop - start:
+		# Preserve the requested endpoint when the whole interval
+		# was traversed, including an event at its very last instant.
+		# Earlier contact or gravity changes keep their physical time.
+		if paired and (terminal or not upcoming) and extent == stop - start:
 			end_s = stop
 		else:
 			end_s += extent
@@ -227,7 +236,12 @@ func _sample(leg: Dictionary, value: Dictionary, frame: String) -> Dictionary:
 	if not value:
 		return {}
 	var row := value.duplicate()
-	row.time_s += leg.start_s
+	# A paired coast can end at the requested instant even when
+	# adding its local duration back moves the event one step past it.
+	if row.time_s == leg.duration_s and not (leg.coast is Firing):
+		row.time_s = leg.finish_s
+	else:
+		row.time_s += leg.start_s
 	row.epoch_s = world_s + row.time_s
 	row.primary = leg.primary
 	row.frame = frame if frame else leg.primary

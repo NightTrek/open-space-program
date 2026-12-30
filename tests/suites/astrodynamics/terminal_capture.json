@@ -1,5 +1,5 @@
 {
   "suite": "terminal_capture",
   "script": "astrodynamics/terminal_capture.gd",
-  "phases": [{"id": "terminal_capture", "checks": 291}]
+  "phases": [{"id": "terminal_capture", "checks": 406}]
 }
