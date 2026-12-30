@@ -12,7 +12,7 @@
     },
     {
       "id": "parking_live",
-      "checks": 9
+      "checks": 25
     },
     {
       "id": "parking_arrive",
@@ -29,6 +29,12 @@
     "VOYAGE.parking_cruise_stellar.legible.0",
     "VOYAGE.parking_cruise_stellar.legible.1",
     "VOYAGE.parking_cruise_stellar.legible.2",
+    "VOYAGE.parking_orra_name.legible.0",
+    "VOYAGE.parking_orra_name.legible.1",
+    "VOYAGE.parking_orra_name.legible.2",
+    "VOYAGE.name.reticle",
+    "VOYAGE.name.ink",
+    "VOYAGE.name.leader",
     "VOYAGE.parking_cruise_planet.legible.0",
     "VOYAGE.parking_cruise_planet.legible.1",
     "VOYAGE.parking_cruise_planet.legible.2",
@@ -40,6 +46,7 @@
     "VOYAGE.render.parking_compare": "parking_compare.png",
     "VOYAGE.render.parking_arrival": "parking_arrival.png",
     "VOYAGE.render.parking_cruise_stellar": "parking_cruise_stellar.png",
+    "VOYAGE.render.parking_orra_name": "parking_orra_name.png",
     "VOYAGE.render.parking_cruise_planet": "parking_cruise_planet.png",
     "VOYAGE.render.parking_cruise_orbit": "parking_cruise_orbit.png"
   }
