@@ -23,7 +23,10 @@ func run() -> void:
 	match OS.get_cmdline_user_args()[0]:
 		"parking_find": await _compare()
 		"parking_depart": await _escape()
-		"parking_live": await _course_correction()
+		"parking_live":
+			await _course_correction()
+			if not failed:
+				await _after_correction()
 		"parking_arrive": await _park()
 		_: check("unknown_phase", false, true)
 	print("DONE ", count)
@@ -125,3 +128,206 @@ func _compare() -> void:
 		"escape": offer.escape_s, "correction": offer.nodes[1].epoch_s, "arrival": offer.encounter_s}, "", true, true))
 	file.close()
 	await click("Nav/Save")
+
+
+# Keep the under-power checkpoint for parking_arrive. Continue this flight
+# in memory and stop midway between two ticks, as the range clock can.
+func _after_correction() -> void:
+	var saved := FileAccess.get_sha256(app.slot + ".workshop")
+	var ship = line.active()
+	var live: Dictionary = line.burns().view(ship)
+	var tick: int = ship.state.tick + 600 * ship.state.hz
+	var finish: float = (tick + 0.5) / ship.state.hz
+	await _desk("Return")
+	await _advance(String.num(finish - line.clock_s, 10))
+	var orders: Dictionary = line.burns().view(ship)
+	check("name.stop", absf(line.clock_s - finish) < 1e-7 and ship.state.tick == tick and ship.state.thrust_n == 0.0
+		and line.active() == ship and deck.rate == 0.0 and not deck.busy(), true)
+	check("name.correction", live.active_id == "node-2" and live.history.size() == 1 and live.nodes.size() == 2
+		and orders.history.size() == 2 and orders.history[0] == live.history[0]
+		and orders.history[1].id == "node-2" and orders.history[1].outcome == "Maneuver complete"
+		and orders.armed and orders.active_id == "node-3" and orders.nodes == [live.nodes[1]], true)
+	var before: Dictionary = app.session.snapshot().duplicate(true)
+	if not await _chart("name"):
+		return
+	var commands := []
+	atlas.advance.connect(func(_delay): commands.append("advance"))
+	atlas.play_requested.connect(func(_play): commands.append("play"))
+	atlas.plan_requested.connect(func(_epoch, _peer): commands.append("plan"))
+	atlas.proposal_requested.connect(func(_offer): commands.append("review"))
+	if not await _target_orra():
+		return
+	await click(PANEL + "System")
+	await click(PANEL + "ViewPlane")
+	await process_frame
+	var plot = atlas.plot
+	var camera := [plot.basis, plot.scale_px, plot.project(System.F.ZERO)]
+	var epoch: float = atlas.coast.world_s
+	check("name.system", atlas.primary == "star" and atlas.focus_id == "star" and atlas.frame_mode == "system"
+		and atlas.solution.is_empty() and plot.burn_label == "Schedule" and atlas.console.section == "Orbit"
+		and atlas.proposed.burns.size() == 1 and atlas.proposed.burns[0].id == "node-3", true)
+	var at: Vector2 = plot.project(System.state("orra", epoch).position_m)
+	var worlds: Array = plot.bodies.filter(func(body): return body.id == "orra")
+	check("name.orra", atlas.selects_body("orra") and not atlas.pinned and atlas.cursor_s == 0.0
+		and worlds.size() == 1 and worlds[0].inside and worlds[0].frame == "star"
+		and worlds[0].epoch_s == epoch and worlds[0].at == at
+		and epoch < line.clock_s and absf(epoch - ship.solved_epoch_s()) < 1e-7 and is_same(plot._ink.pick(at), "orra")
+		and (plot.global_position + at).distance_to(Vector2(520, 573)) < 1.0, true)
+	var now: Vector2 = plot.project(ship.state.position_m)
+	var burns: Array = atlas.marks.filter(func(mark): return mark.kind == "BURN")
+	var symbols := [[now, 14.0]]
+	for burn in burns:
+		symbols.append([plot.project(burn.position_m), 6.0])
+	check("name.context", burns.size() == 1 and plot._ink.diamond_time(symbols[1][0]) == burns[0].time_s
+		and plot._ink._leaders.any(func(link): return link[0] == now)
+		and atlas.rows.any(func(path): return path.role == "coast" and path.points.size() > 1)
+		and atlas.rows.any(func(path): return path.role == "plan" and path.points.size() > 1)
+		and _badge("star").has_area() and _badge("vela").has_area() and _badge("BURN").has_area(), true)
+	var box := _badge("orra")
+	var links: Array = plot._ink._leaders.filter(func(link): return link[0] == at)
+	check("name.badge", links.size() == 1 and _clear_name(box, at, links[0][1], symbols), true)
+	await inspect("orra_name")
+	if DisplayServer.get_name() != "headless":
+		var image := root.get_texture().get_image()
+		var center: Vector2 = plot.global_position + at
+		check("name.reticle", [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT].all(func(dir):
+			return _amber(image, Rect2i(Vector2i(center + dir * 9) - Vector2i.ONE, Vector2i(3, 3)))), true)
+		check("name.ink", await _orra_ink(image, box), true)
+		# Sample away from the reticle and badge border. The thin leader is translucent.
+		check("name.leader", links.size() == 1 and [0.4, 0.5, 0.6, 0.8].all(func(t):
+			var point: Vector2 = plot.global_position + at.lerp(links[0][1], t)
+			return _amber(image, Rect2i(Vector2i(point) - Vector2i.ONE, Vector2i(3, 3)), 0.23)), true)
+	check("name.pointer", await _pick_name(box), true)
+	check("name.passive", deck.pages.current == atlas and atlas.selects_body("orra") and not atlas.pinned and atlas.cursor_s == 0.0
+		and atlas.focus_id == "star" and atlas.frame_mode == "system" and atlas.solution.is_empty() and plot.burn_label == "Schedule"
+		and camera == [plot.basis, plot.scale_px, plot.project(System.F.ZERO)] and atlas.clock_s == line.clock_s and commands.is_empty()
+		and line.active() == ship and atlas.ship == ship and line.control_owner() == "burn" and app.session.snapshot() == before
+		and deck.rate == 0.0 and not deck.busy() and not saved.is_empty() and FileAccess.get_sha256(app.slot + ".workshop") == saved, true)
+
+
+# Only a unique named hit counts. A nearby world disk or path cannot stand in for it.
+func _badge(id: String) -> Rect2:
+	var box := Rect2()
+	for hit in atlas.plot._ink._hits:
+		var name: String = hit.key.kind if hit.key is Dictionary else str(hit.key)
+		if name == id:
+			if box.has_area() or atlas.plot._ink._labels.count(hit.rect) != 1 \
+					or not is_same(atlas.plot._ink.pick(hit.rect.get_center(), false), hit.key):
+				return Rect2()
+			box = hit.rect
+	return box
+
+
+func _through(a: Vector2, b: Vector2, box: Rect2) -> bool:
+	if box.has_point(a) or box.has_point(b):
+		return true
+	var corners := [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]
+	for i in 4:
+		if Geometry2D.segment_intersects_segment(a, b, corners[i - 1], corners[i]) != null:
+			return true
+	return false
+
+
+func _clear_name(box: Rect2, at: Vector2, tip: Vector2, symbols: Array) -> bool:
+	var plot = atlas.plot
+	var word := ThemeDB.fallback_font.get_string_size("Orra", HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+	if box.size.x < word.x + 17 or box.size.y < word.y or not Rect2(Vector2.ZERO, plot.size).grow(-6).encloses(box):
+		return false
+	if not box.grow(0.5).has_point(tip) or _through(at, tip, box.grow(-0.5)) or box.grow(10).has_point(at):
+		return false
+	# The reserved rectangles include the frame, compass and bottom legend.
+	for other in plot._ink._labels:
+		if other != box and (other.grow(3).intersects(box) or _through(at, tip, other.grow(2))):
+			return false
+	for link in plot._ink._leaders:
+		if link[0] != at and (_through(link[0], link[1], box.grow(2))
+				or Geometry2D.segment_intersects_segment(at, tip, link[0], link[1]) != null):
+			return false
+	for body in plot.bodies:
+		if body.id != "orra":
+			symbols.append([body.at, maxf(10.0, body.radius)])
+	for symbol in symbols:
+		var p: Vector2 = symbol[0]
+		if box.grow(maxf(10.0, symbol[1])).has_point(p):
+			return false
+		if Geometry2D.get_closest_point_to_segment(p, at, tip).distance_to(p) < symbol[1]:
+			return false
+	for path in atlas.rows:
+		for i in range(1, path.points.size()):
+			if _through(plot.project(path.points[i - 1].position_m), plot.project(path.points[i].position_m), box.grow(2)):
+				return false
+	return true
+
+
+func _amber(image: Image, rect: Rect2i, minimum := 0.51) -> bool:
+	if not rect.has_area() or not Rect2i(Vector2i.ZERO, image.get_size()).encloses(rect):
+		return false
+	for x in range(rect.position.x, rect.end.x):
+		for y in range(rect.position.y, rect.end.y):
+			var pixel := image.get_pixel(x, y)
+			if pixel.r > pixel.b and pixel.get_luminance() > minimum:
+				return true
+	return false
+
+
+# Independently rasterize the word at the same fractional pixel offset.
+# Check both halves against the expected strokes, ignoring antialiased edges.
+func _orra_ink(image: Image, box: Rect2) -> bool:
+	if not box.has_area():
+		return false
+	var origin: Vector2 = atlas.plot.global_position + box.position
+	var area := Rect2i(Vector2i(origin.floor()), Vector2i(box.size.ceil()))
+	if not Rect2i(Vector2i.ZERO, image.get_size()).encloses(area):
+		return false
+	var sample := SubViewport.new()
+	sample.size = area.size
+	sample.transparent_bg = true
+	sample.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var ink := Control.new()
+	ink.size = box.size
+	var baseline := origin - origin.floor() + Vector2(8, 16)
+	ink.draw.connect(func(): ink.draw_string(ThemeDB.fallback_font, baseline, "Orra", HORIZONTAL_ALIGNMENT_LEFT, -1, 13))
+	sample.add_child(ink)
+	root.add_child(sample)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var mask := sample.get_texture().get_image()
+	sample.free()
+	var strokes := [0, 0]
+	for y in range(4, area.size.y - 4):
+		for x in range(4, area.size.x - 4):
+			var alpha := mask.get_pixel(x, y).a
+			var pixel := image.get_pixelv(area.position + Vector2i(x, y))
+			var amber := pixel.r > pixel.b and pixel.get_luminance() > 0.51
+			if alpha >= 0.9:
+				if not amber or pixel.r <= pixel.g or pixel.g <= pixel.b:
+					return false
+				strokes[int(x >= area.size.x * 0.5)] += 1
+			elif alpha == 0.0 and amber:
+				return false
+	return strokes[0] > 0 and strokes[1] > 0
+
+
+func _pick_name(box: Rect2) -> bool:
+	if not box.has_area():
+		return false
+	var at := box.get_center().round()
+	var motion := InputEventMouseMotion.new()
+	motion.position = atlas.plot.global_position + at
+	motion.global_position = motion.position
+	root.push_input(motion, true)
+	await process_frame
+	await process_frame
+	if root.gui_get_hovered_control() != atlas.plot or _badge("orra") != box or not is_same(atlas.plot._ink.pick(at, false), "orra") \
+			or atlas.console.section != "Orbit":
+		return false
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = motion.position
+		event.global_position = motion.position
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		event.pressed = down
+		root.push_input(event, true)
+		await process_frame
+	return atlas.console.section == "Target"

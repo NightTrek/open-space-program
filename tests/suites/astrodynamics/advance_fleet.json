@@ -1,0 +1,14 @@
+{
+  "suite": "advance_fleet",
+  "script": "astrodynamics/advance_fleet.gd",
+  "phases": [
+    {"id": "advance_empty", "checks": 70},
+    {"id": "advance_draft", "checks": 65},
+    {"id": "advance_armed", "checks": 65}
+  ],
+  "screenshots": {
+    "ATLAS_DAY.selection.delay.fleet.armed.render.advance_fleet_orra": "advance_fleet_orra.png",
+    "ATLAS_DAY.selection.delay.fleet.armed.render.advance_fleet_before": "advance_fleet_before.png",
+    "ATLAS_DAY.selection.delay.fleet.armed.render.advance_fleet_after": "advance_fleet_after.png"
+  }
+}

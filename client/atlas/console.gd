@@ -13,6 +13,7 @@ const TABS := ["Orbit", "Target", "Transfer"]
 const REVIEW_KEYS := "Enter reviews the burns. Space resumes flight and clears the proposal."
 const REVIEW_HELP := "Inspect the proposed burns in the burn planner before changing the schedule"
 const ADVANCE_HELP := "Advance the live range clock to the pin."
+const OFFER_HELP := "Advance the live fleet on its current orders. Armed burns can fire. This proposal clears."
 const DELAY_HELP := "Correct Delay or choose a new pin to advance. Now clears the pin."
 const WIDTH := 307.0
 const SLIDER := Rect2(31, 611, 862, 29)
@@ -142,9 +143,13 @@ func _ready() -> void:
 	add_child(_ruler)
 	_inspection = UI.text(self, Rect2(31, 581, 206, 26), "", 15, UI.SEA)
 	_inspection.name = "Inspection"
-	_delay_hint = UI.text(self, Rect2(31, 638, 220, 20), "Inspect forecast", 13, UI.SUB)
+	_delay_hint = UI.text(self, Rect2(31, 638, 491, 20), "Inspect forecast", 13, UI.SUB)
 	_live = UI.text(self, Rect2(547, 638, 346, 20), "", 13, UI.SUB)
 	_live.name = "Live"
+	# Reapply the row height after the 13 px font replaces the default.
+	# The taller initial minimum would reach the buttons below.
+	_delay_hint.size.y = 20
+	_live.size.y = 20
 	_edit("Time", Rect2(93, 661, 128, 35), "0", "Inspect a precise time in seconds from the last flight tick")
 	_button("Now", Rect2(227, 661, 66, 35), "Now", atlas.now)
 	_edit("Span", Rect2(394, 661, 128, 35), "3600", "Forecast duration in seconds")
@@ -413,16 +418,30 @@ func refresh() -> void:
 	_burn_actions(mode, busy)
 	_buttons.Play.text = "Pause   Space" if atlas.running else "Play   Space"
 	_buttons.Play.accessibility_description = "Pause the live range." if atlas.running else "Run the live range at 1×."
-	_live.text = "Live flight   ·   " + ("Running" if atlas.running else "Paused")
 	_inspection.text = mode + "    " + Titles.delay(atlas.cursor_s)
 	_inspection.add_theme_color_override("font_color", UI.SUN if atlas.pinned else UI.SEA)
 	_buttons.Advance.disabled = not atlas.can_jump()
+	# A pin can sit on a proposal, but Advance runs the live fleet.
+	# The proposal can change without any change to the Delay error.
+	var help := ADVANCE_HELP
+	var hint := "Inspect forecast"
+	var status := "Running" if atlas.running else "Paused"
+	var live := "Live flight   ·   " + status
+	if atlas.delay_error:
+		help = DELAY_HELP
+		hint = "Enter 0 or more seconds"
+	elif atlas.solution:
+		help = OFFER_HELP
+		hint = "Live fleet   ·   Current orders apply. Armed burns can fire."
+		live = status + "   ·   Advance clears the proposal."
+	_live.text = live
 	if _labels.Time.accessibility_description != atlas.delay_error:
 		_labels.Time.accessibility_description = atlas.delay_error
-		_delay_hint.text = "Enter 0 or more seconds" if atlas.delay_error else "Inspect forecast"
 		_delay_hint.add_theme_color_override("font_color", UI.RED if atlas.delay_error else UI.SUB)
-		_buttons.Advance.tooltip_text = DELAY_HELP if atlas.delay_error else ADVANCE_HELP
-		_buttons.Advance.accessibility_description = _buttons.Advance.tooltip_text
+	if _buttons.Advance.tooltip_text != help:
+		_delay_hint.text = hint
+		_buttons.Advance.tooltip_text = help
+		_buttons.Advance.accessibility_description = help
 	_buttons.Nearest.disabled = atlas.nearest.is_empty()
 	_buttons.Passes.disabled = busy or not atlas.can_scan()
 	for key in ["AN", "DN"]:
