@@ -38,6 +38,14 @@ The flight map now lets you zoom from a local orbit out to Skein and the wider s
 
 The new screenshot is an independent native playtest on main at [dde3347](https://github.com/NightTrek/open-space-program/commit/dde3347bc149b44d2faff81b3416c9b18585cf01), Godot 4.7.2 on Linux. At T+06:31 Spire was paused in its established 150 km orbit; the apoapsis pin and clock remained unchanged on return from Orra's Atlas page. The comparison video is the contributor's matched game recording for the system-map change.
 
+### Current flight views
+
+| Spire coasting between planets | Paid rendezvous: axis-tilt help |
+| --- | --- |
+| [![Spire's compact star map, 19.723 Gm live altitude and 24.605 Gm apoapsis pinned](docs/playtests/current-flight-views/stellar-apoapsis.png)](docs/playtests/current-flight-views/Current-Flight-Views.mp4) | [![Two independently launched vehicles at 48.06 m separation and the new collar axis help](docs/playtests/current-flight-views/docking-axis-help.png)](docs/playtests/current-flight-views/Current-Flight-Views.mp4) |
+
+**[Watch the 29-second current-build gameplay recording (MP4)](docs/playtests/current-flight-views/Current-Flight-Views.mp4)** · [Native screenshots, replay details and limitations](docs/playtests/current-flight-views/README.md). Captured on verified main [`bad29e400`](https://github.com/NightTrek/open-space-program/commit/bad29e400b569d82614e8c373ee4de2b907e88f5), Godot 4.7.2, from two separate game-created checkpoints. Inspect a real Spire interplanetary flight without spending fuel or changing its orders; then explore the clarified docking readouts during a later paid 48.06 m rendezvous. A ten-second Hold does not settle alignment or lock. This is actual silent gameplay driven by viewport replay input, not a new launch or a successful docking claim.
+
 ## Start playing
 
 Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.org/download/archive/) build and press **F5**, or run `godot --path .`. The game runs locally. [Desktop previews](docs/desktop.md) are also available for Linux, Windows and macOS. Check the notes on unsigned builds before launching.
