@@ -1,0 +1,11 @@
+{
+  "suite": "clear_focus",
+  "script": "sandbox/clear_focus.gd",
+  "phases": [
+    {"id": "clear_focus", "checks": 179}
+  ],
+  "screenshots": {
+    "PROGRAM.render.clear_focus_pin": "clear_focus_pin.png",
+    "PROGRAM.render.clear_focus_ship": "clear_focus_ship.png"
+  }
+}
