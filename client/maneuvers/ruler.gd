@@ -29,6 +29,10 @@ func _pixel(epoch: float) -> float:
 
 
 func _in_span(epoch: float) -> bool:
+	# Match the duration used to fit a proposal. Adding the start
+	# back can round the endpoint just short of the last burn.
+	if desk.solution:
+		return epoch>=desk.reading.now_s and epoch-desk.reading.now_s<=desk.span_s
 	return epoch>=desk.reading.now_s and epoch<=desk.reading.now_s+desk.span_s
 
 

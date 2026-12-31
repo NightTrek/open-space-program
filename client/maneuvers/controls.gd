@@ -27,6 +27,12 @@ var _epoch_s: Variant = NAN
 var _epoch_label := ""
 var _epoch_loads := 0
 var _epoch_redo := false
+var _horizon_label := ""
+var _horizon_s := 0.0
+var _horizon_loads := 0
+var _horizon_redo := false
+var _editing_during_work := false
+var _fit_after_edit := ""
 
 
 func _label(parent: Control, id: String, rect: Rect2, copy := "", px := 14, color := UI.SUB, right := false) -> Label:
@@ -147,7 +153,12 @@ func _target(page: Control) -> void:
 	_button(page,"Dismiss",Rect2(890,262,175,37),"Discard proposal",desk.dismiss_transfer)
 	_button(page,"Solve",Rect2(890,262,175,37),"Plot transfer",func():desk.start_work("solve"),true)
 	_button(page,"UsePair",Rect2(1073,262,179,37),"Use both burns",func():
-		desk.send("replace",{"nodes":desk.solution.nodes}))
+		# Delete can change the text before text_changed. Reconcile
+		# it on Use, since defocusing to Stop must not start a new job.
+		desk.horizon_changed()
+		# An incomplete duration still allows the last valid offer.
+		if desk.solution:
+			desk.send("replace",{"nodes":desk.solution.nodes}))
 	_label(page,"near",Rect2(891,302,360,22),"",14,UI.TEXT)
 	_label(page,"speed",Rect2(891,324,360,22))
 	_label(page,"departure",Rect2(891,346,360,22),"",14,UI.SEA)
@@ -178,8 +189,10 @@ func _summary() -> void:
 	_label(self,"power",Rect2(891,552,362,24))
 	_label(self,"",Rect2(891,585,218,35),"Forecast duration   ·   s",15,UI.TEXT)
 	var duration := _field(self,"Horizon",Rect2(1096,585,156,35))
-	duration.text_changed.connect(func(_v): desk.horizon_changed())
-	duration.text_submitted.connect(func(_v): desk.horizon_changed())
+	duration.gui_input.connect(_watch_horizon)
+	duration.text_changed.connect(_horizon_changed)
+	duration.text_submitted.connect(_submit_horizon)
+	duration.editing_toggled.connect(_edit_horizon)
 	_button(self,"Preview",Rect2(890,631,177,38),"Rehearse",func():desk.start_work("preview"))
 	_button(self,"Arm",Rect2(1075,631,177,38),"Arm schedule",desk.toggle_arm,true)
 	_label(self,"guidance",Rect2(891,671,360,38),"",13,UI.TEXT).add_theme_constant_override("line_spacing", 0)
@@ -241,8 +254,76 @@ func reset(span: float) -> void:
 	camera_changed()
 
 
-func horizon(seconds: float) -> void:
-	fields.Horizon.text = String.num(seconds,12)
+func horizon(seconds: float, fit := false) -> void:
+	# A partial selection or a caret placed in the text can be
+	# the start of an edit. Focus alone may select the entire field.
+	var field: LineEdit = fields.Horizon
+	var placed := field.get_selected_text() != field.text and (field.has_selection() or field.caret_column < field.text.length())
+	if fit and field.is_editing() and (_editing_during_work or placed):
+		_fit_after_edit = field.text
+		return
+	_editing_during_work = false
+	_fit_after_edit = ""
+	# A generated duration can carry more precision than the field
+	# shows. Enter on an untouched value must keep the solved proposal.
+	_horizon_s = seconds
+	_horizon_label = String.num(seconds,12)
+	fields.Horizon.text = _horizon_label
+	_horizon_redo = fields.Horizon.has_redo()
+	_horizon_loads += 1
+	_horizon_loaded.call_deferred()
+
+
+func _submit_horizon(_text: String) -> void:
+	_editing_during_work = false
+	_fit_after_edit = ""
+	desk.horizon_changed("submit")
+
+
+func _edit_horizon(active: bool) -> void:
+	if active:
+		return
+	_editing_during_work = false
+	# Deletion can change the text before its signal, even if Tab
+	# ends the edit in the same frame. Keep that later input.
+	var prefix := _fit_after_edit
+	_fit_after_edit = ""
+	if prefix and prefix == fields.Horizon.text:
+		horizon(desk.span_s)
+
+
+func _horizon_loaded() -> void:
+	_horizon_loads -= 1
+
+
+func _watch_horizon(event: InputEvent) -> void:
+	# Focus can select all automatically. A drag or a navigation key
+	# can leave the same selection or caret as a focus click.
+	var field: LineEdit = fields.Horizon
+	if field.is_editing() and desk.working():
+		if event is InputEventKey and event.pressed:
+			if event.keycode in [KEY_HOME, KEY_END, KEY_LEFT, KEY_RIGHT] or event.is_action_pressed("ui_text_select_all"):
+				_editing_during_work = true
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			# Inputs selects all before the focus click. A later click
+			# can deliberately put the caret past the final digit.
+			if field.get_selected_text() != field.text:
+				_editing_during_work = true
+		elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and event.relative.x != 0.0:
+			_editing_during_work = true
+	if _replacing(field,_horizon_label,event):
+		_horizon_label = ""
+
+
+func _horizon_changed(value: String) -> void:
+	var redo: bool = fields.Horizon.has_redo()
+	if _horizon_label and value==_horizon_label and (_horizon_loads or redo!=_horizon_redo):
+		_horizon_redo = redo
+		return
+	_horizon_label = ""
+	_editing_during_work = desk.working() and fields.Horizon.is_editing()
+	_fit_after_edit = ""
+	desk.horizon_changed()
 
 
 static func _long_integer(seconds: Variant) -> bool:
@@ -265,16 +346,19 @@ static func _scheduled_time(seconds: Variant) -> String:
 	return "0 < T < 0.005 s" if seconds>0.0 and seconds<0.005 else "T+%.2f s"%seconds
 
 
-func _watch_epoch(event: InputEvent) -> void:
-	# A pilot can retype the same rounded decimal and press Add before
-	# text_changed arrives. Notice intermediate text without consuming input.
-	var field: LineEdit = fields.Epoch
-	if field.text!=_epoch_label or (event.is_action_pressed("ui_paste") and DisplayServer.clipboard_has()):
-		_epoch_label = ""
+# Notice edits before text_changed, including a paste of the same label.
+# Do not consume the event. The LineEdit still owns its undo history.
+static func _replacing(field: LineEdit, label: String, event: InputEvent) -> bool:
+	if field.text!=label or (event.is_action_pressed("ui_paste") and DisplayServer.clipboard_has()):
+		return true
 	# A one-character replacement can leave no intermediate text at all.
-	elif event is InputEventKey and event.pressed and event.unicode>=32 and field.is_editing() \
-			and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed) \
-			and field.get_selected_text()==String.chr(event.unicode):
+	return event is InputEventKey and event.pressed and event.unicode>=32 and field.is_editing() \
+		and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed) \
+		and field.get_selected_text()==String.chr(event.unicode)
+
+
+func _watch_epoch(event: InputEvent) -> void:
+	if _replacing(fields.Epoch,_epoch_label,event):
 		_epoch_label = ""
 
 
@@ -330,14 +414,15 @@ static func _integer_epoch(raw: String) -> Variant:
 
 func number(id: String) -> Variant:
 	var raw: String = fields[id].text.strip_edges()
-	if id=="Epoch":
-		if _epoch_label and fields.Epoch.text==_epoch_label:
-			return _epoch_s
-		# Godot also accepts an unfinished exponent such as 1e- as 1.
-		if raw.right(1) in ["e","E","+","-"]:
-			return NAN
-		if raw.is_valid_int():
-			return _integer_epoch(raw)
+	if id=="Horizon" and _horizon_label and fields.Horizon.text==_horizon_label:
+		return _horizon_s
+	if id=="Epoch" and _epoch_label and fields.Epoch.text==_epoch_label:
+		return _epoch_s
+	# Godot also accepts an unfinished exponent such as 1e- as 1.
+	if id in ["Epoch","Horizon"] and raw.right(1) in ["e","E","+","-"]:
+		return NAN
+	if id=="Epoch" and raw.is_valid_int():
+		return _integer_epoch(raw)
 	return raw.to_float() if raw.is_valid_float() else NAN
 
 
