@@ -14,6 +14,8 @@ const PAPER := Color("fff4d6")
 const SUB := Color("bccad2")
 const INK := Color("0d1c20")
 const RATES := [0, 1, 5, 25]
+const FULL_HELP := "Full throttle   Z"
+const CUT_HELP := "Set throttle to zero   X\nLit solid motors keep burning."
 var _deck
 var _power
 var _buttons: Array[Button] = []
@@ -24,6 +26,8 @@ var _idle_ring: StyleBoxFlat
 var _active := false
 var _plane := false
 var _guide_stamp := []
+var _power_note := ""
+var _stage_tip_stamp := []
 var _notice_started := -2
 var _last_view := -1
 
@@ -36,6 +40,9 @@ func build(deck: Control, toggle: Callable) -> void:
 	_clock()
 	_top(toggle)
 	_controls()
+	for action in [$Exterior/Full, $Exterior/Cut, $Exterior/Stage, $Top/Cut]:
+		action.theme = _power.theme
+		action.child_entered_tree.connect(_tip_child)
 	var note := _text(self, "Notice", Rect2(340, 65, 600, 36), 15, AMBER)
 	note.add_theme_stylebox_override("normal", UI.box(INK))
 	note.mouse_filter = MOUSE_FILTER_PASS
@@ -136,7 +143,7 @@ func _top(toggle: Callable) -> void:
 	_text($Top, "Datum", Rect2(473, 0, 182, 20), 12, SUB, "CENTRE ALTITUDE")
 	var height := _text($Top, "Height", Rect2(473, 15, 182, 34), 24, MINT)
 	height.mouse_filter = MOUSE_FILTER_PASS
-	height.child_entered_tree.connect(_height_child)
+	height.child_entered_tree.connect(_tip_child)
 	height.accessibility_description = "Height of the vehicle’s centre of mass above the world’s reference sphere."
 	_text($Top, "Vertical", Rect2(655, 0, 150, 20), 12, SUB, "CLIMB")
 	_text($Top, "Climb", Rect2(655, 15, 150, 33), 19, PAPER)
@@ -144,7 +151,7 @@ func _top(toggle: Callable) -> void:
 	# left over the camera must never change thrust when M is pressed.
 	_button($Top, "Map", Rect2(885, 1, 70, 36), "Map  M", "Toggle orbital map   M", _deck._map, CASE, 14)
 	_button($Top, "Camera", Rect2(960, 1, 90, 36), "", "Change camera   C", _deck._camera, CASE, 14)
-	_button($Top, "Cut", Rect2(824, 1, 56, 36), "Cut  X", "Set throttle to zero   X\nLit solid motors keep burning.", _power.activate.bind("Cut"), CASE, 14)
+	_button($Top, "Cut", Rect2(824, 1, 56, 36), "Cut  X", CUT_HELP, _power.activate.bind("Cut"), CASE, 14)
 	_button($Top, "Details", Rect2(1055, 1, 66, 36), "Panel F3",
 		"Detailed controls, burns, steering, saves and telemetry   F3", toggle, CASE, 14)
 	var cue := _text($Top, "Propulsion", Rect2(851, 38, 309, 18), 13, PAPER)
@@ -157,8 +164,8 @@ func _controls() -> void:
 	$Exterior.add_child(rail)
 	_button($Exterior, "Stage", Rect2(10, 692, 166, 48), "", "Activate next stage   Enter",
 		_power.activate.bind("Stage"), AMBER, 18)
-	_button($Exterior, "Full", Rect2(10, 747, 80, 43), "Full   Z", "Full throttle   Z", _power.activate.bind("Full"), CASE)
-	_button($Exterior, "Cut", Rect2(96, 747, 80, 43), "Cut   X", "Set throttle to zero   X\nLit solid motors keep burning.", _power.activate.bind("Cut"), CASE)
+	_button($Exterior, "Full", Rect2(10, 747, 80, 43), "Full   Z", FULL_HELP, _power.activate.bind("Full"), CASE)
+	_button($Exterior, "Cut", Rect2(96, 747, 80, 43), "Cut   X", CUT_HELP, _power.activate.bind("Cut"), CASE)
 	var dial := Dial.new()
 	dial.name = "Dial"
 	dial.position = Vector2(520, 614)
@@ -208,10 +215,98 @@ func _map_help(map: bool) -> void:
 		frame.accessibility_description = frame.tooltip_text
 
 
-func _height_child(child: Node) -> void:
+func _tip_child(child: Node) -> void:
 	if child is PopupPanel and child.theme_type_variation == &"TooltipPanel":
-		child.visibility_changed.connect(_place_height_tip.bind(child), CONNECT_ONE_SHOT)
-		child.size_changed.connect(_place_height_tip.bind(child))
+		child.visibility_changed.connect(_open_tip.bind(child), CONNECT_ONE_SHOT)
+		child.size_changed.connect(_place_tip.bind(child))
+
+
+# Include the scroll bar and the outline of each button, even when
+# the current group needs only a single row of hardware.
+func _hint_gap(top: float) -> Rect2:
+	var left := maxf($Exterior/Stage.get_rect().end.x, $Exterior/Rail.get_rect().end.x) + 8.0
+	var right: float = $Exterior/Dial.position.x - 8.0
+	return get_global_transform_with_canvas() * Rect2(left, top, right - left, 788 - top)
+
+
+func _tip_top() -> float:
+	var y := 64.0
+	for message in [$Notice, $Watch]:
+		if message.visible:
+			y = maxf(y, message.get_rect().end.y + 8.0)
+	return y
+
+
+func _wrapped_height(probe: Label, width: float) -> float:
+	probe.size = Vector2(width, 1.0)
+	var count := probe.get_line_count()
+	var height := float((count - 1) * probe.get_theme_constant("line_spacing"))
+	if probe.has_theme_stylebox("normal"):
+		height += probe.get_theme_stylebox("normal").get_minimum_size().y
+	for i in count:
+		height += probe.get_line_height(i)
+	return height
+
+
+# Keep every ID on the command and rail. Only the visible popup needs
+# a summary when even the full gap cannot fit the complete group.
+func _fit_stage_tip(tip: PopupPanel, label: Label) -> void:
+	var button: Button = $Exterior/Stage
+	var room := _hint_gap(_tip_top()).intersection(get_viewport().get_visible_rect())
+	var span := room.end.floor() - room.position.ceil()
+	var margins := tip.get_theme_stylebox("panel").get_minimum_size()
+	var stamp := [tip.get_instance_id(), button.tooltip_text, button.disabled, span, margins,
+		label.get_theme_font("font"), label.get_theme_font_size("font_size"), label.get_theme_constant("line_spacing")]
+	if stamp == _stage_tip_stamp:
+		return
+	_stage_tip_stamp = stamp
+	# The popup owns the size of its stretched Label. Measure widths
+	# off the popup so intermediate layouts cannot move the warning.
+	var full := button.tooltip_text
+	var width := floorf(minf(256.0, span.x) - margins.x)
+	var probe := Label.new()
+	probe.hide()
+	probe.theme = button.theme
+	probe.theme_type_variation = &"TooltipLabel"
+	probe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(probe)
+	probe.size.x = width
+	probe.text = full
+	var wrap := probe.get_line_count() > full.count("\n") + 1
+	if wrap:
+		var wide := floorf(span.x - margins.x)
+		if _wrapped_height(probe, width) + margins.y > span.y:
+			if button.disabled or _wrapped_height(probe, wide) + margins.y <= span.y:
+				width = wide
+			else:
+				full = $Exterior/Rail.stage_summary()
+	probe.free()
+	label.text = full
+	label.custom_minimum_size.x = width if wrap else 0.0
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+	tip.reset_size()
+	# A change of width can also change the number of lines. The
+	# popup now owns the correct width, so fit the wrapped height.
+	if wrap and tip.size.y != ceili(label.get_minimum_size().y + margins.y):
+		tip.reset_size()
+
+
+func _open_tip(tip: PopupPanel) -> void:
+	# Fit the gap between the command rail and dial. Keep the stock
+	# popup, including its native hover delay, focus and dismissal.
+	if tip.visible and tip.is_embedded() and tip.get_parent() is Button and tip.get_child_count() == 1:
+		var text := tip.get_child(0) as Label
+		if text and text.theme_type_variation == &"TooltipLabel":
+			if tip.get_parent() == $Exterior/Stage:
+				_fit_stage_tip(tip, text)
+			else:
+				var margins := tip.get_theme_stylebox("panel").get_minimum_size().x
+				var width := floorf(minf(240.0, _hint_gap(64.0).size.x) - margins)
+				if text.get_combined_minimum_size().x > width:
+					text.custom_minimum_size.x = width
+					text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					tip.reset_size()
+	_place_tip(tip)
 
 
 # Keep the whole symbol clear, including its outline and any coincident
@@ -251,13 +346,21 @@ func _map_obstacles(boxes: Array[Rect2]) -> void:
 
 # Keep the shared readouts and any active flight messages visible. Embedded
 # popups use viewport units even when the desktop window is scaled.
-func _place_height_tip(tip: PopupPanel) -> void:
+func _place_tip(tip: PopupPanel) -> void:
 	if not tip.visible or not tip.is_embedded():
 		return
-	var y := 64.0
-	for message in [$Notice, $Watch]:
-		if message.visible:
-			y = maxf(y, message.get_rect().end.y + 8.0)
+	var y := _tip_top()
+	var canvas := get_global_transform_with_canvas()
+	var screen := get_viewport().get_visible_rect()
+	var source := tip.get_parent() as Control
+	if source and source.get_parent() == $Exterior:
+		var gap := _hint_gap(y)
+		var center := canvas * source.get_rect().get_center()
+		var top := mini(roundi(center.y - tip.size.y * 0.5), floori(gap.end.y) - tip.size.y)
+		var candidate := Vector2i(ceili(gap.position.x), top)
+		if gap.intersection(screen).encloses(Rect2(candidate, tip.size)):
+			tip.position = candidate
+			return
 	var boxes: Array[Rect2] = []
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus:
@@ -265,10 +368,8 @@ func _place_height_tip(tip: PopupPanel) -> void:
 	_map_obstacles(boxes)
 	# Try both sides at the top. A long event can span both anchors,
 	# so move down only as far as the first clear row on either side.
-	var canvas := get_global_transform_with_canvas()
 	var right := Vector2i(canvas * Vector2(1268, y)) - Vector2i(tip.size.x, 0)
 	var left := Vector2i(canvas * Vector2(12, y))
-	var screen := get_viewport().get_visible_rect()
 	var best := Vector2i(0, ceili(screen.end.y))
 	for corner: Vector2i in [right, left]:
 		var at := corner
@@ -285,15 +386,25 @@ func _place_height_tip(tip: PopupPanel) -> void:
 
 
 # Godot copies the tooltip when it opens. Update that copy in place so
-# a stationary pointer keeps showing the live metres without a new dwell.
-func _refresh_height_tip(label: Label) -> void:
-	for child in label.get_children():
+# a stationary pointer sees the current distance or control warning.
+func _refresh_tip(source: Control) -> void:
+	for child in source.get_children():
 		if child is PopupPanel and child.visible and child.theme_type_variation == &"TooltipPanel":
 			var caption := child.get_child(0) as Label if child.get_child_count() == 1 else null
-			if caption and caption.theme_type_variation == &"TooltipLabel" and caption.text != label.tooltip_text:
-				caption.text = label.tooltip_text
+			if source == $Exterior/Stage:
+				_open_tip(child)
+				continue
+			if caption and caption.theme_type_variation == &"TooltipLabel" and caption.text != source.tooltip_text:
+				# A control warning can disappear while the pointer stays put.
+				# Measure the replacement just as we would on a new hover.
+				if source is Button:
+					caption.custom_minimum_size.x = 0.0
+					caption.autowrap_mode = TextServer.AUTOWRAP_OFF
+				caption.text = source.tooltip_text
 				child.reset_size()
-			_place_height_tip(child)
+				_open_tip(child)
+				continue
+			_place_tip(child)
 
 
 # Keep metre precision available even when the compact display changes
@@ -365,8 +476,16 @@ func present(message: Label) -> void:
 		$Watch.text = _deck.get_node("Time/Hint").text
 		$Watch.position.y = 106 if $Notice.visible else 63
 	if $Top/Height.get_child_count() > 0:
-		_refresh_height_tip($Top/Height)
-	$Exterior/Rail.present(craft, $Exterior/Stage, locked)
+		_refresh_tip($Top/Height)
+	$Exterior/Rail.present(craft, $Exterior/Stage, locked, _power.takeover)
+	if _power_note != _power.power_note:
+		_power_note = _power.power_note
+		_power_help($Exterior/Full, FULL_HELP)
+		_power_help($Exterior/Cut, CUT_HELP)
+		_power_help($Top/Cut, CUT_HELP)
+	for action in [$Exterior/Full, $Exterior/Cut, $Exterior/Stage, $Top/Cut]:
+		if action.get_child_count() > 0 and action.is_visible_in_tree():
+			_refresh_tip(action)
 	$Top/Propulsion.visible = map
 	if map:
 		# The map keeps the flight keys live. Use the same next group
@@ -406,6 +525,11 @@ func present(message: Label) -> void:
 	$Exterior/Fuel.text = "%.1f kg propellant" % s.fuel_kg
 	$Exterior/Departure.visible = s.bay == "vertical"
 	$Exterior/Runway.visible = not $Exterior/Departure.visible
+
+
+func _power_help(button: Button, action: String) -> void:
+	button.tooltip_text = action + _power_note
+	button.accessibility_description = button.tooltip_text
 
 
 func _guide_button(station: Dictionary, plane: bool) -> void:

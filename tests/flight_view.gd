@@ -683,6 +683,221 @@ func _chords() -> void:
 	await press(KEY_F3)
 
 
+func _takeover_hint(path: String, owner := "") -> bool:
+	var button: Button = app.get_node(path)
+	if not button.is_visible_in_tree() or button.disabled:
+		return false
+	var stage := path == OUT + "Stage"
+	var required := ["throttle", "X", "Lit solid motors keep burning"]
+	if stage:
+		required = ["Enter", "Light Kite", "#4", "Release Fallow 160", "#5"]
+		if "Space" not in button.accessibility_description or "Esc" not in button.accessibility_description:
+			return false
+	elif path == OUT + "Full":
+		required = ["throttle", "Z", "full"]
+	if not owner.is_empty():
+		required.append("If accepted")
+		required.append("cancels ascent guidance" if owner == "ascent" else "stops the scheduled maneuver")
+		if stage:
+			required.append("Lit solid motors keep burning")
+	for detail in [button.get_tooltip(), button.accessibility_description]:
+		var words: String = detail.to_lower()
+		if ("cuts throttle" in words) != (stage and not owner.is_empty()):
+			return false
+		if owner != "ascent" and "ascent guidance" in words:
+			return false
+		if owner != "burn" and ("maneuver" in words or "schedule" in words):
+			return false
+		for term in required:
+			if term.to_lower() not in words:
+				return false
+	return true
+
+
+func _takeover_label(source: Button) -> Label:
+	var tip: PopupPanel
+	for child in source.get_children():
+		if child is PopupPanel and child.visible and child.theme_type_variation == &"TooltipPanel":
+			if tip:
+				return null
+			tip = child
+	return tip.get_child(0) as Label if tip and tip.get_child_count() == 1 else null
+
+
+func _show_takeover_tip(source: Button) -> void:
+	await _hover_map(source.get_global_rect().get_center())
+	await create_timer(float(ProjectSettings.get_setting("gui/timers/tooltip_delay_sec", 0.5))).timeout
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+
+
+# Measure the popup Godot opens for the player. Its label lives in a
+# separate viewport. Stage also has a keyboard suffix only in speech.
+func _takeover_box(path: String, copy: String) -> Array:
+	var source: Button = app.get_node(path)
+	var caption := _takeover_label(source)
+	var tip := caption.get_parent() as PopupPanel if caption else null
+	var shown := tip != null and tip.is_embedded() and root.gui_get_hovered_control() == source
+	var box := Rect2(tip.position, tip.size) if tip else Rect2()
+	var readable := caption != null and caption.is_visible_in_tree() and caption.text == copy \
+		and caption.get_line_count() > 0 and caption.get_line_count() == caption.get_visible_line_count() \
+		and caption.lines_skipped == 0 and caption.visible_ratio == 1.0 and caption.size.x >= caption.get_combined_minimum_size().x \
+		and Rect2(Vector2.ZERO, box.size).encloses(caption.get_global_rect())
+	var face := tip.get_theme_stylebox("panel") as StyleBoxFlat if tip else null
+	var opaque := face != null and face.draw_center and face.bg_color.a == 1.0
+	var inside := box.has_area() and root.get_visible_rect().encloses(box) and not box.intersects(source.get_global_rect())
+	var clear: bool
+	if path == OUT + "Stage":
+		var rail: Control = app.get_node(OUT + "Rail")
+		var dial: Control = app.get_node(OUT + "Dial")
+		clear = rail.is_visible_in_tree() and dial.is_visible_in_tree() \
+			and box.position.x >= rail.get_global_rect().end.x and box.end.x <= dial.get_global_rect().position.x
+	else:
+		var cue: Label = app.get_node(TOP + "Propulsion")
+		clear = cue.is_visible_in_tree() and box.position.y >= cue.get_global_rect().end.y
+	return [shown, readable, opaque, inside, clear]
+
+
+func _takeover_popup(path: String, already_open := false) -> Array:
+	var source: Button = app.get_node(path)
+	var copy := source.get_tooltip(source.size / 2)
+	var focus := root.gui_get_focus_owner()
+	if not already_open:
+		await _show_takeover_tip(source)
+	var geometry := _takeover_box(path, copy)
+	var caption := _takeover_label(source)
+	var tip := caption.get_parent() as PopupPanel if caption else null
+	await _hover_map(Vector2(455, 20))
+	var away := (not is_instance_valid(tip) or not tip.visible) and root.gui_get_focus_owner() == focus
+	return geometry + [away]
+
+
+func _crowded_stage() -> void:
+	const SUMMARY := "Stage 00   ·   Light 103 motors   ·   Enter"
+	const WARNING := "\nIf accepted, this cancels ascent guidance and cuts throttle.\nLit solid motors keep burning."
+	const KEYS := " When focused, Space also stages. Esc clears focus."
+	var library = app.session.library
+	var empty: bool = library.blank("vertical")
+	var plan = library.bench
+	# Two radial rings around different tanks, plus one main engine.
+	var built: bool = empty and plan.place("pod") and plan.place("harbor_short", 1) \
+		and plan.place("anchorage_short", 2) and plan.place("consort", 3) \
+		and plan.place("spur", 2, "starboard", {"mate":"port", "symmetry":"radial", "count":60, "stage":0}) \
+		and plan.place("spur", 3, "starboard", {"mate":"port", "symmetry":"radial", "count":42, "stage":0})
+	var flight = app.session.line
+	var previous = flight.active()
+	if built:
+		app._launch(plan.snapshot())
+	await process_frame
+	await process_frame
+	var ship = flight.active()
+	var stage: Button = app.get_node(OUT + "Stage")
+	var rail: Control = app.get_node(OUT + "Rail")
+	check("view.group_tip.launch", built and ship != previous and ship != null and ship.state.parts.size() == 106
+		and stage.is_visible_in_tree() and not stage.disabled and flight.control_owner() == "manual", true)
+	if not ship or ship == previous:
+		return
+	var parts := PackedStringArray(["Light Consort  #4"])
+	for id in range(5, 107):
+		parts.append("Light Spur  #%d" % id)
+	var actions := "Stage 00   ·   " + ", ".join(parts)
+	var full := actions + "   ·   Enter"
+	var before := var_to_bytes([app.session.snapshot(), ship.state])
+	var initial: Label
+	stage.grab_focus()
+	if DisplayServer.get_name() != "headless":
+		await _show_takeover_tip(stage)
+		initial = _takeover_label(stage)
+		check("view.group_tip.manual_popup", _takeover_box(OUT + "Stage", SUMMARY), [true, true, true, true, true])
+	check("view.group_tip.manual", [stage.get_tooltip() == full, stage.accessibility_description == full + "." + KEYS,
+		before == var_to_bytes([app.session.snapshot(), ship.state])], [true, true, true])
+	# Engage at tick zero without moving the pointer or starting the clock.
+	var guided: bool = flight.guide(150000.0)
+	deck.refresh()
+	before = var_to_bytes([app.session.snapshot(), ship.state])
+	await process_frame
+	await process_frame
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		check("view.group_tip.warning_popup", [is_instance_valid(initial) and is_same(initial, _takeover_label(stage)),
+			_takeover_box(OUT + "Stage", SUMMARY + WARNING)], [true, [true, true, true, true, true]])
+	check("view.group_tip.details", [rail.get_tooltip() == actions, rail.accessibility_description == actions,
+		stage.get_tooltip() == full + WARNING, stage.accessibility_description == full + WARNING + KEYS],
+		[true, true, true, true])
+	check("view.group_tip.paused", [guided, flight.control_owner(), deck.rate, flight.clock_s, ship.state.tick,
+		ship.state.stage, stage.has_focus(), before == var_to_bytes([app.session.snapshot(), ship.state])],
+		[true, "ascent", 0.0, 0.0, 0, 0, true, true])
+	var events: int = flight.current().events.size()
+	if stage.has_focus() and not stage.disabled:
+		await press(KEY_ENTER)
+	var lit: Array = ship.state.parts.filter(func(p): return p.lit).map(func(p): return p.id)
+	lit.sort()
+	check("view.group_tip.enter", [flight.current().events.slice(events).map(func(e): return e.kind),
+		flight.active() == ship, flight.control_owner(), ship.state.stage, lit == range(4, 107), flight.clock_s, deck.rate],
+		[["Manual control", "Stage 0"], true, "manual", -1, true, 0.0, 0.0])
+
+
+# Return control without moving the pointer. The warning and its
+# wrapping should go away in the open Full tooltip.
+func _manual_hint(line) -> void:
+	var full: Button = app.get_node(OUT + "Full")
+	var reached := await _flight_epoch(1.0)
+	var focus := root.gui_get_focus_owner()
+	await _show_takeover_tip(full)
+	var guided := _takeover_label(full)
+	var warned := guided != null and guided.text == full.get_tooltip() and _takeover_hint(OUT + "Full", "ascent")
+	var accepted: bool = deck.command("manual", 0.0)
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var held := _takeover_label(full)
+	var same := held != null and is_same(held, guided) and held.text == full.get_tooltip() and _takeover_hint(OUT + "Full")
+	var original := held.get_instance_id() if held else 0
+	var size: Vector2i = held.get_parent().size if held else Vector2i.ZERO
+	check("view.takeover.shorten", [reached, warned, accepted, same, root.gui_get_hovered_control() == full,
+		line.control_owner(), deck.rate, line.clock_s, line.active().state.tick], [true, true, true, true, true, "manual", 0.0, 1.0, 120])
+	await _hover_map(Vector2(455, 20))
+	await _show_takeover_tip(full)
+	var fresh := _takeover_label(full)
+	check("view.takeover.natural", fresh != null and fresh.get_instance_id() != original and fresh.text == full.get_tooltip()
+		and size.x > 0 and size == fresh.get_parent().size and root.gui_get_focus_owner() == focus, true)
+	await _hover_map(Vector2(455, 20))
+
+
+func _full_takeover(line) -> void:
+	# The command is deliberate even though the pilot is already at full power.
+	# The Guide and Pause clicks can straddle a different number of frames.
+	# Compare both control handoffs at the same simulation tick.
+	var reached := await _flight_epoch(1.0)
+	var ship = line.active()
+	var s: Dictionary = ship.state
+	check("view.takeover.ready", [reached, line.clock_s, s.tick, line.control_owner(), deck.rate,
+		s.stage, s.controls.throttle, s.thrust_n > 0.0], [true, 1.0, 120, "ascent", 0.0, 1, 1.0, true])
+	var before := [line.clock_s, s.tick, s.stage, s.fuel_kg, line.pieces().size()]
+	check("view.takeover.stage", _takeover_hint(OUT + "Stage", "ascent"), true)
+	if DisplayServer.get_name() != "headless":
+		check("view.takeover.geometry", await _takeover_popup(OUT + "Stage"),
+			[true, true, true, true, true, true])
+	check("view.takeover.cut", _takeover_hint(OUT + "Cut", "ascent"), true)
+	var full: Button = app.get_node(OUT + "Full")
+	full.grab_focus()
+	check("view.takeover.full", _takeover_hint(OUT + "Full", "ascent"), true)
+	var commands := []
+	var observe := func(key, value): commands.append([key, value])
+	deck.get_node("Power").request.connect(observe)
+	# A bare Enter would stage if focus failed.
+	if full.has_focus() and not full.disabled:
+		await press(KEY_ENTER)
+	deck.get_node("Power").request.disconnect(observe)
+	s = ship.state
+	check("view.takeover.enter", [commands, line.control_owner(), line.active() == ship, deck.rate, s.controls.throttle,
+		[line.clock_s, s.tick, s.stage, s.fuel_kg, line.pieces().size()]], [[["throttle", 1.0]], "manual", true, 0.0, 1.0, before])
+	check("view.takeover.reset", [_takeover_hint(OUT + "Stage"), _takeover_hint(OUT + "Full"),
+		_takeover_hint(OUT + "Cut")], [true, true, true])
+	await press(KEY_ESCAPE)
+
+
 func _paused_ascent():
 	await _restore_pad()
 	await click(OUT + "Guide")
@@ -699,6 +914,7 @@ func _guided_chords() -> void:
 	await _chord(KEY_W, &"ctrl_pressed")
 	check("view.chord.pitch", [line.control_owner(), deck._held.is_empty()], ["ascent", true])
 	check("view.chord.pitch_same", [app.session.snapshot() == before, deck.rate], [true, 0.0])
+	await _full_takeover(line)
 
 	line = await _paused_ascent()
 	before = app.session.snapshot()
@@ -717,6 +933,8 @@ func _guided_chords() -> void:
 	check("view.chord.yaw", [line.control_owner(), hud.visible], ["ascent", false])
 	await press(KEY_F3)
 	check("view.chord.observe", [app.session.snapshot() == before, deck.rate], [true, 0.0])
+	if DisplayServer.get_name() != "headless":
+		await _manual_hint(line)
 
 	line = await _paused_ascent()
 	check("view.chord.start_manual", [line.control_owner(), deck.rate], ["ascent", 0.0])
@@ -1048,6 +1266,7 @@ func _orders() -> void:
 	var line = app.session.line
 	var node := {"epoch_s": line.clock_s + 120.0, "forward_mps": 5.0, "outward_mps": 0.0, "normal_mps": 0.0}
 	check("view.orders.add", line.burn("add", node), true)
+	var draft: Dictionary = line.burns().snapshot()
 	check("view.orders.arm", line.burn("arm"), true)
 	deck.refresh()
 	await process_frame
@@ -1055,9 +1274,12 @@ func _orders() -> void:
 	check("view.orders.owner", line.control_owner(), "burn")
 	check("view.orders.armed", "Armed" in app.get_node(OUT + "Status").text, true)
 	check("view.orders.takeover", app.get_node(OUT + "Guide").text, "Take manual control")
+	check("view.orders.exterior_hint", [_takeover_hint(OUT + "Full", "burn"),
+		_takeover_hint(OUT + "Cut", "burn")], [true, true])
 	var queued: Dictionary = app.session.snapshot()
 	await press(KEY_M)
 	check("view.orders.map", "Armed" in app.get_node(TOP + "Phase").text, true)
+	check("view.orders.map_hint", _takeover_hint(TOP + "Cut", "burn"), true)
 	await press(KEY_F3)
 	check("view.orders.full", "Armed" in deck.get_node("Burns").text, true)
 	await press(KEY_F3)
@@ -1065,6 +1287,50 @@ func _orders() -> void:
 	check("view.orders.unchanged", app.session.snapshot() == queued, true)
 	await click(OUT + "Guide")
 	check("view.orders.manual", [line.control_owner(), line.burns().active(), deck.rate], ["manual", false, 0.0])
+	check("view.orders.exterior_reset", [_takeover_hint(OUT + "Full"), _takeover_hint(OUT + "Cut"),
+		line.burns().snapshot() == draft], [true, true, true])
+	await press(KEY_M)
+	check("view.orders.map_idle", _takeover_hint(TOP + "Cut"), true)
+	# Change owner twice without leaving the map or changing throttle.
+	var ship = line.active()
+	var before := [line.clock_s, ship.state.tick, ship.state.fuel_kg]
+	var focus := root.gui_get_focus_owner()
+	var cut: Button = app.get_node(TOP + "Cut")
+	var initial: Label
+	var idle_copy := cut.get_tooltip()
+	var idle_visible := false
+	if DisplayServer.get_name() != "headless":
+		await _show_takeover_tip(cut)
+		initial = _takeover_label(cut)
+		idle_visible = initial != null and initial.is_visible_in_tree() and initial.text == idle_copy
+	var armed: bool = line.burn("arm")
+	deck.refresh()
+	await process_frame
+	await process_frame
+	check("view.orders.map_rearm", [armed, line.control_owner(), deck.rate, ship.state.controls.throttle,
+		_takeover_hint(TOP + "Cut", "burn")], [true, "burn", 0.0, 0.0, true])
+	if DisplayServer.get_name() != "headless":
+		# Check the existing popup before any new pointer movement.
+		await RenderingServer.frame_post_draw
+		var current := _takeover_label(cut)
+		check("view.orders.map_refresh", [idle_visible, root.gui_get_hovered_control() == cut,
+			current != null and is_same(current, initial) and current.is_visible_in_tree(),
+			current != null and current.text != idle_copy and current.text == cut.get_tooltip(),
+			root.gui_get_focus_owner() == focus, [line.clock_s, ship.state.tick, ship.state.fuel_kg]],
+			[true, true, true, true, true, before])
+		check("view.orders.map_geometry", await _takeover_popup(TOP + "Cut", true),
+			[true, true, true, true, true, true])
+	var commands := []
+	var observe := func(key, value): commands.append([key, value])
+	deck.get_node("Power").request.connect(observe)
+	await click(TOP + "Cut")
+	deck.get_node("Power").request.disconnect(observe)
+	check("view.orders.map_cut", [commands, line.control_owner(), deck.rate, line.active() == ship,
+		ship.state.controls.throttle,
+		line.burns().snapshot() == draft, [line.clock_s, ship.state.tick, ship.state.fuel_kg]],
+		[[["cut", 0.0]], "manual", 0.0, true, 0.0, true, before])
+	check("view.orders.map_reset", _takeover_hint(TOP + "Cut"), true)
+	await press(KEY_M)
 
 
 # The standalone header also runs with the transparent navigation theme.
@@ -1702,5 +1968,6 @@ func run() -> void:
 	await _inflight_release()
 	await _panel_release()
 	await _held_navigation(scene)
+	await _crowded_stage()
 	print("DONE ", count)
 	quit(1 if failed else 0)
