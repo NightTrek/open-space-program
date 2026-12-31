@@ -32,8 +32,19 @@ In this [earlier fleet example](assets/centre_roster.png), the primary is at abo
 | **Resume flight** | Select this live vehicle. No checkpoint is opened. |
 | **Open bearing** | Select this live vehicle and open Oriel's instrument. |
 | **Save all** | Store both bays and all flights. A preview in the list does not change the active vehicle in the save. |
-| **Restore** | Replace the live session with the last valid saved workshop. Save any changes you want to keep first. |
+| **Restore** | Replace the live session with the latest save. If it won't load, try **Load backup**. |
 | **Load backup** | Open the previous valid checkpoint. Choose **Restore** before saving again to return to the latest one. |
+
+### Retry a launch
+
+On the pad, press **F1**, choose **Save all** and check for **Workshop saved**. Press **F1** to return to the pad. After your launch, open Flight centre again.
+
+- To discard the attempt, choose **Restore** without saving again. This rolls back both bays and every flight.
+- To keep the attempt too, choose **Save all** once. When **Workshop saved** appears, choose **Load backup** for the pad. **Restore** still opens the attempt until you save again.
+
+**Saving the attempt twice can replace the pad checkpoint**, even while paused. The backup can hold the same flight as the latest save.
+
+## Controls
 
 Use **Tab** and **Shift+Tab** to move between controls, then **Enter** or **Space** to activate the focused button. The directional pad and **A** select controls on a gamepad. Scroll the fleet with the wheel or move focus through the rows. The selected vehicle's full name appears on the action buttons for assistive technology. Avoid assuming that a highlighted row is already under control.
 
