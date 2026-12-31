@@ -1,0 +1,21 @@
+{
+  "suite": "duration_guard",
+  "script": "maneuvers/duration_guard.gd",
+  "phases": [
+    {"id": "duration_guard", "checks": 175},
+    {"id": "duration_target", "checks": 64},
+    {"id": "duration_ruler", "checks": 35},
+    {"id": "duration_selected", "checks": 86},
+    {"id": "duration_submit", "checks": 116}
+  ],
+  "rendered": ["BURN_DAY.duration.ruler.ink"],
+  "screenshots": {
+    "BURN_DAY.duration.render.duration_invalid": "duration_invalid.png",
+    "BURN_DAY.duration.render.duration_same": "duration_same.png",
+    "BURN_DAY.duration.render.duration_advanced": "duration_advanced.png",
+    "BURN_DAY.duration.render.duration_changed": "duration_changed.png",
+    "BURN_DAY.duration.render.duration_transfer": "duration_transfer.png",
+    "BURN_DAY.duration.render.duration_ruler": "duration_ruler.png",
+    "BURN_DAY.duration.render.duration_draft": "duration_draft.png"
+  }
+}

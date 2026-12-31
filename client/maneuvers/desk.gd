@@ -11,6 +11,9 @@ const Controls = preload("res://client/maneuvers/controls.gd")
 const Queue = preload("res://core/maneuvers/queue.gd")
 const Worker = preload("res://client/maneuvers/worker.gd")
 const INVALID_BURN := "Use finite components and a nonnegative burn epoch."
+const INVALID_DURATION := "Enter a nonnegative forecast duration in seconds."
+const INVALID_STEP := "Enter a nonnegative time step in seconds."
+const INVALID_TRANSFER := "Check the departure epoch and flight duration."
 var plot := Plot.new()
 var ui := Controls.new()
 var ship
@@ -28,7 +31,8 @@ var warning := ""
 var dirty := false
 var span_s := 0.0
 var _forecast := false
-var _forecast_rejected := false
+var _forecast_error := ""
+var _unfinished_edit := {}
 var _recenter := false
 var _refresh := false
 var _workers := []
@@ -100,7 +104,7 @@ func forecast_note() -> String:
 		return "Forecast unavailable"
 	if trace.get("measured", false) and (_forecast or not solution.get("finite", false)):
 		return "Previous trial"
-	if _forecast_rejected or (_forecast and solution.get("finite", false)):
+	if _forecast_error or (_forecast and solution.get("finite", false)):
 		return "Previous forecast"
 	return ""
 
@@ -131,8 +135,13 @@ func _visibility_tag() -> String:
 
 
 func _show() -> void:
-	if not warning and _invalid_burn():
-		warning = INVALID_BURN
+	if not warning:
+		if _invalid_burn():
+			warning = INVALID_BURN
+		elif not running and not working() and not _valid_duration(ui.number("Horizon")):
+			# A clock step refreshes the plot using the last valid span,
+			# but the pilot may still have an unfinished duration in view.
+			warning = INVALID_DURATION
 	plot.observe(ship.state,target,_visibility_tag())
 	ui.refresh()
 
@@ -341,12 +350,22 @@ func set_epoch(epoch: float) -> void:
 func field_changed() -> void:
 	var parsed: Dictionary = ui.read_edit()
 	if parsed.is_empty():
+		_unfinished_edit = editing
 		_revise(_hold_epoch())
 		return
+	var repaired := is_same(_unfinished_edit,editing)
+	_unfinished_edit = {}
 	if parsed==editing:
 		if warning==INVALID_BURN:
 			_revise()
 		else:
+			# Another warning can outlive an unfinished component. The plot
+			# may still show only the saved queue or a held epoch. Refresh
+			# this row, keeping any outstanding problem and any offer.
+			if repaired and not (running or solution or physical):
+				_forecast = true
+				if not working() and _repaired_input():
+					warning = ""
 			# Even an extra trailing zero is an edit protected on the map.
 			ui.refresh()
 		return
@@ -355,15 +374,43 @@ func field_changed() -> void:
 	_revise()
 
 
-func horizon_changed() -> bool:
+static func _valid_duration(value: float) -> bool:
+	return is_finite(value) and value>=0.0
+
+
+func _transfer_times() -> Array:
+	var departure: float = ui.number("Depart")
+	var duration: float = ui.number("Duration")
+	return [departure, duration] if is_finite(departure) and is_finite(duration) else []
+
+
+func _repaired_input() -> bool:
+	if warning==INVALID_STEP:
+		return _valid_duration(ui.number("Interval"))
+	return warning==INVALID_TRANSFER and not _transfer_times().is_empty()
+
+
+func horizon_changed(request := "") -> bool:
 	var value: float = ui.number("Horizon")
-	if not is_finite(value) or value<0:
-		warning = "Enter a nonnegative forecast duration in seconds."
-		ui.refresh()
+	if not _valid_duration(value):
+		var forecasting := request in ["preview", "solve"]
+		if working() or (running and not forecasting):
+			return false
+		# Submitting the duration can retire a Step or transfer input
+		# error once repaired. Typing alone keeps the previous response.
+		if forecasting or not warning or (request=="submit" and _repaired_input()):
+			# Plot transfer ignores the unfinished draft on the Burn tab.
+			warning = INVALID_BURN if request=="preview" and _invalid_burn() else INVALID_DURATION
+			ui.refresh()
 		return false
 	if value!=span_s:
 		span_s = value
 		_revise()
+	elif warning==INVALID_DURATION or (request=="submit" and not running and not working() and _repaired_input()):
+		# The existing plot already covers this span. Keep its draft and
+		# any rehearsal or transfer intact while restoring the usual hint.
+		warning = "" if running or busy() else _forecast_error
+		_show()
 	return true
 
 
@@ -426,9 +473,10 @@ func _predict() -> void:
 func _accept(result: Dictionary, finite: bool) -> void:
 	# A failed estimate can leave a chart from an earlier edit. Keep the
 	# warning separate so another input message cannot relabel that chart.
-	_forecast_rejected = not result.get("ok",false)
-	if _forecast_rejected:
-		warning = result.get("reason","Could not compute the orbit.")
+	_forecast_error = ""
+	if not result.get("ok",false):
+		_forecast_error = result.get("reason","Could not compute the orbit.")
+		warning = _forecast_error
 		physical = false
 		if _recenter:
 			plot.receive(ship.state,{},selected_id,true,true)
@@ -474,7 +522,7 @@ func toggle_arm() -> void:
 
 func advance_by(seconds: float) -> void:
 	if not is_finite(seconds) or seconds<0.0:
-		warning = "Enter a nonnegative time step in seconds."
+		warning = INVALID_STEP
 		ui.refresh()
 		return
 	advance.emit(seconds)
@@ -490,7 +538,7 @@ func to_node() -> void:
 
 
 func transfer_changed() -> void:
-	if _last_transfer and _last_transfer!=[ui.number("Depart"),ui.number("Duration")]:
+	if _last_transfer and _last_transfer!=_transfer_times():
 		_last_transfer = []
 		_revise()
 
@@ -526,7 +574,7 @@ func start_work(kind: String) -> void:
 		warning = "Forecast cancelled."
 		ui.refresh()
 		return
-	if not horizon_changed():
+	if not horizon_changed(kind):
 		return
 	var inputs := [span_s]
 	if kind=="solve":
@@ -534,9 +582,9 @@ func start_work(kind: String) -> void:
 			warning = "Choose a companion flight first."
 			ui.refresh()
 			return
-		inputs = [ui.number("Depart"),ui.number("Duration")]
-		if not is_finite(inputs[0]) or not is_finite(inputs[1]):
-			warning = "Check the departure epoch and flight duration."
+		inputs = _transfer_times()
+		if inputs.is_empty():
+			warning = INVALID_TRANSFER
 			ui.refresh()
 			return
 	if running:
@@ -589,7 +637,10 @@ func _finish(kind: String, result: Dictionary) -> void:
 		var finish: float = solution.get("arrival_s", solution.nodes.back().epoch_s) - reading.now_s
 		if finish>span_s:
 			span_s = finish
-			ui.horizon(span_s)
+			# Fit both burns without replacing an unfinished edit made
+			# while the transfer was being computed.
+			if _valid_duration(ui.number("Horizon")):
+				ui.horizon(span_s,true)
 		_forecast = true
 	else:
 		if dirty or solution:
