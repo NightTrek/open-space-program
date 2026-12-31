@@ -98,9 +98,9 @@ func _activate(group: Control, id: String, action: Callable) -> void:
 
 
 func _release_pointer(event: InputEvent, button: Button) -> void:
-	# Keep Space and Enter available after a mouse click. Keyboard and
-	# controller navigation retain focus for repeated activation.
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+	# A click gives pilot shortcuts back on press. By the time the mouse
+	# comes up, keyboard or controller navigation may own focus again.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		button.release_focus()
 
 

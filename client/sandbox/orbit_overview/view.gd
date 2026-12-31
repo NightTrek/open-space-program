@@ -150,8 +150,6 @@ func _find_ship() -> void:
 func _clear() -> void:
 	if not _available() or not _chart.pinned:
 		return
-	if $Clear.has_focus():
-		$Ship.grab_focus()
 	_chart.pinned = false
 	_chart._sample_cursor(Vector2.INF)
 	_update()
@@ -166,6 +164,24 @@ func _instructions() -> void:
 	_update()
 
 
+func _inspect(event: InputEvent, ruler: bool) -> void:
+	super._inspect(event, ruler)
+	if not _available() or not event is InputEventMouseButton or not event.pressed:
+		return
+	if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		# Each notch can remove another stop. Rebuild the Tab order before
+		# the next input, even if an earlier notch already cleared the pin.
+		var focused := get_viewport().gui_get_focus_owner()
+		_update()
+		if focused and is_ancestor_of(focused) and not get_viewport().gui_get_focus_owner():
+			$Ship.grab_focus()
+
+
+func _return_clear_focus() -> void:
+	if $Clear.has_focus() and is_visible_in_tree() and not _report.visible:
+		($Help if $Ship.disabled else $Ship).grab_focus()
+
+
 func _hints() -> void:
 	if not is_visible_in_tree():
 		_show_help = false
@@ -173,7 +189,10 @@ func _hints() -> void:
 	$Help.text = "Done" if _show_help else "Help"
 	$MotionHelp.visible = (_show_help or explain) and _chart.coast != null
 	$ForecastHelp.visible = $MotionHelp.visible and ($Ruler.visible or _help_route) and not explain
-	$Clear.visible = not $MotionHelp.visible and _chart.pinned and not _chart.probe.is_empty()
+	var show_clear: bool = not $MotionHelp.visible and _chart.pinned and not _chart.probe.is_empty()
+	if not show_clear:
+		_return_clear_focus()
+	$Clear.visible = show_clear
 	if explain:
 		$MotionHelp.size.y = 48
 		$MotionHelp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -286,7 +305,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_pressed() and not event.is_echo() and _available():
 		if event is InputEventKey and event.keycode == KEY_C:
 			# A second key can reach FlightView before C is released.
-			# Move focus before the deck retires the world controls.
+			# C clears the pin in either direction. Keep Enter and Space
+			# on the map before the next input can reach Stage or Play.
+			_return_clear_focus()
 			if not _chart.tracking:
 				_return_world_focus()
 			_cancel_selection_press()
