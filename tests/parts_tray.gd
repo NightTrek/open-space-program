@@ -119,6 +119,7 @@ func _exercise() -> void:
 	await _reset_filters()
 	check("no_other_commands", [choices.size(), help.size()], [3, 3])
 	await _starters()
+	await _held_scroll()
 	check("unchanged", store.snapshot() == original, true)
 	check("session", current_scene.session.snapshot() == workshop, true)
 	check("no_files", files == DirAccess.get_files_at("user://"), true)
@@ -175,10 +176,10 @@ func _missed() -> Array:
 	return misses
 
 
-func _mouse(point: Vector2, code: MouseButton, down: bool) -> void:
+func _mouse(point: Vector2, code: MouseButton, down: bool, left_held := false) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = code
-	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down and code == MOUSE_BUTTON_LEFT else 0
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if left_held or (down and code == MOUSE_BUTTON_LEFT) else 0
 	event.position = point
 	event.pressed = down
 	root.push_input(event, true)
@@ -197,6 +198,47 @@ func _begin_drag(tile: Button) -> void:
 	await process_frame
 	_move(at + Vector2.RIGHT * 26, Vector2.RIGHT * 26)
 	await process_frame
+
+
+func _press_and_scroll(at: Vector2, direction: MouseButton) -> void:
+	_move(at)
+	_mouse(at, MOUSE_BUTTON_LEFT, true)
+	for down in [true, false]:
+		_mouse(at, direction, down, true)
+	await process_frame
+
+
+func _held_scroll() -> void:
+	app.reset_filters()
+	var tile = app.get_node("Part0")
+	var at: Vector2 = tile.get_global_rect().get_center()
+	var before := choices.size()
+	var picked: String = app.picked
+	# The same button now represents a different part. Neither its release
+	# nor the viewport's drag request should act on the replacement.
+	await _press_and_scroll(at, MOUSE_BUTTON_WHEEL_DOWN)
+	check("held.scroll", [app.start, tile.part.id], [3, "kite"])
+	_mouse(at, MOUSE_BUTTON_LEFT, false)
+	check("held.release", [choices.size(), app.picked], [before, picked])
+	before = choices.size()
+	_tap("Part0")
+	check("held.fresh_click", choices.slice(before), ["kite"])
+	await _press_and_scroll(at, MOUSE_BUTTON_WHEEL_UP)
+	_move(at + Vector2.RIGHT * 26, Vector2.RIGHT * 26)
+	await process_frame
+	check("held.drag", root.gui_is_dragging(), false)
+	if root.gui_is_dragging():
+		await press(KEY_ESCAPE)
+	_mouse(at, MOUSE_BUTTON_LEFT, false)
+	check("held.selection", app.picked, "kite")
+	await _begin_drag(tile)
+	check("held.fresh_drag", root.gui_get_drag_data(), {"source": "hardware", "part_id": "pod"})
+	await press(KEY_ESCAPE)
+	_mouse(at, MOUSE_BUTTON_LEFT, false)
+	# At the top edge, a wheel event rebinds the same part.
+	await _press_and_scroll(at, MOUSE_BUTTON_WHEEL_UP)
+	_mouse(at, MOUSE_BUTTON_LEFT, false)
+	check("held.edge", [app.start, choices.back()], [0, "pod"])
 
 
 func _cancel_drag(prefix := "", before := 2) -> void:

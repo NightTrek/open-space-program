@@ -63,6 +63,10 @@ static func rating(p: Dictionary) -> String:
 
 
 func bind(value: Dictionary, picked: String, hint: String = "") -> void:
+	# Disarm the old press before this slot starts showing another part.
+	if is_pressed() and part.get("id") != value.get("id"):
+		disabled = true
+		disabled = false
 	part = value
 	visible = not part.is_empty()
 	chosen = visible and part.id == picked
@@ -103,7 +107,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _get_drag_data(_at: Vector2) -> Variant:
-	if part.is_empty() or disabled or not is_visible_in_tree():
+	# The viewport can still request a drag after the button was disarmed.
+	if not is_pressed() or part.is_empty() or disabled or not is_visible_in_tree():
 		return null
 	var ghost := Label.new()
 	ghost.text = "  " + part.name + "  "
