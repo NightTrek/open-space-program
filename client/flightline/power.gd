@@ -23,6 +23,9 @@ var _sync := false
 var _state := {}
 var _emphasis := ""
 var _display := []
+# Shared with the compact controls, which have shorter action labels.
+var takeover := ""
+var power_note := ""
 
 
 func _describe(control: Control, title: String, detail: String) -> void:
@@ -238,8 +241,8 @@ func _buttons(s: Dictionary, station: Dictionary) -> void:
 	_emphasize("manual" if _guiding else ("stage" if s.bay == "horizontal" else "orbit"))
 	# Manual takeover from ascent resets throttle before the accepted command
 	# runs. A throttle request then applies its own setting.
-	var takeover := ""
-	var power_note := ""
+	takeover = ""
+	power_note = ""
 	if station.id == "ascent":
 		takeover = "\nIf accepted, this cancels ascent guidance and cuts throttle.\nLit solid motors keep burning."
 		power_note = "\nIf accepted, this cancels ascent guidance."

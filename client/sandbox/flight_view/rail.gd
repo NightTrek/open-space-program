@@ -12,6 +12,8 @@ var _rows := Control.new()
 var _stamp := []
 var _pending := []
 var _show_keys := false
+var _stage_action := ""
+var _takeover := ""
 var next_action := ""
 
 
@@ -56,7 +58,7 @@ static func command(button: Button, order: int, focused: bool, detail := false) 
 	button.text = copy
 
 
-func present(craft, stage: Button, locked: bool) -> void:
+func present(craft, stage: Button, locked: bool, takeover: String) -> void:
 	var s: Dictionary = craft.state
 	stage.disabled = locked or s.stage < 0
 	var stamp := [s.stage, locked]
@@ -69,15 +71,25 @@ func present(craft, stage: Button, locked: bool) -> void:
 	if changed or focused != _show_keys:
 		_show_keys = focused
 		command(stage, s.stage, focused)
-	if not changed:
-		return
-	_stamp = stamp
+	if changed:
+		_stamp = stamp
+		_groups(craft, locked)
+	# A change of pilot should not reset the player’s scroll position.
+	if changed or takeover != _takeover:
+		_takeover = takeover
+		stage.tooltip_text = _stage_action
+		stage.accessibility_description = _stage_action
+		if not stage.disabled:
+			stage.tooltip_text += takeover
+			stage.accessibility_description = stage.tooltip_text.trim_suffix(".") + ". When focused, Space also stages. Esc clears focus."
+
+
+func _groups(craft, locked: bool) -> void:
 	_pending = Sequence.groups(craft)
 	next_action = _next_action(locked)
-	stage.tooltip_text = "No more engines or separators to activate."
+	_stage_action = "No more engines or separators to activate."
 	visible = not _pending.is_empty()
 	if _pending.is_empty():
-		stage.accessibility_description = stage.tooltip_text
 		tooltip_text = ""
 		accessibility_description = ""
 		return
@@ -90,10 +102,7 @@ func present(craft, stage: Button, locked: bool) -> void:
 		for event in group.events:
 			lines.append("%s %s  #%d" % ["Release" if event.release else "Light", event.name, event.id])
 		descriptions.append("Stage %02d   ·   " % group.stage + ", ".join(lines))
-	stage.tooltip_text = "Release the docking joint in Flights first." if locked else descriptions[0] + "   ·   Enter"
-	stage.accessibility_description = stage.tooltip_text
-	if not locked:
-		stage.accessibility_description += ". When focused, Space also stages. Esc clears focus."
+	_stage_action = "Release the docking joint in Flights first." if locked else descriptions[0] + "   ·   Enter"
 	tooltip_text = "\n".join(descriptions)
 	accessibility_description = tooltip_text
 	_rows.custom_minimum_size = Vector2(168, height)
@@ -101,6 +110,24 @@ func present(craft, stage: Button, locked: bool) -> void:
 	size = Vector2(194, minf(height, LIMIT))
 	_rows.queue_redraw()
 	set_deferred("scroll_vertical", ceili(height))
+
+
+# The rail lists each ignition before any releases in this stage.
+func stage_summary() -> String:
+	if _pending.is_empty():
+		return _stage_action
+	var events: Array = _pending[0].events
+	var releases := 0
+	for event in events:
+		if event.release:
+			releases += 1
+	var lights := events.size() - releases
+	var actions := PackedStringArray()
+	if lights:
+		actions.append("Light 1 motor" if lights == 1 else "Light %d motors" % lights)
+	if releases:
+		actions.append("Release 1 separator" if releases == 1 else "Release %d separators" % releases)
+	return "Stage %02d   ·   %s   ·   Enter" % [_pending[0].stage, ", ".join(actions)] + _takeover
 
 
 func _next_action(locked: bool) -> String:

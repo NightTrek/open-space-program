@@ -4,7 +4,7 @@
   "phases": [
     {
       "id": "flight_view",
-      "checks": 659
+      "checks": 677
     }
   ],
   "screenshots": {
@@ -26,6 +26,13 @@
   "rendered": [
     "PROGRAM.view.runway.tab_pixels",
     "PROGRAM.view.stage_panel.edge.pad",
-    "PROGRAM.view.stage_panel.edge.runway"
+    "PROGRAM.view.stage_panel.edge.runway",
+    "PROGRAM.view.takeover.geometry",
+    "PROGRAM.view.takeover.shorten",
+    "PROGRAM.view.takeover.natural",
+    "PROGRAM.view.orders.map_refresh",
+    "PROGRAM.view.orders.map_geometry",
+    "PROGRAM.view.group_tip.manual_popup",
+    "PROGRAM.view.group_tip.warning_popup"
   ]
 }
