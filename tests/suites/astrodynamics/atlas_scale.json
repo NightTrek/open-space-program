@@ -4,11 +4,14 @@
   "phases": [
     {
       "id": "atlas_scale",
-      "checks": 57
+      "checks": 63
     }
   ],
   "rendered": [
     "ATLAS.visible.scale_worlds",
+    "ATLAS.scale.range.now.ink",
+    "ATLAS.scale.range.pin.ink",
+    "ATLAS.scale.range.back.ink",
     "ATLAS.visible.scale_transfer",
     "ATLAS.visible.scale_wide",
     "ATLAS.visible.scale_far"

@@ -133,6 +133,7 @@ func _run() -> void:
 	check("scale.pick_planet", atlas.target_id, "orra")
 	check("scale.merged_moon", _box("skein").has_area(), false)
 	await capture("scale_worlds")
+	await _target_ranges()
 	await click("Transfer")
 	await click("Find")
 	check("scale.solution", atlas.solution.get("ok") and atlas.solution.nodes.size() == 3, true)
@@ -284,3 +285,80 @@ func _burn_names(nodes: Array) -> void:
 	await _expect_burn_names("scale.all", ["Burn 1", "Burn 2", "Burn 3"], 3)
 	check("scale.draft", atlas.reading.nodes == before.nodes and draft.snapshot() == before and not draft.active() \
 		and atlas.clock_s == 420.0 and not atlas.running and not atlas.pinned and atlas.cursor_s == 0.0, true)
+
+
+func _target_ranges() -> void:
+	var path = atlas.prediction()
+	var closest: Dictionary = atlas.nearest.duplicate(true)
+	var delay: float = closest.get("time_s", -1.0)
+	var nearest: Button = atlas.get_node("Console/Nearest")
+	var format_range := func(m): return atlas.console._distance(m)
+	for stage: String in ["now", "pin", "back"]:
+		var pin := stage == "pin"
+		if stage != "now":
+			await click("Nearest" if pin else "Now")
+		var ready: bool = atlas.console.section == "Target" and nearest.is_visible_in_tree() and not nearest.disabled \
+			and atlas.selects_body("orra") and atlas.can_scan() and atlas.prediction() == path \
+			and atlas.clock_s == 420.0 and not atlas.running and delay > 0.0 and atlas.nearest == closest \
+			and atlas.pinned == pin and atlas.cursor_s == (delay if pin else 0.0)
+		var reading := Atlas.Relative.read(atlas.prediction(), atlas.target(), atlas.cursor_s)
+		var metres := [reading.get("distance_m"), Atlas.System.BODIES.orra.radius_m, atlas.nearest.get("distance_m")]
+		# Check each range to the nearest kilometre before rounding it for the panel.
+		var km := metres.map(func(m): return roundi(m / 1000.0) if m != null and is_finite(m) else null)
+		var expected := ["17.317 Gm" if pin else "17.324 Gm", "650.00 km", "17.317 Gm"]
+		check("scale.range." + stage, [ready, km, metres.map(format_range)],
+			[true, [17316861 if pin else 17324369, 650, 17316861], expected])
+		if DisplayServer.get_name() != "headless":
+			check("scale.range." + stage + ".ink", await _range_ink(expected), true)
+
+	const Titles = preload("res://client/projection/legend.gd")
+	var samples := [-0.125, 0.0, 999990000.0, 1.0e9, 1.23456e9, 1.23457e9,
+		-9999990000.0, -1.0e10, 1.0e10, -9999999000000.0, 1.0 - 1.0e13, 1.0e13]
+	var printed := samples.map(format_range)
+	check("scale.range.units", printed, ["-12.5 cm", "0.00 m", "999.99 Mm", "1 Gm", "1.23456 Gm", "1.23457 Gm",
+		"-9.99999 Gm", "-10.000 Gm", "10.000 Gm", "-9999.999 Gm", "-10000.000 Gm", Titles.distance(1.0e13)])
+	check("scale.range.missing", [null, NAN, INF, -INF].map(format_range), ["—", "—", "—", "—"])
+	# The collapsed Orbit summary uses the same formatter in 150 px cells.
+	var width := 0.0
+	for label: String in printed:
+		width = maxf(width, ThemeDB.fallback_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x)
+	check("scale.range.fit", width > 0.0 and width <= 150.0, true)
+
+
+# Only the reference glyphs are offscreen. Compare strokes and gaps on the live Target tab.
+func _range_ink(expected: Array) -> bool:
+	var labels := ["Center range", "Radius", "Closest on chart"]
+	var baselines := [222, 322, 377]
+	var sample := SubViewport.new()
+	sample.size = Vector2i(303, 72)
+	sample.transparent_bg = true
+	sample.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var ink := Control.new()
+	ink.size = Vector2(sample.size)
+	ink.draw.connect(func():
+		for i in 3:
+			var y: int = i * 24 + 18
+			ink.draw_string(ThemeDB.fallback_font, Vector2(0, y), labels[i], HORIZONTAL_ALIGNMENT_LEFT, 151, 14)
+			ink.draw_string(ThemeDB.fallback_font, Vector2(129, y), expected[i], HORIZONTAL_ALIGNMENT_RIGHT, 174, 15))
+	sample.add_child(ink)
+	root.add_child(sample)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var mask := sample.get_texture().get_image()
+	var frame := root.get_texture().get_image()
+	sample.free()
+	for i in 3:
+		var at := Vector2i(atlas.console.global_position) + Vector2i(945, baselines[i] - 18)
+		if not Rect2i(Vector2i.ZERO, frame.get_size()).encloses(Rect2i(at, Vector2i(303, 24))):
+			return false
+		var strokes := 0
+		for y in 24:
+			for x in 303:
+				var alpha := mask.get_pixel(x, y + i * 24).a
+				var bright := frame.get_pixelv(at + Vector2i(x, y)).get_luminance() > 0.5
+				if (alpha >= 0.9 and not bright) or (alpha == 0.0 and bright):
+					return false
+				strokes += int(x >= 151 and alpha >= 0.9)
+		if strokes == 0:
+			return false
+	return true
