@@ -479,7 +479,7 @@ func _angle(value: Variant) -> String:
 
 
 func _distance(value: Variant) -> String:
-	return Titles.distance(value) if value != null else "—"
+	return Titles.map_distance(value) if value != null and is_finite(value) else "—"
 
 
 func _element(i: int, title: String, value: String) -> void:
