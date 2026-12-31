@@ -50,7 +50,7 @@ The new screenshot is an independent native playtest on main at [dde3347](https:
 
 Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.org/download/archive/) build and press **F5**, or run `godot --path .`. The game runs locally. [Desktop previews](docs/desktop.md) are also available for Linux, Windows and macOS. Check the notes on unsigned builds before launching.
 
-1. The **Vertical bay** opens on Spire. Choose **New rocket** for a blank design or **Roll out** to take Spire to the launch deck. You can also press **F1**, choose **Launch from Vela…**, and preview a vehicle before rollout.
+1. The **Vertical bay** opens on Spire. Choose **New vehicle** (page with a plus, **Ctrl+N**) for a blank design or **Roll out** to take Spire to the launch deck. You can also press **F1**, choose **Launch from Vela…**, and preview a vehicle before rollout.
 2. Keep the 150 km target and press **Guide to 150 km**. The computer uses the same engines and propellant as manual flight. Watch ignition and separation at **1×** or accelerate with **5×** and **25×**. Press **F3** for the detailed panel to pause and **Advance** by a chosen number of seconds; press F3 again to return to the compact controls.
 3. When guidance reports **Orbit established**, press **M**. Select **AP** or **PE** to inspect a solved event; **Plan burn** can open an unsaved draft at a valid future pin. Choose **Open atlas → Target → All passes** to [measure approach times](docs/27-passes.md). Open **Flights** to switch to the released stage.
 4. Press **N** to plan a burn. Drag a handle to change the velocity, rehearse on a copy of the ship and compare the fuel estimate with the [actual result](docs/14-maneuvers.md).
@@ -59,11 +59,11 @@ Open `project.godot` with the standard [Godot 4.7.2 stable](https://godotengine.
 7. Choose **Library → Courier** for a [round trip with a surface stop](docs/20-return.md). Press **H** to set a launch bearing and fly the same upper stage back to orbit.
 8. Choose **Flights → Practice docking** to [bring two spacecraft together](docs/17-docking.md). Rehearse a two-burn approach from 800 m, switch to the port camera, lock and release.
 9. Press **T** to [control the orientation of a ship](docs/21-attitude.md). Set a heading or track another vehicle, read available torque and see how much propellant a turn uses.
-10. Choose **Assembly → Aircraft bay** to fly [a complete circuit with Swift](docs/23-aircraft.md) while the rocket remains in orbit. Open **Runway** with **R**. **Save** records every vehicle and design. **Restore** loads your last checkpoint. **Load backup** opens the preceding valid checkpoint.
+10. Choose **Assembly → Aircraft bay** to fly [a complete circuit with Swift](docs/23-aircraft.md) while the rocket remains in orbit. Open **Runway** with **R**.
 
 Press **I** in flight to [ask Oriel for a bearing](docs/survey-pilot.md). Mark a place below the vehicle or watch the direction back to the launch site as you fly.
 
-Click **Flight centre** at the top left or press **F1** to [visit both bays and browse the live fleet](docs/flight-centre.md). Preview a stage, resume a vehicle or open its bearing. **Restore** loads a checkpoint and replaces the live session.
+Press **F1** to [visit both bays and browse the live fleet](docs/flight-centre.md). In the starting bay, you can also click the arrow just right of **Roll out**. Choose **Save all** to keep both bays and all flights. **Restore** replaces the live session with your latest checkpoint. **Load backup** opens the previous checkpoint without overwriting the latest one.
 
 ## Build your own vehicle
 
