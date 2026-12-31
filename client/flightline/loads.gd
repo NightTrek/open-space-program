@@ -1,6 +1,7 @@
 extends "res://client/load_paths/panel.gd"
 ## Adapter between a read-only instrument and the same commands as the
 ## exterior pilot. Recording is per piece and survives a change of view.
+const Decimal = preload("res://client/controls/decimal.gd")
 const Loads = preload("res://core/load_paths/loads.gd")
 signal advance(seconds: float)
 signal play_requested(enabled: bool)
@@ -50,12 +51,12 @@ func _play() -> void:
 	play_requested.emit(_deck.rate == 0.0 and not _deck.busy())
 
 
-func _invalid_step(text: String) -> bool:
-	return not text.is_valid_float() or not is_finite(text.to_float()) or text.to_float() < 0
+func _invalid_step(seconds: float) -> bool:
+	return not is_finite(seconds) or seconds < 0.0
 
 
 func _edit_step(value: String) -> void:
-	if _step_issue.visible and not _invalid_step(value.strip_edges()):
+	if _step_issue.visible and not _invalid_step(Decimal.read(value)):
 		_step_feedback(false)
 
 
@@ -70,12 +71,12 @@ func _step_feedback(rejected: bool) -> void:
 
 
 func _step() -> void:
-	var text: String = $Interval.text.strip_edges()
-	var rejected := _invalid_step(text)
+	var seconds := Decimal.read($Interval.text)
+	var rejected := _invalid_step(seconds)
 	_step_feedback(rejected)
 	if rejected:
 		return
-	advance.emit(text.to_float())
+	advance.emit(seconds)
 
 
 func sync_flight(issue := "") -> void:

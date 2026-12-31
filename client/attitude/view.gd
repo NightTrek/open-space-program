@@ -7,6 +7,7 @@ signal advance(seconds: float)
 signal back()
 
 const UI = preload("res://client/program/palette.gd")
+const Decimal = preload("res://client/controls/decimal.gd")
 const Fields = preload("res://client/controls/inputs.gd")
 const Controller = preload("res://core/attitude/controller.gd")
 const Sphere = preload("res://client/attitude/sphere.gd")
@@ -414,13 +415,13 @@ func _play() -> void:
 
 
 func _step() -> void:
-	var text := _interval.text.strip_edges()
-	if not text.is_valid_float() or not is_finite(text.to_float()) or text.to_float() < 0.0:
+	var seconds := Decimal.read(_interval.text)
+	if not is_finite(seconds) or seconds < 0.0:
 		_message("Enter a nonnegative flight time in seconds.", UI.SUN)
 		return
 	if running:
 		play_requested.emit(false)
-	advance.emit(text.to_float())
+	advance.emit(seconds)
 
 
 func keyboard(event: InputEventKey) -> void:
