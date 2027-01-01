@@ -1,0 +1,5 @@
+{
+  "suite": "pad_hint",
+  "script": "flightline/pad_hint.gd",
+  "phases": [{"id": "pad_hint", "checks": 55}]
+}

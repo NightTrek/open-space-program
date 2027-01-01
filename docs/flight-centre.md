@@ -35,6 +35,16 @@ In this [earlier fleet example](assets/centre_roster.png), the primary is at abo
 | **Restore** | Replace the live session with the latest save. If it won't load, try **Load backup**. |
 | **Load backup** | Open the previous valid checkpoint. Choose **Restore** before saving again to return to the latest one. |
 
+### Protect your workshop when switching versions
+
+Close the game before starting an older version. Look for `Open Orbit • First Freight` inside Godot's `app_userdata` folder. Copy `program.json.workshop` to a separate folder. If `program.json.workshop.bak` exists, copy it there too.
+
+If **Restore** fails in the older version or you’re unsure what loaded, **quit without saving**, even if **Load backup** succeeds. One save, including **Ctrl+S** or **Command+S**, can replace the newer checkpoint.
+
+Reopen the version that created the checkpoint and choose **Restore**. Look for **Workshop restored**. If you had flights, press **F1** and check the vehicle names and worlds in **Live fleet**. The flight count and clock can match a different fleet. If anything looks wrong, quit without saving.
+
+The Library's **Load prior save** uses the same backup as **Load backup**. A successful load replaces both bays and all flights. **Save a new copy** duplicates only the current design and makes the copy active. It doesn't save the workshop.
+
 ### Retry a launch
 
 On the pad, press **F1**, choose **Save all** and check for **Workshop saved**. Press **F1** to return to the pad. After your launch, open Flight centre again.

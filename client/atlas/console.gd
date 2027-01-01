@@ -568,6 +568,14 @@ func _target_view() -> void:
 	_text(944, 534, "AN and DN refer to the current coast.", 13, UI.SUB)
 
 
+func _capture_error(value: Variant, speed: bool) -> String:
+	if value == null or not is_finite(value):
+		return "—"
+	if value > 0.0 and value < 0.001:
+		return "<0.001 m/s" if speed else "<1 mm"
+	return "%.3f m/s" % value if speed else _distance(value)
+
+
 func _transfer_view() -> void:
 	_text(943, 186, "Capture altitude · km", 13, UI.SUB)
 	_text(1101, 186, "Earliest delay · s", 13, UI.SUB)
@@ -580,10 +588,15 @@ func _transfer_view() -> void:
 	_row(403, "Available Δv", "%.2f m/s" % offer.available_mps)
 	_row(427, "Propellant", "%.2f kg" % offer.fuel_kg if offer.available_mps else "—")
 	_row(451, "Low point", _distance(offer.periapsis_m))
-	var status := "Position error   " + _distance(offer.distance_m) + "   ·   %.3f m/s" % offer.speed_mps
+	var missed: bool = offer.finite and not offer.converged
 	if atlas.working():
-		status = "Rehearsing on a copy of the ship…"
-	_text(944, 535, status, 13, UI.SUN if offer.finite and not offer.converged else UI.SUB, WIDTH)
+		_text(944, 535, "Rehearsing on a copy of the ship…", 13, UI.SUN if missed else UI.SUB, WIDTH)
+		return
+	var tint := UI.SUN if missed else UI.TEXT
+	_row(525, "Max altitude error" if offer.finite else "Altitude error",
+		_capture_error(offer.get("distance_m"), false), tint)
+	_row(549, "Velocity error" if offer.finite else "Speed error",
+		_capture_error(offer.get("speed_mps"), true), tint)
 
 
 func _timeline() -> void:
@@ -634,7 +647,7 @@ func _draw() -> void:
 	elif atlas.ship.state.phase in ["pad", "runway", "secured"]:
 		notice = "On the surface. Launch to inspect a free trajectory."
 	elif atlas.solution.get("finite", false) and not atlas.solution.converged:
-		notice = "This trial missed the requested orbit. Review altitude and speed errors before using the burns."
+		notice = "This trial missed the requested orbit. Review altitude and velocity errors before using the burns."
 	elif _review_primary and _buttons.Review.has_focus(true):
 		notice = REVIEW_KEYS
 	elif atlas.solution.get("finite", false):
