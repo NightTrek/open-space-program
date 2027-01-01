@@ -4,7 +4,14 @@
   "phases": [
     {"id": "map_events", "checks": 86}
   ],
-  "rendered": ["PROJUI.events.restored_pixels", "PROJUI.events.ship_arrow"],
+  "rendered": [
+    "PROJUI.events.focus.ascent.matched",
+    "PROJUI.events.focus.ascent.bands",
+    "PROJUI.events.focus.ground.matched",
+    "PROJUI.events.focus.ground.bands",
+    "PROJUI.events.restored_pixels",
+    "PROJUI.events.ship_arrow"
+  ],
   "screenshots": {
     "PROJUI.events.png.before": "map_events_before.png",
     "PROJUI.events.png.orbit": "map_events_orbit.png",

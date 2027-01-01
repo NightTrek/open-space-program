@@ -84,6 +84,11 @@ class Mark extends Button:
 		queue_redraw()
 
 	func _draw() -> void:
+		# A near-black edge keeps the white ring distinct over sky and terrain.
+		if has_focus(true):
+			var edge := UI.box(Color.TRANSPARENT, 12, Color("020812"))
+			edge.set_border_width_all(2)
+			draw_style_box(edge, Rect2(Vector2.ZERO, size).grow(5))
 		if _rolled and text.is_empty():
 			var font := get_theme_font("font")
 			# Leave the lower right clear for the hand over the centre.
