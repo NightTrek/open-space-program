@@ -86,8 +86,14 @@ func _resize() -> void:
 	_render()
 
 
-func _reveal() -> void:
+func cancel_drag() -> void:
 	_drag = MOUSE_BUTTON_NONE
+	_scrubbing = false
+	_moved = false
+
+
+func _reveal() -> void:
+	cancel_drag()
 	_cursor = Vector2.INF
 	if not pinned:
 		probe = {}

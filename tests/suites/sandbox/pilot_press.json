@@ -1,5 +1,5 @@
 {
   "suite": "pilot_press",
   "script": "sandbox/pilot_press.gd",
-  "phases": [{"id": "pilot_press", "checks": 71}]
+  "phases": [{"id": "pilot_press", "checks": 92}]
 }
