@@ -10,7 +10,16 @@ var chosen := false
 var subtitle := ""
 
 
+func cancel_press() -> void:
+	# Disabling a button clears its pending click without firing pressed.
+	if not disabled and is_pressed():
+		disabled = true
+		disabled = false
+
+
 func bind(data: Dictionary, active: bool, favourite: bool, site := {}) -> void:
+	if part.get("id") != data.get("id"):
+		cancel_press()
 	part = data
 	pinned = favourite
 	chosen = active
@@ -42,7 +51,8 @@ static func kg(mass: float) -> String:
 
 
 func _get_drag_data(_at_position: Vector2) -> Variant:
-	if part.is_empty():
+	# The viewport can still ask for a drag after the old press was cancelled.
+	if not is_pressed() or part.is_empty() or disabled or not is_visible_in_tree():
 		return null
 	var ghost := Label.new()
 	ghost.text = "  +  " + part.name + "  "
