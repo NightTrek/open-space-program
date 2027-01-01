@@ -410,9 +410,15 @@ func _world_controls() -> bool:
 					_events._retire(mark)
 	if _chart.tracking:
 		_return_world_focus()
+	# A pan can hide the selected destination, even after mouse-up.
+	# Keep Enter and Space on the map only if this refresh lost the ring.
+	var focused := get_viewport().gui_get_focus_owner()
+	var selected := focused is Worlds.WorldName and focused.has_focus(true) and focused in _world_stops
 	_worlds.refresh()
 	var controls := []
 	var showing := _worlds.is_visible_in_tree()
+	if selected and showing and not focused.visible and not $Ship.disabled and not get_viewport().gui_get_focus_owner():
+		$Ship.grab_focus()
 	var changed := _scale_focus(showing and _worlds.points.is_empty())
 	if showing and not _help_route:
 		for button in _worlds.get_children():
