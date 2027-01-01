@@ -1,5 +1,6 @@
 extends Control
 ## Actuator requests belong here. Only the flight aggregate accepts them.
+const Catalog = preload("res://core/parts/catalog.gd")
 const UI = preload("res://client/program/palette.gd")
 const Fields = preload("res://client/controls/inputs.gd")
 const Guidance = preload("res://client/controls/guidance.gd")
@@ -23,6 +24,7 @@ var _sync := false
 var _state := {}
 var _emphasis := ""
 var _display := []
+var _parts := []
 # Shared with the compact controls, which have shorter action labels.
 var takeover := ""
 var power_note := ""
@@ -230,13 +232,33 @@ func activate(key: String) -> void:
 				request.emit("secure_on_contact", 0.0 if _state.secure_on_contact else 1.0)
 
 
+func _chute_hint(parts: Array, requested: bool) -> void:
+	var fitted := false
+	for part in parts:
+		if Catalog.get_part(part.part_id).get("shape") != "chute":
+			continue
+		fitted = true
+		if part.enabled:
+			$Chute.text = "Cut chute   P" if requested else "Chute   P"
+			var detail := "Parachute command on. Shortcut P to cut." if requested else \
+				"Parachute command off. Shortcut P to deploy."
+			_describe($Chute, "Cut chute" if requested else "Chute", detail + takeover)
+			return
+	var title := "Chute off" if fitted else "No chute"
+	var reason := "All parachutes disabled on this piece." if fitted else "No parachute fitted to this piece."
+	$Chute.text = title + "   P"
+	_describe($Chute, title, reason + "\nCommand %s. Shortcut P to toggle." % ("on" if requested else "off") + takeover)
+
+
 func _buttons(s: Dictionary, station: Dictionary) -> void:
 	var c: Dictionary = s.controls
 	var grounded: bool = s.contact_count > 0 or s.phase in ["pad", "runway"]
 	var current := [station.id, s.bay, s.stage, c.gear, c.flap, c.damping, c.brake,
 		c.parachute, s.secured, s.secure_on_contact, grounded]
-	if current == _display:
+	# Different pieces can have identical commands but carry different hardware.
+	if current == _display and is_same(_parts, s.parts):
 		return
+	_parts = s.parts
 	_display = current
 	_emphasize("manual" if _guiding else ("stage" if s.bay == "horizontal" else "orbit"))
 	# Manual takeover from ascent resets throttle before the accepted command
@@ -292,9 +314,7 @@ func _buttons(s: Dictionary, station: Dictionary) -> void:
 		_describe(get_node(key), key, detail)
 	detail = "Damping command %d%%. Toggle angular damping." % roundi(c.damping * 100)
 	_describe($Damp, "Damp rotation", detail + takeover)
-	$Chute.text = "Cut chute   P" if c.parachute else "Chute   P"
-	detail = "Parachute command on. Shortcut P to cut." if c.parachute else "Parachute command off. Shortcut P to deploy."
-	_describe($Chute, "Cut chute" if c.parachute else "Chute", detail + takeover)
+	_chute_hint(s.parts, c.parachute)
 	$Secure.text = "Release" if s.secured else ("On contact" if s.secure_on_contact else "Secure")
 	detail = "Capture on contact armed. Select to disarm." if s.secure_on_contact else "Arm capture on contact."
 	if s.secured:
