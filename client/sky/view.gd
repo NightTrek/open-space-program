@@ -69,8 +69,12 @@ func _resize() -> void:
 	_look()
 
 
-func _reveal() -> void:
+func cancel_drag() -> void:
 	_drag = false
+
+
+func _reveal() -> void:
+	cancel_drag()
 	if is_visible_in_tree():
 		_look()
 

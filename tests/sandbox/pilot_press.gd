@@ -34,6 +34,19 @@ func _repeat_press(code: Key) -> void:
 	_edge(code, false)
 
 
+func _pad_edge(button: JoyButton, down: bool, device := 0) -> void:
+	var event := InputEventJoypadButton.new()
+	event.device = device
+	event.button_index = button
+	event.pressed = down
+	root.push_input(event, true)
+
+
+func _pad_tap(button: JoyButton, device := 0) -> void:
+	_pad_edge(button, true, device)
+	_pad_edge(button, false, device)
+
+
 func _state() -> Array:
 	var line = app.session.line
 	var ship = line.active().state
@@ -237,6 +250,109 @@ func _schedule_menu(tag: String, release_inside: bool) -> void:
 		check(tag + ".fresh", [app.session.snapshot() == separated, requests], [true, ["stage", "stage"]])
 
 
+func _pad_handoff(fit: Button, calls: Array) -> void:
+	# Simulate a missing release on an unused ID in this process only.
+	var device := 1
+	while device in Input.get_connected_joypads():
+		device += 1
+	calls.clear()
+	fit.grab_focus()
+	_pad_edge(JOY_BUTTON_A, true)
+	_pad_edge(JOY_BUTTON_A, true, device)
+	var held := calls.duplicate()
+	Input.joy_connection_changed.emit(device, false)
+	check("pad_a.disconnect", [held, calls], [["Fit", "Fit"], ["Fit", "Fit"]])
+	calls.clear()
+	_pad_edge(JOY_BUTTON_A, true)
+	_pad_edge(JOY_BUTTON_A, false)
+	check("pad_a.other_held", calls, [])
+
+	# The reused ID can open Flights. Its release goes to the selected
+	# flight row. Return with Escape, then confirm a flight button again.
+	var fleet: Button = app.get_node("FlightView/Top/Fleet")
+	var report: Control = deck.get_node("Report")
+	var row: Button = report.get_node("Focus0")
+	calls.clear()
+	fleet.grab_focus()
+	_pad_edge(JOY_BUTTON_A, true, device)
+	check("pad_a.reused", report.visible and row.has_focus(true), true)
+	_pad_edge(JOY_BUTTON_A, false, device)
+	check("pad_a.flights_release", report.visible and row.has_focus(true), true)
+	_tap(KEY_ESCAPE)
+	fit.grab_focus()
+	_pad_tap(JOY_BUTTON_A, device)
+	check("pad_a.flights_return", [report.visible, calls], [false, ["Fit"]])
+
+
+func _controller() -> void:
+	_restore("pad_a")
+	await press(KEY_M)
+	var frame: Button = deck.chart.get_node("OrbitalView/Frame")
+	var fit: Button = deck.chart.get_node("OrbitalView/Fit")
+	var calls := []
+	frame.pressed.connect(func(): calls.append("Frame"))
+	fit.pressed.connect(func(): calls.append("Fit"))
+	deck.get_node("Power").guide.connect(func(_metres): requests.append("guide"))
+	deck.get_node("Time").set_speed.connect(func(_rate): requests.append("speed"))
+	deck.get_node("Time").jump.connect(func(_seconds): requests.append("jump"))
+	frame.grab_focus()
+	check("pad_a.ready", frame.has_focus(true) and frame.is_visible_in_tree() and not frame.disabled, true)
+	var initial: bool = deck.chart.tracking
+	_pad_edge(JOY_BUTTON_A, true)
+	check("pad_a.first", [calls, deck.chart.tracking], [["Frame"], not initial])
+	_pad_edge(JOY_BUTTON_A, true)
+	check("pad_a.once", [calls, deck.chart.tracking], [["Frame"], not initial])
+
+	# A is still held while the D-pad moves to a different button.
+	calls.clear()
+	_pad_tap(JOY_BUTTON_DPAD_RIGHT)
+	await process_frame
+	check("pad_a.target", [fit.has_focus(true), calls], [true, []])
+	_pad_edge(JOY_BUTTON_A, true)
+	check("pad_a.held", calls, [])
+	calls.clear()
+	var batch := Engine.get_process_frames()
+	_pad_edge(JOY_BUTTON_A, false)
+	check("pad_a.release", calls, [])
+	_pad_tap(JOY_BUTTON_A)
+	check("pad_a.fresh", calls, ["Fit"])
+	_pad_tap(JOY_BUTTON_A)
+	check("pad_a.taps", [calls, Engine.get_process_frames()], [["Fit", "Fit"], batch])
+
+	# Both devices can press A. Releasing 1 must leave 0 held.
+	calls.clear()
+	_pad_edge(JOY_BUTTON_A, true)
+	_pad_edge(JOY_BUTTON_A, true, 1)
+	check("pad_a.devices", calls, ["Fit", "Fit"])
+	calls.clear()
+	_pad_edge(JOY_BUTTON_A, true, 1)
+	_pad_edge(JOY_BUTTON_A, false, 1)
+	_pad_edge(JOY_BUTTON_A, true)
+	_pad_edge(JOY_BUTTON_A, false)
+	check("pad_a.device_holds", calls, [])
+
+	# A release can reach another window or arrive after the map closes.
+	for window in [true, false]:
+		calls.clear()
+		_pad_edge(JOY_BUTTON_A, true)
+		root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT if window else Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN if window else Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+		_pad_tap(JOY_BUTTON_A)
+		check("pad_a.window" if window else "pad_a.application", calls, ["Fit", "Fit"])
+	calls.clear()
+	_pad_edge(JOY_BUTTON_A, true)
+	_tap(KEY_M)
+	check("pad_a.away", [deck.sky.is_visible_in_tree(), fit.has_focus(), calls], [true, false, ["Fit"]])
+	_pad_edge(JOY_BUTTON_A, false)
+	_tap(KEY_M)
+	frame.grab_focus()
+	_pad_tap(JOY_BUTTON_A)
+	check("pad_a.return", calls, ["Fit", "Frame"])
+	_pad_handoff(fit, calls)
+	check("pad_a.flight", [_state(), requests, deck.busy(), app.session.snapshot() == pad],
+		[[0, 1, 0, 0.0, 0.0], [], false, true])
+
+
 func run() -> void:
 	check("start", change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene")), OK)
 	await scene_changed
@@ -262,6 +378,7 @@ func run() -> void:
 	await _pages()
 	await _schedule_menu("dismiss", false)
 	await _schedule_menu("released", true)
+	await _controller()
 	check("cleanup", DirAccess.remove_absolute(ProjectSettings.globalize_path(file)), OK)
 	print("DONE ", count)
 	quit(1 if failed else 0)

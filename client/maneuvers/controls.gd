@@ -115,6 +115,7 @@ func _ready() -> void:
 
 func _burn(page: Control) -> void:
 	nodes = Inputs.picker(page,"Schedule",Rect2(890,130,236,36),[],_pick)
+	nodes.get_popup().visibility_changed.connect(_place_picker.bind(nodes))
 	_button(page,"NewBurn",Rect2(1134,130,118,36),"+ New burn",func():desk.new_burn())
 	var titles := ["Epoch   ·   T+ s","P   Tangential   m/s","R   Outward   m/s","N   Normal   m/s"]
 	var hints := ["Absolute seconds on this vessel’s clock","Positive along the local horizontal velocity",
@@ -142,6 +143,7 @@ func _burn(page: Control) -> void:
 
 func _target(page: Control) -> void:
 	peers = Inputs.picker(page,"Companion",Rect2(890,130,362,36),[],desk.choose_peer)
+	peers.get_popup().visibility_changed.connect(_place_picker.bind(peers))
 	_label(page,"depart_label",Rect2(891,175,166,35),"Departure   ·   T+ s",15,UI.TEXT)
 	_label(page,"duration_label",Rect2(891,215,166,35),"Flight time   ·   s",15,UI.TEXT)
 	for i in 2:
@@ -166,8 +168,40 @@ func _target(page: Control) -> void:
 	_label(page,"arrival",Rect2(891,390,360,22),"",14,UI.SEA)
 
 
+# Godot can fit a tall list over its button. A stationary release would
+# then select a row and could discard an unapplied burn edit.
+func _place_picker(picker: OptionButton) -> void:
+	var menu := picker.get_popup()
+	if not menu.visible or not menu.is_embedded():
+		return
+	var face := picker.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, picker.size)
+	var box := Rect2(menu.position, menu.size)
+	if not box.intersects(face):
+		return
+	var left := floorf(face.position.x) - box.size.x
+	var right := ceilf(face.end.x)
+	# Keep the same gap as the buttons where the window allows.
+	for x in [left - 8.0, right + 8.0, left, right]:
+		box.position.x = x
+		if get_viewport_rect().encloses(box):
+			menu.position = Vector2i(box.position)
+			return
+
+	# A long craft name can leave too little room on either side.
+	# Let the menu scroll below the button for this opening only.
+	var viewport := get_viewport_rect()
+	var top := ceili(face.end.y) + 8
+	var limit := Vector2i(viewport.end) - Vector2i(0, top)
+	var previous := menu.max_size
+	menu.popup_hide.connect(menu.set_max_size.bind(previous), CONNECT_ONE_SHOT)
+	menu.min_size = menu.min_size.min(limit)
+	menu.max_size = limit
+	menu.size = menu.size.min(limit)
+	menu.position = Vector2i(mini(floori(face.position.x), limit.x - menu.size.x), top)
+
 func _results(page: Control) -> void:
 	outcomes = Inputs.picker(page,"Outcomes",Rect2(890,130,362,36),[],func(_index):_progress())
+	outcomes.get_popup().visibility_changed.connect(_place_picker.bind(outcomes))
 	var keys := ["period","goal","achieved","remaining","spent","direction","cost"]
 	var titles := ["Flight clock","Requested Δv","Delivered Δv","Vector residual","Engine Δv","Pointing error","Propellant used"]
 	for i in keys.size():

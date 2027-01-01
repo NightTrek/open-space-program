@@ -182,6 +182,11 @@ func _orbit() -> void:
 	check("orbit.safe", s.periapsis_m > 80000.0, true)
 	check("orbit.target", absf(s.periapsis_m - 150000.0) < 100.0 and absf(s.apoapsis_m - 150000.0) < 100.0, true)
 	check("orbit.idle", s.thrust_n, 0.0)
+	# Hide the first vehicle's cockpit behind the map before changing bays.
+	var sky = app.panels.Range.sky
+	await click("Range/Camera")
+	await click("Range/Camera")
+	check("orbit.pilot", [sky.camera_name(), sky.visor.is_visible_in_tree()], ["Pilot", true])
 	await click("Range/Map")
 	check("orbit.chart", app.panels.Range.chart.visible, true)
 	await capture("sandbox_orbit")
@@ -193,6 +198,8 @@ func _orbit() -> void:
 	check("orbit.second", line.flights.size(), 2)
 	check("orbit.runway", line.active().state.bay, "horizontal")
 	check("orbit.exterior", app.panels.Range.sky.visible and not app.panels.Range.chart.visible, true)
+	check("orbit.runway_camera", [sky.camera_name(), app.get_node("Range/Camera").text,
+		sky.visor.is_visible_in_tree()], ["Chase", "Chase", false])
 	await click("Range/Power/Damp")
 	await click("Range/Power/Full")
 	await click("Range/Power/Stage")
