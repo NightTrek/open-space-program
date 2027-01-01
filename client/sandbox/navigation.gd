@@ -169,7 +169,10 @@ func _input(event: InputEvent) -> void:
 	# Activate a focused navigation button here so one key cannot do both.
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus is Button and focus.get_parent() == self and not focus.disabled:
-		if event.is_action("ui_accept") or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A):
+		# Sensors may own the press even after a click gives the header focus.
+		# Let its raw A release through so the next tap can select a tab.
+		if event.is_action("ui_accept") or (event is InputEventJoypadButton \
+				and event.button_index == JOY_BUTTON_A and event.pressed):
 			if event.is_pressed() and not event.is_echo():
 				focus.pressed.emit()
 			get_viewport().set_input_as_handled()

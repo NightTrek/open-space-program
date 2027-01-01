@@ -392,6 +392,65 @@ func _row_hold(other: bool) -> void:
 	_unchanged(tag + ".unchanged")
 
 
+func _header_release() -> void:
+	# Flight range can keep pointer focus without showing a keyboard ring.
+	# Releasing there must rearm the very next tap back inside Sensors.
+	var deck = app.panels.Range
+	var ship = app.session.line.active()
+	var header: Button = app.get_node("Nav/Range")
+	var fuel: Button = panel.get_node("Propellants")
+	var heat: Button = panel.get_node("Loads")
+	var time = deck.get_node("Time")
+	var taps := []
+	var commands := []
+	var command := func(id, _value): commands.append(id)
+	var watch := [
+		[heat.pressed, taps.append.bind("Loads")],
+		[header.pressed, taps.append.bind("Range")],
+		[fuel.pressed, taps.append.bind("Propellants")],
+		[deck.get_node("Power").request, command], [time.request, command],
+		[time.jump, commands.append], [time.set_speed, commands.append], [panel.analyze, commands.append],
+	]
+	for pair in watch:
+		pair[0].connect(pair[1])
+	await click("Range/Measure")
+	if heat.has_focus():
+		await _pad_edge(JOY_BUTTON_A, true)
+	check("header.held", [_owner(), taps, _marked("Loads"), Input.is_joy_button_pressed(0, JOY_BUTTON_A)],
+		["Loads", ["Loads"], true, true])
+	await click("Nav/Range")
+	check("header.pointer", [_owner(), header.has_focus(true), panel.visible, Input.is_joy_button_pressed(0, JOY_BUTTON_A)],
+		["Nav/Range", false, true, true])
+	await _pad_edge(JOY_BUTTON_A, false)
+	check("header.released", [_owner(), taps, Input.is_joy_button_pressed(0, JOY_BUTTON_A)],
+		["Nav/Range", ["Loads", "Range"], false])
+	var path := []
+	for i in 2:
+		await _pad_edge(JOY_BUTTON_DPAD_DOWN, true)
+		await _pad_edge(JOY_BUTTON_DPAD_DOWN, false)
+		path.append(_owner())
+	check("header.reenter", [path, fuel.has_focus(true), _marked("Loads"), _marked("Propellants")],
+		[["Loads", "Propellants"], true, true, false])
+	if fuel.has_focus(true):
+		await _pad_edge(JOY_BUTTON_A, true)
+		await _pad_edge(JOY_BUTTON_A, false)
+	check("header.fresh", [taps, _owner(), _marked("Propellants"), _marked("Loads")],
+		[["Loads", "Range", "Propellants"], "Propellants", true, false])
+	await click("Nav/Range")
+	taps.clear()
+	if header.has_focus():
+		await _pad_edge(JOY_BUTTON_A, true)
+	check("header.nav_down", [taps, _owner()], [["Range"], "Nav/Range"])
+	await _pad_edge(JOY_BUTTON_A, false)
+	check("header.nav_up", [taps, panel.visible, Input.is_joy_button_pressed(0, JOY_BUTTON_A)], [["Range"], true, false])
+	await press(KEY_ESCAPE)
+	for pair in watch:
+		pair[0].disconnect(pair[1])
+	check("header.safe", [commands, panel.visible, deck.pages.current == null, app.session.line.active() == ship,
+		ship.state.stage, ship.state.tick, FileAccess.file_exists(app.slot + ".workshop")], [[], false, true, true, 0, 0, false])
+	_unchanged("header.paused")
+
+
 func _structure() -> void:
 	# Exercise raw A even if this platform supplies an accept binding.
 	var original := InputMap.action_get_events("ui_accept")
@@ -406,6 +465,7 @@ func _structure() -> void:
 	await _load_paths("left_a")
 	await _row_hold(false)
 	await _row_hold(true)
+	await _header_release()
 	if InputMap.action_get_events("ui_accept").size() != original.size():
 		InputMap.action_erase_events("ui_accept")
 		for event in original:
