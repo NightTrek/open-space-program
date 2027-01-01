@@ -11,7 +11,9 @@ var preview: Preview
 var _library: Library
 var _selection := {}
 var _entries := []
+var _filtered_text := ""
 var _active := {}
+var _reviewed := {}
 var _member := 0
 var _socket := {}
 var _ports := false
@@ -20,6 +22,9 @@ var _spread := false
 
 func _ready() -> void:
 	super()
+	# Hiding the workshop drops the mouse grab with an internal release.
+	# Cancel a held press before the hidden button can confirm removal.
+	visibility_changed.connect(func(): $Confirm.disabled = not is_visible_in_tree())
 	action.connect(_action)
 	collection.describe_pages("saved assemblies")
 	collection.picked.connect(_pick_entry)
@@ -34,7 +39,7 @@ func present(source: Library, preferred := 0) -> void:
 		await ready
 	_library = source
 	_selection = source.assembly_preview()
-	_reviewing(false)
+	_close_review()
 	_spread = false
 	_label($Design, source.bench.title)
 	$Name.text = _selection.get("name", "")
@@ -74,12 +79,16 @@ func _reload(preferred := 0) -> void:
 	_filter(preferred)
 
 
-func _search(_value: String) -> void:
-	_filter(selected_id if $Search.text.strip_edges().is_empty() else -1)
+func _search(value: String) -> void:
+	# A removal can reload the edited search before text_changed arrives.
+	# Applying it twice would replace the receipt with a preview hint.
+	if value != _filtered_text:
+		_filter(selected_id if value.strip_edges().is_empty() else -1)
 
 
 func _filter(preferred: int) -> void:
-	var query: String = $Search.text.strip_edges().to_lower()
+	_filtered_text = $Search.text
+	var query := _filtered_text.strip_edges().to_lower()
 	var words := Array(query.split(" ", false))
 	var rows := _entries if query.is_empty() else _entries.filter(
 		func(row): return words.all(func(word): return word in row.terms))
@@ -249,21 +258,27 @@ func _save() -> void:
 	changed.emit()
 
 
-func _current() -> bool:
-	if selected_id and _active == _library.assembly(selected_id):
-		return true
+func _close_review() -> void:
+	_reviewed = {}
 	_reviewing(false)
+
+
+func _current(entry: Dictionary) -> Dictionary:
+	var saved := _library.assembly(entry.get("id", 0))
+	if saved and saved == entry:
+		return saved
+	_close_review()
 	_reload()
 	_focus_entry()
 	_message("The collection changed. Select an assembly again.", UI.SUN)
-	return false
+	return {}
 
 
 func _remove() -> void:
-	if not $Shade.visible or not _current():
+	if not $Shade.is_visible_in_tree() or not _current(_reviewed):
 		return
-	var id := selected_id
-	_reviewing(false)
+	var id: int = _reviewed.id
+	_close_review()
 	if not _library.remove_assembly(id):
 		_message(_library.reason, UI.SUN)
 		$Remove.grab_focus()
@@ -303,21 +318,28 @@ func _action(id: String) -> void:
 			_draw_part()
 		"Capture": _save()
 		"Place":
-			if _current() and _same_selection():
+			if _current(_active) and _same_selection():
 				var placed := selected_id
 				hide()
 				placement_requested.emit(placed)
 		"Remove":
-			if _current():
-				var entry := "#%d   %s" % [selected_id, _active.name]
+			# A deferred search can change the selection while the dialog is open.
+			# Keep the library's detached copy of the branch named in the question.
+			_reviewed = _current(_active)
+			if _reviewed:
+				var entry := "#%d   %s" % [_reviewed.id, _reviewed.name]
 				_label($ReviewName, entry)
 				$Cancel.accessibility_description = "Keep %s in the collection." % entry
 				$Confirm.accessibility_description = "Remove %s from the collection only." % entry
 				_reviewing(true)
 				$Cancel.grab_focus()
 		"Cancel":
-			_reviewing(false)
-			$Remove.grab_focus()
+			_close_review()
+			_search($Search.text)
+			if $Remove.is_visible_in_tree():
+				$Remove.grab_focus()
+			else:
+				$Search.grab_focus()
 		"Confirm": _remove()
 
 

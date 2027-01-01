@@ -1,0 +1,5 @@
+{
+  "suite": "header_arrows",
+  "script": "sandbox/centre/header_arrows.gd",
+  "phases": [{"id": "header_arrows", "checks": 38}]
+}

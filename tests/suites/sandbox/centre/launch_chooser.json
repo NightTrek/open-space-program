@@ -1,7 +1,7 @@
 {
   "suite": "launch_chooser",
   "script": "sandbox/centre/launch_chooser.gd",
-  "phases": [{"id": "launch_chooser", "checks": 195}],
+  "phases": [{"id": "launch_chooser", "checks": 243}],
   "screenshots": {
     "PROGRAM.launch_chooser.render.launch_entry": "launch_entry.png",
     "PROGRAM.launch_chooser.render.launch_same_title": "launch_same_title.png",

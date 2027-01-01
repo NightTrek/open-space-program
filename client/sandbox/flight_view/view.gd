@@ -88,9 +88,11 @@ func _bind(deck: Control) -> void:
 	message.visibility_changed.connect(_mirror_notice.bind(message))
 
 
-# Both pages are created on first use and reused after Back. Share the
-# release tracker with the flight controls so a hold can cross pages.
+# Pages are created on first use and reused after Back. Keep a held
+# input with its original control until the corresponding release.
 func _watch_page(page: Node) -> void:
+	if page.name == &"LoadPaths" and not page.is_connected("confirm_held", pad_confirmed.emit):
+		page.connect("confirm_held", pad_confirmed.emit)
 	if page.name not in [&"Departure", &"Descent"]:
 		return
 	if not page.is_connected("steering_consumed", guide_took_key.emit):

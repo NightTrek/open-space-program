@@ -43,6 +43,17 @@ func _hall(key: String, x: int, bay: String) -> void:
 	add_child(view)
 
 
+func _cancel_hidden_press() -> void:
+	if is_visible_in_tree():
+		return
+	# Hiding drops the pointer grab. Cancel held presses before a release
+	# can select a row or open a destination on the hidden page.
+	for button: Button in [$Site, $Back, $Vertical, $Horizontal, $Resume, $Bearing] + _choices:
+		if not button.disabled and button.is_pressed():
+			button.disabled = true
+			button.disabled = false
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_label("", Rect2(32, 92, 300, 44), "Flight centre", 27, Nav.TEXT)
@@ -61,6 +72,7 @@ func _ready() -> void:
 	_label("Details", Rect2(384, 694, 650, 25), "", 15, Nav.MUTED)
 	_label("", Rect2(32, 753, 600, 35), "F1   Close       Tab   Move       Enter   Select", 14, Nav.MUTED)
 	_label("", Rect2(649, 753, 599, 35), "Resume keeps this session. Restore loads a saved one.", 14, Nav.MUTED, true)
+	visibility_changed.connect(_cancel_hidden_press)
 
 
 func _pilot_bench() -> void:
