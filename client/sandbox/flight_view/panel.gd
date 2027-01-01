@@ -28,6 +28,7 @@ var _plane := false
 var _guide_stamp := []
 var _power_note := ""
 var _stage_tip_stamp := []
+var _pressed_stage := -1
 var _notice_started := -2
 var _last_view := -1
 
@@ -100,8 +101,18 @@ func _activate(group: Control, id: String, action: Callable) -> void:
 func _release_pointer(event: InputEvent, button: Button) -> void:
 	# A click gives pilot shortcuts back on press. By the time the mouse
 	# comes up, keyboard or controller navigation may own focus again.
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if event.pressed:
 		button.release_focus()
+	if button == $Exterior/Stage or button == _power.get_node("Stage"):
+		var stage: int = _deck.session.line.active().state.stage
+		if event.pressed:
+			_pressed_stage = stage
+		elif stage != _pressed_stage and not button.disabled:
+			# A shortcut spent the stage under the pointer. Cancel this press only.
+			button.disabled = true
+			button.disabled = false
 
 
 func _clock() -> void:
