@@ -103,9 +103,18 @@ func _toolbar() -> void:
 		"Choose a launch site", _panel.bind("Sites"), Keycap.STEEL, "Site")
 	destination.clip_text = true
 	destination.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_key(toolbar, "New", Rect2(955, 4, 43, 38), "New vehicle",
+	var new_vehicle := _key(toolbar, "New", Rect2(955, 4, 43, 38), "New vehicle",
 		"New vehicle   Ctrl + N\nKeep an empty draft: Library → Save a new copy.",
 		host._action.bind("New"), cool)
+	# Keep the draft instructions legible over the hangar and bright sky.
+	var hints := Theme.new()
+	var surface := UI.box(UI.PANEL, 5, UI.RIM)
+	var original := new_vehicle.get_theme_stylebox("panel", "TooltipPanel")
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		surface.set_content_margin(side, original.get_margin(side))
+	hints.set_stylebox("panel", "TooltipPanel", surface)
+	hints.set_color("font_color", "TooltipLabel", UI.TEXT)
+	new_vehicle.theme = hints
 	_key(toolbar, "Files", Rect2(1000, 4, 43, 38), "Library", "Open the design library",
 		_panel.bind("Files"), Color("edbd58"))
 	var save := _key(toolbar, "Save", Rect2(1045, 4, 43, 38), "Save workshop",
