@@ -105,10 +105,6 @@ func _pad(event: InputEvent, receiver: Viewport) -> void:
 		if focus is LineEdit:
 			focus.release_focus()
 			return
-		# Hiding a pressed command button can fire it on the way out.
-		if focus is Button and is_ancestor_of(focus) and not focus.toggle_mode and focus.is_pressed():
-			focus.disabled = true
-			focus.disabled = false
 		back.emit()
 
 

@@ -22,6 +22,11 @@ outline marks **‹ Flight**. Press **A** once to go back.
    With the part list open, **B** closes the list first. Neither action
    should take you back to flight.
 
+6. With **Stage** focused, hold Enter. Press and release controller **B**
+   before releasing Enter. Repeat with controller **A** mapped to Accept
+   in place of Enter. In both cases, Flight should open once. The ship
+   must stay on stage 0.
+
 ## Repeat the checks
 
 ```sh
@@ -29,12 +34,19 @@ python3 -B tools/check.py --suite load_return --jobs 1 --phase-timeout 0
 python3 -B tools/check.py --suite load_return --rendered --jobs 1 --phase-timeout 0
 ```
 
-The suite also checks Enter, Escape, the separate Assembly viewer and
-controller slot reuse. Both runs passed all 87 checks. With the same tests
-and the original flight page at `88a1584a`, 14 failed in each run, starting
-at `PROGRAM.load_return.fresh_b.return`.
+Both modes passed 105 checks. With the same tests and the original page
+at `88a1584a`, 18 failed in each run, starting at
+`PROGRAM.load_return.fresh_b.return`.
 
-The three native captures come from a separate X11 replay using
-`Input.parse_input_event` on logical controller 0. The replay checked
-the unchanged session snapshot and recorded no flight requests. The
-disconnect test simulates a connection change. No physical pad was used.
+For the held Stage comparison, put the revised test and manifest on the
+first [review build](https://github.com/NightTrek/open-space-program/commit/bbb2284aed8fb31c9df6b08e638ed1a67a52b3b4)
+and repeat both commands. That version briefly disabled Stage during
+return. All 105 observations matched the version without that toggle.
+At B-down the button had emitted one down, one up and no activation.
+B-up and the original release left the session unchanged.
+
+The three X11 captures come from a separate replay with
+`Input.parse_input_event` on logical controller 0. All three matched
+the first review build byte for byte. The tests simulate a controller
+disconnect. No physical pad was used. The code, checks and replay
+were prepared with AI assistance.
