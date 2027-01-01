@@ -6,6 +6,7 @@ signal play_requested(enabled: bool)
 signal advance(seconds: float)
 signal back()
 
+const Decimal = preload("res://client/controls/decimal.gd")
 const Observer = preload("res://client/berthing/observer.gd")
 const Console = preload("res://client/berthing/console.gd")
 const Picker = preload("res://client/berthing/ports.gd")
@@ -119,13 +120,13 @@ func play() -> void:
 
 
 func step() -> void:
-	var text := ui.interval.text.strip_edges()
-	if not text.is_valid_float() or not is_finite(text.to_float()) or text.to_float()<0.0:
+	var seconds := Decimal.read(ui.interval.text)
+	if not is_finite(seconds) or seconds < 0.0:
 		ui.advise("Enter a finite nonnegative interval in seconds.",ui.UI.SUN)
 		return
 	if running:
 		play_requested.emit(false)
-	advance.emit(text.to_float())
+	advance.emit(seconds)
 
 
 func pick_ports() -> void:

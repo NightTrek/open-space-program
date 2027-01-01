@@ -1,6 +1,7 @@
 extends "res://client/relaunch/presentation.gd"
 ## Arming, starting time and taking manual control are separate actions.
 ## Only the shared range can dispatch a command to the selected vehicle.
+const Decimal = preload("res://client/controls/decimal.gd")
 const Guidance = preload("res://client/controls/guidance.gd")
 signal back
 signal advance(seconds: float)
@@ -147,10 +148,11 @@ func _action(id: String) -> void:
 		"Anchor": _command("release" if _owner.state.secured else "secure")
 		"Play": play_requested.emit(not _deck.busy() and _deck.rate == 0.0)
 		"Advance":
-			if $Interval.text.is_valid_float():
-				advance.emit($Interval.text.to_float())
+			var seconds := Decimal.read($Interval.text)
+			if is_finite(seconds) and seconds >= 0.0:
+				advance.emit(seconds)
 			else:
-				sync_flight("Enter an interval in seconds.")
+				sync_flight("Enter 0 or more seconds.")
 		"Next":
 			var program: Dictionary = _deck.session.line.computer().state
 			if program.get("phase") == "transfer":

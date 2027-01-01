@@ -1,6 +1,7 @@
 extends "res://client/descent/presentation.gd"
 ## Range adapter. Copying, comparing and panning never send flight commands.
 ## Loading a proposal and arming it are separate, explicit pilot actions.
+const Decimal = preload("res://client/controls/decimal.gd")
 const Monitor = preload("res://core/descent/monitor.gd")
 const Review = preload("res://client/descent/review.gd")
 const Worker = preload("res://client/descent/worker.gd")
@@ -274,10 +275,11 @@ func _action(code: String) -> void:
 		"Touch": advance.emit(proposal.arrival_s - _owner.state.elapsed_s)
 		"Play": play_requested.emit(not _deck.busy() and _deck.rate == 0.0)
 		"Advance":
-			if $Interval.text.is_valid_float():
-				advance.emit($Interval.text.to_float())
+			var seconds := Decimal.read($Interval.text)
+			if is_finite(seconds) and seconds >= 0.0:
+				advance.emit(seconds)
 			else:
-				sync_flight("Enter an interval in seconds.")
+				sync_flight("Enter 0 or more seconds.")
 		"Apply":
 			if not $Throttle.text.is_valid_float():
 				sync_flight("Enter a throttle percentage.")

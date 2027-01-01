@@ -1,0 +1,5 @@
+{
+  "suite": "instrument_interval",
+  "script": "flightline/instrument_interval.gd",
+  "phases": [{"id": "instrument_interval", "checks": 48}]
+}
