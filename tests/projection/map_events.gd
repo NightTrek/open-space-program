@@ -148,6 +148,51 @@ func _caption() -> void:
 	check("events.clear", not chart.pinned and layer.event_at_pin().is_empty(), true)
 
 
+func _focus_bands(idle: Image, focused: Image) -> Array:
+	# Count columns with two consecutive pixels at 3:1 against the same
+	# pixels before focus. Either light or dark ink can carry the outline.
+	var counts := [0, 0]
+	var centre := int(idle.get_width() * 0.5)
+	for edge in 2:
+		for x in range(centre - 8, centre + 8):
+			var previous := false
+			for i in 6:
+				var y := i if edge == 0 else idle.get_height() - 1 - i
+				var a := idle.get_pixel(x, y).srgb_to_linear().get_luminance() + 0.05
+				var b := focused.get_pixel(x, y).srgb_to_linear().get_luminance() + 0.05
+				var strong := maxf(a, b) >= 3.0 * minf(a, b)
+				if previous and strong:
+					counts[edge] += 1
+					break
+				previous = strong
+	return counts
+
+
+func _pinned_focus() -> void:
+	var ap: Button = layer.get_node("AP")
+	for view in ["ascent", "ground"]:
+		var box := ap.get_global_rect()
+		var sample: Dictionary = chart.markers.AP.duplicate(true)
+		var camera := [chart.zoom, chart._spin, chart._pan, view == "ground"]
+		var matched := func():
+			return ap.get_global_rect() == box and not ap.is_hovered() and layer.event_at_pin() == "AP" \
+				and chart.probe == sample and [chart.zoom, chart._spin, chart._pan, chart.tracking] == camera
+		_click(box.get_center())
+		move(Vector2(1130, 470))
+		var idle := await _image(box.grow(6))
+		var ready: bool = root.gui_get_focus_owner() == null and matched.call()
+		await _tap(KEY_TAB)
+		if layer.get_node("CONTACT").has_focus():
+			await _tap(KEY_TAB)
+		var focused := await _image(box.grow(6))
+		check("events.focus." + view + ".matched", ready and ap.has_focus(true) and matched.call(), true)
+		check("events.focus." + view + ".bands", _focus_bands(idle, focused), [16, 16])
+		await _pad(JOY_BUTTON_B)
+		chart.cycle_camera()
+		await process_frame
+		await process_frame
+
+
 func _navigation() -> void:
 	var orbiter := _orbit()
 	var snapshot := orbiter.snapshot()
@@ -457,6 +502,8 @@ func _wrap() -> void:
 func run() -> void:
 	_mount()
 	await _caption()
+	if DisplayServer.get_name() != "headless":
+		await _pinned_focus()
 	await _navigation()
 	await _later()
 	await _crowded()
