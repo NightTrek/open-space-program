@@ -23,9 +23,15 @@ func _event(key: JoyButton, down: bool) -> InputEventJoypadButton:
 	return event
 
 
-func _edge(key: JoyButton, down: bool) -> void:
-	Input.parse_input_event(_event(key, down))
+func _send(key: JoyButton, down: bool, device := 0) -> void:
+	var event := _event(key, down)
+	event.device = device
+	Input.parse_input_event(event)
 	Input.flush_buffered_events()
+
+
+func _edge(key: JoyButton, down: bool) -> void:
+	_send(key, down)
 	await process_frame
 
 
@@ -208,6 +214,93 @@ func _reuse_slot() -> void:
 	await _finish("reuse", true)
 
 
+# Back closes Loads on raw A-down. Keep that press held while moving
+# through Pause to 1×. A different device can press 1× independently.
+func _back_to_speed(other: bool) -> void:
+	var tag := "speed.other" if other else "speed"
+	if not await _open(tag):
+		return
+	await _tap(JOY_BUTTON_DPAD_RIGHT)
+	var back: Button = page.get_node("Back")
+	check(tag + ".back", [_focused(back), _quiet()], [true, true])
+	if _focused(back):
+		await _edge(JOY_BUTTON_A, true)
+	var held := func(device: int): return Input.is_joy_button_pressed(device, JOY_BUTTON_A)
+	check(tag + ".return", [deck.pages.current == null, returns, presses, held.call(0), _quiet()],
+		[true, 1, 1, true, true])
+	await _speed_after_return(tag, other, 1)
+
+
+# Mapped A starts a normal button press. Cancelling the page must also
+# keep that press away from the flight clock until its own release.
+func _interrupt(target: String, escape: bool) -> void:
+	var tag := "interrupt." + target.to_lower() + (".escape" if escape else ".b")
+	if not await _open(tag):
+		return
+	var button: Button = page.get_node(target)
+	if target == "Back":
+		await _tap(JOY_BUTTON_DPAD_RIGHT)
+	else:
+		await type_digits(LOADS + "Interval", "")
+		for down in [true, false]:
+			await _key_edge(KEY_TAB, down, true)
+	var signals := []
+	var on_down := signals.append.bind("down")
+	var on_up := signals.append.bind("up")
+	button.button_down.connect(on_down)
+	button.button_up.connect(on_up)
+	if _focused(button):
+		await _edge(JOY_BUTTON_A, true)
+	check(tag + ".held", [_focused(button), button.is_pressed(), signals, returns, presses, _quiet()],
+		[true, true, ["down"], 0, 0, true])
+	if escape:
+		await press(KEY_ESCAPE)
+	else:
+		await _tap(JOY_BUTTON_B)
+	check(tag + ".cancel", [deck.pages.current == null, button.is_pressed(), signals, returns, presses,
+		Input.is_joy_button_pressed(0, JOY_BUTTON_A), _quiet()], [true, false, ["down", "up"], 1, 0, true, true])
+	button.button_down.disconnect(on_down)
+	button.button_up.disconnect(on_up)
+	await _speed_after_return(tag, false, 0)
+
+
+func _speed_after_return(tag: String, other: bool, back_presses: int) -> void:
+	var held := func(device: int): return Input.is_joy_button_pressed(device, JOY_BUTTON_A)
+	var speed: Button = deck.get_node("Time/Speed1")
+	if not deck.pages.current:
+		await _tap(JOY_BUTTON_DPAD_RIGHT)
+		await _tap(JOY_BUTTON_DPAD_RIGHT)
+	check(tag + ".focus", [_focused(speed), held.call(0), held.call(1), _quiet()], [true, true, false, true])
+
+	# Read each request synchronously. Even a failing repeat must not run
+	# the clock for a physics tick or change the next trial's flight.
+	var frame := Engine.get_physics_frames()
+	var state := func():
+		return [requests.duplicate(), deck.rate, held.call(0), held.call(1),
+			app.session.line.clock_s, ship.state.tick, ship.state.stage]
+	var source := 1 if other else 0
+	var expected := ["speed"] if other else []
+	var rate := 1.0 if other else 0.0
+	if _focused(speed):
+		_send(JOY_BUTTON_A, true, source)
+	check(tag + ".down", state.call(), [expected, rate, true, other, 0.0, 0, 0])
+	_send(JOY_BUTTON_A, false, source)
+	check(tag + ".release", state.call(), [expected, rate, other, false, 0.0, 0, 0])
+
+	# A release on device 1 must not rearm device 0. After its own release
+	# the same down/up on device 0 must make exactly one speed request.
+	var prior := requests.size()
+	if _focused(speed):
+		_send(JOY_BUTTON_A, true)
+	_send(JOY_BUTTON_A, false)
+	check(tag + ".tap", [_focused(speed), requests.slice(prior), deck.rate, held.call(0), held.call(1)],
+		[true, [] if other else ["speed"], 1.0, false, false])
+	deck.pause()
+	check(tag + ".safe", [Engine.get_physics_frames() - frame, deck.pages.current == null, returns, presses,
+		app.session.line.clock_s, ship.state.tick, ship.state.stage, deck.rate, deck.busy(), app.session.snapshot() == saved],
+		[0, true, 1, back_presses, 0.0, 0, 0, 0.0, false, true])
+
+
 func _assembly() -> void:
 	# The assembly viewer shares the drawing but has no flight controller.
 	var original: Dictionary = app.session.snapshot().duplicate(true)
@@ -338,12 +431,17 @@ func run() -> void:
 	await _return_key("enter", JOY_BUTTON_INVALID, true)
 	await _editor()
 	await _picker()
+	await _back_to_speed(false)
+	await _back_to_speed(true)
 	for action in BINDINGS:
 		InputMap.action_add_event(action, _event(BINDINGS[action], false))
 	check("mapped", [_event(JOY_BUTTON_A, true).is_action("ui_accept"), _event(JOY_BUTTON_B, true).is_action("ui_cancel")],
 		[true, true])
 	await _return_key("mapped_a", JOY_BUTTON_A, true)
 	await _return_key("mapped_b", JOY_BUTTON_B, true)
+	for target in ["Back", "Play"]:
+		await _interrupt(target, false)
+		await _interrupt(target, true)
 	for action in BINDINGS:
 		InputMap.action_erase_events(action)
 		for event in original[action]:

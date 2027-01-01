@@ -7,6 +7,7 @@ const ReportControls = preload("res://client/flightline/report_controls.gd")
 # Godot 4.7.2, core/input/input.h, Input::JOYPADS_MAX. Parsed input
 # can hold a button even if the device isn't listed as connected.
 const JOYPAD_SLOTS := 16
+signal confirm_held(device: int)
 signal advance(seconds: float)
 signal play_requested(enabled: bool)
 var _deck
@@ -49,10 +50,16 @@ func connect_range(host: Control) -> void:
 func _visibility() -> void:
 	var shown := is_visible_in_tree()
 	set_process_input(shown)
-	_held.clear()
 	if not shown:
+		# Raw A can activate Back on press. B or Escape can also interrupt
+		# a mapped press. Flight must wait for each device's own release.
+		for key: Vector2i in _held:
+			if key.y == JOY_BUTTON_A:
+				confirm_held.emit(key.x)
+		_held.clear()
 		_source_body = null
 		return
+	_held.clear()
 	# Sensors can open this page on A-down, before we receive any input.
 	for device in JOYPAD_SLOTS:
 		for button in [JOY_BUTTON_A, JOY_BUTTON_B]:
