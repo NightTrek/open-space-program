@@ -1,0 +1,7 @@
+{
+  "suite": "assembly_removal",
+  "script": "drafting/assembly_removal.gd",
+  "phases": [
+    {"id": "assembly_removal", "checks": 164}
+  ]
+}
