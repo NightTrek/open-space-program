@@ -65,6 +65,27 @@ func _popup() -> String:
 	return "<closed>"
 
 
+func _contrast(ink: Color, fill: Color) -> float:
+	var a := fill.blend(ink).srgb_to_linear().get_luminance()
+	var b := fill.srgb_to_linear().get_luminance()
+	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
+
+
+# The open tooltip can cross both bright clouds and dark space.
+func _popup_contrast() -> Dictionary:
+	for child in height.get_children():
+		if child is PopupPanel and child.visible:
+			var face := child.get_theme_stylebox("panel") as StyleBoxFlat
+			if not face or not face.draw_center or _popup() != height.text:
+				break
+			var caption: Label = child.get_child(0)
+			var ink := caption.get_theme_color("font_color")
+			var white := _contrast(ink, Color.WHITE.blend(face.bg_color))
+			var black := _contrast(ink, Color.BLACK.blend(face.bg_color))
+			return {} if minf(white, black) >= 4.5 else {"white": white, "black": black}
+	return {"popup": "Missing or unreadable tooltip"}
+
+
 # The embedded window and HUD controls share viewport coordinates.
 func _covered() -> Array:
 	for child in height.get_children():
@@ -114,6 +135,7 @@ func _upper_hover(map: bool) -> void:
 	await RenderingServer.frame_post_draw
 	check(tag + ".text", [height.text, _popup(), top.get_node("Climb").text,
 		cue.is_visible_in_tree() and not cue.text.is_empty()], ["6.0 m", "6.0 m", "+0.0 m/s", map])
+	check(tag + ".contrast", _popup_contrast(), {})
 	check(tag + ".bounds", _covered(), [])
 	if map:
 		check(tag + ".ship", _ship_visible(), true)
