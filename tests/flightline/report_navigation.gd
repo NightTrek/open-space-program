@@ -306,6 +306,92 @@ func _load_paths(route: String) -> void:
 	_unchanged(tag + ".unchanged")
 
 
+func _pad_edge(button: JoyButton, down: bool, device := 0) -> void:
+	var event := InputEventJoypadButton.new()
+	event.device = device
+	event.button_index = button
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	await process_frame
+
+
+func _row_hold(other: bool) -> void:
+	var tag := "structure.other" if other else "structure.held"
+	var deck = app.panels.Range
+	var ship = app.session.line.active()
+	var action: Button = panel.get_node("Structure")
+	var parts := []
+	var commands := []
+	var edges := []
+	var trace := func(id): parts.append(id)
+	var record := func(event):
+		if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A:
+			edges.append([event.device, event.pressed])
+	var command := func(id, _value): commands.append(id)
+	root.window_input.connect(record)
+	action.pressed.connect(_count)
+	panel.structure.connect(trace)
+	for id in ["Power", "Time"]:
+		deck.get_node(id).request.connect(command)
+	await click("Range/Measure")
+	await _walk(tag + ".route", ["Propellants", "Structure", "Focus0", "Focus1"])
+	await _pad_edge(JOY_BUTTON_A, true)
+	check(tag + ".picked", [_owner(), panel._focus, _marked("Focus1"), panel.get_node("Focus1").text.contains("Veil 400")],
+		["Focus1", 1, true, true])
+	var path := []
+	for i in 2:
+		await _pad_edge(JOY_BUTTON_DPAD_UP, true)
+		await _pad_edge(JOY_BUTTON_DPAD_UP, false)
+		path.append(_owner())
+	check(tag + ".up", [path, action.has_focus(true), _marked("Focus1"), Input.is_joy_button_pressed(0, JOY_BUTTON_A), parts],
+		[["Focus0", "Structure"], true, true, true, []])
+	var device := 1 if other else 0
+	if not other:
+		var prior := accepted
+		await _pad_edge(JOY_BUTTON_A, true)
+		check(tag + ".repeat", [edges, accepted - prior, parts, _owner(), panel.visible, deck.pages.current == null],
+			[[[0, true], [0, true]], 0, [], "Structure", true, true])
+		await _pad_edge(JOY_BUTTON_A, false)
+		check(tag + ".release", [Input.is_joy_button_pressed(0, JOY_BUTTON_A), parts, panel.visible, _owner(), deck.pages.current == null],
+			[false, [], true, "Structure", true])
+		# If the duplicate opened the page, recover through the UI so a fresh
+		# tap is still tested on the same part, independently of that failure.
+		if deck.pages.current:
+			await press(KEY_ESCAPE)
+			await click("Range/Measure")
+			await _item("Focus1")
+			await _joy(JOY_BUTTON_DPAD_UP)
+			await _joy(JOY_BUTTON_DPAD_UP)
+	var visits := accepted
+	var start := parts.size()
+	await _pad_edge(JOY_BUTTON_A, true, device)
+	if other:
+		check(tag + ".independent", [Input.is_joy_button_pressed(0, JOY_BUTTON_A),
+			Input.is_joy_button_pressed(1, JOY_BUTTON_A), parts], [true, true, [2]])
+	await _pad_edge(JOY_BUTTON_A, false, device)
+	if other:
+		await _pad_edge(JOY_BUTTON_A, false)
+	var page = deck.pages.current
+	var opened: bool = page != null and page.name == "LoadPaths" and page.is_visible_in_tree()
+	check(tag + ".once", [accepted - visits, parts.slice(start), panel.visible, opened, page.model.id if opened else -1],
+		[1, [2], false, true, 2])
+	var expected := [[0, true], [1, true], [1, false], [0, false]] if other else [
+		[0, true], [0, true], [0, false], [0, true], [0, false]]
+	check(tag + ".edges", [edges, Input.is_joy_button_pressed(0, JOY_BUTTON_A), Input.is_joy_button_pressed(1, JOY_BUTTON_A)],
+		[expected, false, false])
+	if page or panel.visible:
+		await press(KEY_ESCAPE)
+	root.window_input.disconnect(record)
+	action.pressed.disconnect(_count)
+	panel.structure.disconnect(trace)
+	for id in ["Power", "Time"]:
+		deck.get_node(id).request.disconnect(command)
+	check(tag + ".safe", [commands, deck.pages.current == null, not panel.visible, app.session.line.active() == ship,
+		ship.state.stage, ship.state.tick], [[], true, true, true, 0, 0])
+	_unchanged(tag + ".unchanged")
+
+
 func _structure() -> void:
 	# Exercise raw A even if this platform supplies an accept binding.
 	var original := InputMap.action_get_events("ui_accept")
@@ -318,6 +404,8 @@ func _structure() -> void:
 	check("structure.unmapped", raw.is_action_pressed("ui_accept"), false)
 	await _load_paths("tab_a")
 	await _load_paths("left_a")
+	await _row_hold(false)
+	await _row_hold(true)
 	if InputMap.action_get_events("ui_accept").size() != original.size():
 		InputMap.action_erase_events("ui_accept")
 		for event in original:

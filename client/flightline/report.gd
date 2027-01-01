@@ -17,6 +17,8 @@ var _page := 0
 var _focus := 0
 var _choices := []
 var _rows := []
+var _navigation := []
+var _held := {}
 var _cells := []
 var _history: RichTextLabel
 var _heading: Label
@@ -93,12 +95,14 @@ func _ready() -> void:
 	$Live.tooltip_text = "Choose two existing launches at their actual positions."
 	$End.tooltip_text = "Hand both vehicles back to independent flight. Both stay on the range."
 	$Activate.tooltip_text = "Open the chaser's enabled attitude jets for manual docking."
-	for button in [$Loads, $Propellants, $Structure, $Close, $PageUp, $PageDown] + _rows:
+	_navigation = [$Loads, $Propellants, $Structure, $Close, $PageUp, $PageDown] + _rows
+	for button in _navigation:
 		Controls.quiet(button, button in _rows)
 		Controls.navigation(button)
 	for button in [$Rehearse, $Live]:
 		Controls.quiet(button)
 	_mixtures.view_changed.connect(_routes)
+	Input.joy_connection_changed.connect(_pad_connection)
 	visibility_changed.connect(_on_visibility)
 	hide()
 
@@ -107,9 +111,20 @@ func _on_visibility() -> void:
 	set_process_input(is_visible_in_tree())
 	if is_visible_in_tree():
 		return
+	_held.clear()
 	if is_instance_valid(_opener) and _opener.is_visible_in_tree() and not _opener.disabled:
 		_opener.grab_focus()
 	_opener = null
+
+
+func _pad_connection(device: int, connected: bool) -> void:
+	if not connected:
+		_held.erase(device)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_held.clear()
 
 
 func _input(event: InputEvent) -> void:
@@ -119,6 +134,17 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	var owner := get_viewport().gui_get_focus_owner()
+	# The raw A fallback acts on press. Moving to another row or action
+	# while holding A should not turn a repeat into a new selection.
+	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A:
+		if not event.pressed:
+			_held.erase(event.device)
+		elif _held.has(event.device):
+			get_viewport().set_input_as_handled()
+			return
+		elif owner in _navigation and owner.is_visible_in_tree() and not owner.disabled \
+				and not event.is_action_pressed("ui_accept"):
+			_held[event.device] = true
 	if owner and is_ancestor_of(owner):
 		return
 	if event.is_action_pressed("ui_focus_prev", true, true) or event.is_action_pressed("ui_left") \
