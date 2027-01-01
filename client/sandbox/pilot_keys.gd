@@ -11,6 +11,13 @@ func _ready() -> void:
 	var flight := get_node_or_null("../FlightView")
 	if flight:
 		flight.guide_took_key.connect(func(code: Key): _down[code] = true)
+		flight.pad_confirmed.connect(func(device: int): _down[Vector2i(device, JOY_BUTTON_A)] = true)
+		Input.joy_connection_changed.connect(_pad_connection)
+
+
+func _pad_connection(device: int, connected: bool) -> void:
+	if not connected:
+		_down.erase(Vector2i(device, JOY_BUTTON_A))
 
 
 func _notification(what: int) -> void:
@@ -46,6 +53,14 @@ func _input(event: InputEvent) -> void:
 
 
 func _repeat(event: InputEvent) -> bool:
+	# Only an accepted flight button starts a hold. Track its release even
+	# if focus has moved to a different button, page or embedded menu.
+	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A:
+		var source := Vector2i(event.device, JOY_BUTTON_A)
+		if not event.pressed:
+			_down.erase(source)
+			return false
+		return _down.has(source)
 	if not event is InputEventKey:
 		return false
 	var code: Key = event.keycode

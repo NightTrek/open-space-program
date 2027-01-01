@@ -2,6 +2,7 @@ extends "res://client/sandbox/flight_view/panel.gd"
 ## Standalone flight layout. Embedded desks retain their own navigation,
 ## geometry and input. No solver or checkpoint state belongs to this view.
 signal guide_took_key(code: Key)
+signal pad_confirmed(device: int)
 
 const OrbitalView = preload("res://client/sandbox/orbit_overview/view.gd")
 var _host
@@ -367,6 +368,11 @@ func _input(event: InputEvent) -> void:
 	if accept and focus is Button and (is_ancestor_of(focus) or _deck.is_ancestor_of(focus)):
 		get_viewport().set_input_as_handled()
 		if event.is_pressed() and not event.is_echo() and not focus.disabled:
+			if event is InputEventJoypadButton:
+				if not focus.is_visible_in_tree():
+					return
+				# The action can move focus or open a page before A comes up.
+				pad_confirmed.emit(event.device)
 			focus.pressed.emit()
 		return
 	if not visible:
