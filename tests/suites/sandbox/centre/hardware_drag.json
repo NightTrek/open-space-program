@@ -1,0 +1,5 @@
+{
+  "suite": "hardware_drag",
+  "script": "sandbox/centre/hardware_drag.gd",
+  "phases": [{"id": "hardware_drag", "checks": 79}]
+}
