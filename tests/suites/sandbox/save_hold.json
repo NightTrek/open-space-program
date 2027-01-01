@@ -1,0 +1,5 @@
+{
+  "suite": "save_hold",
+  "script": "sandbox/save_hold.gd",
+  "phases": [{"id": "save_hold", "checks": 56}]
+}

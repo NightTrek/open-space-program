@@ -174,6 +174,9 @@ func _input(event: InputEvent) -> void:
 		if event.is_action("ui_accept") or (event is InputEventJoypadButton \
 				and event.button_index == JOY_BUTTON_A and event.pressed):
 			if event.is_pressed() and not event.is_echo():
+				# One hold must not rotate the backup twice or follow focus into flight.
+				if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A:
+					$"../FlightView".pad_confirmed.emit(event.device)
 				focus.pressed.emit()
 			get_viewport().set_input_as_handled()
 			return
