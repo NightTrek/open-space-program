@@ -19,6 +19,7 @@ var _labels := []
 var _hits := []
 var _leaders := []
 var _symbols := []
+var _mark_pixels := PackedVector2Array()
 var _requests: Array[Dictionary] = []
 var _paint_order: Array[Callable] = []
 var _keep_clear := []
@@ -42,20 +43,30 @@ func _track_pointer(event: InputEvent) -> void:
 
 
 func pick(at: Vector2, include_disks := true) -> Variant:
-	for hit in _hits:
+	var key: Variant = label_at(at, _hits)
+	if key != null or not include_disks:
+		return key
+	return disk_at(at, _hits)
+
+
+func label_at(at: Vector2, hits: Array) -> Variant:
+	for hit in hits:
 		if hit.rect.has_point(at):
 			return hit.key
-	if not include_disks:
-		return null
+	return null
+
+
+func disk_at(at: Vector2, names: Array, awaiting_draw := false) -> Variant:
 	for i in range(plot.bodies.size() - 1, -1, -1):
 		var body: Dictionary = plot.bodies[i]
 		if not _disk_hit(at, body):
 			continue
-		# Keep depth order except where an unnamed compact moon shares
-		# its named parent's disk. A zoom can precede the next redraw.
+		# A refit can put a moon and its named parent on one dot.
+		# Ignore a moon label from before Fit. If neither name is
+		# visible, keep the same depth order as the drawn view.
 		var world: Dictionary = System.BODIES[body.id]
-		if _compact_satellite(world, plot.atlas.selects_body(body.id)) and _stellar_view() \
-				and _named(world.parent) and not _named(body.id) \
+		if _compact_satellite(world, plot.atlas.selects_body(body.id)) \
+				and _named(world.parent, names) and (awaiting_draw or not _named(body.id, names)) \
 				and plot.bodies.any(func(other): return other.id == world.parent and _disk_hit(at, other)):
 			continue
 		return body.id
@@ -66,12 +77,12 @@ func _disk_hit(at: Vector2, body: Dictionary) -> bool:
 	return at.distance_to(body.at) <= maxf(10.0, body.radius - 6.0)
 
 
-func _named(id: String) -> bool:
-	return _hits.any(func(hit): return hit.key is String and hit.key == id)
+func _named(id: String, hits: Array) -> bool:
+	return hits.any(func(hit): return hit.key is String and hit.key == id)
 
 
 func _compact_satellite(world: Dictionary, selected: bool) -> bool:
-	return _overview and not selected and world.parent and world.parent != plot.atlas.focus_id \
+	return _stellar_view() and not selected and world.parent and world.parent != plot.atlas.focus_id \
 		and world.orbit_m * plot.scale_px < 20.0
 
 
@@ -407,29 +418,42 @@ func _stellar_view() -> bool:
 		System.BODIES[active.focus_id].radius_m * plot.scale_px < 16.0
 
 
-func _overview_mark(mark: Dictionary) -> bool:
-	return mark.kind in ["BURN", "CONTACT", "ENTRY", "EXIT"] or _highlight(mark)
+func _overview_mark(mark: Dictionary, forecast) -> bool:
+	return mark.kind in ["BURN", "CONTACT", "ENTRY", "EXIT"] or _highlight(mark, forecast)
 
 
-# A hidden encounter can be nearer than the burn by a fraction of a pixel.
-# Test the painted diamonds in the live frame, even before the next redraw.
-func diamond_time(at: Vector2) -> float:
-	if not _stellar_view():
-		return -1.0
+func mark_pixel(forecast, index: int) -> Vector2:
+	if forecast is Dictionary:
+		return forecast.pixels[index]
+	return plot.project(forecast.marks[index].position_m)
+
+
+# A hidden encounter can be nearer than the burn by a fraction of a
+# pixel. Apply the same diamond priority to the last draw and live view.
+func diamond_index(at: Vector2, forecast) -> int:
+	var overview: bool = forecast.overview if forecast is Dictionary else _stellar_view()
+	if not overview:
+		return -1
 	var best := INF
-	var eta := -1.0
-	for mark in plot.atlas.marks:
-		if not _overview_mark(mark):
+	var found := -1
+	for i in forecast.marks.size():
+		var mark: Dictionary = forecast.marks[i]
+		if not _overview_mark(mark, forecast):
 			continue
-		var center: Vector2 = plot.project(mark.position_m)
+		var center := mark_pixel(forecast, i)
 		var offset := (at - center).abs()
 		if offset.x + offset.y > DIAMOND or not _inside(center, 8.0):
 			continue
 		var distance := offset.length_squared()
-		if distance < best or (distance == best and _highlight(mark)):
+		if distance < best or (distance == best and _highlight(mark, forecast)):
 			best = distance
-			eta = mark.time_s
-	return eta
+			found = i
+	return found
+
+
+func diamond_time(at: Vector2) -> float:
+	var i := diamond_index(at, plot.atlas)
+	return plot.atlas.marks[i].time_s if i >= 0 else -1.0
 
 
 func _overview_layout() -> void:
@@ -452,12 +476,11 @@ func _overview_layout() -> void:
 		if row:
 			_keep_clear.append(plot.project(row.position_m))
 	for mark in active.marks:
-		if mark.kind == "BURN" or _highlight(mark):
+		if mark.kind == "BURN" or _highlight(mark, active):
 			_keep_clear.append(plot.project(mark.position_m))
 
 
-func _highlight(mark: Dictionary) -> bool:
-	var active = plot.atlas
+func _highlight(mark: Dictionary, active) -> bool:
 	if not active.pinned or mark.time_s != active.cursor_s:
 		return false
 	return mark.kind == "BURN" or not active.marks.any(
@@ -616,14 +639,16 @@ static func event_caption(mark: Dictionary, burn_count: int) -> String:
 
 
 func _marks() -> void:
+	_mark_pixels = PackedVector2Array()
 	var burn_count: int = plot.atlas.prediction().burns.size()
 	for mark: Dictionary in plot.atlas.marks:
 		var p: Vector2 = plot.project(mark.position_m)
-		if not _inside(p, 8.0) or (_overview and not _overview_mark(mark)):
+		_mark_pixels.append(p)
+		if not _inside(p, 8.0) or (_overview and not _overview_mark(mark, plot.atlas)):
 			continue
 		var burn: bool = mark.kind == "BURN"
 		_symbols.append([p, DIAMOND + 1.0 if _overview else DIAMOND])
-		var selected: bool = _overview and _highlight(mark)
+		var selected: bool = _overview and _highlight(mark, plot.atlas)
 		var title := event_caption(mark, burn_count)
 		var tint := BLUE
 		if mark.kind in ["AN", "DN"]:
@@ -695,7 +720,8 @@ func _draw() -> void:
 		return
 	var held := _hovered_caption()
 	_labels = [Rect2(0, 0, 211, 38), Rect2(size.x - 88, 0, 88, 98), Rect2(0, size.y - 39, size.x, 40)]
-	_hits.clear()
+	# A pending click may still refer to the preceding draw.
+	_hits = []
 	_overview_layout()
 	_worlds()
 	_trail()
@@ -721,3 +747,5 @@ func _draw() -> void:
 		_paint_local(held)
 	_reference()
 	draw_rect(Rect2(Vector2.ZERO, size), UI.EDGE, false, 1.4)
+	# Store the hit boxes from this layout after their paint pass.
+	plot._remember_labels()
