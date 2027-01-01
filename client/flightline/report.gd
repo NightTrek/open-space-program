@@ -93,10 +93,10 @@ func _ready() -> void:
 	$Live.tooltip_text = "Choose two existing launches at their actual positions."
 	$End.tooltip_text = "Hand both vehicles back to independent flight. Both stay on the range."
 	$Activate.tooltip_text = "Open the chaser's enabled attitude jets for manual docking."
-	for button in [$Loads, $Propellants, $Close, $PageUp, $PageDown] + _rows:
+	for button in [$Loads, $Propellants, $Structure, $Close, $PageUp, $PageDown] + _rows:
 		Controls.quiet(button, button in _rows)
 		Controls.navigation(button)
-	for button in [$Structure, $Rehearse, $Live]:
+	for button in [$Rehearse, $Live]:
 		Controls.quiet(button)
 	_mixtures.view_changed.connect(_routes)
 	visibility_changed.connect(_on_visibility)
@@ -143,7 +143,8 @@ func _focus_tab() -> void:
 func _routes() -> void:
 	if not is_visible_in_tree():
 		return
-	var items := [$Loads, $Propellants, $Structure, $Rehearse, $Live, $Resume] + _rows
+	var header := [$Loads, $Propellants, $Structure, $Rehearse, $Live, $Resume]
+	var items := header + _rows
 	items.append_array([$PageUp, $PageDown, _history])
 	for id in ["Vacuum", "Stores", "StageFuels"]:
 		var action := _mixtures.get_node_or_null(id)
@@ -162,6 +163,16 @@ func _routes() -> void:
 			item.focus_neighbor_top = item.focus_previous
 			item.focus_neighbor_right = item.focus_next
 			item.focus_neighbor_bottom = item.focus_next
+	if _tabs in ["sensors", "propellants"]:
+		# Left and Right wrap within the visible instrument header. Close
+		# stays last in the full Tab and vertical order above.
+		header.append($Close)
+		header = header.filter(func(button): return button in stops)
+		header.sort_custom(func(a, b): return a.position.x < b.position.x)
+		for i in header.size():
+			var button: Button = header[i]
+			button.focus_neighbor_left = button.get_path_to(header[i-1])
+			button.focus_neighbor_right = button.get_path_to(header[(i+1) % header.size()])
 
 
 func _tab(id: String) -> void:

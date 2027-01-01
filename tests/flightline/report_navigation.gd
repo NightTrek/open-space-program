@@ -75,6 +75,71 @@ func _quiet(id: String) -> bool:
 		and hover != null and hover.bg_color.a > 0.0 and ring != null and ring.border_width_left >= 2
 
 
+func _direction(pad: bool, key: Key) -> void:
+	if pad:
+		var buttons := {KEY_LEFT: JOY_BUTTON_DPAD_LEFT, KEY_RIGHT: JOY_BUTTON_DPAD_RIGHT,
+			KEY_UP: JOY_BUTTON_DPAD_UP, KEY_DOWN: JOY_BUTTON_DPAD_DOWN}
+		await _joy(buttons[key])
+	else:
+		await press(key)
+
+
+func _across(tag: String, pad: bool, source: String, key: Key, target: String, initial := false) -> void:
+	# Test the first move directly. Start subsequent moves independently
+	# from a different selected part, walking back through the Tab stops.
+	if not initial:
+		await _item("Focus1")
+		var visited := []
+		while _owner() != source and _owner() not in visited:
+			visited.append(_owner())
+			await _back()
+	var start := _owner()
+	var tab: String = panel._tabs
+	var ship = app.session.line.active()
+	await _direction(pad, key)
+	var id := tag + "." + source + (".left" if key == KEY_LEFT else ".right")
+	var focus := root.gui_get_focus_owner()
+	check(id, [start, _owner(), focus != null and focus.has_focus(true)], [source, target, true])
+	var row := 0 if initial else 1
+	check(id + ".passive", panel.is_visible_in_tree() and panel._tabs == tab and _marked("Focus%d" % row)
+		and panel._focus == row and app.session.line.active() == ship and app.session.line.clock_s == 0.0
+		and app.panels.Range.rate == 0.0 and app.session.snapshot() == before, true)
+
+
+func _sensor_header(pad: bool) -> void:
+	var tag := "header.pad" if pad else "header.keys"
+	var heat := tag + ".heat"
+	var feeds := tag + ".feeds"
+	await click("Range/Measure")
+	check(heat + ".open", _marked("Loads") and panel.get_node("Structure").is_visible_in_tree(), true)
+	await _across(heat, pad, "Loads", KEY_LEFT, "Structure", true)
+	await _across(heat, pad, "Propellants", KEY_LEFT, "Loads")
+	await _across(heat, pad, "Propellants", KEY_RIGHT, "Close")
+	await _across(heat, pad, "Close", KEY_LEFT, "Propellants")
+	await _across(heat, pad, "Loads", KEY_RIGHT, "Propellants")
+	if _owner() == "Propellants":
+		if pad:
+			await _joy(JOY_BUTTON_A)
+		else:
+			await press(KEY_ENTER)
+	check(feeds + ".open", _marked("Propellants") and not panel.get_node("Structure").is_visible_in_tree(), true)
+	if panel._tabs != "propellants":
+		await _item("Propellants")
+	await _across(feeds, pad, "Propellants", KEY_RIGHT, "Close", true)
+	await _across(feeds, pad, "Close", KEY_LEFT, "Propellants")
+	await _across(feeds, pad, "Propellants", KEY_LEFT, "Loads")
+	await _across(feeds, pad, "Loads", KEY_RIGHT, "Propellants")
+	await _item("Loads")
+	check(heat + ".return", _marked("Loads") and panel.get_node("Structure").is_visible_in_tree(), true)
+	await _direction(pad, KEY_DOWN)
+	var below := _owner()
+	await _direction(pad, KEY_UP)
+	check(heat + ".vertical", [below, _owner()], ["Propellants", "Loads"])
+	await _across(heat, pad, "Structure", KEY_RIGHT, "Loads")
+	await press(KEY_ESCAPE)
+	_unchanged(tag + ".unchanged")
+
+
 func _inventory() -> void:
 	await click("Range/Measure")
 	check("sensors.open", _owner(), "Loads")
@@ -191,6 +256,75 @@ func _mapped() -> void:
 	_unchanged("mapped.unchanged")
 
 
+func _load_paths(route: String) -> void:
+	var tag := "structure." + route
+	var deck = app.panels.Range
+	var ship = app.session.line.active()
+	var row := 1 if route == "left_a" else 0
+	var part: int = ship.state.parts[row].id
+	var parts := []
+	var commands := []
+	var trace := func(id): parts.append(id)
+	var command := func(id, _value): commands.append(id)
+	var action: Button = panel.get_node("Structure")
+	var visits := accepted
+	action.pressed.connect(_count)
+	panel.structure.connect(trace)
+	for id in ["Power", "Time"]:
+		deck.get_node(id).request.connect(command)
+	await click("Range/Measure")
+	if route == "left_a":
+		# Keep the second part selected while returning to Heat and loads.
+		await _item("Focus1")
+		await _walk(tag + ".route", ["Focus0", "Structure", "Propellants", "Loads"], true)
+		await _joy(JOY_BUTTON_DPAD_LEFT)
+	else:
+		# Tab reaches Load paths independently of horizontal routing.
+		await _walk(tag + ".route", ["Propellants", "Structure"])
+	check(tag + ".focus", [_owner(), action.has_focus(true), panel._focus, _marked("Focus%d" % row)],
+		["Structure", true, row, true])
+	if route == "enter":
+		await press(KEY_ENTER)
+	else:
+		await _joy(JOY_BUTTON_A)
+	var page = deck.pages.current
+	var opened: bool = page != null and page.name == "LoadPaths" and page.is_visible_in_tree()
+	check(tag + ".once", [accepted - visits, parts, panel.visible, opened, page.model.id if opened else -1],
+		[1, [part], false, true, part])
+	_unchanged(tag + ".paused")
+	# A missed activation can leave Sensors open or close it without a page.
+	if page or panel.visible:
+		await press(KEY_ESCAPE)
+	action.pressed.disconnect(_count)
+	panel.structure.disconnect(trace)
+	for id in ["Power", "Time"]:
+		deck.get_node(id).request.disconnect(command)
+	check(tag + ".back", deck.pages.current == null and not panel.visible
+		and deck.get_node("Measure").is_visible_in_tree(), true)
+	check(tag + ".safe", [commands, app.session.line.active() == ship, ship.state.stage, ship.state.tick],
+		[[], true, 0, 0])
+	_unchanged(tag + ".unchanged")
+
+
+func _structure() -> void:
+	# Exercise raw A even if this platform supplies an accept binding.
+	var original := InputMap.action_get_events("ui_accept")
+	for event in original:
+		if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A:
+			InputMap.action_erase_event("ui_accept", event)
+	var raw := InputEventJoypadButton.new()
+	raw.button_index = JOY_BUTTON_A
+	raw.pressed = true
+	check("structure.unmapped", raw.is_action_pressed("ui_accept"), false)
+	await _load_paths("tab_a")
+	await _load_paths("left_a")
+	if InputMap.action_get_events("ui_accept").size() != original.size():
+		InputMap.action_erase_events("ui_accept")
+		for event in original:
+			InputMap.action_add_event("ui_accept", event)
+	await _load_paths("enter")
+
+
 func _pages() -> void:
 	await click("Nav/Workshop")
 	await click("Nav/New")
@@ -278,9 +412,12 @@ func run() -> void:
 	panel = app.get_node("Range/Report")
 	before = app.session.snapshot().duplicate(true)
 	await _inventory()
+	await _sensor_header(false)
+	await _sensor_header(true)
 	await _pad()
 	await _history()
 	await _mapped()
+	await _structure()
 	await _pages()
 	check("slot", FileAccess.file_exists(app.slot + ".workshop"), false)
 	await _header()
