@@ -90,6 +90,10 @@ func run() -> void:
 		await _example()
 	app.queue_free()
 	await process_frame
+	await _held_button(SITE, "hold")
+	await _held_button("Centre/Horizontal", "aircraft_hold")
+	await _held_button("Centre/Vertical", "vertical_hold")
+	await _held_button("Centre/Back", "back_hold")
 	await _real_launch()
 	await _pad_exit()
 	print("DONE ", count)
@@ -576,6 +580,91 @@ func _example() -> void:
 	check("return.focus", _closed(), true)
 
 
+# Send the real window both edges so the mouse stays held across F1.
+func _window_event(event: InputEvent) -> void:
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	await process_frame
+
+
+func _window_f1() -> void:
+	for down in [true, false]:
+		var key := InputEventKey.new()
+		key.window_id = root.get_window_id()
+		key.keycode = KEY_F1
+		key.physical_keycode = KEY_F1
+		key.pressed = down
+		await _window_event(key)
+	await process_frame
+
+
+func _left_edge(point: Vector2, down: bool) -> void:
+	var mouse := InputEventMouseButton.new()
+	mouse.window_id = root.get_window_id()
+	mouse.position = point
+	mouse.global_position = point
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	mouse.pressed = down
+	await _window_event(mouse)
+
+
+# Hiding the centre can drop the button's pointer grab before mouse-up.
+# Returning must not open a chooser or change the active design.
+func _held_button(control: String, tag: String) -> void:
+	var path: String = ProjectSettings.get_setting("application/run/main_scene")
+	check(tag + ".scene", change_scene_to_file(path), OK)
+	await scene_changed
+	await process_frame
+	app = current_scene
+	app.slot = SLOT
+	line = app.session.line
+	var before := _freeze()
+	var choosing := func() -> bool:
+		var sheet := app.get_node_or_null("LaunchChooser") as Control
+		return sheet != null and sheet.is_visible_in_tree()
+	check(tag + ".fresh", [app.page, line.flights.size(), choosing.call()], ["Workshop", 0, false])
+	await _window_f1()
+	var requests := []
+	var centre = app.panels.Centre
+	centre.launch_requested.connect(func(): requests.append("launch"))
+	centre.bay_requested.connect(func(bay): requests.append(bay))
+	centre.return_requested.connect(func(): requests.append("back"))
+	var button: Button = app.get_node(control)
+	var activations := []
+	button.pressed.connect(func(): activations.append(true))
+	var area := button.get_global_rect()
+	var aim := area.get_center()
+	if control in ["Centre/Horizontal", "Centre/Vertical"]:
+		# Stay on the button margin, clear of its miniature and caption.
+		aim.y = area.end.y - 7
+	var point := root.get_final_transform() * aim
+	var motion := InputEventMouseMotion.new()
+	motion.window_id = root.get_window_id()
+	motion.position = point
+	motion.global_position = point
+	motion.relative = point - root.get_final_transform() * root.get_mouse_position()
+	await _window_event(motion)
+	await _left_edge(point, true)
+	check(tag + ".down", root.gui_get_hovered_control() == button and button.is_pressed() and requests.is_empty()
+		and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not choosing.call(), true)
+	await _window_f1()
+	var opened: bool = choosing.call()
+	var sent := requests.size()
+	var unchanged := _freeze() == before
+	check(tag + ".returned", app.page == "Workshop" and app.panels.Workshop.is_visible_in_tree()
+		and not app.panels.Centre.is_visible_in_tree() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT), true)
+	await _left_edge(point, false)
+	await process_frame
+	check(tag + ".chooser", [opened, choosing.call()], [false, false])
+	check(tag + ".request", [sent, requests.size()], [0, 0])
+	check(tag + ".activation", activations, [])
+	check(tag + ".unchanged", unchanged and app.page == "Workshop" and line.flights.is_empty() and _freeze() == before
+		and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not Input.is_key_pressed(KEY_F1), true)
+	app.queue_free()
+	await process_frame
+
+
 # Start exactly as a player does. The optional standalone layouts check
 # current_scene while mounting, before the earlier embedded fixture sets it.
 func _real_launch() -> void:
@@ -747,5 +836,69 @@ func _pad_exit() -> void:
 	await click("Workshop/Overlay/EditPad")
 	check("point.return", app.get_node("Workshop/Overlay/Pad/Latitude").text == "0"
 		and app.session.launch_site().pad == applied and line.flights.size() == 1, true)
+	await _fleet_holds()
 	app.queue_free()
 	await process_frame
+
+
+# Spire is still on the pad. Roll out Swift so previewing Flight 01
+# is distinct from switching the active flight.
+func _fleet_holds() -> void:
+	await _window_f1()
+	await _open()
+	_tap(ROW + "Example_swift")
+	await process_frame
+	_tap(SHEET + "Rollout")
+	await process_frame
+	await process_frame
+	check("fleet_hold.rollout", app.page == "Range" and line.flights.size() == 2 and line.selected == 1
+		and line.active().state.name == "Swift" and line.clock_s == 0.0, true)
+	if app.page != "Range" or line.flights.size() != 2:
+		return
+	var before := _freeze()
+	var centre = app.panels.Centre
+	var chosen: Label = centre.get_node("Chosen")
+	var row := "Fleet/Rows/Piece0"
+	var requests := []
+	centre.destination_requested.connect(func(instrument): requests.append("bearing" if instrument else "resume"))
+	centre.resume_requested.connect(func(scope, _instrument): requests.append(scope.flight_id))
+	await _window_f1()
+	for control: String in [row, "Resume", "Bearing"]:
+		var tag := "fleet_hold." + ("row" if control == row else control.to_lower())
+		var button: Button = centre.get_node(control)
+		var expected := "Flight 02" if control == row else "Flight 01"
+		requests.clear()
+		button.pressed.connect(requests.append.bind("pressed"))
+		var point := root.get_final_transform() * button.get_global_rect().get_center()
+		var motion := InputEventMouseMotion.new()
+		motion.window_id = root.get_window_id()
+		motion.position = point
+		motion.global_position = point
+		motion.relative = point - root.get_final_transform() * root.get_mouse_position()
+		await _window_event(motion)
+		await _left_edge(point, true)
+		check(tag + ".down", button.is_pressed() and root.gui_get_hovered_control() == button
+			and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and chosen.text.begins_with(expected)
+			and requests.is_empty() and _freeze() == before, true)
+		await _window_f1()
+		check(tag + ".hidden", app.page == "Range" and not centre.is_visible_in_tree()
+			and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and chosen.text.begins_with(expected)
+			and _freeze() == before, true)
+
+		# Return before mouse-up. The rows are rebuilt on every visit.
+		await _window_f1()
+		var reopened: bool = centre.get_node("Resume").has_focus() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		await _left_edge(point, false)
+		await process_frame
+		check(tag + ".activation", requests.duplicate(), [])
+		check(tag + ".released", reopened and app.page == "Centre" and chosen.text.begins_with("Flight 02")
+			and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _freeze() == before, true)
+
+		# Deliberately preview Spire again. Resume and Bearing now target
+		# the other flight, while Swift remains active and paused.
+		var picks := []
+		centre.get_node(row).pressed.connect(picks.append.bind(true))
+		_tap("Centre/" + row)
+		await process_frame
+		check(tag + ".fresh", picks == [true] and chosen.text.begins_with("Flight 01")
+			and line.selected == 1 and app.panels.Range.rate == 0.0 and _freeze() == before, true)

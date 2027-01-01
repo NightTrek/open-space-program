@@ -1,0 +1,5 @@
+{
+  "suite": "schedule_hold",
+  "script": "sandbox/schedule_hold.gd",
+  "phases": [{"id": "schedule_hold", "checks": 137}]
+}
