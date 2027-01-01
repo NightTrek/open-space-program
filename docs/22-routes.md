@@ -16,7 +16,7 @@ A small change in launch time can make the difference between an affordable tran
 
 ## Check actual engine performance
 
-Choose **Show on atlas** to see the two estimated impulses. The live clock, propellant and pending burns remain unchanged. Choose **Fly rehearsal** to run a physical copy through steering, ignition and cutoff. Read the radius and speed errors before accepting. A trial can reach a stable orbit and still show **Off target** when it falls outside the planner's existing precision goal. You can compare another route or accept the measured result.
+Choose **Show on atlas** to see the two estimated impulses. The live clock, propellant and pending burns remain unchanged. Choose **Fly rehearsal** to run a physical copy through steering, ignition and cutoff. **Max altitude error** shows how far the low or high point strays from the requested altitude, whichever is farther. **Velocity error** compares your velocity at cutoff with the velocity needed for a circular orbit. It includes differences in direction. A trial can reach a stable orbit and still show **Off target** when it falls outside the planner's existing precision goal. You can compare another route or accept the measured result.
 
 - In Atlas, choose **Review 2 burns** to inspect departure and capture together, or press **N** to draft one burn at the pin. With **Review** focused, press **Enter** to open the planner. **Space** resumes flight and clears the proposal.
 - In the planner, **Use both burns** replaces the pending schedule. **Arm schedule** hands it to the flight computer.

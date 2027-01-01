@@ -4,6 +4,7 @@
   "phases": [{"id": "flight_height", "checks": 116}],
   "rendered": [
     "PROGRAM.height.flight.upper.text",
+    "PROGRAM.height.flight.upper.contrast",
     "PROGRAM.height.flight.upper.bounds",
     "PROGRAM.height.flight.upper.focus",
     "PROGRAM.height.flight.upper.dismiss",
@@ -18,6 +19,7 @@
     "PROGRAM.height.flight.same.accessible",
     "PROGRAM.height.flight.same.dismissed",
     "PROGRAM.height.map.upper.text",
+    "PROGRAM.height.map.upper.contrast",
     "PROGRAM.height.map.upper.bounds",
     "PROGRAM.height.map.upper.ship",
     "PROGRAM.height.map.upper.focus",

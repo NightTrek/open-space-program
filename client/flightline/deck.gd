@@ -46,6 +46,7 @@ var _goal := -1.0
 var _held := {}
 var _chunk := 0.125
 var _last_event := -1
+var _launch_help := false
 var _pending_display := false
 var _picture_due := 0
 var _drawing := false
@@ -137,6 +138,7 @@ func present(workshop: Workshop) -> void:
 
 
 func _issue(text: String) -> void:
+	_launch_help = false
 	if pages.current:
 		pages.current.sync_flight(text)
 	_transport.note(text, UI.SUN)
@@ -346,12 +348,22 @@ func refresh(backlog := false) -> void:
 		ignition_hint = hint
 	if _last_event != log.size():
 		_last_event = log.size()
-		var latest: Dictionary = log.back()
-		var source := "Stage %d" % latest.body if latest.body else "Primary"
-		_transport.note("%s    /    T+ %.2f s    /    %s" % [source, latest.time, latest.kind])
-		if log.size() == 1 and s.tick == 0:
-			_transport.note("Choose Guide to orbit or set throttle and stage. Select 1× to start the clock." if s.bay == "vertical"
-				else "Stage, apply power and select 1×. Pull up with W once the wings have lift.")
+		_launch_help = log.size() == 1 and s.tick == 0 and not s.partial_tick
+		if not _launch_help:
+			var latest: Dictionary = log.back()
+			var source := "Stage %d" % latest.body if latest.body else "Primary"
+			_transport.note("%s    /    T+ %.2f s    /    %s" % [source, latest.time, latest.kind])
+	if _launch_help:
+		# The clock can start and stop before its first tick. Once it moves,
+		# leave the flight instructions in place until an event or error.
+		_launch_help = s.tick == 0 and not s.partial_tick
+		var waiting := _launch_help and not rate and not busy()
+		if s.bay == "vertical":
+			var clock := " Select 1× to start the clock." if waiting else ""
+			_transport.note("Choose Guide to orbit or set throttle and stage." + clock)
+		else:
+			var power := "Stage, apply power and select 1×." if waiting else "Stage and apply power."
+			_transport.note(power + " Pull up with W once the wings have lift.")
 
 
 # Staging can light a motor without advancing the flight clock. Keep the

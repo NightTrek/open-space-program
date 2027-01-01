@@ -25,7 +25,7 @@ Check the clock for **00:08:43**. Look for [ORBIT](orbit.png), 336.1 km periapsi
 ## Transfer and save the low orbit
 
 1. Press **M** → **Open atlas** → **Transfer**. Confirm **Target / Skein**. Set **Capture altitude** to `5` km and **Earliest delay** to `0` s. Click **Find transfer window**, wait, then **Fly rehearsal**.
-2. In the atlas, expect **Off target** with 54.82 m position error. Click **Review 2 burns**. In [the planner preview](transfer.png), look for **Altitude error 54.82 m** and **5.05 km** for both Low and High. The live clock is still at T+523.05 s with **0 scheduled / 0 flown**.
+2. In the atlas, expect **Off target** with **Max altitude error 54.82 m**. Click **Review 2 burns**. In [the planner preview](transfer.png), look for **Altitude error 54.82 m** and **5.05 km** for both Low and High. The live clock is still at T+523.05 s with **0 scheduled / 0 flown**.
 3. Choose **Use both burns** → **Arm schedule** → **Results**. The computer now controls the burns.
 4. In this planner, wait for **Play** to reappear after every advance. Click **To next burn** and wait for T+4699.84 s. Replace **Step s** with `2`, click **Advance** once and check **node-1 / live** at T+4701.84 s.
 5. Click **To next burn** again. Wait for T+11083.80 s and advance another `2` seconds. Check **node-2 / live** at T+11085.80 s. Replace **Step s** with `4511` and click **Advance** once.

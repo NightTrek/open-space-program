@@ -1,0 +1,5 @@
+{
+  "suite": "capture_readout",
+  "script": "astrodynamics/capture_readout.gd",
+  "phases": [{"id": "capture_readout", "checks": 40}]
+}

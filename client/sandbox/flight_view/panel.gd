@@ -153,6 +153,7 @@ func _top(toggle: Callable) -> void:
 	_case($Top, Rect2(469, 1, 342, 48), INK, Color("455463"))
 	_text($Top, "Datum", Rect2(473, 0, 182, 20), 12, SUB, "CENTRE ALTITUDE")
 	var height := _text($Top, "Height", Rect2(473, 15, 182, 34), 24, MINT)
+	height.theme = _power.theme
 	height.mouse_filter = MOUSE_FILTER_PASS
 	height.child_entered_tree.connect(_tip_child)
 	height.accessibility_description = "Height of the vehicle’s centre of mass above the world’s reference sphere."
