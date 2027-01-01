@@ -247,8 +247,17 @@ func _filter_propellant(index: int) -> void:
 func _page(direction: int) -> void:
 	var dest := start + _rows.size() * direction
 	if dest >= 0 and dest < results.size():
+		# Binding a new part cancels its button's press. Check for idle keyboard
+		# focus before that happens, then follow only a row lost on a short page.
+		var viewport := get_viewport()
+		var focused := viewport.gui_get_focus_owner() as Button
+		var follow := focused in _rows and focused.has_focus(true) and not focused.is_pressed() \
+			and picked.is_empty() and not Input.is_action_pressed("ui_accept") \
+			and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not viewport.gui_is_dragging()
 		start = dest
 		_render()
+		if follow and not focused.visible and is_visible_in_tree() and not viewport.gui_get_focus_owner():
+			_rows[0].grab_focus()
 
 
 func _pick(row: int) -> void:
