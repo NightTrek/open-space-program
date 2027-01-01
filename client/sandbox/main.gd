@@ -65,6 +65,9 @@ func _launch(design: Dictionary) -> void:
 
 
 func _show_rollout() -> void:
+	# Leave either exterior camera in place. Pilot belongs to the previous craft.
+	if panels.has("Range") and panels.Range.sky.camera_name() == "Pilot":
+		panels.Range.sky.cycle_camera()
 	show_page("Range")
 	# Every rollout starts with a clear view of its pad or runway.
 	if panels.Range.chart.visible:
@@ -110,9 +113,6 @@ func _rollout(selection: RefCounted) -> void:
 	if design.is_empty():
 		return
 	if session.line.launch(design):
-		# Leave either exterior camera in place. Pilot belongs to the previous craft.
-		if panels.has("Range") and panels.Range.sky.camera_name() == "Pilot":
-			panels.Range.sky.cycle_camera()
 		_show_rollout()
 	else:
 		_chooser.reject(session.line.reason)
