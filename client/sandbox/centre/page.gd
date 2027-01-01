@@ -130,6 +130,8 @@ func _navigate(bay: String) -> void:
 		_order.append_array([$Resume, $Bearing])
 	_order.append_array([$Back, $Site])
 	Fields.focus_order(_order)
+	$Site.focus_neighbor_right = $Site.get_path_to($Back)
+	$Back.focus_neighbor_left = $Back.get_path_to($Site)
 	$Horizontal.focus_neighbor_left = $Horizontal.get_path_to($Vertical)
 	$Vertical.focus_neighbor_right = $Vertical.get_path_to($Horizontal)
 	if _selected >= 0:
