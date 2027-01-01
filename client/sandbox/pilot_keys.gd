@@ -88,6 +88,22 @@ func _watch_menus() -> bool:
 func _input(event: InputEvent) -> void:
 	if _repeat(event):
 		get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A \
+			and event.is_action_pressed("ui_accept") and _native_confirm_focused():
+		# F1 or Escape can cancel a native button before A comes up.
+		# Let the button receive both edges, but keep repeats with its pad.
+		_down[Vector2i(event.device, JOY_BUTTON_A)] = true
+
+
+func _native_confirm_focused() -> bool:
+	var button := get_viewport().gui_get_focus_owner() as Button
+	if not button or button.disabled or not button.is_visible_in_tree():
+		return false
+	var host = get_parent()
+	if host.page == "Centre" and not host._choosing():
+		var centre := get_node_or_null("../Centre")
+		return centre != null and centre.is_ancestor_of(button)
+	return host.page == "Range" and button == get_node_or_null("../Range/Report/Close")
 
 
 func _repeat(event: InputEvent) -> bool:
