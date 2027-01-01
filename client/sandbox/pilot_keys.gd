@@ -1,6 +1,7 @@
 extends Node
 ## A delayed window can deliver several non-echo presses during one hold.
 ## Only a release, even in the same frame, makes the next tap deliberate.
+const ACCEPT_KEYS := [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 const SAVE := KEY_MASK_CMD_OR_CTRL | KEY_S
 var _down := {}
 
@@ -13,11 +14,48 @@ func _ready() -> void:
 		flight.guide_took_key.connect(func(code: Key): _down[code] = true)
 		flight.pad_confirmed.connect(func(device: int): _down[Vector2i(device, JOY_BUTTON_A)] = true)
 		Input.joy_connection_changed.connect(_pad_connection)
+		get_window().window_input.connect(_guard_schedule)
 
 
 func _pad_connection(device: int, connected: bool) -> void:
 	if not connected:
 		_down.erase(Vector2i(device, JOY_BUTTON_A))
+
+
+func _schedule() -> OptionButton:
+	var planner = get_node_or_null("../Range/Planner")
+	return planner.ui.nodes if planner and planner.ui.nodes.is_visible_in_tree() else null
+
+
+func _guard_schedule(event: InputEvent) -> void:
+	var held := false
+	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A:
+		held = _down.has(Vector2i(event.device, JOY_BUTTON_A))
+	elif event is InputEventKey and event.keycode in ACCEPT_KEYS:
+		held = _down.has(event.keycode)
+	# PopupMenu accepts a keyboard echo as well as another down.
+	if not held or not event.is_action_pressed("ui_accept", true):
+		return
+	var schedule := _schedule()
+	if not schedule:
+		return
+	var menu := schedule.get_popup()
+	if not menu.visible or not menu.is_embedded() or not menu.has_focus():
+		return
+	var row := menu.get_focused_item()
+	if row < 0 or row >= menu.item_count or menu.is_item_disabled(row):
+		return
+	# An embedded menu accepts the highlighted burn before scene _input.
+	# Leave it no target for this press, then restore the highlight during
+	# the same delivery so the next key can move or accept it immediately.
+	var count := menu.item_count
+	var caption := menu.get_item_text(row)
+	var restore := func(delivered: InputEvent):
+		if is_same(delivered, event) and menu.visible and menu.has_focus() and menu.get_focused_item() == -1 \
+				and menu.item_count == count and not menu.is_item_disabled(row) and menu.get_item_text(row) == caption:
+			menu.set_focused_item(row)
+	menu.window_input.connect(restore, CONNECT_ONE_SHOT)
+	menu.set_focused_item(-1)
 
 
 func _notification(what: int) -> void:
@@ -53,14 +91,22 @@ func _input(event: InputEvent) -> void:
 
 
 func _repeat(event: InputEvent) -> bool:
-	# Only an accepted flight button starts a hold. Track its release even
+	# Only an accepted button press starts a hold. Track its release even
 	# if focus has moved to a different button, page or embedded menu.
 	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A:
 		var source := Vector2i(event.device, JOY_BUTTON_A)
 		if not event.pressed:
 			_down.erase(source)
 			return false
-		return _down.has(source)
+		if _down.has(source):
+			return true
+		# The picker itself opens on mapped A-down. Let that event reach
+		# the button, then keep repeats away from the highlighted burn.
+		if event.is_action_pressed("ui_accept"):
+			var schedule := _schedule()
+			if schedule and schedule.has_focus() and not schedule.disabled and not schedule.get_popup().visible:
+				_down[source] = true
+		return false
 	if not event is InputEventKey:
 		return false
 	var code: Key = event.keycode
@@ -74,7 +120,7 @@ func _repeat(event: InputEvent) -> bool:
 	var host = get_parent()
 	# Guide consumes only the steering keys that were active when it
 	# took over. Keep their releases, field input and Ctrl+S available.
-	if code not in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+	if code not in ACCEPT_KEYS:
 		if code == KEY_S and event.is_command_or_control_pressed():
 			return _down.has(SAVE)
 		# Releasing the modifier first cannot turn the same S into steering.
