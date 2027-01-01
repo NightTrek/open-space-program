@@ -1,0 +1,7 @@
+{
+  "suite": "catalogue_hold",
+  "script": "drafting/catalogue_hold.gd",
+  "phases": [
+    {"id": "catalogue_hold", "checks": 47}
+  ]
+}
