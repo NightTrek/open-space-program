@@ -1,0 +1,13 @@
+{
+  "suite": "picker_release",
+  "script": "maneuvers/picker_release.gd",
+  "phases": [
+    {"id": "picker_release", "checks": 113}
+  ],
+  "screenshots": {
+    "BURNUI.picker_results_96.png": "picker_results_96.png",
+    "BURNUI.picker_schedule_22.png": "picker_schedule_22.png",
+    "BURNUI.picker_companion_26.png": "picker_companion_26.png",
+    "BURNUI.picker_transfer_26.png": "picker_transfer_26.png"
+  }
+}
