@@ -57,7 +57,9 @@ func setup(id: String, rect: Rect2, label: String, tip: String, tint := STEEL, c
 	text = caption
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	var ink := Color("19212a") if tint.get_luminance() > 0.46 else Color("f1f5f8")
-	icon = _art(id, ink)
+	# Let the disabled rocket use light ink without changing the dark plate.
+	var rollout := id == "Fly"
+	icon = _art(id, Color.WHITE if rollout else ink)
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if caption.is_empty() else HORIZONTAL_ALIGNMENT_LEFT
 	add_theme_constant_override("icon_max_width", 24)
 	add_theme_constant_override("h_separation", 5)
@@ -73,6 +75,16 @@ func setup(id: String, rect: Rect2, label: String, tip: String, tint := STEEL, c
 	add_theme_stylebox_override("focus", ring)
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		add_theme_color_override(state, ink)
-	add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.34))
-	add_theme_color_override("icon_pressed_color", GOLD)
-	add_theme_color_override("icon_hover_pressed_color", GOLD)
+	var pressed_ink := GOLD
+	if rollout:
+		for state in ["icon_normal_color", "icon_hover_color", "icon_focus_color"]:
+			var modulation := get_theme_color(state) if has_theme_color(state) else Color.WHITE
+			add_theme_color_override(state, ink * modulation)
+		pressed_ink *= ink
+		var muted := Color("a2adbb")
+		add_theme_color_override("icon_disabled_color", muted)
+		add_theme_color_override("font_disabled_color", muted)
+	else:
+		add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.34))
+	add_theme_color_override("icon_pressed_color", pressed_ink)
+	add_theme_color_override("icon_hover_pressed_color", pressed_ink)
