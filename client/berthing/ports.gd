@@ -45,7 +45,12 @@ func _ready() -> void:
 
 func open() -> void:
 	var pair = panel.pair
-	_rows = [Pair.ports(pair.primary),Pair.ports(pair.target)]
+	# The receiver can cross a sphere boundary before the chaser.
+	var receiver := Pair.Frames.receiver(pair.primary, pair.target)
+	var targets := []
+	for fitting in Pair.Ports.fittings(pair.target):
+		targets.append(Pair.Ports.face(receiver, fitting))
+	_rows = [Pair.ports(pair.primary), targets]
 	var s: Dictionary = panel.reading
 	_target.text = "Receiving flight follows a prescribed orbit." if s.prescribed else "Both vehicles respond to the docking impulse."
 	for i in 2:

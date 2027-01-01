@@ -1,0 +1,10 @@
+{
+  "suite": "empty_tip",
+  "script": "sandbox/empty_tip.gd",
+  "phases": [{"id": "empty_tip", "checks": 21}],
+  "rendered": ["PROGRAM.empty_tip.paint"],
+  "screenshots": {
+    "PROGRAM.render.empty_tip_clean": "empty_tip_clean.png",
+    "PROGRAM.render.empty_tip_open": "empty_tip_open.png"
+  }
+}

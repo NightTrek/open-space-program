@@ -76,6 +76,14 @@ func _ready() -> void:
 	$Prev.accessibility_name = "Previous parts"
 	$Next.accessibility_name = "Next parts"
 	$Pinned.accessibility_name = "Show pinned parts"
+	visibility_changed.connect(_cancel_hidden_presses)
+
+
+func _cancel_hidden_presses() -> void:
+	# A hidden row can receive a release while the pointer is still down.
+	if not is_visible_in_tree():
+		for row in _rows:
+			row.cancel_press()
 
 
 func present(store) -> void:
