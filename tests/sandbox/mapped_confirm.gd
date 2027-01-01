@@ -5,6 +5,8 @@ const SOURCES := {
 	"resume": "Centre/Resume",
 	"row": "Centre/Fleet/Rows/Piece0",
 	"close": "Range/Report/Close",
+	"veil": "Range/Report/Focus1",
+	"oriel": "Range/Oriel/Back",
 }
 var pad_id := 0
 var arrivals := []
@@ -98,22 +100,33 @@ func _trial(origin: String, mode: String) -> void:
 	calls.clear()
 	requests.clear()
 	deck.get_node("Power").request.connect(func(key, value): requests.append([key, value]))
-	var report := origin == "close"
-	if report:
+	var veil := origin == "veil"
+	var detailed := origin in ["close", "veil", "oriel"]
+	if detailed:
 		await press(KEY_F3)
 		await process_frame
-		await click("Range/Measure")
+		if origin == "oriel":
+			await press(KEY_I) # Oriel opens with Back to flight focused.
+		else:
+			await click("Range/Measure")
 	else:
 		await press(KEY_F1)
-	if origin != "resume":
+	var source := app.get_node_or_null(SOURCES[origin]) as Button
+	if not source:
+		check(tag + ".source", false, true)
+		return
+	if veil:
+		await _reach(source, [])
+	elif origin in ["row", "close"]:
 		await _next(true) # Shift+Tab from Resume or Heat and loads.
-	var source: Button = app.get_node(SOURCES[origin])
-	var stage: Button = app.get_node("Range/Power/Stage" if report else OUT + "Stage")
+	var stage: Button = app.get_node("Range/Power/Stage" if detailed else OUT + "Stage")
 	var downs := []
 	source.button_down.connect(downs.append.bind(true))
 	source.pressed.connect(calls.append.bind("source"))
 	stage.pressed.connect(calls.append.bind("stage"))
 	var ready := _focused(source) and _quiet() and _held() == [false, false]
+	if veil:
+		ready = ready and source.text.contains("Veil 400")
 	check(tag + ".source", ready, true)
 	if not ready:
 		return
@@ -121,14 +134,17 @@ func _trial(origin: String, mode: String) -> void:
 	check(tag + ".armed", [downs.size(), _focused(source), source.is_pressed(), Input.is_action_pressed("ui_accept"), _quiet()],
 		[1, true, true, true, true])
 	if mode == "normal":
+		var selected := source.accessibility_description.contains("Selected")
 		_send(tag + ".up", pad_id, false)
 		await process_frame
 		var row := origin == "row"
 		check(tag + ".native", [calls, requests, source.is_pressed(), source.is_visible_in_tree(), app.page,
-			_safe(), app.session.snapshot() == _flight], [["source"], [], false, row, "Centre" if row else "Range", true, true])
+			_safe(), app.session.snapshot() == _flight], [["source"], [], false, row or veil, "Centre" if row else "Range", true, true])
+		if veil:
+			check(tag + ".selection", [selected, source.accessibility_description.contains("Selected")], [false, true])
 		return
 
-	await press(KEY_ESCAPE if report else KEY_F1)
+	await press(KEY_ESCAPE if detailed else KEY_F1)
 	check(tag + ".exit", [source.is_visible_in_tree(), source.is_pressed(), app.page, _quiet(), _held()],
 		[false, false, "Range", true, [true, false]])
 	await _handoff(tag, mode, stage)

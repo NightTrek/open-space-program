@@ -103,7 +103,17 @@ func _native_confirm_focused() -> bool:
 	if host.page == "Centre" and not host._choosing():
 		var centre := get_node_or_null("../Centre")
 		return centre != null and centre.is_ancestor_of(button)
-	return host.page == "Range" and button == get_node_or_null("../Range/Report/Close")
+	if host.page != "Range":
+		return false
+	var deck = get_node_or_null("../Range")
+	if not deck:
+		return false
+	# A report or instrument may close before a native button sees A-up.
+	# Free flight handles A on press and signals pad_confirmed itself.
+	var panel: Node = deck.pages.current
+	if not panel:
+		panel = deck.get_node_or_null("Report")
+	return panel != null and panel.is_ancestor_of(button)
 
 
 func _repeat(event: InputEvent) -> bool:
