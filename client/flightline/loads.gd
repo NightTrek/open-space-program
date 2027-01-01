@@ -3,6 +3,10 @@ extends "res://client/load_paths/panel.gd"
 ## exterior pilot. Recording is per piece and survives a change of view.
 const Decimal = preload("res://client/controls/decimal.gd")
 const Loads = preload("res://core/load_paths/loads.gd")
+const ReportControls = preload("res://client/flightline/report_controls.gd")
+# Godot 4.7.2, core/input/input.h, Input::JOYPADS_MAX. Parsed input
+# can hold a button even if the device isn't listed as connected.
+const JOYPAD_SLOTS := 16
 signal advance(seconds: float)
 signal play_requested(enabled: bool)
 var _deck
@@ -11,11 +15,16 @@ var _readings: Label
 var _watching := false
 var _step_issue: Label
 var _notice_width: float
+var _held := {}
 
 
 func connect_range(host: Control) -> void:
 	_deck = host
 	$Back.text = "‹  Flight"
+	ReportControls.navigation($Back)
+	var menu: PopupMenu = $Part.get_popup()
+	menu.window_input.connect(_pad.bind(menu))
+	Input.joy_connection_changed.connect(_pad_connection)
 	$Instructions.hide()
 	UI.button(self, "Watch", Rect2(30, 656, 163, 39), "Record loads", _watch, false, 15)
 	$Watch.tooltip_text = "Transient sampling follows this piece until stopped. Loading a save resets it."
@@ -34,12 +43,73 @@ func connect_range(host: Control) -> void:
 	_step_issue = UI.text(self, Rect2(1028, 617, 220, 31), "Enter 0 or more seconds", 14, UI.SUN, true)
 	_step_issue.hide()
 	entry.text_changed.connect(_edit_step)
-	visibility_changed.connect(_close)
+	visibility_changed.connect(_visibility)
 
 
-func _close() -> void:
-	if not is_visible_in_tree():
+func _visibility() -> void:
+	var shown := is_visible_in_tree()
+	set_process_input(shown)
+	_held.clear()
+	if not shown:
 		_source_body = null
+		return
+	# Sensors can open this page on A-down, before we receive any input.
+	for device in JOYPAD_SLOTS:
+		for button in [JOY_BUTTON_A, JOY_BUTTON_B]:
+			if Input.is_joy_button_pressed(device, button):
+				_held[Vector2i(device, button)] = true
+
+
+func _pad_connection(device: int, connected: bool) -> void:
+	if not connected:
+		for button in [JOY_BUTTON_A, JOY_BUTTON_B]:
+			_held.erase(Vector2i(device, button))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_held.clear()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton:
+		_pad(event, get_viewport())
+
+
+func _pad(event: InputEvent, receiver: Viewport) -> void:
+	if not event is InputEventJoypadButton or not is_visible_in_tree() or _deck.pages.current != self:
+		return
+	# The embedded Part menu can receive a release for a press on the page.
+	var key := Vector2i(event.device, event.button_index)
+	if not event.pressed:
+		_held.erase(key)
+		return
+	if _held.has(key):
+		receiver.set_input_as_handled()
+		return
+	if event.button_index in [JOY_BUTTON_A, JOY_BUTTON_B]:
+		_held[key] = true
+	var menu: PopupMenu = $Part.get_popup()
+	if receiver == menu or menu.visible:
+		if event.button_index == JOY_BUTTON_B and not event.is_action("ui_cancel"):
+			receiver.set_input_as_handled()
+			menu.hide()
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if not focus and event.button_index in [
+			JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+		receiver.set_input_as_handled()
+		$Back.grab_focus()
+	elif event.button_index == JOY_BUTTON_B:
+		receiver.set_input_as_handled()
+		if focus is LineEdit:
+			focus.release_focus()
+			return
+		# Hiding a pressed command button can fire it on the way out.
+		if focus is Button and is_ancestor_of(focus) and not focus.toggle_mode and focus.is_pressed():
+			focus.disabled = true
+			focus.disabled = false
+		back.emit()
 
 
 func _watch() -> void:
