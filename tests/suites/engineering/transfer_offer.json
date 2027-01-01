@@ -1,0 +1,10 @@
+{
+  "suite": "transfer_offer",
+  "script": "maneuvers/transfer_offer.gd",
+  "phases": [
+    {"id": "transfer_offer", "checks": 111},
+    {"id": "transfer_offer_publish", "checks": 28},
+    {"id": "transfer_offer_atlas", "checks": 18},
+    {"id": "transfer_offer_rehearse", "checks": 36}
+  ]
+}
