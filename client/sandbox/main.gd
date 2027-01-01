@@ -263,6 +263,8 @@ func read_save(backup := false) -> void:
 	if not Checkpoint.read(path, candidate):
 		nav.notify("No valid backup. Unchanged." if backup else "No valid save. Try Load backup.")
 		return
+	# A restore can replace the bench without leaving Assembly.
+	_cancel_hardware_drag()
 	if panels.has("Range"):
 		panels.Range.pause()
 	session = candidate
