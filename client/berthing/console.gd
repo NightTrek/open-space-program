@@ -77,15 +77,22 @@ func _ready() -> void:
 	hints.set_stylebox("panel","TooltipPanel",surface)
 	hints.set_color("font_color","TooltipLabel",UI.TEXT)
 	hints.set_font_size("font_size","TooltipLabel",15)
-	for item: Label in [labels.Value0,labels.Value1,labels.Value2,labels.Detail2]:
+	# Keep the three-line Stop explanation between Closure and the dial.
+	var stop_hints: Theme = hints.duplicate()
+	var stop_box: StyleBoxFlat = surface.duplicate()
+	stop_box.content_margin_top = 3
+	stop_box.content_margin_bottom = 3
+	stop_hints.set_stylebox("panel","TooltipPanel",stop_box)
+	stop_hints.set_font_size("font_size","TooltipLabel",14)
+	stop_hints.set_constant("line_spacing","TooltipLabel",0)
+	for item: Label in [labels.Value0,labels.Value1,labels.Value2,labels.Detail2,labels.Detail3]:
 		item.mouse_filter = Control.MOUSE_FILTER_PASS
-		item.theme = hints
+		item.theme = stop_hints if item==labels.Detail3 else hints
 		item.child_entered_tree.connect(_offset_child)
 	labels.Value2.accessibility_description = "0° = face-to-face collar axes."
 	labels.Value2.tooltip_text = labels.Value2.accessibility_description
 	labels.Detail2.accessibility_description = "0° = matched collar twist."
 	labels.Detail2.tooltip_text = labels.Detail2.accessibility_description
-	labels.Detail3.tooltip_text = "Ideal stop uses available reverse thrust. Excludes actuator delay and rotation."
 	UI.panel(self,Rect2(916,328,350,278))
 	_text("",Rect2(931,337,151,23),"TRANSLATE",13,UI.SEA)
 	_text("",Rect2(1094,337,157,23),"ROTATE",13,UI.SEA)
@@ -187,9 +194,22 @@ func _show_offset(tip: PopupPanel) -> void:
 
 func _place_offset(tip: PopupPanel) -> void:
 	# Embedded windows use logical coordinates even on scaled displays.
-	var corner := get_global_transform_with_canvas() * Vector2(908,144)
+	var stop: bool = tip.get_parent()==labels.Detail3
+	var top := 138 if stop else 144
+	var corner := get_global_transform_with_canvas() * Vector2(908,top)
 	var at := Vector2i(corner) - Vector2i(tip.size.x,0)
-	if get_viewport().get_visible_rect().encloses(Rect2(at,tip.size)):
+	if stop and panel.eye.mode==1:
+		# Glass._optic draws the 26 px cross only inside this part of the sight.
+		var eye = panel.eye
+		var p: Vector2 = eye.project(1)
+		if Rect2(Vector2(24,62),eye.size-Vector2(48,106)).has_point(p):
+			var lens: Transform2D = eye.get_global_transform_with_canvas()
+			var target := lens*p
+			var box := Rect2(at,tip.size)
+			if target.distance_to(target.clamp(box.position,box.end))<=26.0:
+				var center: Vector2 = lens*(eye.size*0.5)
+				at.x = roundi(2.0*center.x)-at.x-tip.size.x
+	if tip.position!=at and get_viewport().get_visible_rect().encloses(Rect2(at,tip.size)):
 		tip.position = at
 
 
@@ -202,6 +222,8 @@ func _refresh_offset_tip(label: Label, full: String) -> void:
 			if caption and caption.text!=full:
 				caption.text = full
 				child.reset_size()
+			if label==labels.Detail3 and child.is_embedded():
+				_place_offset(child)
 
 
 func _offset(label: Label, axis: String, metres: float) -> void:
@@ -214,6 +236,20 @@ func _offset(label: Label, axis: String, metres: float) -> void:
 		label.text = full
 		return
 	label.text = ("+" if metres>0.0 else "") + Glass.length_text(metres)
+
+
+func _stop(metres: Variant) -> void:
+	var label: Label = labels.Detail3
+	label.text = "No braking" if metres==null else "Stop  "+Glass.length_text(metres)
+	var help := "No reverse thrust to\ncounter the closing speed." if metres==null else \
+		"Ideal stop uses available\nreverse thrust. Excludes\nactuator delay and rotation."
+	if label.accessibility_description != help:
+		_describe(label,label.text,help)
+	elif label.accessibility_name != label.text:
+		label.accessibility_name = label.text
+	# The target can move while the explanation stays the same.
+	if label.get_child_count()>0:
+		_refresh_offset_tip(label,help)
 
 
 func refresh() -> void:
@@ -247,7 +283,7 @@ func refresh() -> void:
 		labels.Value2.accessibility_name = tilt_name
 	if labels.Detail2.accessibility_name != roll_name:
 		labels.Detail2.accessibility_name = roll_name
-	labels.Detail3.text = "No braking" if s.brake_distance_m==null else "Stop  "+Glass.length_text(s.brake_distance_m)
+	_stop(s.brake_distance_m)
 	labels.Detail4.text = "%.3f kg used"%s.used_kg
 	labels.Hands.text = "Hold arrows or keys to steer." if panel.running else "Click to set inputs for the next step."
 	labels.Jets.text = "%d jets    ·    %.1f N    ·    Brake %.3f m/s²"%[s.jet_count,s.thrust_n,s.braking_mps2]
