@@ -83,8 +83,15 @@ func _line(copy: String, rect: Rect2, color := UI.TEXT, right := false, points :
 
 func _value(index: int, title: String, result: String, color := UI.TEXT) -> void:
 	var y := 167 + index * 36
-	_line(title, Rect2(367, y, 246, 30), UI.SUB, false, 15)
-	_line(result, Rect2(581, y, 313, 30), color, true, 15)
+	# Short titles leave room for long values such as the full list of mounts.
+	var caption := _line(title, Rect2(367, y, 246, 30), UI.SUB, false, 15)
+	var font := caption.get_theme_font("font")
+	var points := caption.get_theme_font_size("font_size")
+	var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	caption.size.x = minf(caption.size.x, ceilf(width) + 2)
+	var left := caption.get_rect().end.x + 10
+	var value := _line(result, Rect2(left, y, 894 - left, 30), color, true, 15)
+	value.accessibility_name = result
 
 
 func _visibility() -> void:
