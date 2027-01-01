@@ -106,8 +106,10 @@ func _ready() -> void:
 
 
 func _report_input() -> void:
-	# Both views process orbit and picking gestures before the GUI. A modal
-	# must own those clicks even over the middle of the scene.
+	# A release in the report never reaches the view that got the press.
+	if _report.visible:
+		sky.cancel_drag()
+		chart.cancel_drag()
 	sky.set_process_input(not _report.visible)
 	chart.set_process_input(not _report.visible)
 
