@@ -113,6 +113,78 @@ func _pan_world(mode: String, key: Key) -> void:
 		[true, true, true])
 
 
+func _click_chart(at: Vector2, button: MouseButton, twice: bool) -> void:
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = at
+		event.button_index = button
+		if down:
+			event.button_mask = MOUSE_BUTTON_MASK_LEFT if button == MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT
+		event.pressed = down
+		event.double_click = twice and down
+		root.push_input(event, true)
+
+
+func _fit_world(surface: String, button: MouseButton, immediate: bool) -> void:
+	var tag := "world_focus.fit_" + surface.to_lower()
+	var orbit := surface == "Ruler"
+	if orbit:
+		await _start(tag)
+	else:
+		await _pad_scene(tag)
+		await press(KEY_M)
+		await process_frame
+	var fleet = app.session.line
+	var before: Dictionary = app.session.snapshot().duplicate(true)
+	var help: Button = view.get_node("Help")
+	var scale: Button = view.get_node("Worlds/Scale")
+	var orra: Button = view.get_node("Worlds/Orra")
+	var ship: Button = view.get_node("Ship")
+	var target: Control = view.get_node(surface)
+	await _reach(help, [])
+	if _focused(help):
+		await press(KEY_ENTER)
+	await press(KEY_TAB)
+	var ready := _focused(scale) and scale.text == "All worlds"
+	check(tag + ".menu", ready, true)
+	if not ready:
+		return
+	await press(KEY_ENTER)
+	# With Help closed Fit hides the whole layer, not just the label.
+	await _reach(help, [])
+	if _focused(help):
+		await press(KEY_ENTER)
+	var at: Vector2 = target.get_global_rect().get_center() if orbit else START
+	await _point(at)
+	await _reach(orra, [])
+	var wide: bool = _focused(orra) and help.text == "Help" and chart.zoom < 1.0 \
+		and _placed(orra.get_parent(), "orra") and root.gui_get_hovered_control() == target
+	check(tag + ".wide", wide, true)
+	if not wide:
+		return
+
+	var calls := []
+	orra.pressed.connect(calls.append.bind("Orra"))
+	ship.pressed.connect(calls.append.bind("Ship"))
+	deck.get_node("Power").request.connect(func(id, _value): calls.append(id))
+	var zoom: float = chart.zoom
+	_click_chart(at, button, false)
+	check(tag + ".single", [_focused(orra), chart.zoom, calls], [true, zoom, []])
+	_click_chart(at, button, true)
+	# Enter can follow the second click before the next process frame.
+	var returned := _focused(ship)
+	if not immediate:
+		await process_frame
+		await process_frame
+	check(tag + ".fit", [chart.zoom, chart._pan, chart._drag, calls], [1.0, Vector2.ZERO, MOUSE_BUTTON_NONE, []])
+	check(tag + ".focus", [returned, _focused(ship), orra.is_visible_in_tree()], [true, true, false])
+	_key_now(KEY_ENTER)
+	check(tag + ".target", [calls, deck.pages.current == null, chart.project(chart.coast.initial).is_equal_approx(chart.CENTRE)],
+		[["Ship"], true, true])
+	check(tag + ".flight", [fleet.active().state.stage, fleet.clock_s, deck.rate, app.session.snapshot() == before],
+		[_stage if orbit else 0, 420.0 if orbit else 0.0, 0.0, true])
+
+
 func run() -> void:
 	DirAccess.make_dir_recursive_absolute("res://reports")
 	await _pan_world("short", KEY_ENTER)
@@ -121,5 +193,7 @@ func run() -> void:
 	await _pan_world("enter", KEY_ENTER)
 	await _pan_world("space", KEY_SPACE)
 	await _pan_world("quick", KEY_NONE)
+	await _fit_world("Plot", MOUSE_BUTTON_LEFT, false)
+	await _fit_world("Ruler", MOUSE_BUTTON_RIGHT, true)
 	print("DONE ", count)
 	quit(1 if failed else 0)

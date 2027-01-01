@@ -1,7 +1,7 @@
 {
   "suite": "world_focus",
   "script": "sandbox/world_focus.gd",
-  "phases": [{"id": "world_focus", "checks": 68}],
+  "phases": [{"id": "world_focus", "checks": 87}],
   "screenshots": {
     "PROGRAM.render.world_focus_orra": "world_focus_orra.png",
     "PROGRAM.render.world_focus_panned": "world_focus_panned.png"
