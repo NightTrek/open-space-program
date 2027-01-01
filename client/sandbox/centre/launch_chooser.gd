@@ -250,6 +250,9 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventKey and (event.ctrl_pressed or event.alt_pressed or event.meta_pressed or event.shift_pressed):
 			return
 		if focus in _order and focus is Button and not focus.disabled:
+			# PilotKeys tracks the release even if this action changes pages.
+			if pad == JOY_BUTTON_A:
+				$"../FlightView".pad_confirmed.emit(event.device)
 			focus.pressed.emit()
 	elif key == KEY_TAB:
 		Fields.cycle(_order, focus, event.shift_pressed)
