@@ -132,10 +132,20 @@ func _place_pad(key: Dictionary, pad: Dictionary) -> void:
 	panels.Workshop.set_sites(session.sites(), session.launch_site())
 
 
+func _cancel_hardware_drag() -> void:
+	# A part dragged from either catalogue must not drop after the builder hides.
+	var viewport := get_viewport()
+	if page == "Workshop" and viewport.gui_is_dragging():
+		var data: Variant = viewport.gui_get_drag_data()
+		if data is Dictionary and data.get("source") == "hardware":
+			viewport.gui_cancel_drag()
+
+
 func _centre(focus: Control) -> void:
 	if page == "Centre":
 		_back()
 		return
+	_cancel_hardware_drag()
 	_previous = page
 	_return_focus = focus if focus and panels.Workshop.is_ancestor_of(focus) else null
 	if not panels.has("Centre"):
@@ -200,6 +210,7 @@ func show_page(id: String) -> void:
 		if not session.line.active():
 			nav.notify("Roll out a design to begin a flight.")
 			return
+		_cancel_hardware_drag()
 		if not panels.has(id):
 			var deck := Deck.new()
 			deck.survey_pilot = true

@@ -3,6 +3,11 @@ extends "res://tests/drafting_ui.gd"
 ## workshop vehicle and exercise the same hit owners as the assembly floor.
 const TRAY := "res://client/sandbox/parts_tray/tray.gd"
 const Catalog = Library.Plan.Catalog
+const POINTER_DETAILS := "Right-click for details"
+const POINTER_HELP := "Click to choose   ·   Drag to attach\n" + POINTER_DETAILS
+const FOCUS_DETAILS := "Right-click, Menu or Shift+F10 for details"
+const FOCUS_HELP := "Enter to choose   ·   Drag to attach\n" + FOCUS_DETAILS
+const SPOKEN_ACTION := "Click or Enter to choose. Drag to attach"
 var choices := []
 var help := []
 
@@ -86,7 +91,7 @@ func _exercise() -> void:
 	check("hover_name", _description().contains(first[0].part.name), true)
 	check("hover_mass", _description().contains("kg") and _description().contains("dry"), true)
 	check("hover_capacity", _description().contains("1 seat"), true)
-	check("hover_help", _description().contains("Menu") and _description().contains("Drag"), true)
+	check("hover_help", [first[0].has_focus(), _description().get_slice("\n\n", 1)], [false, POINTER_HELP])
 	check("passive", [choices, help], [[], []])
 	_tap("Part0", MOUSE_BUTTON_RIGHT)
 	check("right_click", [choices, help], [[], ["pod"]])
@@ -99,7 +104,8 @@ func _exercise() -> void:
 	first[0].grab_focus()
 	await press(KEY_RIGHT)
 	check("keyboard_focus", first[1].has_focus(), true)
-	check("focus_details", _description().contains(first[1].part.name), true)
+	check("focus_details", [_description().contains(first[1].part.name), _description().get_slice("\n\n", 1)],
+		[true, FOCUS_HELP])
 	await press(KEY_ENTER)
 	check("keyboard_choose", choices, ["pod", first[1].part.id])
 	await press(KEY_MENU)
@@ -262,7 +268,8 @@ func _browse() -> void:
 			var item: Dictionary = button.part
 			var detail: String = button.accessibility_description
 			if not button.accessibility_name.contains(item.name) or not detail.contains(item.id) \
-					or not detail.contains(item.category) or not detail.contains("dry") or not detail.contains("Menu"):
+					or not detail.contains(item.category) or not detail.contains("dry") \
+					or not detail.ends_with(SPOKEN_ACTION + ". " + FOCUS_DETAILS + "."):
 				omissions.append(item.id)
 			ids.append(item.id)
 	var expected := Catalog.all().keys()
@@ -336,28 +343,30 @@ func _later() -> void:
 func _placement() -> void:
 	var first := "Place first part   ·   Esc to cancel"
 	var attach := "Choose a connector   ·   Esc to cancel"
-	var choose := "Enter to choose   ·   Drag to attach"
 	_tap("GroupAll")
 	_hover("Part0")
 	var pod: Button = app.get_node("Part0")
-	var browse := _description()
+	var summary := _description().get_slice("\n\n", 0)
+	var browse := summary + "\n\n" + FOCUS_HELP
 	var spoken := pod.accessibility_description
+	var card: RichTextLabel = app.get_node("Details")
 	app.set_part("pod", first)
-	check("hint.hover", _description(), browse.replace(choose, first))
-	check("hint.spoken", pod.accessibility_description,
-		spoken.replace("Click or Enter to choose. Drag to attach", first))
+	check("hint.hover", [card.size, _description()],
+		[Vector2(322, 187), summary + "\nWhen this tile has focus\n" + first + "\n" + POINTER_DETAILS])
+	check("hint.spoken", [spoken.contains(SPOKEN_ACTION), pod.accessibility_description],
+		[true, spoken.replace(SPOKEN_ACTION, first)])
 	_hover("Part1")
-	check("hint.other", _description().contains(choose) and not _description().contains(first), true)
+	check("hint.other", [_description().get_slice("\n\n", 1), _description().contains(first)], [POINTER_HELP, false])
 	_move(Vector2(1040, 130))
 	pod.grab_focus()
 	app.set_part("pod", attach)
-	check("hint.focus", _description(), browse.replace(choose, attach))
-	var card: RichTextLabel = app.get_node("Details")
+	check("hint.focus", _description(), summary + "\n\n" + attach + "\n" + FOCUS_DETAILS)
 	var room := card.size - card.get_theme_stylebox("normal").get_minimum_size()
-	check("hint.fit", card.get_content_width() <= room.x and card.get_content_height() <= room.y, true)
+	check("hint.fit", [card.size, card.get_content_width() <= room.x and card.get_content_height() <= room.y],
+		[Vector2(322, 187), true])
 	var literal := "[b]Place[/b]   ·   Esc to cancel"
 	app.set_part("pod", literal)
-	check("hint.plain", _description(), browse.replace(choose, literal))
+	check("hint.plain", _description(), summary + "\n\n" + literal + "\n" + FOCUS_DETAILS)
 	app.set_part("pod")
 	check("hint.restore", [_description(), pod.accessibility_description], [browse, spoken])
 	app.set_part("pod", first)

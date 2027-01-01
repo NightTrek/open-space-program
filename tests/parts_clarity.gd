@@ -23,6 +23,7 @@ func run() -> void:
 	await _selection()
 	await _resume_keyboard()
 	await _starters_button()
+	await _capsule_hints()
 	check("session", current_scene.session.snapshot() == original, true)
 	print("DONE ", count)
 	quit(1 if failed else 0)
@@ -118,8 +119,8 @@ func _selection() -> void:
 			and _ring(apart, next) and not _flag(apart, next), true)
 	await press(KEY_MENU)
 	_hover("Part0")
-	check("mixed", [pod.is_hovered(), pod.chosen, next.has_focus(), _description().contains("Wayfinder")],
-		[true, true, true, true])
+	check("mixed", [pod.is_hovered(), pod.chosen, next.has_focus(), _description().contains("Wayfinder"),
+		_description().get_slice("\n\n", 1)], [true, true, true, true, POINTER_HELP])
 	var mixed := await _shot("mixed")
 	if mixed:
 		check("pixels.mixed", _flag(mixed, pod) and _ring(mixed, next)
@@ -142,7 +143,8 @@ func _resume_keyboard() -> void:
 	_hover("Part0")
 	check("resume.hover", [swift.has_focus(), _description().contains("Wayfinder")], [true, true])
 	_move(Vector2(1040, 130))
-	check("resume.leave", [swift.has_focus(), _description().contains("Swift canopy")], [true, true])
+	check("resume.leave", [swift.has_focus(), _description().contains("Swift canopy"),
+		_description().get_slice("\n\n", 1)], [true, true, FOCUS_HELP])
 	await press(KEY_ENTER)
 	var hint := "Tab then Enter to place  ·  Esc to cancel"
 	app.set_part(app.picked, hint)
@@ -172,6 +174,30 @@ func _starters_button() -> void:
 	check("all_parts", [app.results.size(), _tiles().size(), app.get_node("Part0").has_focus()], [504, 24, true])
 	app.reset_filters("horizontal")
 	check("aircraft", [_tiles().size(), app.get_node("Part0").part.id], [7, "swift_cockpit"])
+
+
+func _capsule_hints() -> void:
+	app.reset_filters("vertical")
+	app.focus_search()
+	await press(KEY_DOWN)
+	await press(KEY_RIGHT)
+	await press(KEY_RIGHT)
+	var berth = app.get_node("Part2")
+	var cuddy = app.get_node("Part3")
+	var focused := _description()
+	check("capsules.focus", [berth.has_focus(), focused.begins_with("Berth\n"), focused.get_slice("\n\n", 1)],
+		[true, true, FOCUS_HELP])
+	var before := choices.size()
+	_hover("Part3")
+	var hovered := _description()
+	check("capsules.hover", [berth.has_focus(), cuddy.is_hovered(), hovered.begins_with("Cuddy\n"),
+		hovered.get_slice("\n\n", 1)], [true, true, true, POINTER_HELP])
+	await press(KEY_ENTER)
+	check("capsules.enter", [choices.slice(before), berth.has_focus(), berth.chosen, berth.accessibility_name,
+		cuddy.chosen, cuddy.accessibility_name, _description() == hovered],
+		[["berth"], true, true, "Berth (selected)", false, "Cuddy", true])
+	_move(Vector2(1040, 130))
+	check("capsules.leave", _description(), focused)
 
 
 func _shot(tag: String) -> Image:
