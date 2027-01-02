@@ -1,0 +1,61 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:02.280
+01   /   BEFORE    ·    HOLD
+Drag Flask from Spire’s parts list. Keep holding.
+
+2
+00:00:02.280 --> 00:00:05.080
+01   /   BEFORE    ·    F1    /    TAB    /    ENTER
+Open Flight centre. The Flask tag stays visible.
+
+3
+00:00:05.080 --> 00:00:08.160
+01   /   BEFORE    ·    AIRCRAFT BAY
+Move to Swift’s Dorsal connector.
+
+4
+00:00:08.160 --> 00:00:10.480
+01   /   BEFORE    ·    RELEASE
+Swift gains part 18 by mistake. Mass rises to 4.10 t.
+
+5
+00:00:10.480 --> 00:00:12.760
+02   /   FIXED    ·    HOLD
+Start the same drag on Spire.
+
+6
+00:00:12.760 --> 00:00:15.560
+02   /   FIXED    ·    F1    /    TAB    /    ENTER
+Leaving Assembly cancels the drag.
+
+7
+00:00:15.560 --> 00:00:18.640
+02   /   FIXED    ·    AIRCRAFT BAY
+Move to Dorsal, still holding the mouse button.
+
+8
+00:00:18.640 --> 00:00:20.960
+02   /   FIXED    ·    RELEASE
+Swift keeps all 17 parts and stays at 2.12 t.
+
+9
+00:00:20.960 --> 00:00:23.640
+03   /   NEW DRAG    ·    FRESH START
+Open Swift first. Start a new drag in this bay.
+
+10
+00:00:23.640 --> 00:00:26.040
+03   /   NEW DRAG    ·    HOLD
+Bring Flask to the same Dorsal connector.
+
+11
+00:00:26.040 --> 00:00:28.240
+03   /   NEW DRAG    ·    RELEASE
+Flask attaches as part 18. Mass rises to 4.10 t.
+
+12
+00:00:28.240 --> 00:00:30.000
+03   /   NEW DRAG    ·    UNDO
+Undo restores Swift to 2.12 t.

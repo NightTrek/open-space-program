@@ -352,11 +352,18 @@ func _describe(button: Button) -> void:
 		_details.size = Vector2(186, 42)
 	elif button is Tile:
 		var part: Dictionary = button.part
-		var action := _hint if button.chosen and _hint else "Enter to choose   ·   Drag to attach"
-		_details.text = heading % part.name + "\n%s   ·   %s\n%s\n%s\n\n[color=#cbd6e2]%s\n%s[/color]" % [
-			part.category, part.family, button.mass, button.capability, action.replace("[", "[lb]"), Tile.DETAILS]
+		# A click can give a tile keyboard focus without a visible ring. Hover alone cannot.
+		var focused := button.has_focus()
+		var placing: bool = button.chosen and not _hint.is_empty()
+		var qualifier := "When this tile has focus" if placing and not focused else ""
+		var action := "Enter to choose   ·   Drag to attach" if focused else "Click to choose   ·   Drag to attach"
+		var details := Tile.DETAILS if focused else "Right-click for details"
+		if placing:
+			action = _hint.replace("[", "[lb]")
+		_details.text = heading % part.name + "\n%s   ·   %s\n%s\n%s\n[color=#cbd6e2]%s\n%s\n%s[/color]" % [
+			part.category, part.family, button.mass, button.capability, qualifier, action, details]
 		_details.size = Vector2(322, 187)
-		if button.chosen and _hint:
+		if placing:
 			var padding := _details.get_theme_stylebox("normal").get_minimum_size()
 			_details.size.y = maxf(_details.size.y, _details.get_content_height() + padding.y)
 	else:
