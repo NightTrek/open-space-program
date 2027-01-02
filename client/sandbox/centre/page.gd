@@ -154,9 +154,8 @@ func _input(event: InputEvent) -> void:
 		return_requested.emit()
 	elif event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A \
 			and not event.is_action_pressed("ui_accept") and focus in _order and focus is Button and not focus.disabled:
-		# Raw A opens the chooser on press. It cannot confirm Roll out too.
-		if focus == $Site:
-			$"../FlightView".pad_confirmed.emit(event.device)
+		# A centre action can change focus or return to flight before A comes up.
+		$"../FlightView".pad_confirmed.emit(event.device)
 		focus.pressed.emit()
 	else:
 		return

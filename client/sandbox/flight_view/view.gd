@@ -82,6 +82,7 @@ func _bind(deck: Control) -> void:
 	_back.hide()
 	deck.visibility_changed.connect(_layout)
 	deck.get_node("Report").visibility_changed.connect(_report_focus)
+	deck.get_node("Report").confirm_held.connect(pad_confirmed.emit)
 	_power.guide.connect(_guided)
 	deck.child_entered_tree.connect(_watch_page)
 	var message: Label = _host.nav._message

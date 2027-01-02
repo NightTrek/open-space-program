@@ -1,0 +1,61 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:01.920
+BEFORE    /    c886ed3b     ·     MAPPED A    ·    Flight centre
+Spire is paused. Focus Resume flight.
+
+2
+00:00:01.920 --> 00:00:03.880
+BEFORE    /    c886ed3b     ·     MAPPED A    ·    A  /  HOLD
+Press A on Resume and keep holding it.
+
+3
+00:00:03.880 --> 00:00:06.440
+BEFORE    /    c886ed3b     ·     MAPPED A    ·    F1   +   TAB
+Return to flight. Focus Stage 00 with A held.
+
+4
+00:00:06.440 --> 00:00:09.680
+BEFORE    /    c886ed3b     ·     MAPPED A    ·    A  /  SIMULATED DUPLICATE DOWN
+Stage 00 fires before release. Stage 01 is next.
+
+5
+00:00:09.680 --> 00:00:11.840
+BEFORE    /    c886ed3b     ·     MAPPED A    ·    A  /  RELEASE
+Releasing A leaves Stage 01 next.
+
+6
+00:00:11.840 --> 00:00:15.000
+BEFORE    /    c886ed3b     ·     MAPPED A    ·    A  /  FRESH TAP
+The next tap separates the rocket. Two requests.
+
+7
+00:00:15.000 --> 00:00:16.920
+FIX    /    2b70a6dc     ·     MAPPED A    ·    Flight centre
+Same ship. Same inputs. Watch the lower left.
+
+8
+00:00:16.920 --> 00:00:18.880
+FIX    /    2b70a6dc     ·     MAPPED A    ·    A  /  HOLD
+Hold A on Resume flight again.
+
+9
+00:00:18.880 --> 00:00:21.440
+FIX    /    2b70a6dc     ·     MAPPED A    ·    F1   +   TAB
+Return to flight. Stage 00 has focus.
+
+10
+00:00:21.440 --> 00:00:24.680
+FIX    /    2b70a6dc     ·     MAPPED A    ·    A  /  SIMULATED DUPLICATE DOWN
+Stage 00 stays ready. No stage request.
+
+11
+00:00:24.680 --> 00:00:26.840
+FIX    /    2b70a6dc     ·     MAPPED A    ·    A  /  RELEASE
+Release A. Stage 00 is still ready.
+
+12
+00:00:26.840 --> 00:00:30.000
+FIX    /    2b70a6dc     ·     MAPPED A    ·    A  /  FRESH TAP
+One request fires Stage 00. Stage 01 is next.

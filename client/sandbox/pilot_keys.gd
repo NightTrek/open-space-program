@@ -88,6 +88,32 @@ func _watch_menus() -> bool:
 func _input(event: InputEvent) -> void:
 	if _repeat(event):
 		get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A \
+			and event.is_action_pressed("ui_accept") and _native_confirm_focused():
+		# F1 or Escape can cancel a native button before A comes up.
+		# Let the button receive both edges, but keep repeats with its pad.
+		_down[Vector2i(event.device, JOY_BUTTON_A)] = true
+
+
+func _native_confirm_focused() -> bool:
+	var button := get_viewport().gui_get_focus_owner() as Button
+	if not button or button.disabled or not button.is_visible_in_tree():
+		return false
+	var host = get_parent()
+	if host.page == "Centre" and not host._choosing():
+		var centre := get_node_or_null("../Centre")
+		return centre != null and centre.is_ancestor_of(button)
+	if host.page != "Range":
+		return false
+	var deck = get_node_or_null("../Range")
+	if not deck:
+		return false
+	# A report or instrument may close before a native button sees A-up.
+	# Free flight handles A on press and signals pad_confirmed itself.
+	var panel: Node = deck.pages.current
+	if not panel:
+		panel = deck.get_node_or_null("Report")
+	return panel != null and panel.is_ancestor_of(button)
 
 
 func _repeat(event: InputEvent) -> bool:
@@ -131,8 +157,11 @@ func _repeat(event: InputEvent) -> bool:
 	if not _down.has(code):
 		_down[code] = pilot
 		return false
-	# Keep typing spaces in fields. Only guard gestures that start or
-	# continue in the cockpit or launch chooser. Popups only report edges.
-	if code == KEY_SPACE and get_viewport().gui_get_focus_owner() is LineEdit:
+	# A second accept on Save all would replace the previous backup.
+	# Leave other workshop buttons and text entry alone.
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus == host.nav.get_node("Save") and event.is_action("ui_accept"):
+		return true
+	if code == KEY_SPACE and focus is LineEdit:
 		return false
 	return pilot or _down[code]

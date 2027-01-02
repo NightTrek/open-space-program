@@ -1,0 +1,5 @@
+{
+  "suite": "report_release",
+  "script": "sandbox/report_release.gd",
+  "phases": [{"id": "report_release", "checks": 26}]
+}

@@ -1,0 +1,5 @@
+{
+  "suite": "load_tap",
+  "script": "flightline/load_tap.gd",
+  "phases": [{"id": "load_tap", "checks": 83}]
+}
