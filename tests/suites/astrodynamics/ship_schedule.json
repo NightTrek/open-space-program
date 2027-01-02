@@ -1,0 +1,10 @@
+{
+  "suite": "ship_schedule",
+  "script": "astrodynamics/ship_schedule.gd",
+  "phases": [{"id": "ship_schedule", "checks": 41}],
+  "rendered": ["ATLAS.schedule.visible"],
+  "screenshots": {
+    "ATLAS.png.draft": "ship_schedule_draft.png",
+    "ATLAS.png.armed": "ship_schedule_armed.png"
+  }
+}

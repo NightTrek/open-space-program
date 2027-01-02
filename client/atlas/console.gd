@@ -12,6 +12,7 @@ const System = preload("res://core/astrodynamics/system.gd")
 const TABS := ["Orbit", "Target", "Transfer"]
 const REVIEW_KEYS := "Enter reviews the burns. Space resumes flight and clears the proposal."
 const REVIEW_HELP := "Inspect the proposed burns in the burn planner before changing the schedule"
+const SCHEDULE_HELP := "Back to flight (Esc), then N to review burns."
 const ADVANCE_HELP := "Advance the live range clock to the pin."
 const OFFER_HELP := "Advance the live fleet on its current orders. Armed burns can fire. This proposal clears."
 const DELAY_HELP := "Correct Delay or choose a new pin to advance. Now clears the pin."
@@ -36,6 +37,8 @@ var _captions: Array[Label] = []
 var _values: Array[Label] = []
 var _reading := {}
 var _review_primary := false
+var _schedule_status := ""
+var _schedule_count := 0
 
 
 func _button(id: String, rect: Rect2, label: String, callback: Callable, tip := "") -> Button:
@@ -396,6 +399,28 @@ func _burn_actions(mode: String, busy: bool) -> void:
 	plan.accessibility_description = description
 
 
+func _ship_schedule_status() -> String:
+	# A short forecast can omit later orders. Count the ship's full queue.
+	if not atlas.reading or not atlas.reading.nodes:
+		return ""
+	return "Armed" if atlas.reading.armed else "Not armed"
+
+
+func _refresh_schedule() -> void:
+	var status := _ship_schedule_status() if section == "Transfer" and not atlas.solution else ""
+	var count: int = atlas.reading.nodes.size() if status else 0
+	# Keep the tab description stable while the pilot scrubs the chart.
+	if status == _schedule_status and count == _schedule_count:
+		return
+	_schedule_status = status
+	_schedule_count = count
+	var help := ""
+	if status:
+		var unit := "burn" if count == 1 else "burns"
+		help = "Ship schedule. %s. %d %s remaining. %s" % [status, count, unit, SCHEDULE_HELP]
+	_buttons.Transfer.accessibility_description = help
+
+
 func refresh() -> void:
 	if not atlas.ship or not _buttons:
 		return
@@ -448,6 +473,7 @@ func refresh() -> void:
 		_buttons[key].text = key + ("  " + Titles.delay(event.time_s) if not _buttons[key].disabled else "   —")
 	_buttons.Find.disabled = busy or atlas.primary == "local" or atlas.target_index >= 0
 	_buttons.Compare.disabled = busy or not atlas.can_compare()
+	_refresh_schedule()
 	_transfer_clock.present(atlas.solution if section == "Transfer" else {})
 	_buttons.Refine.disabled = not atlas.solution or atlas.solution.get("finite", false)
 	var label := "Fly rehearsal"
@@ -581,6 +607,12 @@ func _transfer_view() -> void:
 	_text(1101, 186, "Earliest delay · s", 13, UI.SUB)
 	var offer: Dictionary = atlas.solution
 	if not offer:
+		var status := _ship_schedule_status()
+		if status:
+			_row(308, "Ship schedule", status, UI.SUN if atlas.reading.armed else UI.TEXT)
+			_row(337, "Burns remaining", str(atlas.reading.nodes.size()))
+			_note(394, SCHEDULE_HELP, UI.SUB, 1)
+			return
 		_note(308, "Choose a destination and find a departure window. The estimate follows the crossing of a moving gravity boundary.", UI.SUB, 4)
 		_note(394, "Fly a rehearsal on a copy of the ship. Review the result before changing your plan.", UI.SUB, 4)
 		return
