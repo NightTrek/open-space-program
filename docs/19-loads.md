@@ -2,13 +2,15 @@
 
 ## Trace the stack
 
-In the vertical bay, keep **Spire** and open **Flight estimates → Load paths**. Select **#7 Towline** from the list or click the bell on the model. Five joints connect the engine to the capsule. Use **Next** above the connections to reach the last one. Each row gives the loaded mass on the child side of that connection.
+Keep **Spire** in the **Vertical bay**. Click the bar chart below the parts tray (**Flight estimates**), then choose **Load paths**. Select **#7 Towline** from the list or click the bell on the model. Five joints connect the engine to the capsule. Use **Next** above the connections to reach the last one. Each row gives the loaded mass on the child side of that connection.
 
 Try **Explode**. The parts move apart on screen while the stored design and its mass distribution stay fixed. Click **Assemble** to see the mass centre and the scale again. Drag to rotate, right-drag to pan and scroll to zoom. Try the same view in the aircraft bay. Follow a wing fitting back to Swift’s centrebody.
 
 ## Read the forces
 
-1. Roll Spire out to the flight deck. Choose **Sensors**, select **#7 Towline** and open **Load paths**. Choose **Record loads**. The clock is still paused.
+Choose **‹ Assembly** to return. If you tried Swift, switch back to **Spire** in the **Vertical bay**. Choose **Roll out**.
+
+1. In compact flight, click **Panel F3** or press **F3** to reveal **Sensors**. Open **Sensors** and select **#7 Towline** under **Heat and loads**. Choose **Load paths → Record loads**. The button changes to **Stop recording** and the clock stays paused.
 2. Choose **Full**, then **Stage**, enter `2.375` seconds and press **Advance**. The engines take time to reach full thrust. Compare the measured thrust in the bottom bar with the reaction at the engine mount.
 3. Select **#5 → #4** in the connection list. In this example the whole joint carries about 105.53 kN of compression. Select **Part share**. Towline contributes 418.47 kN at the same connection. The moving tank and the rest of the lower stage account for the difference.
 4. Switch to **Applied forces** and choose **Aerodynamics**. Compare **Whole vehicle** with one part. In this vertical climb the air acts toward the tail. Compare the negative Y component with the positive Y force from the engines. Select **Joint reactions** to return.
