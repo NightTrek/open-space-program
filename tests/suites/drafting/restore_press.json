@@ -1,0 +1,7 @@
+{
+  "suite": "restore_press",
+  "script": "drafting/restore_press.gd",
+  "phases": [
+    {"id": "restore_press", "checks": 96}
+  ]
+}
