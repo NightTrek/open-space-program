@@ -82,7 +82,7 @@ func _bind(deck: Control) -> void:
 	_back.hide()
 	deck.visibility_changed.connect(_layout)
 	deck.get_node("Report").visibility_changed.connect(_report_focus)
-	deck.get_node("Report/Close").gui_input.connect(_report_close_input)
+	deck.get_node("Report").confirm_held.connect(pad_confirmed.emit)
 	_power.guide.connect(_guided)
 	deck.child_entered_tree.connect(_watch_page)
 	var message: Label = _host.nav._message
@@ -109,14 +109,6 @@ func _guided(_target: float) -> void:
 			if _deck._held[code] == line.active():
 				guide_took_key.emit(code)
 		_deck._held.clear()
-
-
-# The report handles raw A on press and returns focus to the deck.
-# Keep that press with Close until the same device releases it.
-func _report_close_input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A \
-			and not event.is_action_pressed("ui_accept") and not _deck.get_node("Report").visible:
-		pad_confirmed.emit(event.device)
 
 
 func _report_focus() -> void:

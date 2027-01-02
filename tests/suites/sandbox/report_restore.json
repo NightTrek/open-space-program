@@ -1,0 +1,5 @@
+{
+  "suite": "report_restore",
+  "script": "sandbox/report_restore.gd",
+  "phases": [{"id": "report_restore", "checks": 37}]
+}

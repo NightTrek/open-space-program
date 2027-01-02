@@ -10,6 +10,7 @@ signal edit
 signal retire
 signal structure(id: int)
 signal docking(page: String)
+signal confirm_held(device: int)
 var _mixtures := Mixtures.new()
 var _line
 var _tabs := ""
@@ -145,6 +146,8 @@ func _input(event: InputEvent) -> void:
 		elif owner in _navigation and owner.is_visible_in_tree() and not owner.disabled \
 				and not event.is_action_pressed("ui_accept"):
 			_held[event.device] = true
+			# Restore or Escape can return to flight before this pad releases A.
+			confirm_held.emit(event.device)
 	if owner and is_ancestor_of(owner):
 		return
 	if event.is_action_pressed("ui_focus_prev", true, true) or event.is_action_pressed("ui_left") \
