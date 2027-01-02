@@ -157,8 +157,11 @@ func _repeat(event: InputEvent) -> bool:
 	if not _down.has(code):
 		_down[code] = pilot
 		return false
-	# Keep typing spaces in fields. Only guard gestures that start or
-	# continue in the cockpit or launch chooser. Popups only report edges.
-	if code == KEY_SPACE and get_viewport().gui_get_focus_owner() is LineEdit:
+	# A second accept on Save all would replace the previous backup.
+	# Leave other workshop buttons and text entry alone.
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus == host.nav.get_node("Save") and event.is_action("ui_accept"):
+		return true
+	if code == KEY_SPACE and focus is LineEdit:
 		return false
 	return pilot or _down[code]
