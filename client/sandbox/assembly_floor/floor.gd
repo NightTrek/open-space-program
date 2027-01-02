@@ -359,6 +359,8 @@ func _sync() -> void:
 	var editor = bay.inspector
 	# Recalling a filed design can change bay on the existing plan.
 	if _design != plan or _design_bay != plan.bay:
+		# Restore can leave the same tile under a press from another design.
+		tray.cancel_presses()
 		_design = plan
 		_design_bay = plan.bay
 		_return_to = null

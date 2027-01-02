@@ -42,6 +42,12 @@ func _sheet_visibility(sheet: Control) -> void:
 
 
 func present(store) -> void:
+	# Restore can leave the very same part under a held pointer. Its press
+	# belongs to the outgoing design, even when the row needs no new part.
+	if inspector.bench != null and inspector.bench != store.bench:
+		for row in shelf.get_children():
+			if row is Shelf.Row:
+				row.cancel_press()
 	# A previous vehicle's search or placement stage must not silently
 	# affect the first attachment on a different design.
 	shelf.reset_filters()

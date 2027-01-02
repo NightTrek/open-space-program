@@ -1,0 +1,10 @@
+{
+  "suite": "restore_tray",
+  "script": "sandbox/centre/restore_tray.gd",
+  "phases": [
+    {
+      "id": "restore_tray",
+      "checks": 52
+    }
+  ]
+}

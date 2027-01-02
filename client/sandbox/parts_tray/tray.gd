@@ -178,6 +178,11 @@ func _first_result() -> void:
 		$Clear.grab_focus()
 
 
+func cancel_presses() -> void:
+	for tile in _tiles:
+		tile.cancel_press()
+
+
 func reset_filters(starting_bay := "") -> void:
 	$Search.text = ""
 	_filter("", starting_bay)
