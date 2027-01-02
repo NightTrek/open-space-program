@@ -769,8 +769,14 @@ func _takeover_popup(path: String, already_open := false) -> Array:
 	var caption := _takeover_label(source)
 	var tip := caption.get_parent() as PopupPanel if caption else null
 	await _hover_map(Vector2(455, 20))
-	var away := (not is_instance_valid(tip) or not tip.visible) and root.gui_get_focus_owner() == focus
-	return geometry + [away]
+	var kept_focus := root.gui_get_focus_owner() == focus
+	# Godot queues the old tip for deletion. With no intervening physics
+	# tick, process_frame can resume before the idle deletion flush.
+	if is_instance_valid(tip) and tip.visible and tip.is_queued_for_deletion():
+		await RenderingServer.frame_pre_draw
+		kept_focus = kept_focus and root.gui_get_focus_owner() == focus
+	var dismissed := not is_instance_valid(tip) or not tip.visible
+	return geometry + [dismissed, kept_focus]
 
 
 func _crowded_stage() -> void:
@@ -878,7 +884,7 @@ func _full_takeover(line) -> void:
 	check("view.takeover.stage", _takeover_hint(OUT + "Stage", "ascent"), true)
 	if DisplayServer.get_name() != "headless":
 		check("view.takeover.geometry", await _takeover_popup(OUT + "Stage"),
-			[true, true, true, true, true, true])
+			[true, true, true, true, true, true, true])
 	check("view.takeover.cut", _takeover_hint(OUT + "Cut", "ascent"), true)
 	var full: Button = app.get_node(OUT + "Full")
 	full.grab_focus()
@@ -1319,7 +1325,7 @@ func _orders() -> void:
 			root.gui_get_focus_owner() == focus, [line.clock_s, ship.state.tick, ship.state.fuel_kg]],
 			[true, true, true, true, true, before])
 		check("view.orders.map_geometry", await _takeover_popup(TOP + "Cut", true),
-			[true, true, true, true, true, true])
+			[true, true, true, true, true, true, true])
 	var commands := []
 	var observe := func(key, value): commands.append([key, value])
 	deck.get_node("Power").request.connect(observe)
