@@ -1,0 +1,5 @@
+{
+  "suite": "restore_drag",
+  "script": "sandbox/centre/restore_drag.gd",
+  "phases": [{"id": "restore_drag", "checks": 66}]
+}
