@@ -1,0 +1,5 @@
+{
+  "suite": "mapped_confirm",
+  "script": "sandbox/mapped_confirm.gd",
+  "phases": [{"id": "mapped_confirm", "checks": 218}]
+}

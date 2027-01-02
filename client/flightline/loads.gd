@@ -25,6 +25,7 @@ func connect_range(host: Control) -> void:
 	ReportControls.navigation($Back)
 	var menu: PopupMenu = $Part.get_popup()
 	menu.window_input.connect(_pad.bind(menu))
+	get_window().window_input.connect(_window_release)
 	Input.joy_connection_changed.connect(_pad_connection)
 	$Instructions.hide()
 	UI.button(self, "Watch", Rect2(30, 656, 163, 39), "Record loads", _watch, false, 15)
@@ -76,6 +77,12 @@ func _pad_connection(device: int, connected: bool) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_held.clear()
+
+
+func _window_release(event: InputEvent) -> void:
+	# The focused flight header can consume A-up before the page sees _input.
+	if event is InputEventJoypadButton and not event.pressed:
+		_pad(event, get_viewport())
 
 
 func _input(event: InputEvent) -> void:
