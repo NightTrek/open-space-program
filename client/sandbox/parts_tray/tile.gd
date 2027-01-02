@@ -62,11 +62,15 @@ static func rating(p: Dictionary) -> String:
 	return "%s  ·  %d K limit" % [p.material.capitalize(), p.temperature_k]
 
 
-func bind(value: Dictionary, picked: String, hint: String = "") -> void:
-	# Disarm the old press before this slot starts showing another part.
-	if is_pressed() and part.get("id") != value.get("id"):
+func cancel_press() -> void:
+	if not disabled and is_pressed():
 		disabled = true
 		disabled = false
+
+
+func bind(value: Dictionary, picked: String, hint: String = "") -> void:
+	if part.get("id") != value.get("id"):
+		cancel_press()
 	part = value
 	visible = not part.is_empty()
 	chosen = visible and part.id == picked
