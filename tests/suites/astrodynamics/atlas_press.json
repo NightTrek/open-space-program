@@ -1,0 +1,5 @@
+{
+  "suite": "atlas_press",
+  "script": "astrodynamics/atlas_press.gd",
+  "phases": [{"id": "atlas_press", "checks": 349}]
+}

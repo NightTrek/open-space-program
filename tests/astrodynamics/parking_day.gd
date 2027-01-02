@@ -344,6 +344,7 @@ func _parking_hover() -> void:
 	if not await _target_orra():
 		return
 	await click(PANEL + "Target")
+	await _hold_across_fit()
 	var plot = atlas.plot
 	var clear := Vector2(106, 88)
 	var scale := await _hover_pose(clear)
@@ -526,3 +527,163 @@ func _vela_frame(tag: String, box: Rect2, selected: bool) -> void:
 			if pixel.get_luminance() > 0.45 and (pixel.r > pixel.b if selected else pixel.b > pixel.r):
 				strokes[int(x >= origin.x + box.size.x * 0.5)] += 1
 	check("hover." + tag + ".ink", image.get_size() == Vector2i(1280, 800) and strokes[0] >= 4 and strokes[1] >= 4, true)
+
+
+func _hold_across_fit() -> void:
+	await click(PANEL + "System")
+	await process_frame
+	var plot = atlas.plot
+	var ink = plot._ink
+	var forecast = atlas.prediction()
+	var orders: Dictionary = line.burns().view(line.active()).duplicate(true)
+	var times: Array = forecast.events.filter(func(e): return e.kind == "BURN").map(func(e): return e.time_s)
+	check("hold.schedule", root.get_visible_rect().size == Vector2(1280, 800) and atlas.frame_mode == "system"
+		and atlas.focus_id == "star" and forecast == atlas.proposed and plot.burn_label == "Schedule"
+		and orders.armed and orders.active_id == "node-2" and orders.nodes.size() == 2 and forecast.pending_s == 0.0
+		and forecast.burns.map(func(b): return b.id) == ["node-2", "node-3"] and times.size() == 2
+		and [0, 1].all(func(i): return absf(forecast.elapsed_s + times[i] - orders.nodes[i].epoch_s) < 1e-7), true)
+	if times.size() != 2:
+		return
+	var fitted := _hover_context()
+	var start: Vector2 = Vector2(804, 353) - plot.global_position
+	var delta := Vector2(-220, -55)
+	var aim: Vector2 = Vector2(294, 479) - plot.global_position
+	var diamond := func(i: int):
+		var marks: Array = atlas.marks.filter(func(m): return m.kind == "BURN" and m.burn_index == i)
+		return marks.size() == 1 and marks[0].time_s == times[i] and plot.project(marks[0].position_m).round() == aim \
+			and ink.diamond_time(aim) == times[i] and ink.pick(aim, false) == null
+	for waited in [false, true]:
+		var tag := "hold.drawn." if waited else "hold.immediate."
+		check(tag + "start", _hover_context() == fitted and _hover_state("orra", 0.0, false) and diamond.call(1), true)
+		await _pan_plot(start, delta)
+		check(tag + "pan", not plot._pressed and plot.project(System.F.ZERO).round() == fitted[2] + delta
+			and _hover_state("orra", 0.0, false) and diamond.call(0), true)
+		await _plot_pointer(aim)
+		var edges := []
+		var record := func(e: InputEvent):
+			if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+				edges.append([e.position, e.pressed])
+		plot.gui_input.connect(record)
+		await _plot_pointer(aim, MOUSE_BUTTON_LEFT, true)
+		check(tag + "down", root.gui_get_hovered_control() == plot and plot._pressed == MOUSE_BUTTON_LEFT
+			and plot._start == aim and not plot._moved and diamond.call(0) and _hover_state("orra", times[0], false)
+			and app.get_node(PANEL + "Inspection").text == "PREVIEW    +49.11 d", true)
+		var draws := []
+		ink.draw.connect(func(): draws.append(_hover_context()), CONNECT_ONE_SHOT)
+		_fit_plot_now()
+		if waited:
+			await process_frame
+			await process_frame
+		check(tag + "fit", draws == ([fitted] if waited else []) and _hover_context() == fitted
+			and edges == [[aim, true]] and diamond.call(1) and _hover_state("orra", times[0], false), true)
+		await _plot_pointer(aim, MOUSE_BUTTON_LEFT, false, 0)
+		plot.gui_input.disconnect(record)
+		var released := [atlas.cursor_s, atlas.pinned]
+		await process_frame
+		await process_frame
+		check(tag + "release", edges == [[aim, true], [aim, false]] and not plot._pressed
+			and draws == [fitted] and _hover_context() == fitted, true)
+		check(tag + "cancel", [released, _hover_state("orra", times[0], false)], [[times[0], false], true])
+		# Reset even after a wrong pin so a fresh press has to earn its own selection.
+		await click(PANEL + "Now")
+		check(tag + "reset", _hover_state("orra", 0.0, false) and diamond.call(1), true)
+		await _plot_pointer(aim)
+		check(tag + "preview", _hover_state("orra", times[1], false) and diamond.call(1), true)
+		for down in [true, false]:
+			await _plot_pointer(aim, MOUSE_BUTTON_LEFT, down)
+		check(tag + "capture", _hover_state("orra", times[1], true) and atlas.delay_s() == times[1]
+			and app.get_node(PANEL + "Inspection").text == "PIN    +99.86 d", true)
+		await click(PANEL + "Now")
+		check(tag + "restored", _hover_state("orra", 0.0, false) and _hover_context() == fitted
+			and atlas.prediction() == forecast and atlas.reading == orders and line.burns().view(line.active()) == orders, true)
+
+	# Reproject before mouse-down. Fit replaces the correction diamond with
+	# capture at the same pixel. Zoom about that pixel keeps the correction.
+	var center := func(i: int) -> Vector2:
+		for mark: Dictionary in atlas.marks:
+			if mark.kind == "BURN" and not mark.has("title") and mark.burn_index == i and mark.time_s == times[i]:
+				return plot.project(mark.position_m)
+		return Vector2.INF
+	var painted := func(at: Vector2): return ink._overview and ink._symbols.has([at, 6.0])
+	for zoom: bool in [false, true]:
+		var index := 0 if zoom else 1
+		for waited: bool in [false, true]:
+			var tag := "preclick.%s.%s." % ["zoom" if zoom else "fit", "drawn" if waited else "immediate"]
+			await _pan_plot(start, delta)
+			await _plot_pointer(aim)
+			var old: Vector2 = center.call(0)
+			check(tag + "preview", not plot._pressed and root.gui_get_hovered_control() == plot
+				and orders.nodes.map(func(n): return n.id) == ["node-2", "node-3"] and atlas.reading == orders
+				and plot.project(System.F.ZERO).round() == fitted[2] + delta and diamond.call(0)
+				and painted.call(old) and _hover_state("orra", times[0], false), true)
+
+			var draws := []
+			var edges := []
+			var record := func(e: InputEvent):
+				if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+					edges.append([e.position, e.pressed, int(e.button_mask)])
+			plot.gui_input.connect(record)
+			ink.draw.connect(func(): draws.append(_hover_context()), CONNECT_ONE_SHOT)
+			if zoom:
+				for down in [true, false]:
+					await _plot_pointer(aim, MOUSE_BUTTON_WHEEL_DOWN, down, 0)
+			else:
+				_fit_plot_now()
+			var context := _hover_context()
+			var live: Vector2 = center.call(index)
+			var changed: bool = plot.scale_px == fitted[1] * pow(1.22, -1.0) if zoom else context == fitted
+			await _plot_pointer(aim, MOUSE_BUTTON_LEFT, true, 0)
+			check(tag + "down", changed and draws.is_empty() and edges == [[aim, true, 1]]
+				and plot._pressed == MOUSE_BUTTON_LEFT and plot._start == aim and not plot._moved
+				and painted.call(old) and diamond.call(index) and _hover_state("orra", times[0], false), true)
+			if waited:
+				await process_frame
+				await process_frame
+			check(tag + "held", draws == ([context] if waited else []) and painted.call(live if waited else old)
+				and _hover_context() == context and diamond.call(index) and plot._pressed == MOUSE_BUTTON_LEFT
+				and plot._last == aim and not plot._moved and _hover_state("orra", times[0], false), true)
+			await _plot_pointer(aim, MOUSE_BUTTON_LEFT, false, 0)
+			plot.gui_input.disconnect(record)
+			var released := [atlas.cursor_s, atlas.pinned]
+			var timely := draws.size() == int(waited)
+			await process_frame
+			await process_frame
+			check(tag + "release", timely and edges == [[aim, true, 1], [aim, false, 0]] and not plot._pressed
+				and not plot._moved and draws == [context] and _hover_context() == context and painted.call(live), true)
+			check(tag + "selection", [released, _hover_state("orra", times[0], zoom)], [[times[0], zoom], true])
+
+			# A fresh press on the newly painted order must work even after cancellation.
+			await click(PANEL + "Now")
+			await _plot_pointer(aim)
+			check(tag + "fresh_preview", diamond.call(index) and painted.call(live)
+				and _hover_state("orra", times[index], false), true)
+			for down in [true, false]:
+				await _plot_pointer(aim, MOUSE_BUTTON_LEFT, down)
+			check(tag + "fresh", _hover_state("orra", times[index], true) and atlas.delay_s() == times[index]
+				and _hover_context() == context, true)
+			await click(PANEL + "Now")
+			_fit_plot_now()
+			await process_frame
+			await process_frame
+			check(tag + "restored", _hover_context() == fitted and _hover_state("orra", 0.0, false) and diamond.call(1)
+				and atlas.prediction() == forecast and atlas.reading == orders and line.burns().view(line.active()) == orders, true)
+
+
+func _pan_plot(start: Vector2, delta: Vector2) -> void:
+	await _plot_pointer(start)
+	await _plot_pointer(start, MOUSE_BUTTON_LEFT, true)
+	var drag := InputEventMouseMotion.new()
+	drag.position = atlas.plot.global_position + start + delta
+	drag.global_position = drag.position
+	drag.relative = delta
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(drag, true)
+	await _plot_pointer(start + delta, MOUSE_BUTTON_LEFT, false)
+
+
+func _fit_plot_now() -> void:
+	for down in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_F
+		key.pressed = down
+		root.push_input(key, true)
