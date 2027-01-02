@@ -290,7 +290,10 @@ func _action(id: String) -> void:
 				show_page(id)
 		"New":
 			if page == "Workshop":
+				var previous := session.library.bench
 				panels.Workshop.new_design()
+				if session.library.bench != previous:
+					_cancel_hardware_drag()
 		"Rotate":
 			if page == "Workshop":
 				panels.Workshop.rotate_copy()
