@@ -1,0 +1,11 @@
+{
+  "suite": "catalogue_page",
+  "script": "drafting/catalogue_page.gd",
+  "phases": [
+    {"id": "catalogue_page", "checks": 60}
+  ],
+  "rendered": ["PROGRAM.catalogue_page.last.outline"],
+  "screenshots": {
+    "PROGRAM.catalogue_page.render.cormorant": "catalogue_cormorant.png"
+  }
+}
