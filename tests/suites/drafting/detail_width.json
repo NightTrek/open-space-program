@@ -1,0 +1,11 @@
+{
+  "suite": "detail_width",
+  "script": "drafting/detail_width.gd",
+  "phases": [
+    {"id": "detail_width", "checks": 73}
+  ],
+  "screenshots": {
+    "PROGRAM.render.details_drum": "details_drum.png",
+    "PROGRAM.render.details_return": "details_return.png"
+  }
+}

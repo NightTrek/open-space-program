@@ -462,9 +462,34 @@ func _transfer_frame() -> String:
 	return primary if System.BODIES[target_id].parent == primary else System.BODIES[primary].parent
 
 
+func _scheduled_transfer() -> bool:
+	if not pinned or target_index >= 0 or target_id == destinations.root_id:
+		return false
+	# Compare covers outbound and sibling routes. A moon can also return to its parent.
+	if not can_compare() and System.BODIES.get(primary, {}).get("parent") != target_id:
+		return false
+	var frame := _transfer_frame()
+	var selected := false
+	var between_worlds := false
+	for event in proposed.events:
+		if event.kind == "BURN":
+			if event.time_s == cursor_s and event.primary in [primary, frame, target_id]:
+				selected = true
+				between_worlds = event.primary == frame and _sibling()
+			if selected and event.primary == target_id:
+				return true
+		elif between_worlds and event.time_s > cursor_s and event.kind in ["ENCOUNTER", "ESCAPE"]:
+			# Span can end before capture. For a burn between siblings,
+			# the next gravity crossing already identifies the approach.
+			between_worlds = false
+			if event.kind == "ENCOUNTER" and event.primary == frame \
+					and event.destination == target_id:
+				return true
+	return false
+
+
 func focus(mode: String) -> void:
-	# After dismissing a proposal there is no transfer left to fit.
-	if mode == "transfer" and not solution:
+	if mode == "transfer" and not solution and not _scheduled_transfer():
 		mode = "local"
 	frame_mode = mode
 	_isolated_peer = null

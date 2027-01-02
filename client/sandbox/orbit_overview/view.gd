@@ -168,12 +168,15 @@ func _inspect(event: InputEvent, ruler: bool) -> void:
 	super._inspect(event, ruler)
 	if not _available() or not event is InputEventMouseButton or not event.pressed:
 		return
-	if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		# Each notch can remove another stop. Rebuild the Tab order before
-		# the next input, even if an earlier notch already cleared the pin.
+	var wheel: bool = event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]
+	var fit: bool = event.double_click and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]
+	if wheel or fit:
+		# A notch or double-click can retire a keyboard stop before the next
+		# input. Fit can even hide the whole world layer in one step.
 		var focused := get_viewport().gui_get_focus_owner()
+		var restore: bool = focused and is_ancestor_of(focused) and (wheel or focused.has_focus(true))
 		_update()
-		if focused and is_ancestor_of(focused) and not get_viewport().gui_get_focus_owner():
+		if restore and not get_viewport().gui_get_focus_owner() and not _deck.pages.current and not $Ship.disabled:
 			$Ship.grab_focus()
 
 
@@ -410,9 +413,15 @@ func _world_controls() -> bool:
 					_events._retire(mark)
 	if _chart.tracking:
 		_return_world_focus()
+	# A pan can hide the selected destination, even after mouse-up.
+	# Keep Enter and Space on the map only if this refresh lost the ring.
+	var focused := get_viewport().gui_get_focus_owner()
+	var selected := focused is Worlds.WorldName and focused.has_focus(true) and focused in _world_stops
 	_worlds.refresh()
 	var controls := []
 	var showing := _worlds.is_visible_in_tree()
+	if selected and showing and not focused.visible and not $Ship.disabled and not get_viewport().gui_get_focus_owner():
+		$Ship.grab_focus()
 	var changed := _scale_focus(showing and _worlds.points.is_empty())
 	if showing and not _help_route:
 		for button in _worlds.get_children():
