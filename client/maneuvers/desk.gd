@@ -89,6 +89,9 @@ func _process(_delta: float) -> void:
 		var result: Dictionary = job.thread.wait_to_finish()
 		_workers.erase(job)
 		if not job.cancelled() and is_visible_in_tree():
+			# Both a solve and a rehearsal of its offer depend on the times.
+			if (job.kind=="solve" or solution) and transfer_changed():
+				continue
 			_finish(job.kind,result)
 	if _forecast and is_visible_in_tree() and not running:
 		_forecast = false
@@ -498,6 +501,8 @@ func _accept(result: Dictionary, finite: bool) -> void:
 
 
 func send(action: String, args: Dictionary = {}) -> void:
+	if action=="replace" and transfer_changed():
+		return
 	_cancel()
 	_pending = action
 	command_requested.emit(action,args)
@@ -537,10 +542,14 @@ func to_node() -> void:
 	ui.refresh()
 
 
-func transfer_changed() -> void:
+# Delete can change the displayed times before text_changed. Recheck
+# their numeric values before publishing or accepting a companion offer.
+func transfer_changed() -> bool:
 	if _last_transfer and _last_transfer!=_transfer_times():
 		_last_transfer = []
 		_revise()
+		return true
+	return false
 
 
 func _rehearsal():
@@ -574,6 +583,9 @@ func start_work(kind: String) -> void:
 		warning = "Forecast cancelled."
 		ui.refresh()
 		return
+	# Retire a stale offer before a new solve can overwrite its inputs.
+	if solution:
+		transfer_changed()
 	if not horizon_changed(kind):
 		return
 	var inputs := [span_s]
@@ -599,6 +611,8 @@ func start_work(kind: String) -> void:
 		return
 	if kind=="solve":
 		_last_transfer = inputs
+	elif not solution:
+		_last_transfer = []
 	var job := Worker.new()
 	warning = job.start(kind,ship,source,target,inputs)
 	if not warning:
@@ -616,6 +630,8 @@ func review_transfer(proposal: Dictionary) -> void:
 	_cancel()
 	warning = ""
 	_recenter = true
+	# Atlas proposals are independent of the hidden companion fields.
+	_last_transfer = []
 	_finish("solve", proposal.duplicate(true))
 	ui.tab("Target")
 	_show()
