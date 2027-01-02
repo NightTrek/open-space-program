@@ -258,6 +258,123 @@ func _angle_help(ui: Console, tag: String) -> void:
 			and root.gui_get_hovered_control() != value and _editing(field), true)
 
 
+func _stop_clear(ui: Console, area: Rect2) -> bool:
+	if not area.has_area() or not root.get_visible_rect().encloses(area):
+		return false
+	for item in ui.get_children():
+		if item is Control and item.visible and area.intersects(item.get_global_rect()):
+			return false
+	# The sight draws Closure and the Instruments heading directly in Glass.
+	var sight: Control = ui.panel.eye
+	var origin := sight.global_position
+	if area.intersects(Rect2(origin + Vector2(sight.size.x - 188, 12), Vector2(174, 58))):
+		return false
+	var font := sight.get_theme_default_font()
+	var heading := Rect2(origin + Vector2(557, 114 - font.get_ascent(13)),
+		font.get_string_size("PORT ATTITUDE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13))
+	return ui.panel.camera_name() != "Instruments" or not area.intersects(heading)
+
+
+func _stop_help(ui: Console, mode: String, before: Dictionary, usual: Variant = null) -> Rect2:
+	var tag := "stop.target" if usual != null else "stop." + mode.to_lower()
+	await click(PILOT + mode)
+	await type_digits(PILOT + "Interval", "")
+	await press(KEY_END)
+	var value: Label = ui.labels.Detail3
+	var full := "Ideal stop uses available reverse thrust. Excludes actuator delay and rotation."
+	check(tag + ".reading", [ui.panel.camera_name(), value.text, _fits(value, 14), _editing(ui.interval)],
+		[mode, "Stop  3.2 mm", true, true])
+	check(tag + ".description", [value.accessibility_name, value.accessibility_description.replace("\n", " ")],
+		[value.text, full])
+	var eye = ui.panel.eye
+	var aim: Vector2 = eye.global_position + eye.project(1) if usual != null else Vector2.ZERO
+	# Aim at the printed, right-aligned estimate with the seconds editor active.
+	var width := value.get_theme_font("font").get_string_size(value.text, HORIZONTAL_ALIGNMENT_LEFT,
+		-1, value.get_theme_font_size("font_size")).x
+	var at := Vector2(value.size.x - width / 2, value.size.y / 2)
+	_point(value.global_position + at)
+	check(tag + ".hover", root.gui_get_hovered_control() == value and value.focus_mode == Control.FOCUS_NONE
+		and value.get_tooltip(at).replace("\n", " ") == full, true)
+	await create_timer(float(ProjectSettings.get_setting("gui/timers/tooltip_delay_sec", 0.5)) + 0.1).timeout
+	await process_frame
+	await process_frame
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+	var tip: PopupPanel
+	for child in value.get_children():
+		if child is PopupPanel and child.visible and child.theme_type_variation == &"TooltipPanel":
+			tip = child
+	var caption := tip.get_child(0) as Label if tip and tip.get_child_count() == 1 else null
+	var shown := caption.text.replace("\n", " ") if caption else "<missing>"
+	var readable := caption != null and tip.is_embedded() and caption.is_visible_in_tree() \
+		and caption.get_line_count() == caption.get_visible_line_count() \
+		and Rect2(Vector2.ZERO, tip.size).encloses(caption.get_global_rect())
+	var area := Rect2(tip.position, tip.size) if tip else Rect2()
+	check(tag + ".popup", [shown, readable, _stop_clear(ui, area)], [full, true, true])
+	if usual != null:
+		# The whole 26 px target cross would fit behind the original popup.
+		var cross := Rect2(aim, Vector2.ZERO).grow(26)
+		var center: Vector2 = eye.get_global_rect().get_center()
+		check(tag + ".position", usual.encloses(cross) and eye.zoom == 1.0 and aim == eye.global_position + eye.project(1)
+			and root.gui_get_hovered_control() == value and area.size == usual.size and area.position.y == usual.position.y, true)
+		check(tag + ".clear", area.has_area() and not area.intersects(cross)
+			and center.distance_to(center.clamp(area.position, area.end)) > eye.size.y * 0.408, true)
+	check(tag + ".focus", _editing(ui.interval) and commands.is_empty() and app.session.snapshot() == before, true)
+	_point(ui.panel.eye.get_global_rect().get_center())
+	await process_frame
+	check(tag + ".away", (not is_instance_valid(tip) or not tip.visible)
+		and root.gui_get_hovered_control() != value and _editing(ui.interval), true)
+	return area
+
+
+func _stop_readings(ui: Console, before: Dictionary) -> void:
+	var usual := await _stop_help(ui, "Port", before)
+	await _stop_help(ui, "Instruments", before)
+	for id in ["Advance", "Brake"]:
+		await press(KEY_TAB)
+		var button: Button = ui.buttons[id]
+		check("stop.tab." + id, button.has_focus(true) and not button.disabled, true)
+	check("stop.paused", commands.is_empty() and app.session.snapshot() == before
+		and not ui.panel.running and not deck.busy() and deck.rate == 0.0 and line.clock_s == 0.0, true)
+
+	# Reuse the live console with the jets off. The old estimate must be gone.
+	await click(PILOT + "Return")
+	await click("Range/Flights")
+	await click("Range/Report/End")
+	await click("Range/Flights")
+	await click("Range/Report/Rehearse")
+	await click(FORM + "Jets")
+	await click(FORM + "Confirm")
+	var cold := line.berthing().view()
+	check("stop.cold.pair", cold.jet_count == 0 and cold.closure_mps > 0.0
+		and cold.braking_mps2 == 0.0 and cold.brake_distance_m == null, true)
+	var value: Label = ui.labels.Detail3
+	var help := value.accessibility_description
+	check("stop.cold.reading", [value.text, _fits(value, 14), value.accessibility_name], ["No braking", true, "No braking"])
+	check("stop.cold.help", "reverse thrust" in help.to_lower() and not help.begins_with("Ideal stop")
+		and _hover(value, help), true)
+	check("stop.cold.paused", ui.labels.Hint.text.begins_with("No active jets.") and commands.is_empty()
+		and line.berthing().view() == cold and line.clock_s == 0.0 and deck.rate == 0.0 and not deck.busy(), true)
+
+	# Keep the usual position below Closure when the target is clear.
+	check("stop.port.anchor", Vector2(usual.end.x, usual.position.y) - ui.global_position, Vector2(908, 138))
+	await click(PILOT + "Return")
+	await click("Range/Flights")
+	await click("Range/Report/End")
+	await click("Range/Flights")
+	await click("Range/Report/Rehearse")
+	await text_in(FORM + "Right", "-6")
+	await text_in(FORM + "Up", "-6")
+	await click(FORM + "Confirm")
+	var offset := line.berthing().view()
+	check("stop.target.pair", ["%.3f" % offset.right_m, "%.3f" % offset.up_m, offset.jet_count, offset.a.id, offset.b.id],
+		["-6.000", "-6.000", 8, 2, 2])
+	var paused: Dictionary = app.session.snapshot().duplicate(true)
+	await _stop_help(ui, "Port", paused, usual)
+	check("stop.target.paused", commands.is_empty() and app.session.snapshot() == paused and line.berthing().view() == offset
+		and not ui.panel.running and not deck.busy() and deck.rate == 0.0 and line.clock_s == 0.0, true)
+
+
 func run() -> void:
 	if DisplayServer.get_name() != "headless":
 		root.size = root.content_scale_size
@@ -299,5 +416,6 @@ func run() -> void:
 			and not deck.busy() and deck.rate == 0.0 and line.clock_s == 0.0, true)
 	await _samples(flight)
 	check("unchanged", app.session.snapshot() == before and commands.is_empty(), true)
+	await _stop_readings(flight.ui, before)
 	print("DONE ", count)
 	quit(1 if failed else 0)

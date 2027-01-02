@@ -2,7 +2,7 @@
   "suite": "docking_offset",
   "script": "docking_offset.gd",
   "phases": [
-    {"id": "docking_offset", "checks": 248}
+    {"id": "docking_offset", "checks": 278}
   ],
   "rendered": [
     "DOCK_DAY.offset.far.editor",
