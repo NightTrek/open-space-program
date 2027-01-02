@@ -1,0 +1,5 @@
+{
+  "suite": "new_drag",
+  "script": "sandbox/centre/new_drag.gd",
+  "phases": [{"id": "new_drag", "checks": 48}]
+}
