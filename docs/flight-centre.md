@@ -37,7 +37,11 @@ In this [earlier fleet example](assets/centre_roster.png), the primary is at abo
 
 ### Protect your workshop when switching versions
 
-Close the game before starting an older version. Look for `Open Orbit • First Freight` inside Godot's `app_userdata` folder. Copy `program.json.workshop` to a separate folder. If `program.json.workshop.bak` exists, copy it there too.
+Close the game before starting an older version. Copy `program.json.workshop` and, if present, `program.json.workshop.bak` to a separate folder. Look in the [default Godot user data folder](https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html):
+
+- **Windows:** `%APPDATA%\Godot\app_userdata\Open Orbit • First Freight`
+- **macOS:** `~/Library/Application Support/Godot/app_userdata/Open Orbit • First Freight`
+- **Linux:** `~/.local/share/godot/app_userdata/Open Orbit • First Freight` (if you set `XDG_DATA_HOME`, use that instead of `~/.local/share`)
 
 If **Restore** fails in the older version or you’re unsure what loaded, **quit without saving**, even if **Load backup** succeeds. One save, including **Ctrl+S** or **Command+S**, can replace the newer checkpoint.
 
