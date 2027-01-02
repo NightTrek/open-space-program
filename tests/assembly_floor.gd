@@ -211,6 +211,7 @@ func run() -> void:
 	check("floor.empty_studio", studio.get_global_rect(), Rect2(312, 138, 968, 518))
 	await press(KEY_F2)
 	await capture("assembly_empty")
+	_rollout("empty", true)
 	var rack = app.get_node(FLOOR + "Tools/Tray")
 	var tiles := FLOOR + "Tools/Tray/"
 	var bench = bay.library.bench
@@ -232,6 +233,7 @@ func run() -> void:
 	await click(tiles + "Part0")
 	check("floor.preview.new_hint", "Esc" in rack.get_node("Details").text and "Enter to choose" not in rack.get_node("Details").text, true)
 	await capture("assembly_place")
+	_rollout("preview", true)
 	await click(FLOOR + "Tools/Commit")
 	check("floor.pod", bench.selected, 1)
 	check("floor.commit", bench.item(1).get("part_id"), "pod")
@@ -245,6 +247,7 @@ func run() -> void:
 	await process_frame
 	check("floor.catalogue.hover", rack.get_node("Details").is_visible_in_tree(), true)
 	await capture("assembly_focus")
+	_rollout("installed", false)
 	await press(KEY_MENU)
 	check("floor.details", bay.popup.visible and bay.popup.mode == "Details", true)
 	await capture("assembly_details")
@@ -377,6 +380,38 @@ func _opening_frame(tray: Control) -> void:
 			missing.append(i)
 	check("render.assembly_open", [frame.get_size(), missing, frame.save_png("res://reports/assembly_open.png")],
 		[Vector2i(1280, 800), [], OK])
+
+
+# Inspect the same frame as the preceding capture. Exclude the bevel and
+# focus ring, and keep the left-aligned icon separate from the caption.
+func _rollout(tag: String, disabled: bool) -> void:
+	var fly: Button = app.get_node(BAR + "Fly")
+	var id := "floor.rollout." + tag
+	check(id + ".state", [fly.is_visible_in_tree(), fly.disabled, fly.icon != null, fly.text, fly.accessibility_name],
+		[true, disabled, true, "Roll out", "Roll out"])
+	if DisplayServer.get_name() == "headless":
+		return
+	var frame := root.get_texture().get_image()
+	var inside := Rect2i(fly.get_global_rect()).grow(-6)
+	var fill := frame.get_pixelv(inside.position).srgb_to_linear().get_luminance()
+	var rocket := inside
+	rocket.size.x = fly.get_theme_constant("icon_max_width")
+	var caption := inside.grow_side(SIDE_LEFT, -rocket.size.x - fly.get_theme_constant("h_separation"))
+	check(id + ".rocket", _stroke_contrast(frame, rocket, fill) >= 3.0, true)
+	check(id + ".caption", _stroke_contrast(frame, caption, fill) >= 4.5, true)
+
+
+# Require a clear stroke in each half without depending on the exact
+# raster position of a glyph or the coverage of antialiased edges.
+func _stroke_contrast(frame: Image, area: Rect2i, fill: float) -> float:
+	var peaks := Vector2.ONE
+	for x in range(area.position.x, area.end.x):
+		var side := int(x >= area.get_center().x)
+		for y in range(area.position.y, area.end.y):
+			var ink := frame.get_pixel(x, y).srgb_to_linear().get_luminance()
+			var ratio := (maxf(ink, fill) + 0.05) / (minf(ink, fill) + 0.05)
+			peaks[side] = maxf(peaks[side], ratio)
+	return minf(peaks.x, peaks.y)
 
 
 # The 720-pixel collection sits below the detailed desk's header. Dragging
@@ -590,6 +625,7 @@ func _starters() -> void:
 	check("floor.starts.swift", first.part.id, "swift_cockpit")
 	check("floor.starts.show_all", _can_browse(tray), true)
 	await capture("assembly_cockpits")
+	_rollout("aircraft", true)
 	if _can_browse(tray):
 		await click(tiles + "BrowseAll")
 	check("floor.starts.all", _shown_parts(tray), 24)

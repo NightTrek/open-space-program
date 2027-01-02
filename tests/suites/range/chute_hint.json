@@ -1,0 +1,5 @@
+{
+  "suite": "chute_hint",
+  "script": "flightline/chute_hint.gd",
+  "phases": [{"id": "chute_hint", "checks": 36}]
+}

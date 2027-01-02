@@ -4,8 +4,18 @@
   "phases": [
     {
       "id": "assembly_floor",
-      "checks": 380
+      "checks": 384
     }
+  ],
+  "rendered": [
+    "PROGRAM.floor.rollout.empty.rocket",
+    "PROGRAM.floor.rollout.empty.caption",
+    "PROGRAM.floor.rollout.preview.rocket",
+    "PROGRAM.floor.rollout.preview.caption",
+    "PROGRAM.floor.rollout.installed.rocket",
+    "PROGRAM.floor.rollout.installed.caption",
+    "PROGRAM.floor.rollout.aircraft.rocket",
+    "PROGRAM.floor.rollout.aircraft.caption"
   ],
   "screenshots": {
     "PROGRAM.render.assembly_open": "assembly_open.png",
